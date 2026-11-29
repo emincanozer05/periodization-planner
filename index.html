@@ -10868,6 +10868,17 @@ td.td-c.none{color:var(--border2)}
 .sk-scale button:hover{padding:3px 0}
 .sk-scale button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
+/* Süre: hızlı seçim adımları (15 → 150 dk, 5'er) + "Diğer" (kutunun kendi sayı alanına geçer) */
+.sk-dur{display:flex;flex-wrap:wrap;gap:4px}
+.sk-dur-b{min-width:32px;min-height:24px;margin:0;padding:2px 5px;font-family:'IBM Plex Mono',ui-monospace,monospace;
+  font-size:11px;font-weight:600;line-height:1;color:var(--text2);background:transparent;border:1px solid var(--border2);
+  border-radius:var(--r-sm);cursor:pointer;font-variant-numeric:tabular-nums;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.sk-dur-b:hover{border-color:var(--dm-ac,var(--accent));color:var(--text)}
+.sk-dur-b:focus-visible{outline:2px solid var(--dm-ac,var(--accent));outline-offset:1px}
+.sk-dur-b.on{background:var(--dm-ac,var(--accent));border-color:var(--dm-ac,var(--accent));color:#0b0b12}
+.sk-dur-o{padding:2px 8px;letter-spacing:.02em}
+
 /* Ort. HR Zone: bölge + adı, Z1→Z5 dağılım şeridi, Polar özeti */
 .sk-hz-v span{font-size:14px;font-weight:600;color:var(--text2);letter-spacing:0}
 .sk-hz-bar{display:flex;gap:1px;height:6px;overflow:hidden;background:var(--border)}
@@ -10935,7 +10946,7 @@ td.td-c.none{color:var(--border2)}
 }
 @media (prefers-reduced-motion:reduce){
   .sk-hz-bar i{animation:none}
-  .sk-st,.sk-scale>*,.sk .sk-pp-av{transition:none}
+  .sk-st,.sk-scale>*,.sk .sk-pp-av,.sk-dur-b{transition:none}
 }
 
 /* ---- Blok başlığı: kraliyet mavisi bant, beyaz düğmeler ----
@@ -22359,6 +22370,14 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(teamMode){saveDays(nd);syncAths(dateK,oldS,newS);}else saveDays(nd);
     setDrawerSes(ns);
   };
+  // Duration from the drawer (typed or a quick-pick step); the load follows the logged sRPE
+  // unless it was set by hand.
+  const drwDur=v=>{
+    if(!drawerSes)return;
+    const raw=String(v).replace(/^0+(?=\d)/,'');const d=raw===''?'':Math.max(0,Number(raw));const patch={duration:d};
+    if(!drawerSes.auManual&&drawerSes.sRPE!==''&&drawerSes.sRPE!=null)patch.au=Math.round(Number(drawerSes.sRPE)*(Number(d)||0));
+    drwUpd(patch);
+  };
   /* Renaming from the session panel renames the block heading the editor shows with it
      (the first block's, or the heading of a session with no blocks yet): the card and the
      heading are one name. */
@@ -23044,10 +23063,11 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
                 :<div className="sk-st-v">{drawerSes.time||'—'}</div>}
             </SkStat>
             <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}
-              sub={<span className="sk-st-sub">{Number(drawerSes.duration)>0?skHrs(Number(drawerSes.duration)):L('dakika','minutes')}</span>}>
+              sub={<><span className="sk-st-sub">{Number(drawerSes.duration)>0?skHrs(Number(drawerSes.duration)):L('dakika','minutes')}</span>
+                {canEdit&&<SkDurPick value={drawerSes.duration} onPick={drwDur}/>}</>}>
               {canEdit
                 ?<div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={drawerSes.duration??''} aria-label={L('Süre (dk)','Duration (min)')}
-                    onChange={e=>{const raw=e.target.value.replace(/^0+(?=\d)/,'');const d=raw===''?'':Math.max(0,Number(raw));const patch={duration:d};if(!drawerSes.auManual&&drawerSes.sRPE!==''&&drawerSes.sRPE!=null)patch.au=Math.round(Number(drawerSes.sRPE)*(Number(d)||0));drwUpd(patch);}}/><span className="dw-unit">{L('dk','min')}</span></div>
+                    onChange={e=>drwDur(e.target.value)}/><span className="dw-unit">{L('dk','min')}</span></div>
                 :<div className="sk-st-v">{Number(drawerSes.duration)||0}<span className="dw-unit">{L('dk','min')}</span></div>}
             </SkStat>
             <SkStat k={L('Hedef','Goal')} ac={FOCUS_BY[drwGoals[0]]?.c||'#22c55e'}
@@ -23286,6 +23306,21 @@ function SkStat({k,ac,ic,sub,children}){
     {sub!=null&&<div className="sk-st-ft">{sub}</div>}
   </div>);
 }
+/* Quick picks for the duration tile: 15 → 150 min in steps of five, then "Diğer" (Other),
+   which hands the tile's own number field over for any other value. The step matching the
+   current duration is lit; "Diğer" is lit when the duration is set but off the list. */
+const SK_DUR_PRESETS=Array.from({length:28},(_,i)=>15+i*5);
+function SkDurPick({value,onPick}){
+  const v=Number(value)||0;const other=v>0&&!SK_DUR_PRESETS.includes(v);
+  const typeOwn=e=>{const inp=e.currentTarget.closest('.sk-st')?.querySelector('.sk-st-num');
+    if(inp){inp.focus();try{inp.select();}catch(_){}}};
+  return(<span className="sk-dur" role="group" aria-label={L('Hızlı süre seçimi (dk)','Quick duration pick (min)')}>
+    {SK_DUR_PRESETS.map(n=><button key={n} type="button" className={'sk-dur-b'+(n===v?' on':'')}
+      aria-pressed={n===v} title={skHrs(n)} onClick={()=>onPick(n)}>{n}</button>)}
+    <button type="button" className={'sk-dur-b sk-dur-o'+(other?' on':'')} aria-pressed={other}
+      title={L('Başka bir süre yaz','Type another duration')} onClick={typeOwn}>{L('Diğer','Other')}</button>
+  </span>);
+}
 /* Target intensity as a ten-step scale: the steps up to the target are lit in its band's
    colour, and a click on a step sets it. */
 function SkRpeScale({value,onPick,readOnly}){
@@ -23440,7 +23475,8 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
     u(patch);
   };
   const durTile=<SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}
-    sub={<span className="sk-st-sub">{Number(s.duration)>0?skHrs(Number(s.duration)):L('dakika','minutes')}</span>}>
+    sub={<><span className="sk-st-sub">{Number(s.duration)>0?skHrs(Number(s.duration)):L('dakika','minutes')}</span>
+      {!readOnly&&<SkDurPick value={s.duration} onPick={setDur}/>}</>}>
     {readOnly?<div className="sk-st-v">{Number(s.duration)||0}<span className="dw-unit"> {L('dk','min')}</span></div>
       :<div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={s.duration??''}
           onChange={e=>setDur(e.target.value)} aria-label={L('Süre (dk)','Duration (min)')}/><span className="dw-unit">{L('dk','min')}</span></div>}
@@ -24252,7 +24288,8 @@ function SessionDetails({session,u,athletes,showPicker,isTemplate,coach,block,bl
             <input type="time" className="dw-inp sk-st-in" value={session.time||''} onChange={e=>u({time:e.target.value})}/>
           </SkStat>}
           <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}
-            sub={<span className="sk-st-sub">{Number(session.duration)>0?skHrs(Number(session.duration)):L('dakika','minutes')}</span>}>
+            sub={<><span className="sk-st-sub">{Number(session.duration)>0?skHrs(Number(session.duration)):L('dakika','minutes')}</span>
+              <SkDurPick value={session.duration} onPick={setDur}/></>}>
             <div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={session.duration??''}
               onChange={e=>setDur(e.target.value)} aria-label={L('Süre (dk)','Duration (min)')}/><span className="dw-unit">{L('dk','min')}</span></div>
           </SkStat>

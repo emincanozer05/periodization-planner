@@ -352,6 +352,14 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(teamMode){saveDays(nd);syncAths(dateK,oldS,newS);}else saveDays(nd);
     setDrawerSes(ns);
   };
+  // Duration from the drawer (typed or a quick-pick step); the load follows the logged sRPE
+  // unless it was set by hand.
+  const drwDur=v=>{
+    if(!drawerSes)return;
+    const raw=String(v).replace(/^0+(?=\d)/,'');const d=raw===''?'':Math.max(0,Number(raw));const patch={duration:d};
+    if(!drawerSes.auManual&&drawerSes.sRPE!==''&&drawerSes.sRPE!=null)patch.au=Math.round(Number(drawerSes.sRPE)*(Number(d)||0));
+    drwUpd(patch);
+  };
   /* Renaming from the session panel renames the block heading the editor shows with it
      (the first block's, or the heading of a session with no blocks yet): the card and the
      heading are one name. */
@@ -1037,10 +1045,11 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
                 :<div className="sk-st-v">{drawerSes.time||'—'}</div>}
             </SkStat>
             <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}
-              sub={<span className="sk-st-sub">{Number(drawerSes.duration)>0?skHrs(Number(drawerSes.duration)):L('dakika','minutes')}</span>}>
+              sub={<><span className="sk-st-sub">{Number(drawerSes.duration)>0?skHrs(Number(drawerSes.duration)):L('dakika','minutes')}</span>
+                {canEdit&&<SkDurPick value={drawerSes.duration} onPick={drwDur}/>}</>}>
               {canEdit
                 ?<div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={drawerSes.duration??''} aria-label={L('Süre (dk)','Duration (min)')}
-                    onChange={e=>{const raw=e.target.value.replace(/^0+(?=\d)/,'');const d=raw===''?'':Math.max(0,Number(raw));const patch={duration:d};if(!drawerSes.auManual&&drawerSes.sRPE!==''&&drawerSes.sRPE!=null)patch.au=Math.round(Number(drawerSes.sRPE)*(Number(d)||0));drwUpd(patch);}}/><span className="dw-unit">{L('dk','min')}</span></div>
+                    onChange={e=>drwDur(e.target.value)}/><span className="dw-unit">{L('dk','min')}</span></div>
                 :<div className="sk-st-v">{Number(drawerSes.duration)||0}<span className="dw-unit">{L('dk','min')}</span></div>}
             </SkStat>
             <SkStat k={L('Hedef','Goal')} ac={FOCUS_BY[drwGoals[0]]?.c||'#22c55e'}

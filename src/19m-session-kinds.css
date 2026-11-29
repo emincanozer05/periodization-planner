@@ -69,6 +69,17 @@
 .sk-scale button:hover{padding:3px 0}
 .sk-scale button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
+/* Süre: hızlı seçim adımları (15 → 150 dk, 5'er) + "Diğer" (kutunun kendi sayı alanına geçer) */
+.sk-dur{display:flex;flex-wrap:wrap;gap:4px}
+.sk-dur-b{min-width:32px;min-height:24px;margin:0;padding:2px 5px;font-family:'IBM Plex Mono',ui-monospace,monospace;
+  font-size:11px;font-weight:600;line-height:1;color:var(--text2);background:transparent;border:1px solid var(--border2);
+  border-radius:var(--r-sm);cursor:pointer;font-variant-numeric:tabular-nums;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.sk-dur-b:hover{border-color:var(--dm-ac,var(--accent));color:var(--text)}
+.sk-dur-b:focus-visible{outline:2px solid var(--dm-ac,var(--accent));outline-offset:1px}
+.sk-dur-b.on{background:var(--dm-ac,var(--accent));border-color:var(--dm-ac,var(--accent));color:#0b0b12}
+.sk-dur-o{padding:2px 8px;letter-spacing:.02em}
+
 /* Ort. HR Zone: bölge + adı, Z1→Z5 dağılım şeridi, Polar özeti */
 .sk-hz-v span{font-size:14px;font-weight:600;color:var(--text2);letter-spacing:0}
 .sk-hz-bar{display:flex;gap:1px;height:6px;overflow:hidden;background:var(--border)}
@@ -136,7 +147,7 @@
 }
 @media (prefers-reduced-motion:reduce){
   .sk-hz-bar i{animation:none}
-  .sk-st,.sk-scale>*,.sk .sk-pp-av{transition:none}
+  .sk-st,.sk-scale>*,.sk .sk-pp-av,.sk-dur-b{transition:none}
 }
 
 /* ---- Blok başlığı: kraliyet mavisi bant, beyaz düğmeler ----
