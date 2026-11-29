@@ -188,6 +188,8 @@ function App(){
   // Brand every printout / shared PDF with the active team's logo.
   useEffect(()=>{registerTeamLogo((team&&team.setup&&team.setup.logo)||'');
     registerClubName((team&&team.setup&&(team.setup.clubName||team.setup.teamName))||'');},[team]);
+  /* Müsabaka penceresinin önerileri (lig, salon, rakip): bütün takımların fikstüründen (235). */
+  useEffect(()=>{registerMatchMemory(data.teams);},[data.teams]);
   /* Competition Dates, written from the calendar. This sits at the top of the app rather
      than on the Season screen so a match ticked on Tuesday is already in the season's
      fixture list on Wednesday — without the coach having opened Season at all. It writes

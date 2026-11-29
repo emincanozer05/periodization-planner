@@ -284,6 +284,96 @@ function SkSec({title,sub,children}){
   </section>);
 }
 
+/* ---- Müsabaka penceresinin hafızası --------------------------------------------------
+   Lig / turnuva, salon ve rakip kutuları önceden yazılanları hatırlar: kutuya girince (ya da
+   yazdıkça) altında uyan eski değerler listelenir, tıklayınca yerleşir. İki kaynak:
+     • bütün takımların fikstürü (`setup.competitions`, Sezon ekranı — takvimdeki maçlar oraya
+       zaten yazılıyor ve cihazlar arasında senkronlu). App (690) her değişimde kaydeder.
+     • bu cihazda yazılanlar (localStorage): fikstüre düşmeyen bir değer de bir dahakine gelir.
+   Yanındaki × bir öneriyi listeden gizler (fikstürdeki maç değişmez). */
+const SK_MEM_FIELDS=['comp','location','opponent'];
+const SK_MEM_LS='coachos.matchMemory.v1';
+let _skMemTeams={comp:[],location:[],opponent:[]};
+const skMemKey=x=>String(x||'').trim().toLocaleLowerCase('tr');
+function registerMatchMemory(teams){
+  const out={};
+  SK_MEM_FIELDS.forEach(f=>{
+    const m=new Map();
+    (teams||[]).forEach(t=>((t&&t.setup&&t.setup.competitions)||[]).forEach(c=>{
+      const v=String((c&&c[f])||'').trim();if(!v||v.length>80)return;
+      const k=skMemKey(v);const cur=m.get(k)||{v,n:0,d:''};
+      cur.n++;if(String(c.date||'')>cur.d){cur.d=String(c.date||'');cur.v=v;}
+      m.set(k,cur);
+    }));
+    out[f]=[...m.values()].sort((a,b)=>b.n-a.n||b.d.localeCompare(a.d)).map(x=>x.v);
+  });
+  _skMemTeams=out;
+}
+function skMemLocal(){
+  try{const o=JSON.parse(localStorage.getItem(SK_MEM_LS)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}
+  catch(e){return{};}
+}
+function skMemSave(o){try{localStorage.setItem(SK_MEM_LS,JSON.stringify(o));}catch(e){}}
+function skMemAdd(field,v){
+  v=String(v||'').trim();if(!v||v.length>80)return;
+  const o=skMemLocal();const k=skMemKey(v);
+  o[field]=[v,...(Array.isArray(o[field])?o[field]:[]).filter(x=>skMemKey(x)!==k)].slice(0,40);
+  const hid=o.hidden&&Array.isArray(o.hidden[field])?o.hidden[field]:null;
+  if(hid)o.hidden[field]=hid.filter(x=>x!==k);
+  skMemSave(o);
+}
+function skMemForget(field,v){
+  const o=skMemLocal();const k=skMemKey(v);
+  o[field]=(Array.isArray(o[field])?o[field]:[]).filter(x=>skMemKey(x)!==k);
+  o.hidden=o.hidden&&typeof o.hidden==='object'?o.hidden:{};
+  o.hidden[field]=[...new Set([...(Array.isArray(o.hidden[field])?o.hidden[field]:[]),k])].slice(-200);
+  skMemSave(o);
+}
+/* Bu cihazda son yazılanlar önce, sonra fikstürde en çok geçenler; tekrar ve gizlenen yok. */
+function skMemList(field){
+  const o=skMemLocal();
+  const hid=new Set(o.hidden&&Array.isArray(o.hidden[field])?o.hidden[field]:[]);
+  const seen=new Set();const out=[];
+  [...(Array.isArray(o[field])?o[field]:[]),...((_skMemTeams&&_skMemTeams[field])||[])].forEach(v=>{
+    const k=skMemKey(v);if(!k||seen.has(k)||hid.has(k))return;seen.add(k);out.push(String(v).trim());});
+  return out;
+}
+/* Hatırlayan kutu: LiveInput gibi yazar, odakta önerileri açar. ↑ ↓ gezer, Enter seçer, Esc kapatır. */
+function SkSuggest({field,value,onChange,placeholder,className,ariaLabel}){
+  const[v,set]=useLiveValue(value==null?'':value,onChange);
+  const[open,setOpen]=useState(false);
+  const[hi,setHi]=useState(-1);
+  const[,bump]=useState(0);
+  const q=skMemKey(v);
+  const opts=open?skMemList(field).filter(x=>{const k=skMemKey(x);return k!==q&&(!q||k.includes(q));}).slice(0,8):[];
+  const show=open&&opts.length>0;
+  const pick=x=>{set(x);skMemAdd(field,x);setOpen(false);setHi(-1);};
+  const key=e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      if(!open){setOpen(true);return;}
+      if(!opts.length)return;e.preventDefault();
+      setHi(h=>{const n=opts.length;return((h<0?(e.key==='ArrowDown'?-1:0):h)+(e.key==='ArrowDown'?1:-1)+n)%n;});return;}
+    if(e.key==='Enter'&&show&&hi>=0){e.preventDefault();pick(opts[hi]);return;}
+    if(e.key==='Escape'&&show){e.preventDefault();e.stopPropagation();setOpen(false);}
+  };
+  return(<span className={'sk-sug'+(show?' open':'')}>
+    <input className={className} value={v} placeholder={placeholder} aria-label={ariaLabel||placeholder}
+      role="combobox" aria-expanded={show} aria-autocomplete="list" autoComplete="off"
+      onChange={e=>{set(e.target.value);setOpen(true);setHi(-1);}}
+      onFocus={()=>setOpen(true)} onClick={()=>setOpen(true)}
+      onBlur={()=>{setOpen(false);setHi(-1);skMemAdd(field,v);}} onKeyDown={key}/>
+    {show&&<span className="sk-sug-m" role="listbox">
+      <span className="sk-sug-h">{L('Önceden yazılanlar','Used before')}</span>
+      {opts.map((x,i)=><span key={x} role="option" aria-selected={i===hi} className={'sk-sug-o'+(i===hi?' hi':'')}
+        onMouseEnter={()=>setHi(i)} onMouseDown={e=>{e.preventDefault();pick(x);}}>
+        <span className="sk-sug-t">{x}</span>
+        <button type="button" tabIndex={-1} className="sk-sug-x" title={L('Listeden kaldır','Remove from the list')} aria-label={L('Listeden kaldır','Remove from the list')}
+          onMouseDown={e=>{e.preventDefault();e.stopPropagation();skMemForget(field,x);bump(n=>n+1);}}>×</button>
+      </span>)}
+    </span>}
+  </span>);
+}
+
 /* THE WINDOW A NON-S&C SESSION OPENS IN. A team practice, a match and a test day are not
    written as exercises — that is the S&C coach's work, and these three are not — so
    instead of blocks each gets the handful of fields that describe it:
@@ -374,7 +464,9 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
     const home=m.venue!=='away';
     const usAb=compAbbr(teamName)||L('BİZ','US'),themAb=compAbbr(m.opponent)||L('RAK','OPP');
     const field=(k,ph,cls)=>readOnly?<span className={'sk-mf-v '+(cls||'')}>{m[k]||'—'}</span>
-      :<LiveInput className={'sk-mf-in '+(cls||'')} value={m[k]||''} onChange={v=>um({[k]:v})} placeholder={ph}/>;
+      :<SkSuggest field={k} className={'sk-mf-in '+(cls||'')} value={m[k]||''} onChange={v=>um({[k]:v})} placeholder={ph}/>;
+    /* Bizim arma: takımın Kurulum'da yüklenen logosu kendiliğinden gelir; yoksa kısaltma. */
+    const logo=teamLogo();
     /* The game at a glance on the left: the two sides and the score across the middle,
        where it was played and what it counted for above, when below. Every field here is
        also the fixture's on the Season screen — typed in either place, it shows in both.
@@ -392,13 +484,14 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
         </div>
         <div className="sk-score">
           <div className="sk-side">
-            <span className="sk-crest us">{usAb}</span>
+            {logo?<span className="sk-crest us img"><img src={mediaSrc(logo)} alt={teamName||''}/></span>
+              :<span className="sk-crest us">{usAb}</span>}
             <span className="sk-side-nm">{teamName||L('Biz','Us')}</span>
             {scoreIn('scoreFor')}
           </div>
           <div className="sk-score-mid">
             <span className={'sk-res'+(res?' '+res.k:'')}>{res?res.title:L('Sonuç','Result')}</span>
-            <span className="sk-score-dash">:</span>
+            <span className="sk-score-dash" aria-hidden="true"><i/><i/></span>
           </div>
           <div className="sk-side">
             <span className="sk-crest them">{themAb}</span>
