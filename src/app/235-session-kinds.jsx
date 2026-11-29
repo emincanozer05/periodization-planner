@@ -474,37 +474,48 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
     const pickSquad=team&&!fromTeam;
     return(<div className="sk">
       <div className={'sk-mgrid'+(pickSquad?'':' one')}>
-      <div className={'sk-match'+(res?' '+res.k:'')}>
-        <div className="sk-mh">
-          <span className="sk-mh-comp"><SkIcCal/>{field('comp',L('Lig / turnuva','League / tournament'))}</span>
-          <div className="sk-seg sk-venue">
-            <button type="button" className={home?'on':''} disabled={readOnly} onClick={()=>um({venue:'home'})}>{L('Ev sahibi','Home')}</button>
-            <button type="button" className={!home?'on':''} disabled={readOnly} onClick={()=>um({venue:'away'})}>{L('Deplasman','Away')}</button>
+      {/* Kinexon skorbordu: üstte mavi büyük harfli başlık ve alt çizgili İç saha / Deplasman
+          sekmeleri; ortada iki takım (arma, sahası, adı) ve aralarında büyük skor; altta ölçü
+          şeridi gibi dört hücre (Lig / turnuva · Saat · Salon / şehir · Tarih). Köşesiz, düz. */}
+      <div className={'sk-match sk-kx'+(res?' '+res.k:'')}>
+        <div className="sk-kx-h">
+          <span className="sk-kx-t">{L('Maç Bilgisi','Match Info')}</span>
+          <div className="sk-kx-tabs" role="tablist" aria-label={L('Saha','Venue')}>
+            <button type="button" role="tab" aria-selected={home} className={home?'on':''} disabled={readOnly} onClick={()=>um({venue:'home'})}>{L('Ev sahibi','Home')}</button>
+            <button type="button" role="tab" aria-selected={!home} className={!home?'on':''} disabled={readOnly} onClick={()=>um({venue:'away'})}>{L('Deplasman','Away')}</button>
           </div>
         </div>
-        <div className="sk-score">
-          <div className="sk-side">
+        <div className="sk-kx-board">
+          <div className="sk-kx-team">
             {logo?<span className="sk-crest us img"><img src={mediaSrc(logo)} alt={teamName||''}/></span>
               :<span className="sk-crest us">{usAb}</span>}
+            <span className="sk-kx-side">{home?L('Ev sahibi','Home'):L('Deplasman','Away')}</span>
             <span className="sk-side-nm">{teamName||L('Biz','Us')}</span>
-            {scoreIn('scoreFor')}
           </div>
-          <div className="sk-score-mid">
+          <div className="sk-kx-mid">
+            <div className="sk-kx-score">
+              {scoreIn('scoreFor')}
+              <span className="sk-kx-sep" aria-hidden="true">:</span>
+              {scoreIn('scoreAgainst')}
+            </div>
             <span className={'sk-res'+(res?' '+res.k:'')}>{res?res.title:L('Sonuç','Result')}</span>
-            <span className="sk-score-dash" aria-hidden="true"><i/><i/></span>
           </div>
-          <div className="sk-side">
+          <div className="sk-kx-team">
             <span className="sk-crest them">{themAb}</span>
+            <span className="sk-kx-side">{home?L('Deplasman','Away'):L('Ev sahibi','Home')}</span>
             {field('opponent',L('Rakip takım','Opponent'),'sk-side-in')}
-            {scoreIn('scoreAgainst')}
           </div>
         </div>
-        <div className="sk-mf">
-          <label className="sk-mf-i"><SkIcClock/>
+        <div className="sk-kx-strip">
+          <div className="sk-kx-cell wide"><span className="sk-kx-k"><SkIcCal/>{L('Lig / Turnuva','League / Tournament')}</span>
+            {field('comp',L('Lig ya da turnuva','League or tournament'))}</div>
+          <div className="sk-kx-cell"><span className="sk-kx-k"><SkIcClock/>{L('Saat','Time')}</span>
             {readOnly?<span className="sk-mf-v">{s.time||'—'}</span>
-              :<input type="time" className="sk-mf-in sk-mf-time" value={s.time||''} onChange={e=>u({time:e.target.value})}/>}</label>
-          <label className="sk-mf-i grow"><SkIcPin/>{field('location',L('Salon / şehir','Venue / city'))}</label>
-          {dateKey&&<span className="sk-mf-i sk-mf-date">{fdLong(dateKey)}</span>}
+              :<input type="time" className="sk-mf-in sk-mf-time" value={s.time||''} onChange={e=>u({time:e.target.value})} aria-label={L('Saat','Time')}/>}</div>
+          <div className="sk-kx-cell wide"><span className="sk-kx-k"><SkIcPin/>{L('Salon / Şehir','Venue / City')}</span>
+            {field('location',L('Salon ya da şehir','Venue or city'))}</div>
+          <div className="sk-kx-cell"><span className="sk-kx-k">{L('Tarih','Date')}</span>
+            <span className="sk-kx-v">{dateKey?fdLong(dateKey):'—'}</span></div>
         </div>
       </div>
       {pickSquad&&<section className="sk-squad">
