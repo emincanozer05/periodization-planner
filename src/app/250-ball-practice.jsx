@@ -926,12 +926,15 @@ function BlockEd({block,onUpdate,onRemove,onDuplicate,index,dragB,setDragB,onDro
           {sesMoves}
           <button type="button" className="btn xs sec" onClick={onDuplicate}
             title={L('Bu bloğu çoğalt','Duplicate this block')}>⎘ {L('Çoğalt','Clone')}</button>
+          {/* Programlar sekmesi (270) bloğu kendi başlığındaki "Yazdır" menüsünden basar: orada
+              `hideBlockPrint` ile bu iki düğme gizlenir. */}
+          {!(printContext&&printContext.hideBlockPrint)&&<>
           <button type="button" className="btn xs sec"
             onClick={()=>printDayA4(printContext.title,printContext.subtitle,[printSession()])}
             title={L('Yalnızca bu bloğu yazdır','Print this block only')}>{L('Yazdır','Print')}</button>
           <button type="button" className="btn xs sec"
             onClick={()=>printDayA4(printContext.title,printContext.subtitle,[printSession()],{withImages:true})}
-            title={L('Yalnızca bu bloğu, yüklenen egzersiz görselleriyle yazdır','Print this block only, including the uploaded exercise images')}>{L('Görselle Yazdır','Print with Image')}</button>
+            title={L('Yalnızca bu bloğu, yüklenen egzersiz görselleriyle yazdır','Print this block only, including the uploaded exercise images')}>{L('Görselle Yazdır','Print with Image')}</button></>}
           <button type="button" className="btn xs sec iv-rmb"
             onClick={()=>{if(ses&&!ses.multi){ses.remove();return;}if(confirm(L('Blok silinsin mi?','Delete block?')))onRemove();}}
             title={ses&&!ses.multi?L('Bu seansı sil','Delete this session'):L('Bu bloğu sil','Delete this block')}>✕ {L('Kaldır','Remove')}</button>

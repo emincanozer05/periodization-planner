@@ -137,14 +137,16 @@ const RPT_BADGE_CSS=`/* Superset rows get the green badge; a plain sequence numb
 /* The masthead: the product line with the date, then the team's crest, what the sheet is,
    whose it is (with `info` — position, age — under the name) and, opposite, the session's
    numbers (rptHeadStats). `titleHTML` and `statsHTML` go in as markup, `info` as text. */
-function rptDocHead(titleHTML,sub,statsHTML,logo,info){
+/* `label`: the small line over the name — "Antrenman Programı" unless the caller passes its
+   own; '' leaves it off (the Programs tab prints only the club's name there). */
+function rptDocHead(titleHTML,sub,statsHTML,logo,info,label){
   const inf=(info||[]).map(x=>String(x==null?'':x).trim()).filter(Boolean);
   return`<div class="doc-top"><span class="doc-top-l"><span class="wm">COACH<b>OS</b></span><span class="wm-div"></span><span class="wm-sub">Coaching Operating System</span></span><span class="doc-top-date">${escHTML(String(sub==null?'':sub).replace(/,/g,' ·'))}</span></div>
 <div class="doc-head">
   <div class="doc-l">
     ${logo?`<span class="doc-logo-w"><img class="doc-logo" src="${escHTML(mediaSrc(logo))}" alt=""></span>`:''}
     <div>
-      <div class="lbl">${L('Antrenman Programı','Training Program')}</div>
+      ${label===''?'':`<div class="lbl">${label!=null?escHTML(label):L('Antrenman Programı','Training Program')}</div>`}
       <h1>${titleHTML}</h1>
       ${inf.length?`<div class="doc-info">${inf.map(escHTML).join('<i></i>')}</div>`:''}
     </div>
@@ -403,7 +405,7 @@ function buildSessionHTMLDoc(title,subtitle,sessions,opts){
     const rr=ss.map(sesRpeRange);
     return rptHeadStats(vol,Math.min(...rr.map(r=>r[0])),Math.max(...rr.map(r=>r[1])));
   };
-  const docHead=(t,sub,statsHTML,info)=>rptDocHead(t,sub,statsHTML,logo,info);
+  const docHead=(t,sub,statsHTML,info)=>rptDocHead(t,sub,statsHTML,logo,info,opts&&opts.headLabel);
   /* A block whose heading is the session's own title (a one-block session, or a block
      printed on its own, which is headed by it) would print the same line twice, one
      under the other — so its heading is left to the session banner. */

@@ -10979,6 +10979,75 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .dw-h select.ses-type-sel.dw-type:hover{border-bottom-color:var(--accent)!important}
 :root[data-theme="light"] .dw-h select.ses-type-sel.dw-type{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23334155' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
 :root[data-theme="light"] select.ses-type-sel option{background:#fff;color:#111}
+
+/* ---- Müsabaka kartı (sol: maç bir bakışta) ----
+   Üstte lig/turnuva ve iç saha/deplasman, ortada iki taraf (arma → ad → skor kutusu) ve
+   aralarında sonuç rozeti ile iki nokta; altta saat, salon ve tarih. Bizim arma takımın
+   logosu (`.sk-crest.img`). Lig, salon ve rakip kutuları önceden yazılanları önerir
+   (`sk-sug`); öneri listesi kartın dışına taşabilsin diye kart `overflow:visible`. */
+.sk-match{overflow:visible;border-radius:10px;background:var(--panel)}
+.sk-mh{padding:14px 16px 12px;gap:12px;border-bottom:1px solid var(--border)}
+.sk-mh-comp{gap:9px;color:var(--muted)}
+.sk-mh-comp>svg{flex:none}
+.sk-mh-comp .sk-sug{max-width:340px}
+.sk-mh-comp .sk-mf-in{max-width:none;font-weight:700!important}
+.sk-venue{flex:0 0 auto;gap:0;padding:3px;margin:0;border:1px solid var(--border2);border-radius:999px;background:var(--bg2)}
+.sk-venue button{flex:0 0 auto;min-width:92px;padding:6px 14px;border:0;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--muted);
+  transition:background .15s ease,color .15s ease}
+.sk-venue button:hover:not(:disabled):not(.on){color:var(--text)}
+.sk-venue button.on{background:var(--accent);color:#fff}
+
+.sk-score{grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);align-items:stretch;gap:10px;padding:24px 16px 22px}
+.sk-side{gap:10px;justify-content:flex-start}
+.sk-crest{width:68px;height:68px;border-radius:14px;font-size:15px;flex:none}
+.sk-crest.img{padding:7px;background:#fff;border:1px solid var(--border2);overflow:hidden}
+.sk-crest.img img{display:block;width:100%;height:100%;object-fit:contain}
+.sk-side-nm,.sk-side .sk-sug{height:36px;line-height:36px}
+.sk-side-nm{font-size:15px;font-weight:800;letter-spacing:-.005em}
+.sk-side .sk-sug{display:block;width:100%;max-width:260px}
+.sk-side .sk-side-in{height:36px;max-width:none;font-size:15px!important;font-weight:800;text-align:center;
+  background:transparent!important;border:0!important;border-bottom:1px dashed var(--border2)!important;border-radius:0!important}
+.sk-side .sk-side-in:hover{border-bottom-color:var(--text2)!important}
+.sk-side .sk-side-in:focus{border-bottom:1px solid var(--accent)!important}
+.sk-side .sk-side-in::placeholder{color:var(--dim);font-weight:600}
+.sk-score-n{width:76px;height:76px;font-size:44px!important;padding:0!important;border-radius:12px!important;box-sizing:border-box}
+input.sk-score-n{background:var(--bg2)!important;border:1px solid var(--border2)!important}
+input.sk-score-n:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.sk-score-mid{justify-content:space-between;gap:0;padding:22px 0 0}
+.sk-score-dash{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;height:76px}
+.sk-score-dash i{display:block;width:7px;height:7px;border-radius:50%;background:var(--dim)}
+
+.sk-mf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:12px 16px;border-radius:0 0 10px 10px}
+.sk-mf-i{gap:8px}
+.sk-mf-i .sk-sug{flex:1;min-width:0}
+.sk-mf-in,.sk-mf-time{height:34px}
+.sk-mf-date{padding:6px 10px;border:1px solid var(--border);border-radius:999px;color:var(--muted);white-space:nowrap}
+
+/* Öneri listesi ("Önceden yazılanlar") */
+.sk-sug{position:relative;display:block;min-width:0;width:100%}
+.sk-sug-m{position:absolute;z-index:60;top:calc(100% + 4px);left:0;right:0;min-width:200px;max-height:280px;overflow-y:auto;
+  display:flex;flex-direction:column;padding:4px;text-align:left;line-height:normal;text-transform:none;letter-spacing:normal;background:var(--elevated,var(--panel));
+  border:1px solid var(--border2);border-radius:8px;box-shadow:0 16px 36px -12px rgba(0,0,0,.6);animation:skSugIn .14s ease-out both}
+@keyframes skSugIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.sk-sug-h{padding:6px 8px 4px;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9.5px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--dim)}
+.sk-sug-o{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 4px 0 9px;border-radius:6px;cursor:pointer;
+  font-size:13px;font-weight:600;color:var(--text2)}
+.sk-sug-o.hi{background:var(--hover);color:var(--text)}
+.sk-sug-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-sug-x{flex:none;width:24px;height:24px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dim);
+  font-size:15px;line-height:1;cursor:pointer;opacity:0;transition:opacity .12s ease}
+.sk-sug-o.hi .sk-sug-x{opacity:1}
+.sk-sug-x:hover{color:var(--red,#ef4444);background:color-mix(in srgb,var(--red,#ef4444) 12%,transparent)}
+@media (max-width:640px){
+  .sk-score{grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);padding:18px 10px}
+  .sk-crest{width:54px;height:54px}
+  .sk-score-n{width:62px;height:62px;font-size:34px!important}
+  .sk-score-dash{height:62px}
+  .sk-mf{grid-template-columns:auto minmax(0,1fr)}
+  .sk-mf-date{grid-column:1/-1;justify-self:start;margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){.sk-sug-m{animation:none}.sk-venue button,.sk-sug-x{transition:none}}
 /* ═══════════════════════════════════════════════════════════════════════════
    SEZON PLANLAMASI — Sezon sekmesindeki tek panel (`sp-*`, 180-season-plan.jsx)
 
@@ -11587,6 +11656,44 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
   .pg-ed,.pg-start,.pg-scrim,.pg-dlg,.pg-asg,.pg-toast{animation:none}
   .pg-blank:hover,.pg-tplc:hover{transform:none}
 }
+
+/* ── Tür seçici: açılır kutu (`pg-tdd`) ─────────────────────────────────────────
+   Düğmede seçili türün noktası ve adı; liste altında açılır, her satır türün renk noktasıyla. */
+.pg-tdd{position:relative;align-self:flex-start;max-width:100%}
+.pg-tdd-b{display:inline-flex;align-items:center;gap:8px;height:34px;min-width:230px;max-width:100%;padding:0 12px;cursor:pointer;
+  font:inherit;font-size:13px;font-weight:700;color:var(--text);text-align:left;
+  background:color-mix(in srgb,var(--tc) 12%,var(--pg-box,var(--bg2)));border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);
+  border-radius:var(--pg-rs,6px);transition:border-color .15s ease,background .15s ease}
+.pg-tdd-b.empty{color:var(--muted);font-weight:600;background:var(--pg-box,var(--bg2));border-color:var(--pg-line2,var(--border2))}
+.pg-tdd-b:hover{border-color:var(--tc)}
+.pg-tdd-b.empty:hover{border-color:var(--text2)}
+.pg-tdd-b>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--tc)}
+.pg-tdd-b>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-tdd-b>svg{flex:none;color:var(--muted);transition:transform .18s var(--ease-out,ease)}
+.pg-tdd.open .pg-tdd-b>svg{transform:rotate(180deg)}
+.pg-tdd-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pg-tdd-m{position:absolute;z-index:40;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;max-width:min(320px,90vw);
+  display:flex;flex-direction:column;padding:4px;background:var(--elevated,var(--panel));border:1px solid var(--pg-line2,var(--border2));
+  border-radius:var(--pg-r,8px);box-shadow:0 14px 34px -10px rgba(0,0,0,.55);animation:pgDdIn .14s var(--ease-out,ease) both}
+@keyframes pgDdIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.pg-tdd-o{display:flex;align-items:center;gap:9px;width:100%;min-height:32px;padding:0 10px;cursor:pointer;font:inherit;font-size:13px;
+  font-weight:600;color:var(--text2);text-align:left;background:transparent;border:0;border-radius:var(--pg-rs,6px)}
+.pg-tdd-o>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--tc)}
+.pg-tdd-o>span{flex:1;white-space:nowrap}
+.pg-tdd-o>svg{flex:none;color:var(--tc)}
+.pg-tdd-o.hi{background:var(--hover);color:var(--text)}
+.pg-tdd-o.on{color:var(--text);background:color-mix(in srgb,var(--tc) 14%,transparent)}
+.pg-dlg .pg-tdd,.pg-dlg .pg-tdd-b{width:100%}
+
+/* ── Yazdır menüsü (`pg-pr`): görselsiz / görsel ile ─────────────────────────── */
+.pg-pr{position:relative;display:inline-flex}
+.pg-pr-m{position:absolute;z-index:40;top:calc(100% + 4px);left:0;min-width:150px;display:flex;flex-direction:column;padding:4px;
+  background:var(--elevated,var(--panel));border:1px solid var(--pg-line2,var(--border2));border-radius:var(--pg-r,8px);
+  box-shadow:0 14px 34px -10px rgba(0,0,0,.55);animation:pgDdIn .14s var(--ease-out,ease) both}
+.pg-pr-m button{display:flex;align-items:center;min-height:30px;padding:0 10px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;
+  color:var(--text2);text-align:left;white-space:nowrap;background:transparent;border:0;border-radius:var(--pg-rs,6px)}
+.pg-pr-m button:hover,.pg-pr-m button:focus-visible{background:var(--hover);color:var(--text);outline:none}
+@media (prefers-reduced-motion:reduce){.pg-tdd-m,.pg-pr-m{animation:none}.pg-tdd-b>svg{transition:none}}
 </style>
 </head>
 <body>
@@ -16828,14 +16935,16 @@ const RPT_BADGE_CSS=`/* Superset rows get the green badge; a plain sequence numb
 /* The masthead: the product line with the date, then the team's crest, what the sheet is,
    whose it is (with `info` — position, age — under the name) and, opposite, the session's
    numbers (rptHeadStats). `titleHTML` and `statsHTML` go in as markup, `info` as text. */
-function rptDocHead(titleHTML,sub,statsHTML,logo,info){
+/* `label`: the small line over the name — "Antrenman Programı" unless the caller passes its
+   own; '' leaves it off (the Programs tab prints only the club's name there). */
+function rptDocHead(titleHTML,sub,statsHTML,logo,info,label){
   const inf=(info||[]).map(x=>String(x==null?'':x).trim()).filter(Boolean);
   return`<div class="doc-top"><span class="doc-top-l"><span class="wm">COACH<b>OS</b></span><span class="wm-div"></span><span class="wm-sub">Coaching Operating System</span></span><span class="doc-top-date">${escHTML(String(sub==null?'':sub).replace(/,/g,' ·'))}</span></div>
 <div class="doc-head">
   <div class="doc-l">
     ${logo?`<span class="doc-logo-w"><img class="doc-logo" src="${escHTML(mediaSrc(logo))}" alt=""></span>`:''}
     <div>
-      <div class="lbl">${L('Antrenman Programı','Training Program')}</div>
+      ${label===''?'':`<div class="lbl">${label!=null?escHTML(label):L('Antrenman Programı','Training Program')}</div>`}
       <h1>${titleHTML}</h1>
       ${inf.length?`<div class="doc-info">${inf.map(escHTML).join('<i></i>')}</div>`:''}
     </div>
@@ -17094,7 +17203,7 @@ function buildSessionHTMLDoc(title,subtitle,sessions,opts){
     const rr=ss.map(sesRpeRange);
     return rptHeadStats(vol,Math.min(...rr.map(r=>r[0])),Math.max(...rr.map(r=>r[1])));
   };
-  const docHead=(t,sub,statsHTML,info)=>rptDocHead(t,sub,statsHTML,logo,info);
+  const docHead=(t,sub,statsHTML,info)=>rptDocHead(t,sub,statsHTML,logo,info,opts&&opts.headLabel);
   /* A block whose heading is the session's own title (a one-block session, or a block
      printed on its own, which is headed by it) would print the same line twice, one
      under the other — so its heading is left to the session banner. */
@@ -23444,6 +23553,96 @@ function SkSec({title,sub,children}){
   </section>);
 }
 
+/* ---- Müsabaka penceresinin hafızası --------------------------------------------------
+   Lig / turnuva, salon ve rakip kutuları önceden yazılanları hatırlar: kutuya girince (ya da
+   yazdıkça) altında uyan eski değerler listelenir, tıklayınca yerleşir. İki kaynak:
+     • bütün takımların fikstürü (`setup.competitions`, Sezon ekranı — takvimdeki maçlar oraya
+       zaten yazılıyor ve cihazlar arasında senkronlu). App (690) her değişimde kaydeder.
+     • bu cihazda yazılanlar (localStorage): fikstüre düşmeyen bir değer de bir dahakine gelir.
+   Yanındaki × bir öneriyi listeden gizler (fikstürdeki maç değişmez). */
+const SK_MEM_FIELDS=['comp','location','opponent'];
+const SK_MEM_LS='coachos.matchMemory.v1';
+let _skMemTeams={comp:[],location:[],opponent:[]};
+const skMemKey=x=>String(x||'').trim().toLocaleLowerCase('tr');
+function registerMatchMemory(teams){
+  const out={};
+  SK_MEM_FIELDS.forEach(f=>{
+    const m=new Map();
+    (teams||[]).forEach(t=>((t&&t.setup&&t.setup.competitions)||[]).forEach(c=>{
+      const v=String((c&&c[f])||'').trim();if(!v||v.length>80)return;
+      const k=skMemKey(v);const cur=m.get(k)||{v,n:0,d:''};
+      cur.n++;if(String(c.date||'')>cur.d){cur.d=String(c.date||'');cur.v=v;}
+      m.set(k,cur);
+    }));
+    out[f]=[...m.values()].sort((a,b)=>b.n-a.n||b.d.localeCompare(a.d)).map(x=>x.v);
+  });
+  _skMemTeams=out;
+}
+function skMemLocal(){
+  try{const o=JSON.parse(localStorage.getItem(SK_MEM_LS)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}
+  catch(e){return{};}
+}
+function skMemSave(o){try{localStorage.setItem(SK_MEM_LS,JSON.stringify(o));}catch(e){}}
+function skMemAdd(field,v){
+  v=String(v||'').trim();if(!v||v.length>80)return;
+  const o=skMemLocal();const k=skMemKey(v);
+  o[field]=[v,...(Array.isArray(o[field])?o[field]:[]).filter(x=>skMemKey(x)!==k)].slice(0,40);
+  const hid=o.hidden&&Array.isArray(o.hidden[field])?o.hidden[field]:null;
+  if(hid)o.hidden[field]=hid.filter(x=>x!==k);
+  skMemSave(o);
+}
+function skMemForget(field,v){
+  const o=skMemLocal();const k=skMemKey(v);
+  o[field]=(Array.isArray(o[field])?o[field]:[]).filter(x=>skMemKey(x)!==k);
+  o.hidden=o.hidden&&typeof o.hidden==='object'?o.hidden:{};
+  o.hidden[field]=[...new Set([...(Array.isArray(o.hidden[field])?o.hidden[field]:[]),k])].slice(-200);
+  skMemSave(o);
+}
+/* Bu cihazda son yazılanlar önce, sonra fikstürde en çok geçenler; tekrar ve gizlenen yok. */
+function skMemList(field){
+  const o=skMemLocal();
+  const hid=new Set(o.hidden&&Array.isArray(o.hidden[field])?o.hidden[field]:[]);
+  const seen=new Set();const out=[];
+  [...(Array.isArray(o[field])?o[field]:[]),...((_skMemTeams&&_skMemTeams[field])||[])].forEach(v=>{
+    const k=skMemKey(v);if(!k||seen.has(k)||hid.has(k))return;seen.add(k);out.push(String(v).trim());});
+  return out;
+}
+/* Hatırlayan kutu: LiveInput gibi yazar, odakta önerileri açar. ↑ ↓ gezer, Enter seçer, Esc kapatır. */
+function SkSuggest({field,value,onChange,placeholder,className,ariaLabel}){
+  const[v,set]=useLiveValue(value==null?'':value,onChange);
+  const[open,setOpen]=useState(false);
+  const[hi,setHi]=useState(-1);
+  const[,bump]=useState(0);
+  const q=skMemKey(v);
+  const opts=open?skMemList(field).filter(x=>{const k=skMemKey(x);return k!==q&&(!q||k.includes(q));}).slice(0,8):[];
+  const show=open&&opts.length>0;
+  const pick=x=>{set(x);skMemAdd(field,x);setOpen(false);setHi(-1);};
+  const key=e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      if(!open){setOpen(true);return;}
+      if(!opts.length)return;e.preventDefault();
+      setHi(h=>{const n=opts.length;return((h<0?(e.key==='ArrowDown'?-1:0):h)+(e.key==='ArrowDown'?1:-1)+n)%n;});return;}
+    if(e.key==='Enter'&&show&&hi>=0){e.preventDefault();pick(opts[hi]);return;}
+    if(e.key==='Escape'&&show){e.preventDefault();e.stopPropagation();setOpen(false);}
+  };
+  return(<span className={'sk-sug'+(show?' open':'')}>
+    <input className={className} value={v} placeholder={placeholder} aria-label={ariaLabel||placeholder}
+      role="combobox" aria-expanded={show} aria-autocomplete="list" autoComplete="off"
+      onChange={e=>{set(e.target.value);setOpen(true);setHi(-1);}}
+      onFocus={()=>setOpen(true)} onClick={()=>setOpen(true)}
+      onBlur={()=>{setOpen(false);setHi(-1);skMemAdd(field,v);}} onKeyDown={key}/>
+    {show&&<span className="sk-sug-m" role="listbox">
+      <span className="sk-sug-h">{L('Önceden yazılanlar','Used before')}</span>
+      {opts.map((x,i)=><span key={x} role="option" aria-selected={i===hi} className={'sk-sug-o'+(i===hi?' hi':'')}
+        onMouseEnter={()=>setHi(i)} onMouseDown={e=>{e.preventDefault();pick(x);}}>
+        <span className="sk-sug-t">{x}</span>
+        <button type="button" tabIndex={-1} className="sk-sug-x" title={L('Listeden kaldır','Remove from the list')} aria-label={L('Listeden kaldır','Remove from the list')}
+          onMouseDown={e=>{e.preventDefault();e.stopPropagation();skMemForget(field,x);bump(n=>n+1);}}>×</button>
+      </span>)}
+    </span>}
+  </span>);
+}
+
 /* THE WINDOW A NON-S&C SESSION OPENS IN. A team practice, a match and a test day are not
    written as exercises — that is the S&C coach's work, and these three are not — so
    instead of blocks each gets the handful of fields that describe it:
@@ -23534,7 +23733,9 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
     const home=m.venue!=='away';
     const usAb=compAbbr(teamName)||L('BİZ','US'),themAb=compAbbr(m.opponent)||L('RAK','OPP');
     const field=(k,ph,cls)=>readOnly?<span className={'sk-mf-v '+(cls||'')}>{m[k]||'—'}</span>
-      :<LiveInput className={'sk-mf-in '+(cls||'')} value={m[k]||''} onChange={v=>um({[k]:v})} placeholder={ph}/>;
+      :<SkSuggest field={k} className={'sk-mf-in '+(cls||'')} value={m[k]||''} onChange={v=>um({[k]:v})} placeholder={ph}/>;
+    /* Bizim arma: takımın Kurulum'da yüklenen logosu kendiliğinden gelir; yoksa kısaltma. */
+    const logo=teamLogo();
     /* The game at a glance on the left: the two sides and the score across the middle,
        where it was played and what it counted for above, when below. Every field here is
        also the fixture's on the Season screen — typed in either place, it shows in both.
@@ -23552,13 +23753,14 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
         </div>
         <div className="sk-score">
           <div className="sk-side">
-            <span className="sk-crest us">{usAb}</span>
+            {logo?<span className="sk-crest us img"><img src={mediaSrc(logo)} alt={teamName||''}/></span>
+              :<span className="sk-crest us">{usAb}</span>}
             <span className="sk-side-nm">{teamName||L('Biz','Us')}</span>
             {scoreIn('scoreFor')}
           </div>
           <div className="sk-score-mid">
             <span className={'sk-res'+(res?' '+res.k:'')}>{res?res.title:L('Sonuç','Result')}</span>
-            <span className="sk-score-dash">:</span>
+            <span className="sk-score-dash" aria-hidden="true"><i/><i/></span>
           </div>
           <div className="sk-side">
             <span className="sk-crest them">{themAb}</span>
@@ -25973,12 +26175,15 @@ function BlockEd({block,onUpdate,onRemove,onDuplicate,index,dragB,setDragB,onDro
           {sesMoves}
           <button type="button" className="btn xs sec" onClick={onDuplicate}
             title={L('Bu bloğu çoğalt','Duplicate this block')}>⎘ {L('Çoğalt','Clone')}</button>
+          {/* Programlar sekmesi (270) bloğu kendi başlığındaki "Yazdır" menüsünden basar: orada
+              `hideBlockPrint` ile bu iki düğme gizlenir. */}
+          {!(printContext&&printContext.hideBlockPrint)&&<>
           <button type="button" className="btn xs sec"
             onClick={()=>printDayA4(printContext.title,printContext.subtitle,[printSession()])}
             title={L('Yalnızca bu bloğu yazdır','Print this block only')}>{L('Yazdır','Print')}</button>
           <button type="button" className="btn xs sec"
             onClick={()=>printDayA4(printContext.title,printContext.subtitle,[printSession()],{withImages:true})}
-            title={L('Yalnızca bu bloğu, yüklenen egzersiz görselleriyle yazdır','Print this block only, including the uploaded exercise images')}>{L('Görselle Yazdır','Print with Image')}</button>
+            title={L('Yalnızca bu bloğu, yüklenen egzersiz görselleriyle yazdır','Print this block only, including the uploaded exercise images')}>{L('Görselle Yazdır','Print with Image')}</button></>}
           <button type="button" className="btn xs sec iv-rmb"
             onClick={()=>{if(ses&&!ses.multi){ses.remove();return;}if(confirm(L('Blok silinsin mi?','Delete block?')))onRemove();}}
             title={ses&&!ses.multi?L('Bu seansı sil','Delete this session'):L('Bu bloğu sil','Delete this block')}>✕ {L('Kaldır','Remove')}</button>
@@ -26728,8 +26933,7 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
        hareket paterni tablosu, antrenman özellikleri. Program bir tarihe bağlı değildir.
      • ŞABLON OLARAK SAKLA — programın kopyası, antrenman türüyle (Kuvvet, Güç, Kondisyon…)
        etiketlenir; şablon listesi türe göre süzülür. Şablondan tek tıkla yeni program açılır.
-     • KOPYALA / ATA — program çoğaltılır ya da panoya (takvimin yapıştır düğmesi) kopyalanır;
-       "Sporculara Ata" sekme değiştirmeden seçilen sporcuların kişisel takvimine, seçilen
+     • ATA — "Sporculara Ata" sekme değiştirmeden seçilen sporcuların kişisel takvimine, seçilen
        günlere (isteğe bağlı haftalık tekrarla) birer bağımsız seans olarak yazar. Son atama
        birkaç saniye içinde geri alınabilir.
 
@@ -26741,17 +26945,21 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
    otomatik profil kaydı yok). Sporcuya atanan kopya `sessionFromClipboard` (060) ile yeni
    kimlikler alır ve `progId` ile programına bağlı kalır.
    ========================================================= */
+/* Tür listesi (açılır kutudaki sıra). Kimlikler eski kayıtlarla uyumlu kalır: `speed`,
+   `prevention`, `rehab` yalnızca yeniden adlandırıldı; `other` artık seçilemez (`old`),
+   eski kayıtlarda etiketi görünmeye devam eder. */
 const PG_TYPES=[
-  {id:'strength',    tr:'Kuvvet',             en:'Strength',          c:'#3aa0e6'},
-  {id:'power',       tr:'Güç & Patlayıcılık', en:'Power',             c:'#f97316'},
-  {id:'hypertrophy', tr:'Hipertrofi',         en:'Hypertrophy',       c:'#a78bfa'},
-  {id:'speed',       tr:'Hız & Çeviklik',     en:'Speed & Agility',   c:'#eab308'},
-  {id:'conditioning',tr:'Kondisyon',          en:'Conditioning',      c:'#ef4444'},
-  {id:'mobility',    tr:'Mobilite',           en:'Mobility',          c:'#14b8a6'},
-  {id:'prevention',  tr:'Sakatlık Önleme',    en:'Injury Prevention', c:'#22c55e'},
-  {id:'rehab',       tr:'Rehabilitasyon',     en:'Rehab',             c:'#ec4899'},
-  {id:'recovery',    tr:'Toparlanma',         en:'Recovery',          c:'#06b6d4'},
-  {id:'other',       tr:'Diğer',              en:'Other',             c:'#8b93a1'},
+  {id:'strength',    tr:'Kuvvet',                        en:'Strength',                 c:'#3aa0e6'},
+  {id:'power',       tr:'Güç & Patlayıcılık',            en:'Power',                    c:'#f97316'},
+  {id:'hypertrophy', tr:'Hipertrofi',                    en:'Hypertrophy',              c:'#a78bfa'},
+  {id:'plyo',        tr:'Pliyometrik',                   en:'Plyometrics',              c:'#fb7185'},
+  {id:'speed',       tr:'Çok Yönlü Hız',                 en:'Multidirectional Speed',   c:'#eab308'},
+  {id:'conditioning',tr:'Kondisyon',                     en:'Conditioning',             c:'#ef4444'},
+  {id:'mobility',    tr:'Mobilite',                      en:'Mobility',                 c:'#14b8a6'},
+  {id:'prevention',  tr:'Sakatlık Riskini Azaltma',      en:'Injury Risk Reduction',    c:'#22c55e'},
+  {id:'rehab',       tr:'Rehabilitasyon & Sahaya Dönüş', en:'Rehab & Return to Play',   c:'#ec4899'},
+  {id:'recovery',    tr:'Toparlanma',                    en:'Recovery',                 c:'#06b6d4'},
+  {id:'other',       tr:'Diğer',                         en:'Other',                    c:'#8b93a1',old:true},
 ];
 const PG_TYPE_BY=Object.fromEntries(PG_TYPES.map(t=>[t.id,t]));
 const pgTypeLbl=id=>{const t=PG_TYPE_BY[id];return t?L(t.tr,t.en):L('Türsüz','Untyped');};
@@ -26893,21 +27101,53 @@ function PgCard({p,active,onOpen,onAssign,onDup}){
   </div>);
 }
 
-/* ---- Tür seçici (çip satırı) ------------------------------------------------------ */
-function PgTypePick({value,onChange,allowNone}){
-  return(<div className="pg-types" role="radiogroup" aria-label={L('Antrenman türü','Training type')}>
-    {allowNone&&<button type="button" role="radio" aria-checked={!value} className={'pg-tc'+(!value?' on':'')}
-      style={{'--tc':'#8b93a1'}} onClick={()=>onChange('')}>{L('Türsüz','Untyped')}</button>}
-    {PG_TYPES.map(t=><button key={t.id} type="button" role="radio" aria-checked={value===t.id}
-      className={'pg-tc'+(value===t.id?' on':'')} style={{'--tc':t.c}} onClick={()=>onChange(t.id)}>
-      <i aria-hidden="true"/>{L(t.tr,t.en)}</button>)}
+/* ---- Tür seçici (açılır kutu) -----------------------------------------------------
+   Renk noktalı düğme; tıklanınca tür listesi altında açılır. Dışarı tıklama ya da Esc kapatır,
+   ok tuşları listede gezer. Eski (`old`) türler listede yok, seçiliyse düğmede adıyla durur. */
+function PgTypePick({value,onChange}){
+  const[open,setOpen]=useState(false);
+  const[hi,setHi]=useState(-1);
+  const ref=useRef(null);
+  const list=PG_TYPES.filter(t=>!t.old);
+  const cur=PG_TYPE_BY[value]||null;
+  useEffect(()=>{
+    if(!open)return;
+    const out=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
+    document.addEventListener('mousedown',out);document.addEventListener('touchstart',out);
+    return()=>{document.removeEventListener('mousedown',out);document.removeEventListener('touchstart',out);};
+  },[open]);
+  const pick=id=>{setOpen(false);if(id!==value)onChange(id);};
+  const key=e=>{
+    if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();setOpen(false);return;}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+      if(!open){setOpen(true);setHi(Math.max(0,list.findIndex(t=>t.id===value)));return;}
+      setHi(h=>{const n=list.length;return((h<0?0:h)+(e.key==='ArrowDown'?1:-1)+n)%n;});return;}
+    if((e.key==='Enter'||e.key===' ')&&open&&hi>=0){e.preventDefault();pick(list[hi].id);}
+  };
+  return(<div className={'pg-tdd'+(open?' open':'')} ref={ref} style={{'--tc':cur?cur.c:'#8b93a1'}} onKeyDown={key}>
+    <button type="button" className={'pg-tdd-b'+(cur?'':' empty')} aria-haspopup="listbox" aria-expanded={open}
+      aria-label={L('Antrenman türü','Training type')}
+      onClick={()=>{setOpen(o=>!o);setHi(list.findIndex(t=>t.id===value));}}>
+      {cur&&<i aria-hidden="true"/>}
+      <span>{cur?L(cur.tr,cur.en):L('Antrenman türü seç','Choose a training type')}</span>
+      <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    </button>
+    {open&&<div className="pg-tdd-m" role="listbox" aria-label={L('Antrenman türü','Training type')}>
+      {list.map((t,i)=><button key={t.id} type="button" role="option" aria-selected={value===t.id}
+        className={'pg-tdd-o'+(value===t.id?' on':'')+(i===hi?' hi':'')} style={{'--tc':t.c}}
+        onMouseEnter={()=>setHi(i)} onClick={()=>pick(t.id)}>
+        <i aria-hidden="true"/><span>{L(t.tr,t.en)}</span>
+        {value===t.id&&<PgIc d={PG_IC.check} size={13}/>}</button>)}
+    </div>}
   </div>);
 }
 
 /* ---- Şablon olarak kaydet penceresi -------------------------------------------------- */
-function PgSaveTpl({prog,onClose,onSave}){
-  const[name,setName]=useState(pgName(prog));
-  const[type,setType]=useState(prog.type||'');
+/* `linked`: programın bağlı olduğu şablon (şablondan açıldıysa ya da daha önce şablon olarak
+   kaydedildiyse). Varsa kaydetmek o şablonu GÜNCELLER; yeni şablon yalnızca istenirse açılır. */
+function PgSaveTpl({prog,linked,onClose,onSave}){
+  const[name,setName]=useState(linked?pgName(linked)||pgName(prog):pgName(prog));
+  const[type,setType]=useState(prog.type||(linked&&linked.type)||'');
   useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k);},[]);
   const ok=String(name).trim()&&type;
   return ReactDOM.createPortal(<div className="pg-scrim" onClick={onClose}>
@@ -26915,17 +27155,19 @@ function PgSaveTpl({prog,onClose,onSave}){
       <div className="pg-dlg-h">
         <span className="pg-dlg-ic"><PgIc d={PG_IC.tpl} size={18}/></span>
         <div><b>{L('Şablon olarak kaydet','Save as template')}</b>
-          <em>{L('Programın bir kopyası şablon kütüphanesine, seçtiğin türün altına girer.','A copy of the programme goes into the template library, under the type you pick.')}</em></div>
+          <em>{linked?L(`Bu program "${pgName(linked)}" şablonuna bağlı: kaydedince o şablon güncellenir, yeni şablon açılmaz.`,`This programme is linked to "${pgName(linked)}": saving updates that template instead of adding a new one.`)
+            :L('Programın bir kopyası şablon kütüphanesine, seçtiğin türün altına girer.','A copy of the programme goes into the template library, under the type you pick.')}</em></div>
         <button type="button" className="pg-ib" onClick={onClose} aria-label={L('Kapat','Close')}><PgIc d={PG_IC.x}/></button>
       </div>
       <label className="pg-fl"><span>{L('Şablon adı','Template name')}</span>
         <input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder={L('Örn. Alt vücut kuvvet A','e.g. Lower body strength A')}
-          onKeyDown={e=>{if(e.key==='Enter'&&ok)onSave(String(name).trim(),type);}}/></label>
+          onKeyDown={e=>{if(e.key==='Enter'&&ok)onSave(String(name).trim(),type,!!linked);}}/></label>
       <div className="pg-fl"><span>{L('Antrenman türü','Training type')}</span>
         <PgTypePick value={type} onChange={setType}/></div>
       <div className="pg-dlg-f">
         <button type="button" className="btn sec sm" onClick={onClose}>{L('Vazgeç','Cancel')}</button>
-        <button type="button" className="btn sm" disabled={!ok} onClick={()=>onSave(String(name).trim(),type)}>{L('Şablonu kaydet','Save template')}</button>
+        {linked&&<button type="button" className="btn sec sm" disabled={!ok} onClick={()=>onSave(String(name).trim(),type,false)}>{L('Yeni şablon olarak kaydet','Save as a new template')}</button>}
+        <button type="button" className="btn sm" disabled={!ok} onClick={()=>onSave(String(name).trim(),type,!!linked)}>{linked?L('Şablonu güncelle','Update template'):L('Şablonu kaydet','Save template')}</button>
       </div>
     </div>
   </div>,document.body);
@@ -27104,6 +27346,28 @@ function PgGallery({tpls,onOpen,onUse,onBlank}){
 }
 
 /* ---- Sekme ---------------------------------------------------------------------- */
+/* ---- Yazdır: küçük seçim menüsü (görselsiz / görsel ile) ---------------------------- */
+function PgPrintBtn({onPrint}){
+  const[open,setOpen]=useState(false);
+  const ref=useRef(null);
+  useEffect(()=>{
+    if(!open)return;
+    const out=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
+    const esc=e=>{if(e.key==='Escape')setOpen(false);};
+    document.addEventListener('mousedown',out);document.addEventListener('touchstart',out);document.addEventListener('keydown',esc);
+    return()=>{document.removeEventListener('mousedown',out);document.removeEventListener('touchstart',out);document.removeEventListener('keydown',esc);};
+  },[open]);
+  const go=w=>{setOpen(false);onPrint(w);};
+  return(<div className={'pg-pr'+(open?' open':'')} ref={ref}>
+    <button type="button" className="btn sec sm" aria-haspopup="menu" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
+      <PgIc d={PG_IC.print} size={14}/>{L('Yazdır','Print')}</button>
+    {open&&<div className="pg-pr-m" role="menu">
+      <button type="button" role="menuitem" onClick={()=>go(false)}>{L('Görselsiz','Without images')}</button>
+      <button type="button" role="menuitem" onClick={()=>go(true)}>{L('Görsel ile','With images')}</button>
+    </div>}
+  </div>);
+}
+
 function ProgramsView({data,setData,team,updateTeam}){
   const all=useMemo(()=>(Array.isArray(data.templates)?data.templates:[]).filter(p=>p&&p.id),[data.templates]);
   const progs=useMemo(()=>all.filter(p=>!pgIsTpl(p)).sort((a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||''))),[all]);
@@ -27146,15 +27410,34 @@ function ProgramsView({data,setData,team,updateTeam}){
     (!qn.length||(()=>{const t=phNorm([pgName(p),pgTypeLbl(p.type),p.note||'',...pgStats(p).names].join(' '));return qn.every(x=>t.includes(x));})()));
 
   const newProg=(type)=>add(pgNew('prog',type||'',''));
-  const fromTpl=t=>{const c=pgClone(t,{kind:'prog',name:pgName(t)});add(c);say(L(`"${pgName(t)}" şablonundan yeni program açıldı`,`New programme opened from "${pgName(t)}"`));};
+  const fromTpl=t=>{const c=pgClone(t,{kind:'prog',name:pgName(t),tplId:t.id});add(c);say(L(`"${pgName(t)}" şablonundan yeni program açıldı`,`New programme opened from "${pgName(t)}"`));};
   const dup=p=>{const c=pgClone(p,{name:`${pgName(p)||L('Program','Programme')} ${L('(kopya)','(copy)')}`});add(c);say(L('Program çoğaltıldı','Programme duplicated'));};
   const del=p=>{if(!confirm(L(`"${pgName(p)||'Adsız program'}" silinsin mi? Sporcuların takvimine daha önce yazılan kopyalar kalır.`,`Delete "${pgName(p)||'Untitled programme'}"? Copies already written to athletes' calendars stay.`)))return;
     write(list=>list.filter(x=>x&&x.id!==p.id));if(selId===p.id)setSelId(null);say(L('Silindi','Deleted'));};
-  const saveAsTpl=(name,type)=>{const c=pgClone(sel,{kind:'tpl',name,type});write(list=>[c,...list]);setTplOpen(false);
+  /* Şablon olarak kaydet: program bir şablona bağlıysa (şablondan açıldı / daha önce kaydedildi)
+     o şablon yerinde güncellenir; yoksa yeni şablon açılır ve program ona bağlanır — sonraki
+     kayıtlar artık aynı şablonu günceller, her seferinde yeni kayıt birikmez. */
+  const linkedTpl=p=>{const id=p&&p.tplId;return id?all.find(x=>x&&x.id===id&&pgIsTpl(x))||null:null;};
+  const saveAsTpl=(name,type,update)=>{
+    const src=sel;const lk=update?linkedTpl(src):null;setTplOpen(false);
+    if(lk){
+      const ses=pgJson(pgSession(src));
+      patch(lk.id,{name,type,note:src.note||lk.note||'',session:{...ses,id:'tpl_'+lk.id,name}});
+      say(L(`"${name}" şablonu güncellendi`,`Template "${name}" updated`));return;
+    }
+    const c=pgClone(src,{kind:'tpl',name,type});delete c.tplId;
+    write(list=>[c,...list.map(p=>p&&p.id===src.id?{...p,tplId:c.id}:p)]);
     say(L(`Şablon kaydedildi · ${pgTypeLbl(type)}`,`Template saved · ${pgTypeLbl(type)}`));};
-  const toClip=p=>{copySessionToClipboard({...pgSession(p),name:pgName(p)||L('Program','Programme')});
-    say(L('Panoya kopyalandı — takvimde istediğin güne "Yapıştır" ile ekleyebilirsin','Copied — paste it onto any day in a calendar'));};
-  const printIt=p=>printDayA4((team&&team.setup&&team.setup.teamName)||'',pgName(p),[{...pgSession(p),name:pgName(p)||L('Program','Programme')}]);
+  /* Açık şablonun "Kaydet"i: düzenlemeler zaten bu şablonun üstüne yazılıyor; düğme yeni kayıt
+     açmaz, aynı şablonu (adıyla birlikte) kaydedip onaylar. */
+  const saveTpl=p=>{patch(p.id,q=>({session:{...pgSession(q),name:pgName(q)}}));
+    say(L(`"${pgName(p)||'Şablon'}" güncellendi`,`"${pgName(p)||'Template'}" updated`));};
+  /* Çıktının başlığında yalnızca kulübün adı durur ("Antrenman Programı" etiketi ve takımın
+     yaş grubu yok): Kurulum'daki kulüp adı, yoksa takım adının parantez öncesi. */
+  const clubTitle=()=>{const su=(team&&team.setup)||{};
+    return String(su.clubName||'').trim()||String(su.teamName||'').replace(/\s*[(\[].*?[)\]]\s*$/,'').trim();};
+  const printIt=(p,withImages)=>printDayA4(clubTitle(),pgName(p),[{...pgSession(p),name:pgName(p)||L('Program','Programme')}],
+    {withImages:!!withImages,headLabel:''});
   const doAssign=(athIds,dates,time)=>{
     const prog=asgProg;if(!prog||!team)return;
     const{plan,ids}=pgPlan(prog,athIds,dates,time);
@@ -27226,19 +27509,18 @@ function ProgramsView({data,setData,team,updateTeam}){
             </div>
             <LiveInput className="pg-name" value={sel.name||''} placeholder={isTpl?L('Şablonun adı','Template name'):L('Programın adı — örn. Alt Vücut Kuvvet A','Programme name — e.g. Lower Body Strength A')}
               onChange={v=>patch(sel.id,p=>({name:v,session:{...pgSession(p),name:String(v||'').trim()}}))} aria-label={L('Ad','Name')}/>
-            <PgTypePick value={sel.type||''} allowNone onChange={v=>patch(sel.id,{type:v})}/>
+            <PgTypePick value={sel.type||''} onChange={v=>patch(sel.id,{type:v})}/>
             <LiveTextarea className="pg-note" value={sel.note||''} rows={1}
               placeholder={L('Kısa not: hedef, sezon dönemi, kime uygun…','Short note: aim, season phase, who it suits…')}
               onChange={v=>patch(sel.id,{note:v})}/>
             <div className="pg-bar">
               <button type="button" className="btn pg-go" onClick={()=>setAsgId(sel.id)}><PgIc d={PG_IC.users}/>{L('Sporculara Ata','Assign to Athletes')}</button>
               {isTpl
-                ?<button type="button" className="btn sec sm" onClick={()=>fromTpl(sel)}><PgIc d={PG_IC.bolt} size={14}/>{L('Bu şablondan program aç','New programme from this')}</button>
-                :<button type="button" className="btn sec sm" onClick={()=>setTplOpen(true)}><PgIc d={PG_IC.tpl} size={14}/>{L('Şablon olarak kaydet','Save as template')}</button>}
-              <button type="button" className="btn sec sm" onClick={()=>dup(sel)}><PgIc d={PG_IC.copy} size={14}/>{L('Çoğalt','Duplicate')}</button>
-              <button type="button" className="btn sec sm" onClick={()=>toClip(sel)} title={L('Takvimin yapıştır düğmesiyle istediğin güne eklemek için','To paste onto any day with the calendar’s paste button')}>
-                <PgIc d={PG_IC.clip} size={14}/>{L('Panoya kopyala','Copy')}</button>
-              <button type="button" className="btn sec sm" onClick={()=>printIt(sel)}><PgIc d={PG_IC.print} size={14}/>{L('Yazdır','Print')}</button>
+                ?<button type="button" className="btn sec sm" onClick={()=>saveTpl(sel)} title={L('Bu şablonu günceller — yeni program ya da şablon açmaz','Updates this template — opens no new programme or template')}>
+                  <PgIc d={PG_IC.check} size={14}/>{L('Kaydet','Save')}</button>
+                :<button type="button" className="btn sec sm" onClick={()=>setTplOpen(true)}><PgIc d={PG_IC.tpl} size={14}/>
+                  {linkedTpl(sel)?L('Şablonu güncelle','Update template'):L('Şablon olarak kaydet','Save as template')}</button>}
+              <PgPrintBtn onPrint={w=>printIt(sel,w)}/>
             </div>
           </div>
           <div className="pg-stats">
@@ -27257,12 +27539,12 @@ function ProgramsView({data,setData,team,updateTeam}){
               onUpdate={ns=>patch(sel.id,{session:ns})}
               onRemove={()=>patch(sel.id,p=>({session:{...pgSession(p),blocks:[]}}))}
               onDuplicate={()=>dup(sel)} onMove={()=>{}}
-              printContext={{title:(team&&team.setup&&team.setup.teamName)||'',subtitle:pgName(sel)}}/>
+              printContext={{title:clubTitle(),subtitle:pgName(sel),hideBlockPrint:true}}/>
           </div>
         </div>}
       </section>
     </div>
-    {tplOpen&&sel&&<PgSaveTpl prog={sel} onClose={()=>setTplOpen(false)} onSave={saveAsTpl}/>}
+    {tplOpen&&sel&&<PgSaveTpl prog={sel} linked={linkedTpl(sel)} onClose={()=>setTplOpen(false)} onSave={saveAsTpl}/>}
     {asgProg&&<PgAssign prog={asgProg} athletes={athletes} onClose={()=>setAsgId(null)} onAssign={doAssign}/>}
     {toast&&ReactDOM.createPortal(<div className="pg-toast" key={toast.k} role="status">
       <PgIc d={PG_IC.check}/><span>{toast.msg}</span>
@@ -56780,6 +57062,8 @@ function App(){
   // Brand every printout / shared PDF with the active team's logo.
   useEffect(()=>{registerTeamLogo((team&&team.setup&&team.setup.logo)||'');
     registerClubName((team&&team.setup&&(team.setup.clubName||team.setup.teamName))||'');},[team]);
+  /* Müsabaka penceresinin önerileri (lig, salon, rakip): bütün takımların fikstüründen (235). */
+  useEffect(()=>{registerMatchMemory(data.teams);},[data.teams]);
   /* Competition Dates, written from the calendar. This sits at the top of the app rather
      than on the Season screen so a match ticked on Tuesday is already in the season's
      fixture list on Wednesday — without the coach having opened Season at all. It writes

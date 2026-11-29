@@ -280,3 +280,41 @@
   .pg-ed,.pg-start,.pg-scrim,.pg-dlg,.pg-asg,.pg-toast{animation:none}
   .pg-blank:hover,.pg-tplc:hover{transform:none}
 }
+
+/* ── Tür seçici: açılır kutu (`pg-tdd`) ─────────────────────────────────────────
+   Düğmede seçili türün noktası ve adı; liste altında açılır, her satır türün renk noktasıyla. */
+.pg-tdd{position:relative;align-self:flex-start;max-width:100%}
+.pg-tdd-b{display:inline-flex;align-items:center;gap:8px;height:34px;min-width:230px;max-width:100%;padding:0 12px;cursor:pointer;
+  font:inherit;font-size:13px;font-weight:700;color:var(--text);text-align:left;
+  background:color-mix(in srgb,var(--tc) 12%,var(--pg-box,var(--bg2)));border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);
+  border-radius:var(--pg-rs,6px);transition:border-color .15s ease,background .15s ease}
+.pg-tdd-b.empty{color:var(--muted);font-weight:600;background:var(--pg-box,var(--bg2));border-color:var(--pg-line2,var(--border2))}
+.pg-tdd-b:hover{border-color:var(--tc)}
+.pg-tdd-b.empty:hover{border-color:var(--text2)}
+.pg-tdd-b>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--tc)}
+.pg-tdd-b>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-tdd-b>svg{flex:none;color:var(--muted);transition:transform .18s var(--ease-out,ease)}
+.pg-tdd.open .pg-tdd-b>svg{transform:rotate(180deg)}
+.pg-tdd-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pg-tdd-m{position:absolute;z-index:40;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;max-width:min(320px,90vw);
+  display:flex;flex-direction:column;padding:4px;background:var(--elevated,var(--panel));border:1px solid var(--pg-line2,var(--border2));
+  border-radius:var(--pg-r,8px);box-shadow:0 14px 34px -10px rgba(0,0,0,.55);animation:pgDdIn .14s var(--ease-out,ease) both}
+@keyframes pgDdIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.pg-tdd-o{display:flex;align-items:center;gap:9px;width:100%;min-height:32px;padding:0 10px;cursor:pointer;font:inherit;font-size:13px;
+  font-weight:600;color:var(--text2);text-align:left;background:transparent;border:0;border-radius:var(--pg-rs,6px)}
+.pg-tdd-o>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--tc)}
+.pg-tdd-o>span{flex:1;white-space:nowrap}
+.pg-tdd-o>svg{flex:none;color:var(--tc)}
+.pg-tdd-o.hi{background:var(--hover);color:var(--text)}
+.pg-tdd-o.on{color:var(--text);background:color-mix(in srgb,var(--tc) 14%,transparent)}
+.pg-dlg .pg-tdd,.pg-dlg .pg-tdd-b{width:100%}
+
+/* ── Yazdır menüsü (`pg-pr`): görselsiz / görsel ile ─────────────────────────── */
+.pg-pr{position:relative;display:inline-flex}
+.pg-pr-m{position:absolute;z-index:40;top:calc(100% + 4px);left:0;min-width:150px;display:flex;flex-direction:column;padding:4px;
+  background:var(--elevated,var(--panel));border:1px solid var(--pg-line2,var(--border2));border-radius:var(--pg-r,8px);
+  box-shadow:0 14px 34px -10px rgba(0,0,0,.55);animation:pgDdIn .14s var(--ease-out,ease) both}
+.pg-pr-m button{display:flex;align-items:center;min-height:30px;padding:0 10px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;
+  color:var(--text2);text-align:left;white-space:nowrap;background:transparent;border:0;border-radius:var(--pg-rs,6px)}
+.pg-pr-m button:hover,.pg-pr-m button:focus-visible{background:var(--hover);color:var(--text);outline:none}
+@media (prefers-reduced-motion:reduce){.pg-tdd-m,.pg-pr-m{animation:none}.pg-tdd-b>svg{transition:none}}

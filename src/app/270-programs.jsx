@@ -8,8 +8,7 @@
        hareket paterni tablosu, antrenman özellikleri. Program bir tarihe bağlı değildir.
      • ŞABLON OLARAK SAKLA — programın kopyası, antrenman türüyle (Kuvvet, Güç, Kondisyon…)
        etiketlenir; şablon listesi türe göre süzülür. Şablondan tek tıkla yeni program açılır.
-     • KOPYALA / ATA — program çoğaltılır ya da panoya (takvimin yapıştır düğmesi) kopyalanır;
-       "Sporculara Ata" sekme değiştirmeden seçilen sporcuların kişisel takvimine, seçilen
+     • ATA — "Sporculara Ata" sekme değiştirmeden seçilen sporcuların kişisel takvimine, seçilen
        günlere (isteğe bağlı haftalık tekrarla) birer bağımsız seans olarak yazar. Son atama
        birkaç saniye içinde geri alınabilir.
 
@@ -21,17 +20,21 @@
    otomatik profil kaydı yok). Sporcuya atanan kopya `sessionFromClipboard` (060) ile yeni
    kimlikler alır ve `progId` ile programına bağlı kalır.
    ========================================================= */
+/* Tür listesi (açılır kutudaki sıra). Kimlikler eski kayıtlarla uyumlu kalır: `speed`,
+   `prevention`, `rehab` yalnızca yeniden adlandırıldı; `other` artık seçilemez (`old`),
+   eski kayıtlarda etiketi görünmeye devam eder. */
 const PG_TYPES=[
-  {id:'strength',    tr:'Kuvvet',             en:'Strength',          c:'#3aa0e6'},
-  {id:'power',       tr:'Güç & Patlayıcılık', en:'Power',             c:'#f97316'},
-  {id:'hypertrophy', tr:'Hipertrofi',         en:'Hypertrophy',       c:'#a78bfa'},
-  {id:'speed',       tr:'Hız & Çeviklik',     en:'Speed & Agility',   c:'#eab308'},
-  {id:'conditioning',tr:'Kondisyon',          en:'Conditioning',      c:'#ef4444'},
-  {id:'mobility',    tr:'Mobilite',           en:'Mobility',          c:'#14b8a6'},
-  {id:'prevention',  tr:'Sakatlık Önleme',    en:'Injury Prevention', c:'#22c55e'},
-  {id:'rehab',       tr:'Rehabilitasyon',     en:'Rehab',             c:'#ec4899'},
-  {id:'recovery',    tr:'Toparlanma',         en:'Recovery',          c:'#06b6d4'},
-  {id:'other',       tr:'Diğer',              en:'Other',             c:'#8b93a1'},
+  {id:'strength',    tr:'Kuvvet',                        en:'Strength',                 c:'#3aa0e6'},
+  {id:'power',       tr:'Güç & Patlayıcılık',            en:'Power',                    c:'#f97316'},
+  {id:'hypertrophy', tr:'Hipertrofi',                    en:'Hypertrophy',              c:'#a78bfa'},
+  {id:'plyo',        tr:'Pliyometrik',                   en:'Plyometrics',              c:'#fb7185'},
+  {id:'speed',       tr:'Çok Yönlü Hız',                 en:'Multidirectional Speed',   c:'#eab308'},
+  {id:'conditioning',tr:'Kondisyon',                     en:'Conditioning',             c:'#ef4444'},
+  {id:'mobility',    tr:'Mobilite',                      en:'Mobility',                 c:'#14b8a6'},
+  {id:'prevention',  tr:'Sakatlık Riskini Azaltma',      en:'Injury Risk Reduction',    c:'#22c55e'},
+  {id:'rehab',       tr:'Rehabilitasyon & Sahaya Dönüş', en:'Rehab & Return to Play',   c:'#ec4899'},
+  {id:'recovery',    tr:'Toparlanma',                    en:'Recovery',                 c:'#06b6d4'},
+  {id:'other',       tr:'Diğer',                         en:'Other',                    c:'#8b93a1',old:true},
 ];
 const PG_TYPE_BY=Object.fromEntries(PG_TYPES.map(t=>[t.id,t]));
 const pgTypeLbl=id=>{const t=PG_TYPE_BY[id];return t?L(t.tr,t.en):L('Türsüz','Untyped');};
@@ -173,21 +176,53 @@ function PgCard({p,active,onOpen,onAssign,onDup}){
   </div>);
 }
 
-/* ---- Tür seçici (çip satırı) ------------------------------------------------------ */
-function PgTypePick({value,onChange,allowNone}){
-  return(<div className="pg-types" role="radiogroup" aria-label={L('Antrenman türü','Training type')}>
-    {allowNone&&<button type="button" role="radio" aria-checked={!value} className={'pg-tc'+(!value?' on':'')}
-      style={{'--tc':'#8b93a1'}} onClick={()=>onChange('')}>{L('Türsüz','Untyped')}</button>}
-    {PG_TYPES.map(t=><button key={t.id} type="button" role="radio" aria-checked={value===t.id}
-      className={'pg-tc'+(value===t.id?' on':'')} style={{'--tc':t.c}} onClick={()=>onChange(t.id)}>
-      <i aria-hidden="true"/>{L(t.tr,t.en)}</button>)}
+/* ---- Tür seçici (açılır kutu) -----------------------------------------------------
+   Renk noktalı düğme; tıklanınca tür listesi altında açılır. Dışarı tıklama ya da Esc kapatır,
+   ok tuşları listede gezer. Eski (`old`) türler listede yok, seçiliyse düğmede adıyla durur. */
+function PgTypePick({value,onChange}){
+  const[open,setOpen]=useState(false);
+  const[hi,setHi]=useState(-1);
+  const ref=useRef(null);
+  const list=PG_TYPES.filter(t=>!t.old);
+  const cur=PG_TYPE_BY[value]||null;
+  useEffect(()=>{
+    if(!open)return;
+    const out=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
+    document.addEventListener('mousedown',out);document.addEventListener('touchstart',out);
+    return()=>{document.removeEventListener('mousedown',out);document.removeEventListener('touchstart',out);};
+  },[open]);
+  const pick=id=>{setOpen(false);if(id!==value)onChange(id);};
+  const key=e=>{
+    if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();setOpen(false);return;}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+      if(!open){setOpen(true);setHi(Math.max(0,list.findIndex(t=>t.id===value)));return;}
+      setHi(h=>{const n=list.length;return((h<0?0:h)+(e.key==='ArrowDown'?1:-1)+n)%n;});return;}
+    if((e.key==='Enter'||e.key===' ')&&open&&hi>=0){e.preventDefault();pick(list[hi].id);}
+  };
+  return(<div className={'pg-tdd'+(open?' open':'')} ref={ref} style={{'--tc':cur?cur.c:'#8b93a1'}} onKeyDown={key}>
+    <button type="button" className={'pg-tdd-b'+(cur?'':' empty')} aria-haspopup="listbox" aria-expanded={open}
+      aria-label={L('Antrenman türü','Training type')}
+      onClick={()=>{setOpen(o=>!o);setHi(list.findIndex(t=>t.id===value));}}>
+      {cur&&<i aria-hidden="true"/>}
+      <span>{cur?L(cur.tr,cur.en):L('Antrenman türü seç','Choose a training type')}</span>
+      <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    </button>
+    {open&&<div className="pg-tdd-m" role="listbox" aria-label={L('Antrenman türü','Training type')}>
+      {list.map((t,i)=><button key={t.id} type="button" role="option" aria-selected={value===t.id}
+        className={'pg-tdd-o'+(value===t.id?' on':'')+(i===hi?' hi':'')} style={{'--tc':t.c}}
+        onMouseEnter={()=>setHi(i)} onClick={()=>pick(t.id)}>
+        <i aria-hidden="true"/><span>{L(t.tr,t.en)}</span>
+        {value===t.id&&<PgIc d={PG_IC.check} size={13}/>}</button>)}
+    </div>}
   </div>);
 }
 
 /* ---- Şablon olarak kaydet penceresi -------------------------------------------------- */
-function PgSaveTpl({prog,onClose,onSave}){
-  const[name,setName]=useState(pgName(prog));
-  const[type,setType]=useState(prog.type||'');
+/* `linked`: programın bağlı olduğu şablon (şablondan açıldıysa ya da daha önce şablon olarak
+   kaydedildiyse). Varsa kaydetmek o şablonu GÜNCELLER; yeni şablon yalnızca istenirse açılır. */
+function PgSaveTpl({prog,linked,onClose,onSave}){
+  const[name,setName]=useState(linked?pgName(linked)||pgName(prog):pgName(prog));
+  const[type,setType]=useState(prog.type||(linked&&linked.type)||'');
   useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k);},[]);
   const ok=String(name).trim()&&type;
   return ReactDOM.createPortal(<div className="pg-scrim" onClick={onClose}>
@@ -195,17 +230,19 @@ function PgSaveTpl({prog,onClose,onSave}){
       <div className="pg-dlg-h">
         <span className="pg-dlg-ic"><PgIc d={PG_IC.tpl} size={18}/></span>
         <div><b>{L('Şablon olarak kaydet','Save as template')}</b>
-          <em>{L('Programın bir kopyası şablon kütüphanesine, seçtiğin türün altına girer.','A copy of the programme goes into the template library, under the type you pick.')}</em></div>
+          <em>{linked?L(`Bu program "${pgName(linked)}" şablonuna bağlı: kaydedince o şablon güncellenir, yeni şablon açılmaz.`,`This programme is linked to "${pgName(linked)}": saving updates that template instead of adding a new one.`)
+            :L('Programın bir kopyası şablon kütüphanesine, seçtiğin türün altına girer.','A copy of the programme goes into the template library, under the type you pick.')}</em></div>
         <button type="button" className="pg-ib" onClick={onClose} aria-label={L('Kapat','Close')}><PgIc d={PG_IC.x}/></button>
       </div>
       <label className="pg-fl"><span>{L('Şablon adı','Template name')}</span>
         <input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder={L('Örn. Alt vücut kuvvet A','e.g. Lower body strength A')}
-          onKeyDown={e=>{if(e.key==='Enter'&&ok)onSave(String(name).trim(),type);}}/></label>
+          onKeyDown={e=>{if(e.key==='Enter'&&ok)onSave(String(name).trim(),type,!!linked);}}/></label>
       <div className="pg-fl"><span>{L('Antrenman türü','Training type')}</span>
         <PgTypePick value={type} onChange={setType}/></div>
       <div className="pg-dlg-f">
         <button type="button" className="btn sec sm" onClick={onClose}>{L('Vazgeç','Cancel')}</button>
-        <button type="button" className="btn sm" disabled={!ok} onClick={()=>onSave(String(name).trim(),type)}>{L('Şablonu kaydet','Save template')}</button>
+        {linked&&<button type="button" className="btn sec sm" disabled={!ok} onClick={()=>onSave(String(name).trim(),type,false)}>{L('Yeni şablon olarak kaydet','Save as a new template')}</button>}
+        <button type="button" className="btn sm" disabled={!ok} onClick={()=>onSave(String(name).trim(),type,!!linked)}>{linked?L('Şablonu güncelle','Update template'):L('Şablonu kaydet','Save template')}</button>
       </div>
     </div>
   </div>,document.body);
@@ -384,6 +421,28 @@ function PgGallery({tpls,onOpen,onUse,onBlank}){
 }
 
 /* ---- Sekme ---------------------------------------------------------------------- */
+/* ---- Yazdır: küçük seçim menüsü (görselsiz / görsel ile) ---------------------------- */
+function PgPrintBtn({onPrint}){
+  const[open,setOpen]=useState(false);
+  const ref=useRef(null);
+  useEffect(()=>{
+    if(!open)return;
+    const out=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
+    const esc=e=>{if(e.key==='Escape')setOpen(false);};
+    document.addEventListener('mousedown',out);document.addEventListener('touchstart',out);document.addEventListener('keydown',esc);
+    return()=>{document.removeEventListener('mousedown',out);document.removeEventListener('touchstart',out);document.removeEventListener('keydown',esc);};
+  },[open]);
+  const go=w=>{setOpen(false);onPrint(w);};
+  return(<div className={'pg-pr'+(open?' open':'')} ref={ref}>
+    <button type="button" className="btn sec sm" aria-haspopup="menu" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
+      <PgIc d={PG_IC.print} size={14}/>{L('Yazdır','Print')}</button>
+    {open&&<div className="pg-pr-m" role="menu">
+      <button type="button" role="menuitem" onClick={()=>go(false)}>{L('Görselsiz','Without images')}</button>
+      <button type="button" role="menuitem" onClick={()=>go(true)}>{L('Görsel ile','With images')}</button>
+    </div>}
+  </div>);
+}
+
 function ProgramsView({data,setData,team,updateTeam}){
   const all=useMemo(()=>(Array.isArray(data.templates)?data.templates:[]).filter(p=>p&&p.id),[data.templates]);
   const progs=useMemo(()=>all.filter(p=>!pgIsTpl(p)).sort((a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||''))),[all]);
@@ -426,15 +485,34 @@ function ProgramsView({data,setData,team,updateTeam}){
     (!qn.length||(()=>{const t=phNorm([pgName(p),pgTypeLbl(p.type),p.note||'',...pgStats(p).names].join(' '));return qn.every(x=>t.includes(x));})()));
 
   const newProg=(type)=>add(pgNew('prog',type||'',''));
-  const fromTpl=t=>{const c=pgClone(t,{kind:'prog',name:pgName(t)});add(c);say(L(`"${pgName(t)}" şablonundan yeni program açıldı`,`New programme opened from "${pgName(t)}"`));};
+  const fromTpl=t=>{const c=pgClone(t,{kind:'prog',name:pgName(t),tplId:t.id});add(c);say(L(`"${pgName(t)}" şablonundan yeni program açıldı`,`New programme opened from "${pgName(t)}"`));};
   const dup=p=>{const c=pgClone(p,{name:`${pgName(p)||L('Program','Programme')} ${L('(kopya)','(copy)')}`});add(c);say(L('Program çoğaltıldı','Programme duplicated'));};
   const del=p=>{if(!confirm(L(`"${pgName(p)||'Adsız program'}" silinsin mi? Sporcuların takvimine daha önce yazılan kopyalar kalır.`,`Delete "${pgName(p)||'Untitled programme'}"? Copies already written to athletes' calendars stay.`)))return;
     write(list=>list.filter(x=>x&&x.id!==p.id));if(selId===p.id)setSelId(null);say(L('Silindi','Deleted'));};
-  const saveAsTpl=(name,type)=>{const c=pgClone(sel,{kind:'tpl',name,type});write(list=>[c,...list]);setTplOpen(false);
+  /* Şablon olarak kaydet: program bir şablona bağlıysa (şablondan açıldı / daha önce kaydedildi)
+     o şablon yerinde güncellenir; yoksa yeni şablon açılır ve program ona bağlanır — sonraki
+     kayıtlar artık aynı şablonu günceller, her seferinde yeni kayıt birikmez. */
+  const linkedTpl=p=>{const id=p&&p.tplId;return id?all.find(x=>x&&x.id===id&&pgIsTpl(x))||null:null;};
+  const saveAsTpl=(name,type,update)=>{
+    const src=sel;const lk=update?linkedTpl(src):null;setTplOpen(false);
+    if(lk){
+      const ses=pgJson(pgSession(src));
+      patch(lk.id,{name,type,note:src.note||lk.note||'',session:{...ses,id:'tpl_'+lk.id,name}});
+      say(L(`"${name}" şablonu güncellendi`,`Template "${name}" updated`));return;
+    }
+    const c=pgClone(src,{kind:'tpl',name,type});delete c.tplId;
+    write(list=>[c,...list.map(p=>p&&p.id===src.id?{...p,tplId:c.id}:p)]);
     say(L(`Şablon kaydedildi · ${pgTypeLbl(type)}`,`Template saved · ${pgTypeLbl(type)}`));};
-  const toClip=p=>{copySessionToClipboard({...pgSession(p),name:pgName(p)||L('Program','Programme')});
-    say(L('Panoya kopyalandı — takvimde istediğin güne "Yapıştır" ile ekleyebilirsin','Copied — paste it onto any day in a calendar'));};
-  const printIt=p=>printDayA4((team&&team.setup&&team.setup.teamName)||'',pgName(p),[{...pgSession(p),name:pgName(p)||L('Program','Programme')}]);
+  /* Açık şablonun "Kaydet"i: düzenlemeler zaten bu şablonun üstüne yazılıyor; düğme yeni kayıt
+     açmaz, aynı şablonu (adıyla birlikte) kaydedip onaylar. */
+  const saveTpl=p=>{patch(p.id,q=>({session:{...pgSession(q),name:pgName(q)}}));
+    say(L(`"${pgName(p)||'Şablon'}" güncellendi`,`"${pgName(p)||'Template'}" updated`));};
+  /* Çıktının başlığında yalnızca kulübün adı durur ("Antrenman Programı" etiketi ve takımın
+     yaş grubu yok): Kurulum'daki kulüp adı, yoksa takım adının parantez öncesi. */
+  const clubTitle=()=>{const su=(team&&team.setup)||{};
+    return String(su.clubName||'').trim()||String(su.teamName||'').replace(/\s*[(\[].*?[)\]]\s*$/,'').trim();};
+  const printIt=(p,withImages)=>printDayA4(clubTitle(),pgName(p),[{...pgSession(p),name:pgName(p)||L('Program','Programme')}],
+    {withImages:!!withImages,headLabel:''});
   const doAssign=(athIds,dates,time)=>{
     const prog=asgProg;if(!prog||!team)return;
     const{plan,ids}=pgPlan(prog,athIds,dates,time);
@@ -506,19 +584,18 @@ function ProgramsView({data,setData,team,updateTeam}){
             </div>
             <LiveInput className="pg-name" value={sel.name||''} placeholder={isTpl?L('Şablonun adı','Template name'):L('Programın adı — örn. Alt Vücut Kuvvet A','Programme name — e.g. Lower Body Strength A')}
               onChange={v=>patch(sel.id,p=>({name:v,session:{...pgSession(p),name:String(v||'').trim()}}))} aria-label={L('Ad','Name')}/>
-            <PgTypePick value={sel.type||''} allowNone onChange={v=>patch(sel.id,{type:v})}/>
+            <PgTypePick value={sel.type||''} onChange={v=>patch(sel.id,{type:v})}/>
             <LiveTextarea className="pg-note" value={sel.note||''} rows={1}
               placeholder={L('Kısa not: hedef, sezon dönemi, kime uygun…','Short note: aim, season phase, who it suits…')}
               onChange={v=>patch(sel.id,{note:v})}/>
             <div className="pg-bar">
               <button type="button" className="btn pg-go" onClick={()=>setAsgId(sel.id)}><PgIc d={PG_IC.users}/>{L('Sporculara Ata','Assign to Athletes')}</button>
               {isTpl
-                ?<button type="button" className="btn sec sm" onClick={()=>fromTpl(sel)}><PgIc d={PG_IC.bolt} size={14}/>{L('Bu şablondan program aç','New programme from this')}</button>
-                :<button type="button" className="btn sec sm" onClick={()=>setTplOpen(true)}><PgIc d={PG_IC.tpl} size={14}/>{L('Şablon olarak kaydet','Save as template')}</button>}
-              <button type="button" className="btn sec sm" onClick={()=>dup(sel)}><PgIc d={PG_IC.copy} size={14}/>{L('Çoğalt','Duplicate')}</button>
-              <button type="button" className="btn sec sm" onClick={()=>toClip(sel)} title={L('Takvimin yapıştır düğmesiyle istediğin güne eklemek için','To paste onto any day with the calendar’s paste button')}>
-                <PgIc d={PG_IC.clip} size={14}/>{L('Panoya kopyala','Copy')}</button>
-              <button type="button" className="btn sec sm" onClick={()=>printIt(sel)}><PgIc d={PG_IC.print} size={14}/>{L('Yazdır','Print')}</button>
+                ?<button type="button" className="btn sec sm" onClick={()=>saveTpl(sel)} title={L('Bu şablonu günceller — yeni program ya da şablon açmaz','Updates this template — opens no new programme or template')}>
+                  <PgIc d={PG_IC.check} size={14}/>{L('Kaydet','Save')}</button>
+                :<button type="button" className="btn sec sm" onClick={()=>setTplOpen(true)}><PgIc d={PG_IC.tpl} size={14}/>
+                  {linkedTpl(sel)?L('Şablonu güncelle','Update template'):L('Şablon olarak kaydet','Save as template')}</button>}
+              <PgPrintBtn onPrint={w=>printIt(sel,w)}/>
             </div>
           </div>
           <div className="pg-stats">
@@ -537,12 +614,12 @@ function ProgramsView({data,setData,team,updateTeam}){
               onUpdate={ns=>patch(sel.id,{session:ns})}
               onRemove={()=>patch(sel.id,p=>({session:{...pgSession(p),blocks:[]}}))}
               onDuplicate={()=>dup(sel)} onMove={()=>{}}
-              printContext={{title:(team&&team.setup&&team.setup.teamName)||'',subtitle:pgName(sel)}}/>
+              printContext={{title:clubTitle(),subtitle:pgName(sel),hideBlockPrint:true}}/>
           </div>
         </div>}
       </section>
     </div>
-    {tplOpen&&sel&&<PgSaveTpl prog={sel} onClose={()=>setTplOpen(false)} onSave={saveAsTpl}/>}
+    {tplOpen&&sel&&<PgSaveTpl prog={sel} linked={linkedTpl(sel)} onClose={()=>setTplOpen(false)} onSave={saveAsTpl}/>}
     {asgProg&&<PgAssign prog={asgProg} athletes={athletes} onClose={()=>setAsgId(null)} onAssign={doAssign}/>}
     {toast&&ReactDOM.createPortal(<div className="pg-toast" key={toast.k} role="status">
       <PgIc d={PG_IC.check}/><span>{toast.msg}</span>
