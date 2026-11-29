@@ -11475,7 +11475,9 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 /* ── Pencere ve panel zemini ──────────────────────────────────────────────────── */
 .pg-scrim{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:16px;
   background:rgba(8,10,14,.55);animation:pgFade .16s ease both}
-.pg-scrim-r{place-items:stretch end;padding:0}
+.pg-scrim-r{place-items:stretch end;padding:0;
+  /* Tek satır ekran boyu: yoksa satır panelin içeriği kadar uzar, alt şerit (Takvimlere yaz) ekran dışına düşer. */
+  grid-template-rows:minmax(0,1fr)}
 @keyframes pgFade{from{opacity:0}to{opacity:1}}
 .pg-dlg{width:min(560px,100%);display:flex;flex-direction:column;gap:14px;padding:18px;color:var(--text);
   background:var(--panel);border:1px solid var(--border2);border-radius:10px;box-shadow:0 24px 60px -20px rgba(0,0,0,.6);animation:pgIn .2s ease both}
