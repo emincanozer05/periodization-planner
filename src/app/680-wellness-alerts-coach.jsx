@@ -132,6 +132,8 @@ function AlertRosterSync({teams,sync}){
         console.warn('alert roster publish',e);
       });
     });
+    // "Tüm takımlar" linklerinin takım listesi (bkz. syncStaffTeamLinks).
+    syncStaffTeamLinks(user.uid,teams,done.current.links||(done.current.links=new Map()));
     return()=>{alive=false;};
   },[user,status,teams]);
   return null;

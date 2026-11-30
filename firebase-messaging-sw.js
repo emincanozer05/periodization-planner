@@ -92,6 +92,12 @@ self.addEventListener('notificationclick', event => {
   let target;
   try { target = new URL(String(data.link || '') || 'alerts.html', self.location.href); }
   catch (e) { target = new URL('alerts.html', self.location.href); }
+  /* Ekip üyesinin sayfası birden fazla takımı gösterebiliyor (başlıktaki takım
+     seçici). Yeni açılan pencere bildirimin takımıyla açılsın: #t=takım. Token
+     adreste yok; sayfa onu cihazdan okuyor. */
+  if (/\/alerts\.html$/.test(target.pathname) && !target.hash && mark.teamId) {
+    target.hash = 't=' + encodeURIComponent(String(mark.teamId));
+  }
   event.waitUntil((async () => {
     /* O sayfa zaten açıksa ikinci bir kopyası açılmıyor: sekme öne alınıp uyarının
        kimliği ona yollanıyor, gerisini sayfa kendisi yapıyor. Eşleşme YOL üzerinden
