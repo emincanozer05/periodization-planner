@@ -495,6 +495,8 @@ const normStaff=m=>{
   if(ids.length)out.athleteIds=ids;
   const tok=(m&&m.alertToken)||'';
   if(tok)out.alertToken=tok;
+  // Linkle bütün takımları görebilsin (alerts.html'deki takım seçicisi). Yalnızca açıkken yazılıyor.
+  if(m&&m.alertAllTeams===true)out.alertAllTeams=true;
   return out;
 };
 /* The one role whose alerts are scoped athlete by athlete. Named here rather than

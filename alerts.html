@@ -141,6 +141,18 @@ header .rule{flex:none;width:1px;align-self:stretch;margin:2px 0;background:var(
 .who .n{font-weight:700;font-size:15px;letter-spacing:.01em;line-height:1.25;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .who .r{color:var(--k-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Takım seçici. Link birden fazla takımı açıyorsa (koç "Tüm takımları görebilsin"
+   demişse) başlıktaki takım adı bir düğmeye dönüşüyor: üstüne şeffaf bir <select>
+   biniyor, dokununca telefonun kendi listesi açılıyor (gün seçicideki tarih alanıyla
+   aynı yol). Tek takımlık linkte başlık eskisi gibi düz yazı. */
+.who.pick{position:relative;padding:6px 30px 6px 10px;margin:-6px 0;border:1px solid var(--k-line2);
+  border-radius:2px;background:var(--k-panel);cursor:pointer}
+.who.pick:active,.who.pick:focus-within{border-color:var(--k-blue)}
+.who.pick .dd{position:absolute;right:8px;top:50%;margin-top:-9px;color:var(--k-muted);display:inline-flex;
+  pointer-events:none}
+.who.pick .dd svg{transform:rotate(90deg)}
+.who.pick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;
+  cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}
 
 /* ── Dil seçici: küçük kutulu anahtar. Sekmeler: Kinexon'un alt çizgili üst sekmeleri ── */
 .seg{display:inline-flex;background:var(--k-sunk);border:1px solid var(--k-line2);border-radius:2px;padding:2px}
@@ -428,7 +440,7 @@ var I18N={
     paste_bad:'Bu bir bildirim linkine benzemiyor. Koçunun gönderdiği linkin tamamını yapıştır.',
     open_app:'CoachOS uygulamasını aç',
     connecting:'Bağlanılıyor…',
-    team:'Takım',
+    team:'Takım',pick_team:'Takım seç',
     link_dead:'Bu link artık geçerli değil. Koçundan güncel linki iste.',
     no_anon:'Sayfa açılamadı. Koçuna ilet: Firebase → Authentication → Anonymous açık olmalı.',
     denied:'Erişim reddedildi. Koçuna ilet: Firestore kuralları henüz yayınlanmamış olabilir.',
@@ -516,7 +528,7 @@ var I18N={
     paste_bad:'That does not look like a notification link. Paste the whole link your coach sent.',
     open_app:'Open the CoachOS app',
     connecting:'Connecting…',
-    team:'Team',
+    team:'Team',pick_team:'Pick a team',
     link_dead:'This link is no longer valid. Ask your coach for the current link.',
     no_anon:'The page could not open. Tell your coach: Firebase → Authentication → Anonymous must be enabled.',
     denied:'Access denied. Tell your coach: the Firestore rules may not be published yet.',
@@ -853,8 +865,14 @@ function tokenFrom(text){
 var TOKEN=(params().get('k')||'').trim();
 if(TOKEN){try{localStorage.setItem(LS_TOKEN,TOKEN);}catch(e){}}
 else{try{TOKEN=(localStorage.getItem(LS_TOKEN)||'').trim();}catch(e){}}
-var LINK=null;        // staff_links dokümanı
+var LINK=null;        // GÖRÜNEN takımın staff_links dokümanı (ana link ya da alt link)
+var HOME=null;        // ana link (TOKEN'ın kendisi): bildirim kaydı her zaman bununla
+var ACTIVE=null;      // görünen takımın link token'ı
+var TEAMS=[];         // [{teamId,teamName,token}] — 2+ ise başlıkta takım seçici
 var USER=null;        // anonim kullanıcı
+/* Seçilen takım telefonda hatırlanıyor: sayfa her açılışta en son bakılan takımla açılıyor.
+   Bildirime dokunarak açılınca (#t=takım) bildirimin takımına geçiliyor. */
+var LS_TEAM='coachos.alerts.team';
 var setupBox=document.getElementById('setup');
 var installBox=document.getElementById('install');
 var feedBox=document.getElementById('feed');
@@ -1050,20 +1068,14 @@ function boot(){
     .then(function(u){USER=u;return db.collection('staff_links').doc(TOKEN).get();})
     .then(function(snap){
       if(!snap.exists)throw new Error('LINK_YOK');
-      LINK=snap.data()||{};
-      /* Başlığın sağındaki isim: görseldeki gibi TAKIM adı. Ekip üyesinin kendi
-         adı ve rolü altındaki satırda duruyor — telefonu elinde tutan kişi zaten
-         kim olduğunu biliyor, bilmediği şey hangi kadronun sabahına baktığı. */
-      document.getElementById('who-n').textContent=(LINK.teamName||'').trim()
-        ||(LINK.staffName||'').trim()||T('team');
-      document.getElementById('who-r').textContent=
-        [(LINK.staffName||'').trim(),LINK.roleLabel].filter(Boolean).join(' · ');
+      HOME=snap.data()||{};
+      return pickTeam();
+    })
+    .then(function(a){
+      LINK=a.link;ACTIVE=a.token;
+      drawWho();
       // Eşleşme kaydı: kuralların "bu kişi bu takımı görebilir" kontrolü buna bakıyor.
-      return db.collection('staff_members').doc(USER.uid).set({
-        coachUid:LINK.coachUid,teamId:LINK.teamId,staffId:LINK.staffId,
-        role:LINK.role||'',token:TOKEN,
-        pairedAt:firebase.firestore.FieldValue.serverTimestamp()
-      },{merge:true});
+      return pair(ACTIVE,LINK);
     })
     .then(function(){
       drawSetup();
@@ -1074,7 +1086,7 @@ function boot(){
       if((e&&e.message)==='LINK_YOK'){
         // Koç linki geçersiz kılmış: hatırlanan kopyayı da at, yoksa bu telefon
         // her açılışta aynı ölü adresi denemeye devam eder.
-        try{localStorage.removeItem(LS_TOKEN);}catch(e2){}
+        try{localStorage.removeItem(LS_TOKEN);localStorage.removeItem(LS_TEAM);}catch(e2){}
         show(setupBox,'warn',T('link_dead'));
       }else if(code==='auth/operation-not-allowed'||code==='auth/admin-restricted-operation'){
         show(setupBox,'bad',T('no_anon'));
@@ -1084,6 +1096,89 @@ function boot(){
         show(setupBox,'bad',T('cant_connect')+((e&&e.message)||e));
       }
     });
+}
+
+/* ── Takım seçimi ────────────────────────────────────────────────────────────
+   Ana linkin `teams` listesi, koç "Tüm takımları görebilsin" dediyse sistemdeki her
+   takımı ve her birinin ALT linkini sayıyor (koç uygulaması: syncStaffTeamLinks).
+   Güvenlik kuralları değişmedi: oturum her an TEK bir takıma eşleşik ve görünen
+   takımın linki o eşleşmeyi doğruluyor. Takım değiştirmek = o takımın linkiyle
+   yeniden eşleşmek; sayfa bunu dil seçimindeki gibi yeniden yükleyerek yapıyor —
+   yarım kalmış dinleyiciler ve karışık bir ekran riski bir yenilemeden pahalı. */
+function teamList(){
+  var seen={};
+  return (Array.isArray(HOME&&HOME.teams)?HOME.teams:[]).filter(function(t){
+    if(!t||!t.teamId||!t.token||seen[t.teamId])return false;
+    seen[t.teamId]=true;return true;
+  });
+}
+function pickTeam(){
+  TEAMS=teamList();
+  var home={token:TOKEN,link:HOME};
+  if(TEAMS.length<2)return Promise.resolve(home);
+  var want=(params().get('t')||'').trim();
+  if(want){try{localStorage.setItem(LS_TEAM,want);}catch(e){}}
+  else{try{want=localStorage.getItem(LS_TEAM)||'';}catch(e){}}
+  if(!want||want===HOME.teamId)return Promise.resolve(home);
+  var pick=TEAMS.filter(function(t){return t.teamId===want;})[0];
+  var drop=function(){try{localStorage.removeItem(LS_TEAM);}catch(e){}return home;};
+  if(!pick)return Promise.resolve(drop());
+  return db.collection('staff_links').doc(pick.token).get().then(function(s){
+    var d=s.exists?(s.data()||{}):null;
+    // Alt link silinmişse (takım silindi, seçenek kapatıldı) ana takıma dönülüyor.
+    if(!d||d.coachUid!==HOME.coachUid||d.teamId!==pick.teamId)return drop();
+    return {token:pick.token,link:d};
+  },drop);
+}
+function pair(token,link){
+  return db.collection('staff_members').doc(USER.uid).set({
+    coachUid:link.coachUid,teamId:link.teamId,staffId:link.staffId,
+    role:link.role||'',token:token,
+    pairedAt:firebase.firestore.FieldValue.serverTimestamp()
+  },{merge:true});
+}
+function isHome(){return ACTIVE===TOKEN;}
+/* Başlığın sağındaki isim: görseldeki gibi TAKIM adı. Ekip üyesinin kendi adı ve
+   rolü altındaki satırda duruyor — telefonu elinde tutan kişi zaten kim olduğunu
+   biliyor, bilmediği şey hangi kadronun sabahına baktığı. Birden fazla takım varsa
+   bu blok takım seçicisi. */
+function drawWho(){
+  var who=document.querySelector('.who');
+  var n=document.getElementById('who-n'),r=document.getElementById('who-r');
+  n.textContent=(LINK.teamName||'').trim()||(LINK.staffName||'').trim()||T('team');
+  r.textContent=[(HOME.staffName||LINK.staffName||'').trim(),HOME.roleLabel||LINK.roleLabel]
+    .filter(Boolean).join(' · ');
+  if(TEAMS.length<2)return;
+  who.classList.add('pick');
+  var dd=el('span',{class:'dd'});dd.appendChild(icon(ICON.chev,16));
+  who.appendChild(dd);
+  var sel=el('select',{'aria-label':T('pick_team'),title:T('pick_team')});
+  TEAMS.forEach(function(t){
+    var o=el('option',{value:t.teamId,text:(t.teamName||'').trim()||T('team')});
+    if(t.teamId===LINK.teamId)o.selected=true;
+    sel.appendChild(o);
+  });
+  sel.onchange=function(){
+    if(sel.value===LINK.teamId)return;
+    try{localStorage.setItem(LS_TEAM,sel.value);}catch(e){}
+    // Adresteki #t= (bildirimden gelinmişse) seçimi ezmesin: yalnızca token kalıyor.
+    location.replace(location.pathname+'#k='+encodeURIComponent(TOKEN));
+    location.reload();
+  };
+  who.appendChild(sel);
+}
+
+/* Sayfa açıkken bildirime dokunuldu: worker sekmeyi öne alıp uyarının kimliğini
+   yolluyor. Bildirim ana takımdan; başka bir takıma bakılıyorsa o takıma geçiliyor. */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',function(ev){
+    var d=ev&&ev.data;
+    if(!d||d.coachos!=='alert-click'||!d.teamId||!LINK||d.teamId===LINK.teamId)return;
+    if(!TEAMS.some(function(t){return t.teamId===d.teamId;}))return;
+    try{localStorage.setItem(LS_TEAM,d.teamId);}catch(e){}
+    location.replace(location.pathname+'#k='+encodeURIComponent(TOKEN));
+    location.reload();
+  });
 }
 
 /* Geçerli bir anonim oturum. checkin.html'deki ile aynı dert: Firebase
@@ -1166,7 +1261,14 @@ function drawSetup(){
   }
 
   // Zaten açıksa token'ı sessizce tazele — cihaz token'ları dönebiliyor.
-  if(Notification.permission==='granted'){
+  /* Başka bir takıma bakılırken tazeleme yapılmıyor: cihaz kaydı ana takımın ve
+     kurallar onu ancak ana takıma eşleşikken kabul ediyor. Kayıt yerinde duruyor;
+     ana takım açıldığında yine tazeleniyor. */
+  if(Notification.permission==='granted'&&!isHome()){
+    btn.disabled=true;
+    btn.textContent=T('push_on');
+    setOn(true);
+  }else if(Notification.permission==='granted'){
     btn.disabled=true;
     btn.textContent=T('push_on');
     setOn(true);
@@ -1268,8 +1370,19 @@ function listenForeground(){
 }
 
 /* Cihazı kaydet. Token'ın KENDİSİ doküman adı: aynı cihaz ikinci kez kaydolursa
-   yeni satır açmıyor, aynı satırı tazeliyor. */
+   yeni satır açmıyor, aynı satırı tazeliyor.
+
+   Kayıt her zaman ANA takımın (HOME): bildirim yalnızca o takımdan geliyor. Başka bir
+   takıma bakılırken bildirim açılırsa oturum kayıt süresince ana linkle eşleşiyor,
+   sonra görünen takıma geri dönüyor. */
 function register(){
+  if(!isHome()){
+    return pair(TOKEN,HOME).then(registerHome).then(function(){return pair(ACTIVE,LINK);},
+      function(e){return pair(ACTIVE,LINK).then(function(){throw e;});});
+  }
+  return registerHome();
+}
+function registerHome(){
   return readyServiceWorker()
     .then(function(reg){
       return firebase.messaging(APP).getToken({vapidKey:CFG.vapidKey,serviceWorkerRegistration:reg});
@@ -1278,8 +1391,8 @@ function register(){
       if(!tok)throw new Error(T('no_device_id'));
       return db.collection('push_tokens').doc(tok).set({
         uid:USER.uid,kind:'staff',
-        coachUid:LINK.coachUid,teamId:LINK.teamId,staffId:LINK.staffId,
-        role:LINK.role||'',name:(LINK.staffName||'').trim(),
+        coachUid:HOME.coachUid,teamId:HOME.teamId,staffId:HOME.staffId,
+        role:HOME.role||'',name:(HOME.staffName||'').trim(),
         lang:lang(),platform:platform(),
         createdAt:firebase.firestore.FieldValue.serverTimestamp(),
         lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()

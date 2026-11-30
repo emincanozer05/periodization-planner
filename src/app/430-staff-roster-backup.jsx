@@ -154,8 +154,17 @@ function StaffAlertLink({m,upd,team}){
         <button className="btn sec sm" disabled={busy} onClick={()=>create(true)}>{L('Yenile','Regenerate')}</button>
         <button className="btn sec sm" disabled={busy} onClick={revoke}>{L('Geçersiz kıl','Revoke')}</button>
       </div>
-      <div className="stf-warn">{L('Kişiye özel gönder — gruba atma. Linki açan herkes bu takımın uyarılarını görür.',
-                                   'Send it to this person only — not to a group. Anyone who opens it sees this team\'s alerts.')}</div>
+      <label className="stf-hint" style={{display:'flex',alignItems:'center',gap:7,marginTop:9,cursor:'pointer'}}>
+        <input type="checkbox" checked={!!m.alertAllTeams}
+          onChange={e=>upd({alertAllTeams:e.target.checked||undefined})}/>
+        <span>{L('Tüm takımları görebilsin — sayfanın başlığında takım seçici çıkar (bildirim yalnızca bu takımdan gelir)',
+                 'Can see every team — a team picker appears in the page header (alerts still come from this team only)')}</span>
+      </label>
+      <div className="stf-warn">{m.alertAllTeams
+        ?L('Kişiye özel gönder — gruba atma. Linki açan herkes sistemdeki bütün takımların kayıtlarını görür.',
+           'Send it to this person only — not to a group. Anyone who opens it sees the records of every team.')
+        :L('Kişiye özel gönder — gruba atma. Linki açan herkes bu takımın uyarılarını görür.',
+           'Send it to this person only — not to a group. Anyone who opens it sees this team\'s alerts.')}</div>
     </>}
     {err&&<div className="stf-warn" style={{color:'var(--red)'}}>{err}</div>}
   </div>);

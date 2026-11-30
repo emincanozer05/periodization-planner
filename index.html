@@ -12288,6 +12288,8 @@ const normStaff=m=>{
   if(ids.length)out.athleteIds=ids;
   const tok=(m&&m.alertToken)||'';
   if(tok)out.alertToken=tok;
+  // Linkle bütün takımları görebilsin (alerts.html'deki takım seçicisi). Yalnızca açıkken yazılıyor.
+  if(m&&m.alertAllTeams===true)out.alertAllTeams=true;
   return out;
 };
 /* The one role whose alerts are scoped athlete by athlete. Named here rather than
@@ -41028,8 +41030,17 @@ function StaffAlertLink({m,upd,team}){
         <button className="btn sec sm" disabled={busy} onClick={()=>create(true)}>{L('Yenile','Regenerate')}</button>
         <button className="btn sec sm" disabled={busy} onClick={revoke}>{L('Geçersiz kıl','Revoke')}</button>
       </div>
-      <div className="stf-warn">{L('Kişiye özel gönder — gruba atma. Linki açan herkes bu takımın uyarılarını görür.',
-                                   'Send it to this person only — not to a group. Anyone who opens it sees this team\'s alerts.')}</div>
+      <label className="stf-hint" style={{display:'flex',alignItems:'center',gap:7,marginTop:9,cursor:'pointer'}}>
+        <input type="checkbox" checked={!!m.alertAllTeams}
+          onChange={e=>upd({alertAllTeams:e.target.checked||undefined})}/>
+        <span>{L('Tüm takımları görebilsin — sayfanın başlığında takım seçici çıkar (bildirim yalnızca bu takımdan gelir)',
+                 'Can see every team — a team picker appears in the page header (alerts still come from this team only)')}</span>
+      </label>
+      <div className="stf-warn">{m.alertAllTeams
+        ?L('Kişiye özel gönder — gruba atma. Linki açan herkes sistemdeki bütün takımların kayıtlarını görür.',
+           'Send it to this person only — not to a group. Anyone who opens it sees the records of every team.')
+        :L('Kişiye özel gönder — gruba atma. Linki açan herkes bu takımın uyarılarını görür.',
+           'Send it to this person only — not to a group. Anyone who opens it sees this team\'s alerts.')}</div>
     </>}
     {err&&<div className="stf-warn" style={{color:'var(--red)'}}>{err}</div>}
   </div>);
@@ -55661,7 +55672,86 @@ async function publishStaffLink(uid_,team,member,token){
 async function revokeStaffLink(token){
   const fb=FB();
   if(!fb||!token)return;
-  await fb.firestore().collection(STAFF_LINKS).doc(token).delete();
+  const ref=fb.firestore().collection(STAFF_LINKS).doc(token);
+  /* "Tüm takımlar" linkinin öteki takımlara açtığı alt linkler de gidiyor: ana link
+     silinip alt linkler kalsaydı, o adresleri bilen telefon öteki takımları okumaya
+     devam ederdi. */
+  const snap=await ref.get().catch(()=>null);
+  const kids=((snap&&snap.exists&&snap.data().teams)||[]).map(t=>t&&t.token).filter(t=>t&&t!==token);
+  await Promise.all(kids.map(t=>fb.firestore().collection(STAFF_LINKS).doc(t).delete().catch(()=>{})));
+  await ref.delete();
+}
+
+/* ── "Tüm takımlar" linki ─────────────────────────────────────────────────────
+   Ekip üyesinin linki tek bir takıma bağlı ve güvenlik kuralları da bunun üstüne
+   kurulu (staff_members.teamId). Birden fazla takıma bakan kişi — kulübün bütün yaş
+   gruplarını izleyen performans antrenörü gibi — için kural değiştirmek yerine her
+   ÖTEKİ takıma bu kişiye ait bir ALT link açılıyor: alt link öteki takımın kimliğini
+   taşıyan sıradan bir staff_links kaydı. Ana linkin `teams` listesi bütün takımları
+   ve her birinin linkini sayıyor; telefon sayfası (alerts.html) başlıktaki takım
+   seçicisini bu listeden kuruyor ve seçilen takımın linkiyle eşleşiyor.
+
+   Bildirim YALNIZCA ana takımın: alt linkle cihaz kaydı yapılmıyor ve sunucu da
+   kişiyi yalnızca kendi takımının kadrosunda buluyor.
+
+   Liste kadronun bir türevi — takım eklenince, silinince ya da adı değişince burası
+   kendiliğinden tazeliyor. Alt linklerin adresi koçun verisinde DEĞİL, ana linkin
+   kendisinde duruyor: kadro satırına yazılsaydı her tazeleme bir senkron turu
+   başlatırdı. */
+function staffTeamsStamp(teams,m){
+  return [m.alertAllTeams?'all':'one',m.id,m.role,(m.name||'').trim()]
+    .concat(teams.map(t=>t.id+':'+((t.setup&&t.setup.teamName)||''))).join('|');
+}
+/* Turlar SIRAYLA: üst üste gelen iki tur aynı linkin eski listesini birlikte okuyup
+   aynı takıma iki ayrı alt link açmasın. */
+let staffTeamLinksQ=Promise.resolve();
+function syncStaffTeamLinks(uid_,teams,seen){
+  staffTeamLinksQ=staffTeamLinksQ.then(()=>syncStaffTeamLinksNow(uid_,teams,seen)).catch(()=>{});
+  return staffTeamLinksQ;
+}
+async function syncStaffTeamLinksNow(uid_,teams,seen){
+  const fb=FB();
+  if(!fb||!uid_)return;
+  const col=fb.firestore().collection(STAFF_LINKS);
+  const list=(teams||[]).filter(t=>t&&t.id);
+  for(const home of list){
+    for(const m of (home.staff||[])){
+      if(!m||!m.id||!m.alertToken)continue;
+      const stamp=staffTeamsStamp(list,m);
+      if(seen.get(m.alertToken)===stamp)continue;
+      seen.set(m.alertToken,stamp);
+      try{
+        const ref=col.doc(m.alertToken);
+        const snap=await ref.get();
+        if(!snap.exists)continue;                  // link geçersiz kılınmış
+        const prev=Array.isArray(snap.data().teams)?snap.data().teams:[];
+        const old={};prev.forEach(t=>{if(t&&t.teamId&&t.token)old[t.teamId]=t.token;});
+        const role=STAFF_ROLE_BY[m.role]||STAFF_ROLES[0];
+        const want=m.alertAllTeams?list:[];
+        const next=[];
+        for(const t of want){
+          const teamName=(t.setup&&t.setup.teamName)||'';
+          if(t.id===home.id){next.push({teamId:t.id,teamName,token:m.alertToken});continue;}
+          const tok=(old[t.id]&&old[t.id]!==m.alertToken)?old[t.id]:newCheckinToken();
+          await col.doc(tok).set({
+            coachUid:uid_,teamId:t.id,staffId:m.id,role:m.role,
+            staffName:(m.name||'').trim(),roleLabel:L(role.tr,role.en),
+            teamName,parentToken:m.alertToken,updatedAt:new Date().toISOString(),
+          });
+          next.push({teamId:t.id,teamName,token:tok});
+        }
+        // Listeden düşen takımların (silinen takım, kapatılan seçenek) alt linkleri.
+        const keep={};next.forEach(t=>{keep[t.token]=true;});
+        await Promise.all(prev.map(t=>t&&t.token).filter(t=>t&&t!==m.alertToken&&!keep[t])
+          .map(t=>col.doc(t).delete().catch(()=>{})));
+        await ref.set({teams:next,teamName:(home.setup&&home.setup.teamName)||'',
+          updatedAt:new Date().toISOString()},{merge:true});
+      }catch(e){
+        seen.delete(m.alertToken);                 // bir dahaki turda yeniden dene
+        console.warn('staff team links',e);
+      }
+    }
+  }
 }
 
 /* ── Bildirim izni ve cihaz kaydı ──────────────────────────────────────────── */
@@ -56819,6 +56909,8 @@ function AlertRosterSync({teams,sync}){
         console.warn('alert roster publish',e);
       });
     });
+    // "Tüm takımlar" linklerinin takım listesi (bkz. syncStaffTeamLinks).
+    syncStaffTeamLinks(user.uid,teams,done.current.links||(done.current.links=new Map()));
     return()=>{alive=false;};
   },[user,status,teams]);
   return null;
