@@ -1,9 +1,9 @@
 /* =========================================================
    PROGRAMLAR — kenar çubuğundaki "Programlar" sekmesi (eski Interval Zamanlayıcı'nın yeri)
    =========================================================
-   Açılışta ortada ŞABLON GALERİSİ durur (türe göre gruplu, arama + süzgeç); bir kayda
-   (galeriden ya da soldaki kütüphaneden) tıklanınca içeriği ortada açılır, "← Şablonlar"
-   galeriye döner. Üç iş, tek ekranda:
+   Tek kolon, tam genişlik. Açılışta KÜTÜPHANE durur (Programlarım / Şablonlar sekmesi, arama,
+   tür süzgeci, kart ızgarası); bir karta tıklanınca içeriği aynı alanda açılır, "← Programlarım /
+   Şablonlar" kütüphaneye döner, "Diğer …" menüsü dönmeden başka bir kayda geçer. Üç iş, tek ekranda:
      • PROGRAM YAZ — takvimin kendi seans düzenleyicisiyle (`SessEd`, 260): bloklar, fazlar,
        hareket paterni tablosu, antrenman özellikleri. Program bir tarihe bağlı değildir.
      • ŞABLON OLARAK SAKLA — programın kopyası, antrenman türüyle (Kuvvet, Güç, Kondisyon…)
@@ -364,23 +364,34 @@ function PgAssign({prog,athletes,onClose,onAssign}){
   </div>,document.body);
 }
 
-/* ---- Şablon galerisi (ana ekran: seçili kayıt yokken) ----------------------------------
-   Bütün şablonlar türüne göre gruplu; arama ve tür süzgeci. Karta tıklamak şablonu ortada
-   açar (içeriği görülür, düzenlenebilir); "Kullan" ondan yeni bir program kopyası açar. */
-function PgGallery({tpls,onOpen,onUse,onBlank}){
-  const[q,setQ]=useState('');
-  const[ft,setFt]=useState('');
-  const count=useMemo(()=>{const m={};tpls.forEach(p=>{const k=p.type||'';m[k]=(m[k]||0)+1;});return m;},[tpls]);
+/* ---- Kütüphane (ana ekran: seçili kayıt yokken) ---------------------------------------
+   Tam genişlik: üstte Programlarım / Şablonlar sekmesi, arama ve tür süzgeci; altında kartlar.
+   Programlar son güncellenene göre düz ızgara (her kartta Ata / Çoğalt); şablonlar süzgeç yokken
+   türe göre gruplu (her kartta "Kullan" → şablondan yeni program). Arama/süzgeç/sekme durumu
+   üst bileşende tutulur: bir kayıttan geri dönünce aynı görünüm korunur. */
+const pgMatch=(p,ft,qn)=>(!ft||(p.type||'')===(ft==='_none'?'':ft))&&
+  (!qn.length||(()=>{const t=phNorm([pgName(p),pgTypeLbl(p.type),p.note||'',...pgStats(p).names].join(' '));return qn.every(x=>t.includes(x));})());
+function PgLibrary({tab,setTab,q,setQ,ft,setFt,progs,tpls,onOpen,onUse,onBlank,onAssign,onDup}){
+  const list=tab==='prog'?progs:tpls;
+  const count=useMemo(()=>{const m={};list.forEach(p=>{const k=p.type||'';m[k]=(m[k]||0)+1;});return m;},[list]);
   const qn=phNorm(q).split(/\s+/).filter(Boolean);
-  const shown=tpls.filter(p=>(!ft||(p.type||'')===(ft==='_none'?'':ft))&&
-    (!qn.length||(()=>{const t=phNorm([pgName(p),pgTypeLbl(p.type),p.note||'',...pgStats(p).names].join(' '));return qn.every(x=>t.includes(x));})()));
-  /* Süzgeç yokken türe göre bölümler (PG_TYPES sırası, türsüzler sonda). */
-  const groups=ft?[{id:ft,items:shown}]
+  const shown=list.filter(p=>pgMatch(p,ft,qn));
+  const searchRef=useRef(null);
+  /* "/" arama kutusuna atlar (bir alana yazılmıyorsa). */
+  useEffect(()=>{
+    const k=e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey)return;
+      const t=e.target,tg=t&&t.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||(t&&t.isContentEditable))return;
+      if(searchRef.current){e.preventDefault();searchRef.current.focus();}};
+    document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k);
+  },[]);
+  /* Süzgeç yokken şablonlar türe göre bölümler (PG_TYPES sırası, türsüzler sonda). */
+  const groups=tab==='prog'||ft?[{id:ft==='_none'?'':ft,items:shown,flat:true}]
     :[...PG_TYPES.map(t=>t.id),''].map(id=>({id,items:shown.filter(p=>(PG_TYPE_BY[p.type]?p.type:'')===id)})).filter(g=>g.items.length);
-  const card=t=>{const s=pgStats(t);const first=s.names.slice(0,3).join(' · ');
+  const tplCard=t=>{const s=pgStats(t);const first=s.names.slice(0,3).join(' · ');
     return<div key={t.id} className="pg-tplc" style={{'--tc':pgTypeCol(t.type)}}>
       <button type="button" className="pg-tplc-b" onClick={()=>onOpen(t.id)} title={L('Şablonu aç','Open template')}>
-        <span className="pg-card-top"><span className="pg-tdot" aria-hidden="true"/><span className="pg-card-t">{pgTypeLbl(t.type)}</span></span>
+        <span className="pg-card-top"><span className="pg-tdot" aria-hidden="true"/><span className="pg-card-t">{pgTypeLbl(t.type)}</span>
+          <span className="pg-card-ago">{pgAgo(t.updated_at||t.created_at)}</span></span>
         <b>{pgName(t)||L('Adsız şablon','Untitled template')}</b>
         <span className="pg-tplc-x">{first||L('Henüz egzersiz yok','No exercises yet')}{s.names.length>3?` +${s.names.length-3}`:''}</span>
         <em>{s.ex} {L('egzersiz',s.ex===1?'exercise':'exercises')} · {s.blocks} {L('blok',s.blocks===1?'block':'blocks')}{s.dur?` · ${s.dur} ${L('dk','min')}`:''}</em>
@@ -388,35 +399,98 @@ function PgGallery({tpls,onOpen,onUse,onBlank}){
       <button type="button" className="pg-tplc-go" onClick={()=>onUse(t)} title={L('Bu şablondan yeni program aç','New programme from this template')}>
         <PgIc d={PG_IC.bolt} size={12}/>{L('Kullan','Use')}</button>
     </div>;};
+  const progCard=p=><PgCard key={p.id} p={p} onOpen={()=>onOpen(p.id)} onAssign={()=>onAssign(p.id)} onDup={()=>onDup(p)}/>;
+  const blank=<button key="_blank" type="button" className="pg-blank" onClick={onBlank}>
+    <span className="pg-blank-ic"><PgIc d={PG_IC.plus} size={22}/></span>
+    <b>{L('Boş program','Blank programme')}</b>
+    <em>{tab==='prog'?L('Sıfırdan yaz ya da bir şablonu "Kullan"','Start from scratch, or "Use" a template')
+      :L('Henüz şablon yok — bir programı "Şablon olarak kaydet" ile buraya ekle.','No templates yet — add one with "Save as template" on a programme.')}</em></button>;
+  const showBlank=tab==='prog'?!ft&&!qn.length:list.length===0;
   return(<div className="pg-start">
     <div className="pg-start-h">
-      <div className="pg-start-ht">
-        <b>{L('Şablonlar','Templates')}<i>{tpls.length}</i></b>
-        <span>{L('Bir şablona tıkla, içeriği burada açılsın. "Kullan" ondan yeni bir program oluşturur.','Click a template to open it here. "Use" makes a new programme from it.')}</span>
+      <div className="pg-seg" role="tablist" aria-label={L('Kütüphane','Library')}>
+        <button type="button" role="tab" aria-selected={tab==='prog'} className={tab==='prog'?'on':''} onClick={()=>{setTab('prog');setFt('');}}>
+          <PgIc d={PG_IC.clip} size={14}/>{L('Programlarım','My Programmes')}<i>{progs.length}</i></button>
+        <button type="button" role="tab" aria-selected={tab==='tpl'} className={tab==='tpl'?'on':''} onClick={()=>{setTab('tpl');setFt('');}}>
+          <PgIc d={PG_IC.tpl} size={14}/>{L('Şablonlar','Templates')}<i>{tpls.length}</i></button>
       </div>
-      <button type="button" className="btn sec sm pg-start-new" onClick={onBlank}><PgIc d={PG_IC.plus} size={14}/>{L('Boş program','Blank programme')}</button>
+      {list.length>0&&<div className="pg-search"><PgIc d={PG_IC.search} size={14}/>
+        <input ref={searchRef} type="search" value={q} onChange={e=>setQ(e.target.value)} aria-label={L('Ara','Search')}
+          onKeyDown={e=>{if(e.key==='Escape'&&q){e.stopPropagation();setQ('');}}}
+          placeholder={tab==='prog'?L('Program ya da egzersiz ara…','Search programmes or exercises…'):L('Şablon ya da egzersiz ara…','Search templates or exercises…')}/>
+        <kbd aria-hidden="true">/</kbd></div>}
+      <span className="pg-head-sp"/>
+      <span className="pg-start-hint">{tab==='prog'
+        ?L('Karta tıkla, burada açılsın. Sporculara tek tıkla ata.','Click a card to open it here. Assign to athletes in one click.')
+        :L('Karta tıkla, şablon açılsın. "Kullan" ondan yeni program oluşturur.','Click to open a template. "Use" makes a new programme from it.')}</span>
     </div>
-    {tpls.length>0&&<div className="pg-start-tools">
-      <div className="pg-search"><PgIc d={PG_IC.search} size={14}/>
-        <input type="search" value={q} onChange={e=>setQ(e.target.value)} aria-label={L('Şablon ara','Search templates')}
-          placeholder={L('Şablon ya da egzersiz ara…','Search templates or exercises…')}/></div>
-      <div className="pg-filt">
-        <button type="button" className={'pg-fc'+(!ft?' on':'')} onClick={()=>setFt('')}>{L('Tümü','All')}<i>{tpls.length}</i></button>
-        {PG_TYPES.filter(t=>count[t.id]).map(t=><button key={t.id} type="button" className={'pg-fc'+(ft===t.id?' on':'')}
-          style={{'--tc':t.c}} onClick={()=>setFt(ft===t.id?'':t.id)}><span className="pg-tdot" aria-hidden="true"/>{L(t.tr,t.en)}<i>{count[t.id]}</i></button>)}
-        {count['']>0&&<button type="button" className={'pg-fc'+(ft==='_none'?' on':'')} onClick={()=>setFt(ft==='_none'?'':'_none')}>{L('Türsüz','Untyped')}<i>{count['']}</i></button>}
+    {list.length>0&&<div className="pg-filt">
+      <button type="button" className={'pg-fc'+(!ft?' on':'')} onClick={()=>setFt('')}>{L('Tümü','All')}<i>{list.length}</i></button>
+      {PG_TYPES.filter(t=>count[t.id]).map(t=><button key={t.id} type="button" className={'pg-fc'+(ft===t.id?' on':'')}
+        style={{'--tc':t.c}} onClick={()=>setFt(ft===t.id?'':t.id)}><span className="pg-tdot" aria-hidden="true"/>{L(t.tr,t.en)}<i>{count[t.id]}</i></button>)}
+      {count['']>0&&<button type="button" className={'pg-fc'+(ft==='_none'?' on':'')} onClick={()=>setFt(ft==='_none'?'':'_none')}>{L('Türsüz','Untyped')}<i>{count['']}</i></button>}
+    </div>}
+    {list.length===0&&tab==='prog'&&<div className="pg-lib-empty">
+      <PgIc d={PG_IC.clip} size={22}/>
+      <b>{L('Henüz program yok','No programmes yet')}</b>
+      <span>{L('Boş bir programla başla ya da Şablonlar sekmesinden birini "Kullan".','Start with a blank programme, or "Use" one from the Templates tab.')}</span>
+    </div>}
+    {groups.map((g,gi)=>(g.items.length>0||(gi===0&&showBlank))&&<section key={(g.id||'_none')+(g.flat?'f':'')} className="pg-gal-sec" style={{'--tc':pgTypeCol(g.id)}}>
+      {!g.flat&&<h3 className="pg-gal-h"><span className="pg-tdot" aria-hidden="true"/>{pgTypeLbl(g.id)}<i>{g.items.length}</i></h3>}
+      <div className={'pg-start-g'+(tab==='prog'?' prog':'')}>
+        {gi===0&&showBlank&&tab==='prog'&&blank}
+        {g.items.map(tab==='prog'?progCard:tplCard)}</div>
+    </section>)}
+    {list.length===0&&tab==='tpl'&&<div className="pg-start-g">{blank}</div>}
+    {list.length>0&&shown.length===0&&<div className="pg-none">{L('Bu süzgece uyan kayıt yok.','Nothing matches this filter.')}
+      {' '}<button type="button" className="pg-link" onClick={()=>{setQ('');setFt('');}}>{L('Süzgeci temizle','Clear filter')}</button></div>}
+  </div>);
+}
+
+/* ---- Hızlı geçiş (düzenleyici başlığında) ---------------------------------------------
+   Kütüphaneye dönmeden aynı türden (program/şablon) başka bir kayda atlamak için aranabilir
+   açılır liste. Ok tuşları gezer, Enter açar, Esc kapatır. */
+function PgJump({items,curId,isTpl,onPick}){
+  const[open,setOpen]=useState(false);
+  const[q,setQ]=useState('');
+  const[hi,setHi]=useState(0);
+  const ref=useRef(null);
+  useEffect(()=>{
+    if(!open)return;
+    const out=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
+    document.addEventListener('mousedown',out);document.addEventListener('touchstart',out);
+    return()=>{document.removeEventListener('mousedown',out);document.removeEventListener('touchstart',out);};
+  },[open]);
+  const qn=phNorm(q).split(/\s+/).filter(Boolean);
+  const shown=items.filter(p=>pgMatch(p,'',qn)).slice(0,60);
+  const pick=p=>{setOpen(false);setQ('');if(p&&p.id!==curId)onPick(p.id);};
+  const key=e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);return;}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=shown.length;if(!n)return;
+      setHi(h=>(h+(e.key==='ArrowDown'?1:-1)+n)%n);return;}
+    if(e.key==='Enter'){e.preventDefault();pick(shown[hi]);}
+  };
+  if(items.length<2)return null;
+  return(<div className={'pg-jmp'+(open?' open':'')} ref={ref}>
+    <button type="button" className="pg-back" aria-haspopup="listbox" aria-expanded={open}
+      onClick={()=>{setOpen(o=>!o);setHi(Math.max(0,items.findIndex(p=>p.id===curId)));setQ('');}}>
+      {isTpl?L('Diğer şablonlar','Other templates'):L('Diğer programlar','Other programmes')}<i>{items.length-1}</i>
+      <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    </button>
+    {open&&<div className="pg-jmp-m" onKeyDown={key}>
+      <div className="pg-search sm"><PgIc d={PG_IC.search} size={13}/>
+        <input autoFocus type="search" value={q} onChange={e=>{setQ(e.target.value);setHi(0);}} aria-label={L('Ara','Search')}
+          placeholder={L('Ad ya da egzersiz…','Name or exercise…')}/></div>
+      <div className="pg-jmp-l" role="listbox">
+        {shown.map((p,i)=>{const s=pgStats(p);return<button key={p.id} type="button" role="option" aria-selected={p.id===curId}
+          className={'pg-jmp-o'+(p.id===curId?' on':'')+(i===hi?' hi':'')} style={{'--tc':pgTypeCol(p.type)}}
+          onMouseEnter={()=>setHi(i)} onClick={()=>pick(p)}>
+          <span className="pg-tdot" aria-hidden="true"/>
+          <span className="pg-jmp-n">{pgName(p)||L('Adsız','Untitled')}<em>{pgTypeLbl(p.type)} · {s.ex} {L('egz.','ex.')}</em></span>
+          <span className="pg-card-ago">{pgAgo(p.updated_at||p.created_at)}</span></button>;})}
+        {shown.length===0&&<div className="pg-none">{L('Eşleşen kayıt yok.','No match.')}</div>}
       </div>
     </div>}
-    {tpls.length===0&&<div className="pg-start-g">
-      <button type="button" className="pg-blank" onClick={onBlank}>
-        <span className="pg-blank-ic"><PgIc d={PG_IC.plus} size={22}/></span>
-        <b>{L('Boş program','Blank programme')}</b><em>{L('Henüz şablon yok — bir programı "Şablon olarak kaydet" ile buraya ekle.','No templates yet — add one with "Save as template" on a programme.')}</em></button>
-    </div>}
-    {groups.map(g=><section key={g.id||'_none'} className="pg-gal-sec" style={{'--tc':pgTypeCol(g.id==='_none'?'':g.id)}}>
-      {!ft&&<h3 className="pg-gal-h"><span className="pg-tdot" aria-hidden="true"/>{pgTypeLbl(g.id)}<i>{g.items.length}</i></h3>}
-      <div className="pg-start-g">{g.items.map(card)}</div>
-    </section>)}
-    {tpls.length>0&&shown.length===0&&<div className="pg-none">{L('Bu süzgece uyan şablon yok.','No template matches this filter.')}</div>}
   </div>);
 }
 
@@ -461,28 +535,25 @@ function ProgramsView({data,setData,team,updateTeam}){
 
   const write=fn=>setData(prev=>({...prev,templates:fn(Array.isArray(prev.templates)?prev.templates:[])}));
   const patch=(id,upd)=>write(list=>list.map(p=>p&&p.id===id?{...p,...(typeof upd==='function'?upd(p):upd),updated_at:pgNow()}:p));
-  /* Dar ekranda kütüphane düzenleyicinin üstünde durur: seçilen program açılınca ona kaydırılır. */
+  /* Kütüphane ile düzenleyici aynı alanı paylaşır: görünüm değişince alanın başı ekranın
+     üstünde kaldıysa ona kaydırılır (aşağıdaki bir kart açılınca düzenleyicinin başı görünsün). */
   const mainRef=useRef(null);
   const jumpRef=useRef(false);
   const open=id=>{setSelId(id);jumpRef.current=true;};
+  /* Kütüphane sekmesi açık kaydın türüne uysun (geri dönünce doğru liste); tür değişirse süzgeç sıfırlanır. */
+  const syncTab=p=>{const nt=pgIsTpl(p)?'tpl':'prog';if(nt!==tab){setTab(nt);setFt('');}};
+  const close=()=>{if(sel)syncTab(sel);setSelId(null);jumpRef.current=true;};
   useEffect(()=>{
     if(!jumpRef.current)return;jumpRef.current=false;
     const el=mainRef.current;
-    if(el&&window.matchMedia&&window.matchMedia('(max-width:1100px)').matches)
-      el.scrollIntoView({behavior:'smooth',block:'start'});
+    if(el&&el.getBoundingClientRect().top<0)el.scrollIntoView({behavior:'smooth',block:'start'});
   },[selId]);
-  const add=(p,go=true)=>{write(list=>[p,...list]);if(go){open(p.id);setTab(pgIsTpl(p)?'tpl':'prog');}};
+  const add=(p,go=true)=>{write(list=>[p,...list]);if(go){open(p.id);syncTab(p);}};
 
   const sel=all.find(p=>p.id===selId)||null;
   const selSes=useMemo(()=>sel?pgSession(sel):null,[sel&&sel.session,sel&&sel.id]);
   const asgProg=asgId?all.find(p=>p.id===asgId):null;
   const athletes=(team&&team.athletes)||[];
-
-  const listAll=tab==='prog'?progs:tpls;
-  const typeCount=useMemo(()=>{const m={};listAll.forEach(p=>{const k=p.type||'';m[k]=(m[k]||0)+1;});return m;},[listAll]);
-  const qn=phNorm(q).split(/\s+/).filter(Boolean);
-  const shown=listAll.filter(p=>(!ft||(p.type||'')===(ft==='_none'?'':ft))&&
-    (!qn.length||(()=>{const t=phNorm([pgName(p),pgTypeLbl(p.type),p.note||'',...pgStats(p).names].join(' '));return qn.every(x=>t.includes(x));})()));
 
   const newProg=(type)=>add(pgNew('prog',type||'',''));
   const fromTpl=t=>{const c=pgClone(t,{kind:'prog',name:pgName(t),tplId:t.id});add(c);say(L(`"${pgName(t)}" şablonundan yeni program açıldı`,`New programme opened from "${pgName(t)}"`));};
@@ -537,46 +608,17 @@ function ProgramsView({data,setData,team,updateTeam}){
         {v:all.reduce((n,p)=>n+(p.asg||[]).reduce((m,r)=>m+(r.aths||[]).length*(r.dates||[]).length,0),0),l:L('Atanan seans','Sessions assigned')}]}>
       <button type="button" className="btn pg-new" onClick={()=>newProg(ft&&ft!=='_none'?ft:'')}><PgIc d={PG_IC.plus}/>{L('Yeni Program','New Programme')}</button>
     </PageHero>
-    <div className="pg-grid">
-      {/* ---- Kütüphane ---- */}
-      <aside className="pg-lib">
-        <div className="pg-seg" role="tablist">
-          <button type="button" role="tab" aria-selected={tab==='prog'} className={tab==='prog'?'on':''} onClick={()=>{setTab('prog');setFt('');}}>
-            {L('Programlarım','My Programmes')}<i>{progs.length}</i></button>
-          <button type="button" role="tab" aria-selected={tab==='tpl'} className={tab==='tpl'?'on':''} onClick={()=>{setTab('tpl');setFt('');}}>
-            {L('Şablonlar','Templates')}<i>{tpls.length}</i></button>
-        </div>
-        <div className="pg-search"><PgIc d={PG_IC.search} size={14}/>
-          <input type="search" value={q} onChange={e=>setQ(e.target.value)} aria-label={L('Ara','Search')}
-            placeholder={tab==='prog'?L('Program ya da egzersiz ara…','Search programmes or exercises…'):L('Şablon ya da egzersiz ara…','Search templates or exercises…')}/></div>
-        {listAll.length>0&&<div className="pg-filt">
-          <button type="button" className={'pg-fc'+(!ft?' on':'')} onClick={()=>setFt('')}>{L('Tümü','All')}<i>{listAll.length}</i></button>
-          {PG_TYPES.filter(t=>typeCount[t.id]).map(t=><button key={t.id} type="button" className={'pg-fc'+(ft===t.id?' on':'')}
-            style={{'--tc':t.c}} onClick={()=>setFt(ft===t.id?'':t.id)}><span className="pg-tdot" aria-hidden="true"/>{L(t.tr,t.en)}<i>{typeCount[t.id]}</i></button>)}
-          {typeCount['']>0&&<button type="button" className={'pg-fc'+(ft==='_none'?' on':'')} onClick={()=>setFt(ft==='_none'?'':'_none')}>{L('Türsüz','Untyped')}<i>{typeCount['']}</i></button>}
-        </div>}
-        <div className="pg-list">
-          {shown.map(p=><PgCard key={p.id} p={p} active={p.id===selId} onOpen={()=>open(p.id)}
-            onAssign={()=>setAsgId(p.id)} onDup={()=>dup(p)}/>)}
-          {listAll.length===0&&<div className="pg-lib-empty">
-            <PgIc d={tab==='prog'?PG_IC.clip:PG_IC.tpl} size={22}/>
-            <b>{tab==='prog'?L('Henüz program yok','No programmes yet'):L('Henüz şablon yok','No templates yet')}</b>
-            <span>{tab==='prog'?L('"Yeni Program" ile başla ya da bir şablondan aç.','Start with "New Programme", or open one from a template.')
-              :L('Bir programı açıp "Şablon olarak kaydet" de; türüne göre burada listelenir.','Open a programme and choose "Save as template"; it is listed here by type.')}</span>
-            {tab==='prog'&&<button type="button" className="btn sm" onClick={()=>newProg('')}><PgIc d={PG_IC.plus} size={13}/>{L('Yeni Program','New Programme')}</button>}
-          </div>}
-          {listAll.length>0&&shown.length===0&&<div className="pg-none">{L('Bu süzgece uyan kayıt yok.','Nothing matches this filter.')}</div>}
-        </div>
-      </aside>
-
+    <div className="pg-wrap">
       {/* ---- Düzenleyici ---- */}
       <section className="pg-main" ref={mainRef}>
-        {!sel?<PgGallery tpls={tpls} onOpen={open} onUse={fromTpl} onBlank={()=>newProg('')}/>
+        {!sel?<PgLibrary tab={tab} setTab={setTab} q={q} setQ={setQ} ft={ft} setFt={setFt} progs={progs} tpls={tpls}
+          onOpen={open} onUse={fromTpl} onBlank={()=>newProg(ft&&ft!=='_none'?ft:'')} onAssign={setAsgId} onDup={dup}/>
         :<div className="pg-ed" style={{'--tc':pgTypeCol(sel.type)}} key={sel.id}>
           <div className="pg-head">
             <div className="pg-head-top">
-              <button type="button" className="pg-back" onClick={()=>setSelId(null)} title={L('Şablon galerisine dön','Back to the template gallery')}>
-                <PgIc d={PG_IC.back} size={14}/>{L('Şablonlar','Templates')}</button>
+              <button type="button" className="pg-back" onClick={close} title={L('Kütüphaneye dön','Back to the library')}>
+                <PgIc d={PG_IC.back} size={14}/>{isTpl?L('Şablonlar','Templates'):L('Programlarım','My Programmes')}</button>
+              <PgJump items={isTpl?tpls:progs} curId={sel.id} isTpl={isTpl} onPick={open}/>
               <span className={'pg-kind'+(isTpl?' tpl':'')}>{isTpl?L('ŞABLON','TEMPLATE'):L('PROGRAM','PROGRAMME')}</span>
               <span className="pg-head-ago">{L('Güncellendi','Updated')} {pgAgo(sel.updated_at||sel.created_at)}</span>
               <span className="pg-head-sp"/>
@@ -595,6 +637,11 @@ function ProgramsView({data,setData,team,updateTeam}){
                   <PgIc d={PG_IC.check} size={14}/>{L('Kaydet','Save')}</button>
                 :<button type="button" className="btn sec sm" onClick={()=>setTplOpen(true)}><PgIc d={PG_IC.tpl} size={14}/>
                   {linkedTpl(sel)?L('Şablonu güncelle','Update template'):L('Şablon olarak kaydet','Save as template')}</button>}
+              {isTpl
+                ?<button type="button" className="btn sec sm" onClick={()=>fromTpl(sel)} title={L('Bu şablonun kopyasıyla yeni bir program açar','Opens a new programme from a copy of this template')}>
+                  <PgIc d={PG_IC.bolt} size={14}/>{L('Programa dönüştür','Make a programme')}</button>
+                :<button type="button" className="btn sec sm" onClick={()=>dup(sel)} title={L('Programın kopyasını açar','Opens a copy of this programme')}>
+                  <PgIc d={PG_IC.copy} size={14}/>{L('Çoğalt','Duplicate')}</button>}
               <PgPrintBtn onPrint={w=>printIt(sel,w)}/>
             </div>
           </div>

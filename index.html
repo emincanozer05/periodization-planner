@@ -11406,9 +11406,10 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 /* ═══════════════════════════════════════════════════════════════════════════
    PROGRAMLAR — kenar çubuğundaki "Programlar" sekmesi (`pg-*`, 270-programs.jsx)
 
-   Solda kütüphane (Programlarım / Şablonlar, arama, türe göre süzgeç, kartlar). Sağda, seçili
-   kayıt yokken türe göre gruplu şablon galerisi (`pg-start`, `pg-tplc`); seçiliyken kaydın başlığı (ad, tür çipleri, not, işlem çubuğu), özet şeridi ve takvimin seans
-   düzenleyicisi. "Sporculara Ata" sağdan açılan panel (`pg-asg`), "Şablon olarak kaydet" küçük
+   Tek kolon, tam genişlik (`pg-wrap`). Seçili kayıt yokken kütüphane (`pg-start`: Programlarım /
+   Şablonlar sekmesi, arama, tür süzgeci, kart ızgarası — `pg-card` programlar, `pg-tplc` şablonlar);
+   seçiliyken kaydın başlığı (geri, hızlı geçiş `pg-jmp`, ad, tür, not, işlem çubuğu), özet şeridi
+   ve takvimin seans düzenleyicisi. "Sporculara Ata" sağdan açılan panel (`pg-asg`), "Şablon olarak kaydet" küçük
    pencere (`pg-dlg`), bildirim alttaki şerit (`pg-toast`). Renk yalnızca antrenman türünün
    işaretinde (`--tc`: kartın sol çizgisi, nokta, seçili çip); yüzeyler tema değişkenlerinden.
    Gradyan ve gölge parlaması yok; 19n'den sonra yüklenir.
@@ -11425,8 +11426,7 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
   --pg-card:color-mix(in srgb,var(--panel) 62%,#fff);
   --pg-box:color-mix(in srgb,var(--text) 3.5%,var(--pg-card));
 }
-.pg-grid{display:grid;grid-template-columns:minmax(270px,330px) minmax(0,1fr);gap:18px;align-items:start}
-@media (max-width:1100px){.pg-grid{grid-template-columns:minmax(0,1fr)}}
+.pg-wrap{min-width:0}
 .pg-new{display:inline-flex;align-items:center;gap:7px}
 
 /* ── Ortak küçük parçalar ─────────────────────────────────────────────────────── */
@@ -11447,11 +11447,8 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .pg-none{padding:14px 4px;font-size:12.5px;color:var(--muted);text-align:center}
 
 /* ── Kütüphane ────────────────────────────────────────────────────────────────── */
-.pg-lib{display:flex;flex-direction:column;gap:10px;position:sticky;top:12px;max-height:calc(100vh - 96px);min-height:0;
-  padding:12px;background:var(--pg-card);border:1px solid var(--pg-line);border-radius:var(--pg-r)}
-@media (max-width:1100px){.pg-lib{position:static;max-height:none}}
-.pg-seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:var(--bg);border:1px solid var(--pg-line);border-radius:var(--pg-rs)}
-.pg-seg button{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 8px;cursor:pointer;
+.pg-seg{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:var(--bg);border:1px solid var(--pg-line);border-radius:var(--pg-rs)}
+.pg-seg button{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 14px;white-space:nowrap;cursor:pointer;
   font:inherit;font-size:12.5px;font-weight:700;color:var(--muted);background:transparent;border:0;border-radius:4px;transition:background .15s ease,color .15s ease}
 .pg-seg button:hover{color:var(--text)}
 .pg-seg button.on{color:var(--text);background:var(--pg-card);box-shadow:0 0 0 1px var(--pg-line2)}
@@ -11465,26 +11462,25 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .pg-fc:hover{border-color:var(--pg-line2)}
 .pg-fc.on{color:var(--text);border-color:var(--tc,var(--accent));background:color-mix(in srgb,var(--tc,var(--accent)) 14%,transparent)}
 .pg-fc:not([style]).on{--tc:var(--accent)}
-.pg-list{display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0;margin:0 -4px;padding:2px 4px 4px;scrollbar-width:thin}
 
 .pg-card{position:relative;display:flex;align-items:stretch;background:var(--pg-box);border:1px solid var(--pg-line);
   border-left:3px solid var(--tc);border-radius:var(--pg-rs);transition:border-color .15s ease,background .15s ease,transform .15s ease}
-.pg-card:hover{border-color:var(--pg-line2);border-left-color:var(--tc)}
+.pg-card:hover{border-color:var(--pg-line2);border-left-color:var(--tc);transform:translateY(-1px)}
 .pg-card.on{background:color-mix(in srgb,var(--tc) 9%,var(--pg-box));border-color:color-mix(in srgb,var(--tc) 55%,transparent);border-left-color:var(--tc)}
-.pg-card-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:9px 6px 9px 11px;cursor:pointer;text-align:left;
+.pg-card-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;min-height:112px;padding:12px 6px 11px 13px;cursor:pointer;text-align:left;
   font:inherit;color:var(--text);background:transparent;border:0;border-radius:var(--pg-rs)}
 .pg-card-top{display:flex;align-items:center;gap:6px;min-width:0}
 .pg-card-t{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pg-card-ago{margin-left:auto;font-size:10.5px;color:var(--dim);white-space:nowrap}
-.pg-card-n{font-size:14px;font-weight:800;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-card-n{font-size:15px;font-weight:800;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-card-x{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pg-card-m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font-size:11px;color:var(--muted)}
+.pg-card-m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:auto;padding-top:4px;font-size:11px;color:var(--muted)}
 .pg-card-m b{color:var(--text2);font-variant-numeric:tabular-nums}
 .pg-card-asg{display:inline-flex;align-items:center;gap:3px;color:var(--accent)}
 .pg-card-acts{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px 5px 4px 0;opacity:.55;transition:opacity .15s ease}
 .pg-card:hover .pg-card-acts,.pg-card.on .pg-card-acts,.pg-card-acts:focus-within{opacity:1}
 @media (hover:none){.pg-card-acts{opacity:1}}
-.pg-lib-empty{display:flex;flex-direction:column;align-items:center;gap:7px;padding:26px 12px;text-align:center;color:var(--muted);
+.pg-lib-empty{width:100%;max-width:520px;align-self:center;display:flex;flex-direction:column;align-items:center;gap:7px;padding:26px 12px;text-align:center;color:var(--muted);
   border:1px dashed var(--pg-line2);border-radius:var(--pg-rs)}
 .pg-lib-empty b{color:var(--text);font-size:13.5px}
 .pg-lib-empty span{font-size:12px;line-height:1.5}
@@ -11494,18 +11490,18 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .pg-main{min-width:0;scroll-margin-top:64px}
 .pg-start{display:flex;flex-direction:column;gap:14px;padding:20px 22px 22px;background:var(--pg-card);border:1px solid var(--pg-line);border-radius:var(--pg-r);
   animation:pgIn .22s var(--ease-out,ease) both}
-.pg-start-h{display:flex;align-items:flex-start;gap:12px}
-.pg-start-ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.pg-start-ht b{display:flex;align-items:center;gap:8px;font-size:18px}
-.pg-start-ht b i{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;color:var(--accent);background:var(--accent-bg);font-variant-numeric:tabular-nums}
-.pg-start-ht span{font-size:12.5px;color:var(--muted)}
-.pg-start-new{flex:none;display:inline-flex;align-items:center;gap:6px}
-.pg-start-tools{display:flex;flex-direction:column;gap:8px}
-.pg-start-tools .pg-search{max-width:420px}
+.pg-start-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.pg-start-h .pg-search{flex:1 1 280px;max-width:440px}
+.pg-search kbd{flex:none;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;font:inherit;font-size:10.5px;font-weight:700;
+  color:var(--dim);border:1px solid var(--pg-line2);border-radius:4px}
+.pg-search:focus-within kbd{display:none}
+.pg-start-hint{font-size:12px;color:var(--muted)}
+.pg-link{padding:0;cursor:pointer;font:inherit;font-weight:700;color:var(--accent);background:none;border:0;text-decoration:underline;text-underline-offset:2px}
 .pg-gal-sec{display:flex;flex-direction:column;gap:8px}
 .pg-gal-h{display:flex;align-items:center;gap:7px;margin:4px 0 0;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text2)}
 .pg-gal-h i{font-style:normal;font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums}
-.pg-start-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.pg-start-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.pg-start-g.prog{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .pg-blank,.pg-tplc{color:var(--text);background:var(--pg-box);border:1px solid var(--pg-line);border-radius:var(--pg-rs);
   transition:border-color .15s ease,transform .15s ease,background .15s ease}
 .pg-blank{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:118px;padding:14px;cursor:pointer;
@@ -11520,7 +11516,8 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .pg-blank-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--accent);background:var(--accent-bg)}
 .pg-blank b,.pg-tplc b{font-size:14px;line-height:1.3}
 .pg-blank em,.pg-tplc em{font-style:normal;font-size:11.5px;color:var(--muted)}
-.pg-tplc em{margin-top:auto}
+.pg-tplc em{margin-top:auto;padding-right:64px}
+.pg-tplc-b .pg-card-top{align-self:stretch}
 .pg-tplc-go{position:absolute;right:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;cursor:pointer;
   font:inherit;font-size:11.5px;font-weight:700;color:var(--tc);background:color-mix(in srgb,var(--tc) 12%,transparent);
   border:1px solid color-mix(in srgb,var(--tc) 35%,transparent);border-radius:999px;opacity:.75;transition:opacity .15s ease,background .15s ease}
@@ -11530,14 +11527,32 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .pg-back{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px 0 6px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;
   color:var(--text2);background:transparent;border:1px solid var(--pg-line);border-radius:var(--pg-rs);transition:border-color .15s ease,color .15s ease}
 .pg-back:hover{color:var(--text);border-color:var(--pg-line2)}
-@media (max-width:560px){.pg-start{padding:16px}.pg-start-h{flex-wrap:wrap}}
+@media (max-width:900px){.pg-start-hint{display:none}}
+@media (max-width:560px){.pg-start{padding:16px}.pg-seg,.pg-start-h .pg-search{flex:1 1 100%;max-width:none}}
 
 /* ── Düzenleyici başlığı ──────────────────────────────────────────────────────── */
 .pg-ed{display:flex;flex-direction:column;gap:12px;animation:pgIn .22s var(--ease-out,ease) both}
 @keyframes pgIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .pg-head{display:flex;flex-direction:column;gap:10px;padding:14px 16px 14px;background:var(--pg-card);
   border:1px solid var(--pg-line);border-top:3px solid var(--tc);border-radius:var(--pg-r)}
-.pg-head-top{display:flex;align-items:center;gap:10px;min-height:30px}
+.pg-head-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:30px}
+/* Hızlı geçiş: başlıkta aynı türden başka kayda atlama menüsü. */
+.pg-jmp{position:relative}
+.pg-jmp .pg-back{padding:0 9px}
+.pg-jmp .pg-back i{font-style:normal;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:999px;
+  color:var(--muted);background:color-mix(in srgb,var(--text) 8%,transparent)}
+.pg-jmp .pg-back svg{color:var(--muted);transition:transform .18s var(--ease-out,ease)}
+.pg-jmp.open .pg-back svg{transform:rotate(180deg)}
+.pg-jmp-m{position:absolute;z-index:40;top:calc(100% + 4px);left:0;width:min(360px,86vw);display:flex;flex-direction:column;gap:6px;padding:6px;
+  background:var(--elevated,var(--panel));border:1px solid var(--pg-line2,var(--border2));border-radius:var(--pg-r,8px);
+  box-shadow:0 14px 34px -10px rgba(0,0,0,.55);animation:pgDdIn .14s var(--ease-out,ease) both}
+.pg-jmp-l{display:flex;flex-direction:column;max-height:min(360px,60vh);overflow-y:auto;scrollbar-width:thin}
+.pg-jmp-o{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:4px 9px;cursor:pointer;font:inherit;text-align:left;
+  color:var(--text2);background:transparent;border:0;border-left:2px solid transparent;border-radius:var(--pg-rs,6px)}
+.pg-jmp-o.hi{background:var(--hover);color:var(--text)}
+.pg-jmp-o.on{color:var(--text);border-left-color:var(--tc);background:color-mix(in srgb,var(--tc) 12%,transparent)}
+.pg-jmp-n{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-jmp-n em{font-style:normal;font-size:11px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 .pg-head-sp{flex:1}
 .pg-kind{font-size:10px;font-weight:800;letter-spacing:.1em;padding:3px 8px;border-radius:4px;color:var(--accent);background:var(--accent-bg)}
 .pg-kind.tpl{color:var(--tc);background:color-mix(in srgb,var(--tc) 15%,transparent)}
@@ -11682,8 +11697,8 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .pbk-kind.lib{color:var(--accent);background:var(--accent-bg)}
 
 @media (prefers-reduced-motion:reduce){
-  .pg-ed,.pg-start,.pg-scrim,.pg-dlg,.pg-asg,.pg-toast{animation:none}
-  .pg-blank:hover,.pg-tplc:hover{transform:none}
+  .pg-ed,.pg-start,.pg-scrim,.pg-dlg,.pg-asg,.pg-toast,.pg-jmp-m{animation:none}
+  .pg-blank:hover,.pg-tplc:hover,.pg-card:hover{transform:none}
 }
 
 /* ── Tür seçici: açılır kutu (`pg-tdd`) ─────────────────────────────────────────
@@ -26968,9 +26983,9 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
 /* =========================================================
    PROGRAMLAR — kenar çubuğundaki "Programlar" sekmesi (eski Interval Zamanlayıcı'nın yeri)
    =========================================================
-   Açılışta ortada ŞABLON GALERİSİ durur (türe göre gruplu, arama + süzgeç); bir kayda
-   (galeriden ya da soldaki kütüphaneden) tıklanınca içeriği ortada açılır, "← Şablonlar"
-   galeriye döner. Üç iş, tek ekranda:
+   Tek kolon, tam genişlik. Açılışta KÜTÜPHANE durur (Programlarım / Şablonlar sekmesi, arama,
+   tür süzgeci, kart ızgarası); bir karta tıklanınca içeriği aynı alanda açılır, "← Programlarım /
+   Şablonlar" kütüphaneye döner, "Diğer …" menüsü dönmeden başka bir kayda geçer. Üç iş, tek ekranda:
      • PROGRAM YAZ — takvimin kendi seans düzenleyicisiyle (`SessEd`, 260): bloklar, fazlar,
        hareket paterni tablosu, antrenman özellikleri. Program bir tarihe bağlı değildir.
      • ŞABLON OLARAK SAKLA — programın kopyası, antrenman türüyle (Kuvvet, Güç, Kondisyon…)
@@ -27331,23 +27346,34 @@ function PgAssign({prog,athletes,onClose,onAssign}){
   </div>,document.body);
 }
 
-/* ---- Şablon galerisi (ana ekran: seçili kayıt yokken) ----------------------------------
-   Bütün şablonlar türüne göre gruplu; arama ve tür süzgeci. Karta tıklamak şablonu ortada
-   açar (içeriği görülür, düzenlenebilir); "Kullan" ondan yeni bir program kopyası açar. */
-function PgGallery({tpls,onOpen,onUse,onBlank}){
-  const[q,setQ]=useState('');
-  const[ft,setFt]=useState('');
-  const count=useMemo(()=>{const m={};tpls.forEach(p=>{const k=p.type||'';m[k]=(m[k]||0)+1;});return m;},[tpls]);
+/* ---- Kütüphane (ana ekran: seçili kayıt yokken) ---------------------------------------
+   Tam genişlik: üstte Programlarım / Şablonlar sekmesi, arama ve tür süzgeci; altında kartlar.
+   Programlar son güncellenene göre düz ızgara (her kartta Ata / Çoğalt); şablonlar süzgeç yokken
+   türe göre gruplu (her kartta "Kullan" → şablondan yeni program). Arama/süzgeç/sekme durumu
+   üst bileşende tutulur: bir kayıttan geri dönünce aynı görünüm korunur. */
+const pgMatch=(p,ft,qn)=>(!ft||(p.type||'')===(ft==='_none'?'':ft))&&
+  (!qn.length||(()=>{const t=phNorm([pgName(p),pgTypeLbl(p.type),p.note||'',...pgStats(p).names].join(' '));return qn.every(x=>t.includes(x));})());
+function PgLibrary({tab,setTab,q,setQ,ft,setFt,progs,tpls,onOpen,onUse,onBlank,onAssign,onDup}){
+  const list=tab==='prog'?progs:tpls;
+  const count=useMemo(()=>{const m={};list.forEach(p=>{const k=p.type||'';m[k]=(m[k]||0)+1;});return m;},[list]);
   const qn=phNorm(q).split(/\s+/).filter(Boolean);
-  const shown=tpls.filter(p=>(!ft||(p.type||'')===(ft==='_none'?'':ft))&&
-    (!qn.length||(()=>{const t=phNorm([pgName(p),pgTypeLbl(p.type),p.note||'',...pgStats(p).names].join(' '));return qn.every(x=>t.includes(x));})()));
-  /* Süzgeç yokken türe göre bölümler (PG_TYPES sırası, türsüzler sonda). */
-  const groups=ft?[{id:ft,items:shown}]
+  const shown=list.filter(p=>pgMatch(p,ft,qn));
+  const searchRef=useRef(null);
+  /* "/" arama kutusuna atlar (bir alana yazılmıyorsa). */
+  useEffect(()=>{
+    const k=e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey)return;
+      const t=e.target,tg=t&&t.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||(t&&t.isContentEditable))return;
+      if(searchRef.current){e.preventDefault();searchRef.current.focus();}};
+    document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k);
+  },[]);
+  /* Süzgeç yokken şablonlar türe göre bölümler (PG_TYPES sırası, türsüzler sonda). */
+  const groups=tab==='prog'||ft?[{id:ft==='_none'?'':ft,items:shown,flat:true}]
     :[...PG_TYPES.map(t=>t.id),''].map(id=>({id,items:shown.filter(p=>(PG_TYPE_BY[p.type]?p.type:'')===id)})).filter(g=>g.items.length);
-  const card=t=>{const s=pgStats(t);const first=s.names.slice(0,3).join(' · ');
+  const tplCard=t=>{const s=pgStats(t);const first=s.names.slice(0,3).join(' · ');
     return<div key={t.id} className="pg-tplc" style={{'--tc':pgTypeCol(t.type)}}>
       <button type="button" className="pg-tplc-b" onClick={()=>onOpen(t.id)} title={L('Şablonu aç','Open template')}>
-        <span className="pg-card-top"><span className="pg-tdot" aria-hidden="true"/><span className="pg-card-t">{pgTypeLbl(t.type)}</span></span>
+        <span className="pg-card-top"><span className="pg-tdot" aria-hidden="true"/><span className="pg-card-t">{pgTypeLbl(t.type)}</span>
+          <span className="pg-card-ago">{pgAgo(t.updated_at||t.created_at)}</span></span>
         <b>{pgName(t)||L('Adsız şablon','Untitled template')}</b>
         <span className="pg-tplc-x">{first||L('Henüz egzersiz yok','No exercises yet')}{s.names.length>3?` +${s.names.length-3}`:''}</span>
         <em>{s.ex} {L('egzersiz',s.ex===1?'exercise':'exercises')} · {s.blocks} {L('blok',s.blocks===1?'block':'blocks')}{s.dur?` · ${s.dur} ${L('dk','min')}`:''}</em>
@@ -27355,35 +27381,98 @@ function PgGallery({tpls,onOpen,onUse,onBlank}){
       <button type="button" className="pg-tplc-go" onClick={()=>onUse(t)} title={L('Bu şablondan yeni program aç','New programme from this template')}>
         <PgIc d={PG_IC.bolt} size={12}/>{L('Kullan','Use')}</button>
     </div>;};
+  const progCard=p=><PgCard key={p.id} p={p} onOpen={()=>onOpen(p.id)} onAssign={()=>onAssign(p.id)} onDup={()=>onDup(p)}/>;
+  const blank=<button key="_blank" type="button" className="pg-blank" onClick={onBlank}>
+    <span className="pg-blank-ic"><PgIc d={PG_IC.plus} size={22}/></span>
+    <b>{L('Boş program','Blank programme')}</b>
+    <em>{tab==='prog'?L('Sıfırdan yaz ya da bir şablonu "Kullan"','Start from scratch, or "Use" a template')
+      :L('Henüz şablon yok — bir programı "Şablon olarak kaydet" ile buraya ekle.','No templates yet — add one with "Save as template" on a programme.')}</em></button>;
+  const showBlank=tab==='prog'?!ft&&!qn.length:list.length===0;
   return(<div className="pg-start">
     <div className="pg-start-h">
-      <div className="pg-start-ht">
-        <b>{L('Şablonlar','Templates')}<i>{tpls.length}</i></b>
-        <span>{L('Bir şablona tıkla, içeriği burada açılsın. "Kullan" ondan yeni bir program oluşturur.','Click a template to open it here. "Use" makes a new programme from it.')}</span>
+      <div className="pg-seg" role="tablist" aria-label={L('Kütüphane','Library')}>
+        <button type="button" role="tab" aria-selected={tab==='prog'} className={tab==='prog'?'on':''} onClick={()=>{setTab('prog');setFt('');}}>
+          <PgIc d={PG_IC.clip} size={14}/>{L('Programlarım','My Programmes')}<i>{progs.length}</i></button>
+        <button type="button" role="tab" aria-selected={tab==='tpl'} className={tab==='tpl'?'on':''} onClick={()=>{setTab('tpl');setFt('');}}>
+          <PgIc d={PG_IC.tpl} size={14}/>{L('Şablonlar','Templates')}<i>{tpls.length}</i></button>
       </div>
-      <button type="button" className="btn sec sm pg-start-new" onClick={onBlank}><PgIc d={PG_IC.plus} size={14}/>{L('Boş program','Blank programme')}</button>
+      {list.length>0&&<div className="pg-search"><PgIc d={PG_IC.search} size={14}/>
+        <input ref={searchRef} type="search" value={q} onChange={e=>setQ(e.target.value)} aria-label={L('Ara','Search')}
+          onKeyDown={e=>{if(e.key==='Escape'&&q){e.stopPropagation();setQ('');}}}
+          placeholder={tab==='prog'?L('Program ya da egzersiz ara…','Search programmes or exercises…'):L('Şablon ya da egzersiz ara…','Search templates or exercises…')}/>
+        <kbd aria-hidden="true">/</kbd></div>}
+      <span className="pg-head-sp"/>
+      <span className="pg-start-hint">{tab==='prog'
+        ?L('Karta tıkla, burada açılsın. Sporculara tek tıkla ata.','Click a card to open it here. Assign to athletes in one click.')
+        :L('Karta tıkla, şablon açılsın. "Kullan" ondan yeni program oluşturur.','Click to open a template. "Use" makes a new programme from it.')}</span>
     </div>
-    {tpls.length>0&&<div className="pg-start-tools">
-      <div className="pg-search"><PgIc d={PG_IC.search} size={14}/>
-        <input type="search" value={q} onChange={e=>setQ(e.target.value)} aria-label={L('Şablon ara','Search templates')}
-          placeholder={L('Şablon ya da egzersiz ara…','Search templates or exercises…')}/></div>
-      <div className="pg-filt">
-        <button type="button" className={'pg-fc'+(!ft?' on':'')} onClick={()=>setFt('')}>{L('Tümü','All')}<i>{tpls.length}</i></button>
-        {PG_TYPES.filter(t=>count[t.id]).map(t=><button key={t.id} type="button" className={'pg-fc'+(ft===t.id?' on':'')}
-          style={{'--tc':t.c}} onClick={()=>setFt(ft===t.id?'':t.id)}><span className="pg-tdot" aria-hidden="true"/>{L(t.tr,t.en)}<i>{count[t.id]}</i></button>)}
-        {count['']>0&&<button type="button" className={'pg-fc'+(ft==='_none'?' on':'')} onClick={()=>setFt(ft==='_none'?'':'_none')}>{L('Türsüz','Untyped')}<i>{count['']}</i></button>}
+    {list.length>0&&<div className="pg-filt">
+      <button type="button" className={'pg-fc'+(!ft?' on':'')} onClick={()=>setFt('')}>{L('Tümü','All')}<i>{list.length}</i></button>
+      {PG_TYPES.filter(t=>count[t.id]).map(t=><button key={t.id} type="button" className={'pg-fc'+(ft===t.id?' on':'')}
+        style={{'--tc':t.c}} onClick={()=>setFt(ft===t.id?'':t.id)}><span className="pg-tdot" aria-hidden="true"/>{L(t.tr,t.en)}<i>{count[t.id]}</i></button>)}
+      {count['']>0&&<button type="button" className={'pg-fc'+(ft==='_none'?' on':'')} onClick={()=>setFt(ft==='_none'?'':'_none')}>{L('Türsüz','Untyped')}<i>{count['']}</i></button>}
+    </div>}
+    {list.length===0&&tab==='prog'&&<div className="pg-lib-empty">
+      <PgIc d={PG_IC.clip} size={22}/>
+      <b>{L('Henüz program yok','No programmes yet')}</b>
+      <span>{L('Boş bir programla başla ya da Şablonlar sekmesinden birini "Kullan".','Start with a blank programme, or "Use" one from the Templates tab.')}</span>
+    </div>}
+    {groups.map((g,gi)=>(g.items.length>0||(gi===0&&showBlank))&&<section key={(g.id||'_none')+(g.flat?'f':'')} className="pg-gal-sec" style={{'--tc':pgTypeCol(g.id)}}>
+      {!g.flat&&<h3 className="pg-gal-h"><span className="pg-tdot" aria-hidden="true"/>{pgTypeLbl(g.id)}<i>{g.items.length}</i></h3>}
+      <div className={'pg-start-g'+(tab==='prog'?' prog':'')}>
+        {gi===0&&showBlank&&tab==='prog'&&blank}
+        {g.items.map(tab==='prog'?progCard:tplCard)}</div>
+    </section>)}
+    {list.length===0&&tab==='tpl'&&<div className="pg-start-g">{blank}</div>}
+    {list.length>0&&shown.length===0&&<div className="pg-none">{L('Bu süzgece uyan kayıt yok.','Nothing matches this filter.')}
+      {' '}<button type="button" className="pg-link" onClick={()=>{setQ('');setFt('');}}>{L('Süzgeci temizle','Clear filter')}</button></div>}
+  </div>);
+}
+
+/* ---- Hızlı geçiş (düzenleyici başlığında) ---------------------------------------------
+   Kütüphaneye dönmeden aynı türden (program/şablon) başka bir kayda atlamak için aranabilir
+   açılır liste. Ok tuşları gezer, Enter açar, Esc kapatır. */
+function PgJump({items,curId,isTpl,onPick}){
+  const[open,setOpen]=useState(false);
+  const[q,setQ]=useState('');
+  const[hi,setHi]=useState(0);
+  const ref=useRef(null);
+  useEffect(()=>{
+    if(!open)return;
+    const out=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
+    document.addEventListener('mousedown',out);document.addEventListener('touchstart',out);
+    return()=>{document.removeEventListener('mousedown',out);document.removeEventListener('touchstart',out);};
+  },[open]);
+  const qn=phNorm(q).split(/\s+/).filter(Boolean);
+  const shown=items.filter(p=>pgMatch(p,'',qn)).slice(0,60);
+  const pick=p=>{setOpen(false);setQ('');if(p&&p.id!==curId)onPick(p.id);};
+  const key=e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);return;}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=shown.length;if(!n)return;
+      setHi(h=>(h+(e.key==='ArrowDown'?1:-1)+n)%n);return;}
+    if(e.key==='Enter'){e.preventDefault();pick(shown[hi]);}
+  };
+  if(items.length<2)return null;
+  return(<div className={'pg-jmp'+(open?' open':'')} ref={ref}>
+    <button type="button" className="pg-back" aria-haspopup="listbox" aria-expanded={open}
+      onClick={()=>{setOpen(o=>!o);setHi(Math.max(0,items.findIndex(p=>p.id===curId)));setQ('');}}>
+      {isTpl?L('Diğer şablonlar','Other templates'):L('Diğer programlar','Other programmes')}<i>{items.length-1}</i>
+      <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    </button>
+    {open&&<div className="pg-jmp-m" onKeyDown={key}>
+      <div className="pg-search sm"><PgIc d={PG_IC.search} size={13}/>
+        <input autoFocus type="search" value={q} onChange={e=>{setQ(e.target.value);setHi(0);}} aria-label={L('Ara','Search')}
+          placeholder={L('Ad ya da egzersiz…','Name or exercise…')}/></div>
+      <div className="pg-jmp-l" role="listbox">
+        {shown.map((p,i)=>{const s=pgStats(p);return<button key={p.id} type="button" role="option" aria-selected={p.id===curId}
+          className={'pg-jmp-o'+(p.id===curId?' on':'')+(i===hi?' hi':'')} style={{'--tc':pgTypeCol(p.type)}}
+          onMouseEnter={()=>setHi(i)} onClick={()=>pick(p)}>
+          <span className="pg-tdot" aria-hidden="true"/>
+          <span className="pg-jmp-n">{pgName(p)||L('Adsız','Untitled')}<em>{pgTypeLbl(p.type)} · {s.ex} {L('egz.','ex.')}</em></span>
+          <span className="pg-card-ago">{pgAgo(p.updated_at||p.created_at)}</span></button>;})}
+        {shown.length===0&&<div className="pg-none">{L('Eşleşen kayıt yok.','No match.')}</div>}
       </div>
     </div>}
-    {tpls.length===0&&<div className="pg-start-g">
-      <button type="button" className="pg-blank" onClick={onBlank}>
-        <span className="pg-blank-ic"><PgIc d={PG_IC.plus} size={22}/></span>
-        <b>{L('Boş program','Blank programme')}</b><em>{L('Henüz şablon yok — bir programı "Şablon olarak kaydet" ile buraya ekle.','No templates yet — add one with "Save as template" on a programme.')}</em></button>
-    </div>}
-    {groups.map(g=><section key={g.id||'_none'} className="pg-gal-sec" style={{'--tc':pgTypeCol(g.id==='_none'?'':g.id)}}>
-      {!ft&&<h3 className="pg-gal-h"><span className="pg-tdot" aria-hidden="true"/>{pgTypeLbl(g.id)}<i>{g.items.length}</i></h3>}
-      <div className="pg-start-g">{g.items.map(card)}</div>
-    </section>)}
-    {tpls.length>0&&shown.length===0&&<div className="pg-none">{L('Bu süzgece uyan şablon yok.','No template matches this filter.')}</div>}
   </div>);
 }
 
@@ -27428,28 +27517,25 @@ function ProgramsView({data,setData,team,updateTeam}){
 
   const write=fn=>setData(prev=>({...prev,templates:fn(Array.isArray(prev.templates)?prev.templates:[])}));
   const patch=(id,upd)=>write(list=>list.map(p=>p&&p.id===id?{...p,...(typeof upd==='function'?upd(p):upd),updated_at:pgNow()}:p));
-  /* Dar ekranda kütüphane düzenleyicinin üstünde durur: seçilen program açılınca ona kaydırılır. */
+  /* Kütüphane ile düzenleyici aynı alanı paylaşır: görünüm değişince alanın başı ekranın
+     üstünde kaldıysa ona kaydırılır (aşağıdaki bir kart açılınca düzenleyicinin başı görünsün). */
   const mainRef=useRef(null);
   const jumpRef=useRef(false);
   const open=id=>{setSelId(id);jumpRef.current=true;};
+  /* Kütüphane sekmesi açık kaydın türüne uysun (geri dönünce doğru liste); tür değişirse süzgeç sıfırlanır. */
+  const syncTab=p=>{const nt=pgIsTpl(p)?'tpl':'prog';if(nt!==tab){setTab(nt);setFt('');}};
+  const close=()=>{if(sel)syncTab(sel);setSelId(null);jumpRef.current=true;};
   useEffect(()=>{
     if(!jumpRef.current)return;jumpRef.current=false;
     const el=mainRef.current;
-    if(el&&window.matchMedia&&window.matchMedia('(max-width:1100px)').matches)
-      el.scrollIntoView({behavior:'smooth',block:'start'});
+    if(el&&el.getBoundingClientRect().top<0)el.scrollIntoView({behavior:'smooth',block:'start'});
   },[selId]);
-  const add=(p,go=true)=>{write(list=>[p,...list]);if(go){open(p.id);setTab(pgIsTpl(p)?'tpl':'prog');}};
+  const add=(p,go=true)=>{write(list=>[p,...list]);if(go){open(p.id);syncTab(p);}};
 
   const sel=all.find(p=>p.id===selId)||null;
   const selSes=useMemo(()=>sel?pgSession(sel):null,[sel&&sel.session,sel&&sel.id]);
   const asgProg=asgId?all.find(p=>p.id===asgId):null;
   const athletes=(team&&team.athletes)||[];
-
-  const listAll=tab==='prog'?progs:tpls;
-  const typeCount=useMemo(()=>{const m={};listAll.forEach(p=>{const k=p.type||'';m[k]=(m[k]||0)+1;});return m;},[listAll]);
-  const qn=phNorm(q).split(/\s+/).filter(Boolean);
-  const shown=listAll.filter(p=>(!ft||(p.type||'')===(ft==='_none'?'':ft))&&
-    (!qn.length||(()=>{const t=phNorm([pgName(p),pgTypeLbl(p.type),p.note||'',...pgStats(p).names].join(' '));return qn.every(x=>t.includes(x));})()));
 
   const newProg=(type)=>add(pgNew('prog',type||'',''));
   const fromTpl=t=>{const c=pgClone(t,{kind:'prog',name:pgName(t),tplId:t.id});add(c);say(L(`"${pgName(t)}" şablonundan yeni program açıldı`,`New programme opened from "${pgName(t)}"`));};
@@ -27504,46 +27590,17 @@ function ProgramsView({data,setData,team,updateTeam}){
         {v:all.reduce((n,p)=>n+(p.asg||[]).reduce((m,r)=>m+(r.aths||[]).length*(r.dates||[]).length,0),0),l:L('Atanan seans','Sessions assigned')}]}>
       <button type="button" className="btn pg-new" onClick={()=>newProg(ft&&ft!=='_none'?ft:'')}><PgIc d={PG_IC.plus}/>{L('Yeni Program','New Programme')}</button>
     </PageHero>
-    <div className="pg-grid">
-      {/* ---- Kütüphane ---- */}
-      <aside className="pg-lib">
-        <div className="pg-seg" role="tablist">
-          <button type="button" role="tab" aria-selected={tab==='prog'} className={tab==='prog'?'on':''} onClick={()=>{setTab('prog');setFt('');}}>
-            {L('Programlarım','My Programmes')}<i>{progs.length}</i></button>
-          <button type="button" role="tab" aria-selected={tab==='tpl'} className={tab==='tpl'?'on':''} onClick={()=>{setTab('tpl');setFt('');}}>
-            {L('Şablonlar','Templates')}<i>{tpls.length}</i></button>
-        </div>
-        <div className="pg-search"><PgIc d={PG_IC.search} size={14}/>
-          <input type="search" value={q} onChange={e=>setQ(e.target.value)} aria-label={L('Ara','Search')}
-            placeholder={tab==='prog'?L('Program ya da egzersiz ara…','Search programmes or exercises…'):L('Şablon ya da egzersiz ara…','Search templates or exercises…')}/></div>
-        {listAll.length>0&&<div className="pg-filt">
-          <button type="button" className={'pg-fc'+(!ft?' on':'')} onClick={()=>setFt('')}>{L('Tümü','All')}<i>{listAll.length}</i></button>
-          {PG_TYPES.filter(t=>typeCount[t.id]).map(t=><button key={t.id} type="button" className={'pg-fc'+(ft===t.id?' on':'')}
-            style={{'--tc':t.c}} onClick={()=>setFt(ft===t.id?'':t.id)}><span className="pg-tdot" aria-hidden="true"/>{L(t.tr,t.en)}<i>{typeCount[t.id]}</i></button>)}
-          {typeCount['']>0&&<button type="button" className={'pg-fc'+(ft==='_none'?' on':'')} onClick={()=>setFt(ft==='_none'?'':'_none')}>{L('Türsüz','Untyped')}<i>{typeCount['']}</i></button>}
-        </div>}
-        <div className="pg-list">
-          {shown.map(p=><PgCard key={p.id} p={p} active={p.id===selId} onOpen={()=>open(p.id)}
-            onAssign={()=>setAsgId(p.id)} onDup={()=>dup(p)}/>)}
-          {listAll.length===0&&<div className="pg-lib-empty">
-            <PgIc d={tab==='prog'?PG_IC.clip:PG_IC.tpl} size={22}/>
-            <b>{tab==='prog'?L('Henüz program yok','No programmes yet'):L('Henüz şablon yok','No templates yet')}</b>
-            <span>{tab==='prog'?L('"Yeni Program" ile başla ya da bir şablondan aç.','Start with "New Programme", or open one from a template.')
-              :L('Bir programı açıp "Şablon olarak kaydet" de; türüne göre burada listelenir.','Open a programme and choose "Save as template"; it is listed here by type.')}</span>
-            {tab==='prog'&&<button type="button" className="btn sm" onClick={()=>newProg('')}><PgIc d={PG_IC.plus} size={13}/>{L('Yeni Program','New Programme')}</button>}
-          </div>}
-          {listAll.length>0&&shown.length===0&&<div className="pg-none">{L('Bu süzgece uyan kayıt yok.','Nothing matches this filter.')}</div>}
-        </div>
-      </aside>
-
+    <div className="pg-wrap">
       {/* ---- Düzenleyici ---- */}
       <section className="pg-main" ref={mainRef}>
-        {!sel?<PgGallery tpls={tpls} onOpen={open} onUse={fromTpl} onBlank={()=>newProg('')}/>
+        {!sel?<PgLibrary tab={tab} setTab={setTab} q={q} setQ={setQ} ft={ft} setFt={setFt} progs={progs} tpls={tpls}
+          onOpen={open} onUse={fromTpl} onBlank={()=>newProg(ft&&ft!=='_none'?ft:'')} onAssign={setAsgId} onDup={dup}/>
         :<div className="pg-ed" style={{'--tc':pgTypeCol(sel.type)}} key={sel.id}>
           <div className="pg-head">
             <div className="pg-head-top">
-              <button type="button" className="pg-back" onClick={()=>setSelId(null)} title={L('Şablon galerisine dön','Back to the template gallery')}>
-                <PgIc d={PG_IC.back} size={14}/>{L('Şablonlar','Templates')}</button>
+              <button type="button" className="pg-back" onClick={close} title={L('Kütüphaneye dön','Back to the library')}>
+                <PgIc d={PG_IC.back} size={14}/>{isTpl?L('Şablonlar','Templates'):L('Programlarım','My Programmes')}</button>
+              <PgJump items={isTpl?tpls:progs} curId={sel.id} isTpl={isTpl} onPick={open}/>
               <span className={'pg-kind'+(isTpl?' tpl':'')}>{isTpl?L('ŞABLON','TEMPLATE'):L('PROGRAM','PROGRAMME')}</span>
               <span className="pg-head-ago">{L('Güncellendi','Updated')} {pgAgo(sel.updated_at||sel.created_at)}</span>
               <span className="pg-head-sp"/>
@@ -27562,6 +27619,11 @@ function ProgramsView({data,setData,team,updateTeam}){
                   <PgIc d={PG_IC.check} size={14}/>{L('Kaydet','Save')}</button>
                 :<button type="button" className="btn sec sm" onClick={()=>setTplOpen(true)}><PgIc d={PG_IC.tpl} size={14}/>
                   {linkedTpl(sel)?L('Şablonu güncelle','Update template'):L('Şablon olarak kaydet','Save as template')}</button>}
+              {isTpl
+                ?<button type="button" className="btn sec sm" onClick={()=>fromTpl(sel)} title={L('Bu şablonun kopyasıyla yeni bir program açar','Opens a new programme from a copy of this template')}>
+                  <PgIc d={PG_IC.bolt} size={14}/>{L('Programa dönüştür','Make a programme')}</button>
+                :<button type="button" className="btn sec sm" onClick={()=>dup(sel)} title={L('Programın kopyasını açar','Opens a copy of this programme')}>
+                  <PgIc d={PG_IC.copy} size={14}/>{L('Çoğalt','Duplicate')}</button>}
               <PgPrintBtn onPrint={w=>printIt(sel,w)}/>
             </div>
           </div>
