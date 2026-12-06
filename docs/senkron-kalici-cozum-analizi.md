@@ -1,9 +1,9 @@
 # Senkron — Kalıcı Çözüm Analizi (çok kullanıcılı CoachOS)
 
-> **Durum:** Analiz, karar bekliyor · **Tarih:** 2026-12-06
+> **Durum:** Kararlar alındı (D1–D4, D6), uygulama başladı (S0) · **Tarih:** 2026-12-06
 > İlgili belgeler: [`senkron-gecis-plani.md`](senkron-gecis-plani.md) (kayıt bazlı yapıya geçiş, Faz 0–7),
 > [`senkron-hiz-plani.md`](senkron-hiz-plani.md) (R0–R6), [`veri-modeli.md`](veri-modeli.md).
-> Bu belge kod okumasına dayanır; her bulgu dosya ve satırla gösterilir. Hiçbir kod değiştirmez.
+> Bu belge kod okumasına dayanır; her bulgu dosya ve satırla gösterilir. Uygulama ilerlemesi en alttaki **İlerleme** bölümünde.
 
 ---
 
@@ -316,3 +316,34 @@ bunlar yeşilken başlar.
 | D4 | Firestore point-in-time recovery ve günlük dışa aktarım açılsın mı (Console'dan, küçük ücret)? | Evet |
 | D5 | Kaç kulüp / kullanıcı / takım başına sporcu bekleniyor (geçiş planı K8)? | Okuma maliyeti ve Aşama B kararı için gerekli |
 | D6 | Pilot için hangi hesap? | Önce boş test hesabı, sonra senin hesabın (yedekten sonra) |
+
+**Kararlar (2026-12-06):** D1, D2, D3, D4 ve D6 öneriler doğrultusunda onaylandı. D5 (beklenen kullanıcı ve sporcu
+sayıları) için sayı henüz verilmedi; okuma maliyeti ölçümü ve Aşama B kararı pilotta gerçek verilerle yapılacak.
+
+---
+
+## 9. Yedek ayarları (D4) — Firebase Console / gcloud, kod dışı
+
+Depodan ya da CI'dan yapılamaz (proje yetkisi ister). Proje sahibinin bir kez çalıştırması yeterli:
+
+```bash
+gcloud firestore databases update --database='(default)' --enable-pitr --project=periodization-planner
+```
+
+```bash
+gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=14w --project=periodization-planner
+```
+
+Birincisi son 7 günün herhangi bir dakikasına geri dönmeyi (point-in-time recovery), ikincisi Firestore'un
+yönetilen günlük yedeğini (14 hafta saklama) açar. Console karşılığı: Firestore → Disaster recovery.
+Doğrulama: `gcloud firestore databases describe --database='(default)'` çıktısında `pointInTimeRecoveryEnablement:
+POINT_IN_TIME_RECOVERY_ENABLED`; `gcloud firestore backups schedules list --database='(default)'` bir günlük plan gösterir.
+
+---
+
+## 10. İlerleme
+
+| Tarih | Adım | Ne yapıldı | PR |
+|---|---|---|---|
+| 2026-12-06 | — | Analiz | #814 |
+| 2026-12-06 | S0 | Kimlik: zaman + 10 kriptografik rastgele karakter (`030 → uid`). Sürüm kapısı: `SYNC_CLIENT` (447), `config/sync.minClient`; eski sürüm yazmaz (eski ve yeni senkron), ekran salt okunur, "yenile" uyarısı. Kişiye ait sezon (v2): `smSeasonView` / `smSeasonShared` (468), `455`'te okurken kişinin seçimi, yazarken ortak sezon; seçim cihazda. store-map-test +13; uçtan uca bölüm 13 (kişiye ait sezon, iki cihaz + yeniden yükleme) ve 14 (sürüm kapısı), 94/94; emulator 82/82. Yedek komutları (§9) | bu PR |

@@ -13,8 +13,11 @@
    Mantık 468-store-map.jsx → smController'da (emulator'de iki cihazla ve üye rolleriyle sınanıyor:
    rules-test/test/store-io.test.js). Bu parça JSX içermez: sync-test.js 440–460'ı düz JS çalıştırır. */
 const WS_PICK_KEY=uid=>'coachos_ws_'+uid;
+/* Kişiye ait sezon (468 → smSeasonView / smSeasonShared): bu kişinin bu kulüpteki takımda seçtiği sezon, cihazda. */
+const SEASON_PICK_KEY=(uid,ws,tid)=>'coachos_season_'+uid+'_'+ws+'_'+tid;
+const seasonPickGet=(uid,ws,tid)=>{try{return localStorage.getItem(SEASON_PICK_KEY(uid,ws,tid));}catch(e){return null;}};
 function useStoreV2(o){
-  const{user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready}=o;
+  const{user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated}=o;
   const uid=user&&user.uid;
   const[own,setOwn]=useState(false);                 // kendi çalışma alanı taşınmış mı
   /* Aynı soru, yalnızca SUNUCUNUN cevabı: null = henüz bilinmiyor, true/false = sunucu söyledi.
@@ -30,6 +33,9 @@ function useStoreV2(o){
   const[loaded,setLoaded]=useState(false);
   const ctl=useRef(null);
   const slowAt=useRef({});
+  /* Buluttaki ortak (varsayılan) sezonlar, son gelen veriden: { teamId: activeSeasonId }. Gönderimden önce veri
+     bunlara geri çevrilir (prep), böylece bir kişinin sezon değiştirmesi buluta yazılmaz (K6). */
+  const sharedSeason=useRef({});
   const fsOf=()=>{const fb=FB();if(!fb||!uid)return null;try{const fs=fb.firestore();return fs&&typeof fs.doc==='function'?fs:null;}catch(e){return null;}};
   // 1) kendi çalışma alanı + katıldığı kulüpler + bu cihazın seçimi
   useEffect(()=>{
@@ -92,8 +98,12 @@ function useStoreV2(o){
           return d;
         });
       },
-      prep:d=>stripDeviceOnly(d),
-      fromDocs:docs=>migrate(smFromDocs(docs)),
+      prep:d=>smSeasonShared(stripDeviceOnly(d),sharedSeason.current),
+      fromDocs:docs=>{
+        const m=migrate(smFromDocs(docs));
+        sharedSeason.current=smSeasonOf(m);
+        return smSeasonView(m,tid=>seasonPickGet(uid,ws,tid));
+      },
       status:s=>{setStatus(s);if(s==='synced'){ready.current=true;setSyncErr('');}if(ctl.current&&ctl.current.ready())setLoaded(true);},
       /* Yavaş tur (ana iş parçacığında SM_SLOW_MS'den uzun): her tür için en çok 30 sn'de bir günlüğe. */
       slow:(k,ms,info)=>{const t=Date.now(),l=slowAt.current;if(t-(l[k]||0)<30000)return;l[k]=t;slog('v2: yavaş tur ('+k+')',ms+' ms · '+info);},
@@ -108,6 +118,7 @@ function useStoreV2(o){
           'The data was written by a newer version of the app. Changes are not being sent: reload the page.'):m);},
     });
     setLoaded(false);
+    sharedSeason.current={};
     ctl.current=c;c.start();
     /* Onarım ağı (incMap, R3): düzenleme yapıldıysa 3 dakikada bir ve sekme gizlenince, tarayıcının boş anında
        ekrandaki veri tam eşlemeyle karşılaştırılır (bayrak kapalıyken hiçbir şey yapmaz). */
@@ -121,7 +132,22 @@ function useStoreV2(o){
     return()=>{clearInterval(iv);document.removeEventListener('visibilitychange',onVis);c.stop();ctl.current=null;ready.current=false;};
   },[active,ws,role,teamsKey]);
   // 4) ekrandaki her değişiklik: fark hemen gönderilir (izleyicinin ekranı zaten salt okunur)
-  useEffect(()=>{if(ctl.current&&ctl.current.ready())ctl.current.changed();},[data]);
+  /* Kişinin seçtiği sezon cihaza yazılır: ortak sezondan farklıysa seçim, aynıysa seçim silinir (ortağı izler).
+     Ortak sezon bilinmeyen takıma (henüz gelmemiş) dokunulmaz. */
+  useEffect(()=>{
+    if(!active||!loaded||!ws||!uid||!data||!Array.isArray(data.teams))return;
+    const sh=sharedSeason.current;
+    data.teams.forEach(t=>{
+      if(!t||t.id==null||sh[t.id]==null)return;
+      const k=SEASON_PICK_KEY(uid,ws,t.id);
+      try{
+        if(t.activeSeasonId!=null&&String(t.activeSeasonId)!==String(sh[t.id]))localStorage.setItem(k,String(t.activeSeasonId));
+        else localStorage.removeItem(k);
+      }catch(e){}
+    });
+  },[data,active,loaded,ws,uid]);
+  /* Sürüm kapısı (447): eski sürüm gönderim yapmaz; ekran zaten salt okunur (690). */
+  useEffect(()=>{if(!outdated&&ctl.current&&ctl.current.ready())ctl.current.changed();},[data]);
   /* Kulüp değiştir: cihaza kaydedilir; ekran yeni kulübün verisini yükleyene kadar boş başlar. */
   const select=id=>{
     try{if(id)localStorage.setItem(WS_PICK_KEY(uid),id);else localStorage.removeItem(WS_PICK_KEY(uid));}catch(e){}

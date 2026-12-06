@@ -12494,7 +12494,17 @@ function useFollowToday(setDate){
     return()=>{clearInterval(id);document.removeEventListener('visibilitychange',onVis);window.removeEventListener('focus',tick);};
   },[]);
 }
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* Kayıt kimliği: zaman (sıralama ve okunurluk için, eskisiyle aynı önek) + 10 rastgele karakter.
+   Birden çok kişi aynı takıma aynı anda kayıt eklediğinde iki kimliğin çakışması iki kaydı tek belgede
+   birleştirirdi (senkron analizi K10): rastgele kısım kriptografik kaynaktan, 36^10 ≈ 3,7·10^15 seçenek.
+   Eski kimlikler aynen kalır; biçim yalnızca uzadı (Firestore belge adı sınırının çok altında). */
+const _uidRand=n=>{
+  let r='';
+  try{const a=new Uint8Array(n);crypto.getRandomValues(a);for(let i=0;i<n;i++)r+=(a[i]%36).toString(36);}
+  catch(e){while(r.length<n)r+=Math.random().toString(36).slice(2);r=r.slice(0,n);}
+  return r;
+};
+const uid=()=>Date.now().toString(36)+_uidRand(10);
 
 /* ===== App language (global TR/EN switch — drives the whole UI and every print
    output). Persisted to localStorage and reactive: any component that calls
@@ -42412,7 +42422,13 @@ const SYNC_FLAGS={
   incMap:'Artımlı eşleme: gönderimde yalnızca değişen kayıtların belgeleri kurulur ve karşılaştırılır (468 → smToDocs memo); boşta tam karşılaştırmayla denetlenir',
 };
 const SYNC_FLAG_LS='coachos_syncflag_';
-let _syncCfg={state:'unknown',off:false,kill:{},flags:{}};   // state: 'unknown' | 'ok' | 'error'
+/* SÜRÜM KAPISI (senkron analizi K11, S0). Senkronun buluta yazdığı biçimi ya da çakışma kurallarını değiştiren
+   her PR bu sayıyı bir artırır. Console'da config/sync.minClient bu cihazın sayısından büyükse cihaz YAZMAZ
+   (ekran salt okunur, eski ve yeni senkron yazıcısı durur) ve "uygulamayı yenile" der; okuma sürer. Service worker
+   önbelleğinde kalmış eski bir sürüm böylece yeni biçimdeki veriyi bozamaz. minClient yalnızca gerçek bir sayıysa
+   geçerlidir (açma katı); ayar okunamazsa kapı kapanmaz (bugünkü davranış). */
+const SYNC_CLIENT=1;
+let _syncCfg={state:'unknown',off:false,kill:{},flags:{},minClient:0};   // state: 'unknown' | 'ok' | 'error'
 const _syncTrip={};                                          // ad → sebep (bu oturumda kendiliğinden kapandı)
 const _syncObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 /* Kapatma GENİŞ yorumlanır, açma KATI: Console'da elle yazılan `off: "true"` ya da `kill: ["ad"]` de
@@ -42422,8 +42438,11 @@ function syncCfgSet(d,state){
   const x=_syncObj(d),kill={};
   if(Array.isArray(x.kill))x.kill.forEach(n=>{if(typeof n==='string')kill[n]=true;});
   else{const k=_syncObj(x.kill);Object.keys(k).forEach(n=>{if(_syncOn(k[n]))kill[n]=true;});}
-  _syncCfg={state,off:_syncOn(x.off),kill,flags:{..._syncObj(x.flags)}};
+  const mc=x.minClient;
+  _syncCfg={state,off:_syncOn(x.off),kill,flags:{..._syncObj(x.flags)},minClient:typeof mc==='number'&&isFinite(mc)?mc:0};
 }
+/* Bu cihaz, buluttaki en düşük istemci sürümünün altında mı (yazmamalı). */
+function syncClientOutdated(){const c=_syncCfg;return c.state==='ok'&&c.minClient>SYNC_CLIENT;}
 function syncFlag(name){
   if(!Object.prototype.hasOwnProperty.call(SYNC_FLAGS,name))return false;
   const c=_syncCfg;
@@ -42455,7 +42474,8 @@ function syncFlagsFromUrl(search){
 /* Tanı penceresi için: her tanımlı bayrağın durumu ve neden. */
 function syncFlagsReport(){
   const c=_syncCfg,names=Object.keys(SYNC_FLAGS);
-  const head=c.state==='ok'?(c.off?'ayar: HEPSİ KAPALI (off)':'ayar okundu'):c.state==='error'?'ayar okunamadı → hepsi kapalı':'ayar bekleniyor → hepsi kapalı';
+  const head=(c.state==='ok'?(c.off?'ayar: HEPSİ KAPALI (off)':'ayar okundu'):c.state==='error'?'ayar okunamadı → hepsi kapalı':'ayar bekleniyor → hepsi kapalı')
+    +' · istemci '+SYNC_CLIENT+(c.minClient?' (en düşük '+c.minClient+(syncClientOutdated()?', ESKİ: yazım durdu':'')+')':'');
   if(!names.length)return head+' · tanımlı bayrak yok';
   return head+' · '+names.map(n=>{
     let local=false;try{local=localStorage.getItem(SYNC_FLAG_LS+n)==='1';}catch(e){}
@@ -42463,14 +42483,16 @@ function syncFlagsReport(){
     return n+'='+(syncFlag(n)?'AÇIK':'kapalı')+' ('+why+')';
   }).join(', ');
 }
-/* config/sync'i canlı dinler. Okunamazsa (yetki, ağ) bütün bayraklar kapalı kalır. */
+/* config/sync'i canlı dinler. Okunamazsa (yetki, ağ) bütün bayraklar kapalı kalır.
+   Döner: bu cihaz eski mi (sürüm kapısı) — React durumu, ayar değişince ekran yeniden çizilir. */
 function useSyncConfig(user){
   const uid=user&&user.uid;
+  const[outdated,setOutdated]=useState(false);
   useEffect(()=>{
     try{const done=syncFlagsFromUrl(typeof location!=='undefined'?location.search:'');if(done.length)slog('bayrak (adres)',done.join(','));}catch(e){}
   },[]);
   useEffect(()=>{
-    syncCfgSet(null,'unknown');
+    syncCfgSet(null,'unknown');setOutdated(false);
     const fb=FB();if(!fb||!uid)return;
     let ref=null;
     try{ref=fb.firestore().collection('config').doc('sync');}catch(e){}
@@ -42478,11 +42500,13 @@ function useSyncConfig(user){
     let last='';
     const off=ref.onSnapshot(s=>{
       syncCfgSet(s.exists?s.data():null,'ok');
+      setOutdated(syncClientOutdated());
       const sum=syncFlagsReport();
       if(sum!==last){last=sum;slog('senkron ayarı',sum);}
-    },e=>{syncCfgSet(null,'error');slog('senkron ayarı okunamadı → bayraklar kapalı',(e&&e.code)||'?');});
+    },e=>{syncCfgSet(null,'error');setOutdated(false);slog('senkron ayarı okunamadı → bayraklar kapalı',(e&&e.code)||'?');});
     return()=>{try{off();}catch(e){}syncCfgSet(null,'unknown');};
   },[uid]);
+  return outdated;
 }
 function useCloudSync(data,setData){
   const[user,setUser]=useState(null);
@@ -42581,8 +42605,10 @@ function useCloudSync(data,setData){
   const[syncWarn,setSyncWarn]=useState('');
   /* Kayıt bazlı senkron (455-store-v2.jsx). Hesap yeni yapıya taşınmışsa veri oradan dinlenir ve
      yazılır; aşağıdaki eski dinleyici, yazıcı, boşaltma ve gözcü durur. Taşınmamış hesapta v2On false. */
-  useSyncConfig(user);   // senkron bayrakları + uzaktan kapatma anahtarı (447)
-  const v2=useStoreV2({user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready});
+  const outdated=useSyncConfig(user);   // senkron bayrakları + uzaktan kapatma anahtarı + sürüm kapısı (447)
+  const outdatedRef=useRef(false);outdatedRef.current=outdated;
+  useEffect(()=>{if(outdated)slog('sürüm kapısı: bu sürüm eski, yazım durdu','istemci='+SYNC_CLIENT);},[outdated]);
+  const v2=useStoreV2({user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated});
   const v2On=v2.active;
   const v2Ref=useRef(false);v2Ref.current=v2On;
   /* ESKİ YAPI TAŞINMIŞSA ESKİ SENKRON DEVREDER (senkron hız planı R0).
@@ -42812,6 +42838,7 @@ function useCloudSync(data,setData){
   // YAZIM: JSON'u parçalara böl → SADECE bulutta olmayan parçalar + manifest + artık gösterilmeyenleri temizle
   const writeNow=async(urgent)=>{
     if(offRef.current)return;   // yeni yapı (455-store-v2) ya da taşınmış eski yapı: eski manifest salt okunur
+    if(outdatedRef.current){slog('write: atlandı (sürüm kapısı: uygulamayı yenile)');return;}
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
     const fb=FB();const u=userRef.current;
     if(!fb||!u||!ready.current){slog('write: atlandı','ready='+(ready.current?1:0)+' user='+(u?1:0));return;}
@@ -44207,6 +44234,7 @@ function useCloudSync(data,setData){
   return{user,status,authLoading,syncErr,syncNote,clearSyncNote:()=>setSyncNote(''),syncWarn,
     /* Faz 5: açık kulüp ve bu kişinin oradaki rolü (yeni yapı etkin değilse ws/role null). */
     v2:{active:v2On,ws:v2.ws,role:v2.role,teams:v2.teams,clubs:v2.clubs,select:v2.select,hold:legacyHold&&!v2On,loading:!!v2.loading},
+    outdated,   // sürüm kapısı (447): bu sürüm buluttaki en düşük sürümün altında → ekran salt okunur, yazım yok
     sizeReport:()=>syncSizeReport(dataRef.current),
     /* Kayıt bazlı senkron ön kontrolü (468-store-map.jsx): hiçbir şey yazmaz. */
     preflight:()=>smPreflightReport(dataRef.current),
@@ -44271,8 +44299,11 @@ function useCloudSync(data,setData){
    Mantık 468-store-map.jsx → smController'da (emulator'de iki cihazla ve üye rolleriyle sınanıyor:
    rules-test/test/store-io.test.js). Bu parça JSX içermez: sync-test.js 440–460'ı düz JS çalıştırır. */
 const WS_PICK_KEY=uid=>'coachos_ws_'+uid;
+/* Kişiye ait sezon (468 → smSeasonView / smSeasonShared): bu kişinin bu kulüpteki takımda seçtiği sezon, cihazda. */
+const SEASON_PICK_KEY=(uid,ws,tid)=>'coachos_season_'+uid+'_'+ws+'_'+tid;
+const seasonPickGet=(uid,ws,tid)=>{try{return localStorage.getItem(SEASON_PICK_KEY(uid,ws,tid));}catch(e){return null;}};
 function useStoreV2(o){
-  const{user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready}=o;
+  const{user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated}=o;
   const uid=user&&user.uid;
   const[own,setOwn]=useState(false);                 // kendi çalışma alanı taşınmış mı
   /* Aynı soru, yalnızca SUNUCUNUN cevabı: null = henüz bilinmiyor, true/false = sunucu söyledi.
@@ -44288,6 +44319,9 @@ function useStoreV2(o){
   const[loaded,setLoaded]=useState(false);
   const ctl=useRef(null);
   const slowAt=useRef({});
+  /* Buluttaki ortak (varsayılan) sezonlar, son gelen veriden: { teamId: activeSeasonId }. Gönderimden önce veri
+     bunlara geri çevrilir (prep), böylece bir kişinin sezon değiştirmesi buluta yazılmaz (K6). */
+  const sharedSeason=useRef({});
   const fsOf=()=>{const fb=FB();if(!fb||!uid)return null;try{const fs=fb.firestore();return fs&&typeof fs.doc==='function'?fs:null;}catch(e){return null;}};
   // 1) kendi çalışma alanı + katıldığı kulüpler + bu cihazın seçimi
   useEffect(()=>{
@@ -44350,8 +44384,12 @@ function useStoreV2(o){
           return d;
         });
       },
-      prep:d=>stripDeviceOnly(d),
-      fromDocs:docs=>migrate(smFromDocs(docs)),
+      prep:d=>smSeasonShared(stripDeviceOnly(d),sharedSeason.current),
+      fromDocs:docs=>{
+        const m=migrate(smFromDocs(docs));
+        sharedSeason.current=smSeasonOf(m);
+        return smSeasonView(m,tid=>seasonPickGet(uid,ws,tid));
+      },
       status:s=>{setStatus(s);if(s==='synced'){ready.current=true;setSyncErr('');}if(ctl.current&&ctl.current.ready())setLoaded(true);},
       /* Yavaş tur (ana iş parçacığında SM_SLOW_MS'den uzun): her tür için en çok 30 sn'de bir günlüğe. */
       slow:(k,ms,info)=>{const t=Date.now(),l=slowAt.current;if(t-(l[k]||0)<30000)return;l[k]=t;slog('v2: yavaş tur ('+k+')',ms+' ms · '+info);},
@@ -44366,6 +44404,7 @@ function useStoreV2(o){
           'The data was written by a newer version of the app. Changes are not being sent: reload the page.'):m);},
     });
     setLoaded(false);
+    sharedSeason.current={};
     ctl.current=c;c.start();
     /* Onarım ağı (incMap, R3): düzenleme yapıldıysa 3 dakikada bir ve sekme gizlenince, tarayıcının boş anında
        ekrandaki veri tam eşlemeyle karşılaştırılır (bayrak kapalıyken hiçbir şey yapmaz). */
@@ -44379,7 +44418,22 @@ function useStoreV2(o){
     return()=>{clearInterval(iv);document.removeEventListener('visibilitychange',onVis);c.stop();ctl.current=null;ready.current=false;};
   },[active,ws,role,teamsKey]);
   // 4) ekrandaki her değişiklik: fark hemen gönderilir (izleyicinin ekranı zaten salt okunur)
-  useEffect(()=>{if(ctl.current&&ctl.current.ready())ctl.current.changed();},[data]);
+  /* Kişinin seçtiği sezon cihaza yazılır: ortak sezondan farklıysa seçim, aynıysa seçim silinir (ortağı izler).
+     Ortak sezon bilinmeyen takıma (henüz gelmemiş) dokunulmaz. */
+  useEffect(()=>{
+    if(!active||!loaded||!ws||!uid||!data||!Array.isArray(data.teams))return;
+    const sh=sharedSeason.current;
+    data.teams.forEach(t=>{
+      if(!t||t.id==null||sh[t.id]==null)return;
+      const k=SEASON_PICK_KEY(uid,ws,t.id);
+      try{
+        if(t.activeSeasonId!=null&&String(t.activeSeasonId)!==String(sh[t.id]))localStorage.setItem(k,String(t.activeSeasonId));
+        else localStorage.removeItem(k);
+      }catch(e){}
+    });
+  },[data,active,loaded,ws,uid]);
+  /* Sürüm kapısı (447): eski sürüm gönderim yapmaz; ekran zaten salt okunur (690). */
+  useEffect(()=>{if(!outdated&&ctl.current&&ctl.current.ready())ctl.current.changed();},[data]);
   /* Kulüp değiştir: cihaza kaydedilir; ekran yeni kulübün verisini yükleyene kadar boş başlar. */
   const select=id=>{
     try{if(id)localStorage.setItem(WS_PICK_KEY(uid),id);else localStorage.removeItem(WS_PICK_KEY(uid));}catch(e){}
@@ -44791,7 +44845,7 @@ function SyncDiag({sync,onClose}){
 }
 
 function CloudBar({sync,onOpen}){
-  const{user,status,syncErr,syncNote,clearSyncNote,syncWarn}=sync;
+  const{user,status,syncErr,syncNote,clearSyncNote,syncWarn,outdated}=sync;
   const[diagOpen,setDiagOpen]=useState(false);
   const dot={offline:'var(--dim)',syncing:'var(--yellow)',synced:'var(--green)',error:'var(--red)'}[status];
   const label={offline:L('Çevrimdışı','Offline'),syncing:L('Senkronize ediliyor…','Syncing…'),synced:L('Senkronize','Synced'),error:L('Senkron hatası!','Sync error!')}[status];
@@ -44829,6 +44883,14 @@ function CloudBar({sync,onOpen}){
         ):(
           <>⚠ {L('Senkronizasyon hatası:','Sync error:')} <b>{syncErr}</b><br/>{L('Sayfayı yenile veya tekrar giriş yap.','Refresh the page or sign in again.')}</>
         )}
+      </div>
+    )}
+    {outdated&&(
+      <div role="alert" style={{margin:'6px 0 0',padding:'8px 10px',border:'1px solid var(--yellow)',borderRadius:6,
+                   background:'rgba(250,204,21,.08)',color:'var(--yellow)',fontSize:11,lineHeight:1.5}}>
+        <b>{L('Uygulamanın yeni sürümü var.','A new version of the app is available.')}</b> {L('Verin güvende; bu sürüm değişiklik kaydetmiyor. Devam etmek için sayfayı yenile.','Your data is safe; this version does not save changes. Reload the page to continue.')}
+        <a style={{display:'block',marginTop:6,color:'var(--accent2)',cursor:'pointer',fontWeight:600}}
+           onClick={()=>{try{location.reload();}catch(e){}}}>{L('Şimdi yenile','Reload now')}</a>
       </div>
     )}
     {!syncErr&&syncWarn&&(
@@ -45763,6 +45825,48 @@ function smCheckDocs(docs){
   });
   sizes.sort(function(a,b){return b[0]-a[0];});
   return{count:sizes.length,total:sizes.reduce(function(s,x){return s+x[0];},0),largest:sizes.slice(0,5),issues:issues};
+}
+
+/* KİŞİYE AİT SEZON (senkron analizi K6, karar D2, adım S0).
+   Ekranlar çalışılan sezonu hep team.setup / team.days / team.weekOverrides'ta okur; öbür sezonlar
+   team.seasonData'da "park" edilir (070 → switchTeamSeason). Buluttaki takım belgesindeki activeSeasonId ve
+   sezon belgesindeki _active işareti ise ORTAK: eskiden bir antrenörün sezon değiştirmesi herkesin ekranını
+   değiştiriyordu. Artık bulut yalnızca "varsayılan sezonu" tutar; her kişi kendi seçtiği sezonu görür:
+     okurken  smSeasonView(veri, kişininSeçimi)  → kişinin sezonu yerine konur (yalnızca bu cihazda),
+     yazarken smSeasonShared(veri, ortakSezon)   → veri buluttaki varsayılana geri çevrilir, sonra eşlenir.
+   İkisi birbirinin tersi olduğu için sezon değiştirmek buluta hiçbir şey yazmaz; o sezonda yapılan düzenleme ise
+   kendi belgesine gider (park edilmiş sezonun belgeleri, aktif olanınkilerle aynı yerde: seasons/{id}, sessions).
+   Saf: girdiyi değiştirmez; değişiklik yoksa aynı nesneyi döner. */
+function smSeasonSwap(t,id){
+  if(!smIsObj(t)||id==null||t.activeSeasonId==null||String(id)===String(t.activeSeasonId))return t;
+  var sd=smIsObj(t.seasonData)?t.seasonData:null,nx=sd?sd[id]:undefined;
+  if(!smIsObj(nx))return t;
+  var store={},k;
+  for(k in sd)if(k!==String(id))store[k]=sd[k];
+  store[t.activeSeasonId]={setup:t.setup,days:t.days||{},weekOverrides:t.weekOverrides||{}};
+  var o={};for(k in t)o[k]=t[k];
+  o.seasonData=store;o.activeSeasonId=id;o.setup=nx.setup;o.days=nx.days||{};o.weekOverrides=nx.weekOverrides||{};
+  return o;
+}
+function smSeasonMap(data,pick){
+  if(!smIsObj(data)||!Array.isArray(data.teams))return data;
+  var ch=false,teams=data.teams.map(function(t){
+    var want=smIsObj(t)?pick(t):null,nt=want==null?t:smSeasonSwap(t,want);
+    if(nt!==t)ch=true;return nt;
+  });
+  if(!ch)return data;
+  var o={};for(var k in data)o[k]=data[k];o.teams=teams;return o;
+}
+/* sidFor(teamId) → kişinin bu takımda seçtiği sezon (yoksa null). Seçilen sezon artık yoksa ortak kalır. */
+function smSeasonView(data,sidFor){return smSeasonMap(data,function(t){return sidFor(t.id);});}
+/* shared: { teamId: buluttaki activeSeasonId }. O sezon takımda hâlâ varsa (aktif ya da park) veri ona çevrilir;
+   yoksa (bu kişi onu sildi) olduğu gibi kalır ve yeni varsayılan yazılır. */
+function smSeasonShared(data,shared){return smSeasonMap(data,function(t){var s=shared&&shared[t.id];return s==null?null:s;});}
+/* Buluttan kurulan verideki ortak sezonlar: { teamId: activeSeasonId }. */
+function smSeasonOf(data){
+  var r={};
+  if(smIsObj(data)&&Array.isArray(data.teams))data.teams.forEach(function(t){if(smIsObj(t)&&t.id!=null&&t.activeSeasonId!=null)r[t.id]=t.activeSeasonId;});
+  return r;
 }
 /* </store-map> */
 
@@ -57193,7 +57297,8 @@ function App(){
   /* Taşınmış hesabın eski senkronu devretti, yeni yapı henüz açılmadı (450 → legacyLock): ekranda
      ya varsayılan ya da eski yapıdan kalmış bir hâl var; düzenleme ikisine de yazılamaz. */
   /* Yeni yapı ilk veriyi alana kadar da (v2.loading): o arada yapılan düzenleme gönderilemez ve ilk veriyle silinirdi. */
-  const readOnly=!bill.access.full||(sync.v2&&(sync.v2.role==='viewer'||sync.v2.hold||sync.v2.loading));
+  /* Sürüm kapısı (447 → sync.outdated): bu sürüm buluttaki en düşük sürümün altında; yenilenene kadar yazmaz. */
+  const readOnly=!bill.access.full||!!sync.outdated||(sync.v2&&(sync.v2.role==='viewer'||sync.v2.hold||sync.v2.loading));
   const setData=useCallback(u=>{if(readOnly)return;setDataRaw(u);},[readOnly]);
   const[view,setView]=useState('season');
   const[menuOpen,setMenuOpen]=useState(false);

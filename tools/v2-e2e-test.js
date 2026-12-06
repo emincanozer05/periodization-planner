@@ -340,6 +340,61 @@ const SEED = () => {
     const bad12 = await Promise.all([D, H, I].map(pg => pg.evaluate(() => /gölge uyuşmazlığı \(incMap\)|bayrak kendiliğinden kapandı|v2: hata|uzlaşma farkı/.test(slogText()))));
     check('gölgede fark yok (D, H), I\'de uzlaşma farkı ya da kapanma yok', !bad12.some(Boolean), JSON.stringify(bad12));
     check('12. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+    /* Senkron analizi K6 / S0 — kişiye ait sezon: bir kişinin sezon değiştirmesi buluta ve başkasının ekranına yazılmaz;
+       o sezonda yaptığı düzenleme ise herkese gider. Sezon değişimi uygulamanın kendi fonksiyonuyla (070 → switchTeamSeason). */
+    console.log('\n== 13. kişiye ait sezon');
+    const teamDoc = () => get(`workspaces/${UID}/teams/T1`);
+    const def = (await teamDoc()).activeSeasonId;
+    await edit(D, "const t=d.teams[0]; t.seasons=(t.seasons||[]).concat([{id:'S9',name:'Eski'}]); t.seasonData=Object.assign({},t.seasonData,{S9:{setup:Object.assign({},t.setup,{teamName:'Eski sezon'}),days:{'2025-05-01':{date:'2025-05-01',dailyNotes:'',sessions:[{id:'s9',name:'Eski seans',time:'10:00',duration:45,athletes:[],blocks:[]}]}},weekOverrides:{}}});");
+    check('D yeni (park edilmiş) sezonu ekledi', !!(await until(() => get(`workspaces/${UID}/teams/T1/seasons/S9`))));
+    check('H sezonu görüyor', !!(await until(async () => { const t = (await data(H)).teams[0]; return t.seasonData && t.seasonData.S9; })));
+    await H.evaluate(() => switchTeamSeason(__data().teams[0], (id, upd) => __setData(d => ({ ...d, teams: d.teams.map(t => t.id === id ? { ...t, ...(typeof upd === 'function' ? upd(t) : upd) } : t) })), 'S9'));
+    check('H\'nin ekranında S9', !!(await until(async () => { const t = (await data(H)).teams[0]; return t.activeSeasonId === 'S9' && t.setup.teamName === 'Eski sezon'; }, 5000)));
+    await sleep(2000);
+    const td13 = await teamDoc(), s9 = await get(`workspaces/${UID}/teams/T1/seasons/S9`);
+    check('bulutta varsayılan sezon değişmedi', td13.activeSeasonId === def && !s9._active, JSON.stringify({ def, now: td13.activeSeasonId, s9: !!s9._active }));
+    check('D kendi sezonunda kaldı', (await data(D)).teams[0].activeSeasonId === def);
+    check('H\'nin seçimi cihazda', (await H.evaluate(u => localStorage.getItem('coachos_season_' + u + '_' + u + '_T1'), UID)) === 'S9');
+    // H, seçili sezondaki seansı düzenler → bulutta o seansın belgesi; D'de park edilmiş sezonda görünür
+    await edit(H, "d.teams[0].days['2025-05-01'].sessions[0].duration=50;");
+    check('H\'nin seçili sezondaki düzenlemesi buluta yazıldı', !!(await until(async () => { const x = await get(`workspaces/${UID}/teams/T1/sessions/s9`); return x && x.duration === 50; })));
+    check('D düzenlemeyi park edilmiş sezonda görüyor, sezonu değişmedi', !!(await until(async () => { const t = (await data(D)).teams[0]; return t.activeSeasonId === def && t.seasonData.S9 && t.seasonData.S9.days['2025-05-01'].sessions[0].duration === 50; })));
+    // D varsayılan sezonda düzenler → H görür, S9'da kalır
+    await edit(D, "d.teams[0].athletes.find(a=>a.id==='a2').position='S13';");
+    check('H, D\'nin düzenlemesini görüyor ve S9\'da kalıyor', !!(await until(async () => { const t = (await data(H)).teams[0]; return t.activeSeasonId === 'S9' && t.athletes.find(a => a.id === 'a2').position === 'S13'; })));
+    // H yeniden yüklenir → seçim korunur
+    await H.reload({ waitUntil: 'load' }); await H.waitForSelector('.nav-item', { timeout: 45000 }); await H.waitForTimeout(800); await H.evaluate(HOOKS);
+    check('yeniden yüklenen H yine S9\'da', !!(await until(async () => { const t = (await data(H)).teams[0]; return t && t.activeSeasonId === 'S9' && t.days['2025-05-01'] && t.days['2025-05-01'].sessions[0].duration === 50; })));
+    // H varsayılana döner → seçim silinir, bulut yine aynı
+    await until(() => H.evaluate(() => /Synced|Senkronize/.test(document.querySelector('.sync-txt b')?.innerText || '')), 20000);
+    await H.evaluate(d0 => switchTeamSeason(__data().teams[0], (id, upd) => __setData(d => ({ ...d, teams: d.teams.map(t => t.id === id ? { ...t, ...(typeof upd === 'function' ? upd(t) : upd) } : t) })), d0), def);
+    await sleep(1500);
+    check('H varsayılana döndü, seçim silindi', (await data(H)).teams[0].activeSeasonId === def && (await H.evaluate(u => localStorage.getItem('coachos_season_' + u + '_' + u + '_T1'), UID)) === null);
+    check('bulutta varsayılan yine aynı', (await teamDoc()).activeSeasonId === def);
+    {
+      const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+      const t13 = canon((await data(D)).teams);
+      check('aynı sezonda D ve H ekranı birebir aynı', !!(await until(async () => canon((await data(H)).teams) === t13, 8000)));
+    }
+    const bad13 = await Promise.all([D, H].map(pg => pg.evaluate(() => /gölge uyuşmazlığı|bayrak kendiliğinden kapandı|v2: hata/.test(slogText()))));
+    check('13. bölümde uyuşmazlık ya da senkron hatası yok', !bad13.some(Boolean), JSON.stringify(bad13));
+    check('13. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+    /* Senkron analizi K11 / S0 — sürüm kapısı: config/sync.minClient bu sürümün üstüne çıkınca cihaz yazmaz, uyarı gösterir. */
+    console.log('\n== 14. sürüm kapısı');
+    const client = await D.evaluate(() => SYNC_CLIENT);
+    await admin(db => db.doc('config/sync').set({ minClient: client + 1 }));
+    check('D kendini eski sayıyor', !!(await until(() => D.evaluate(() => syncClientOutdated()), 10000)));
+    check('D uyarıyı gösteriyor', !!(await until(() => D.evaluate(() => /yeni sürümü var|new version of the app/.test(document.body.innerText)), 10000)));
+    await edit(D, "d.teams[0].athletes.find(a=>a.id==='a0').position='GATE';");
+    await sleep(2500);
+    check('eski sürüm buluta yazmadı', (await get(`workspaces/${UID}/teams/T1/athletes/a0`)).position !== 'GATE');
+    await admin(db => db.doc('config/sync').set({ minClient: client }));
+    check('kapı kalkınca D yeniden yazabiliyor', !!(await until(() => D.evaluate(() => !syncClientOutdated()), 10000)));
+    await edit(D, "d.teams[0].athletes.find(a=>a.id==='a1').position='OPEN';");
+    check('kapı kalkınca bekleyen düzenleme de gönderildi', !!(await until(async () => { const a0 = await get(`workspaces/${UID}/teams/T1/athletes/a0`), a1 = await get(`workspaces/${UID}/teams/T1/athletes/a1`); return a0.position === 'GATE' && a1.position === 'OPEN'; })));
+    check('14. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
   } catch (e) {
     fail++; console.log('  FAIL beklenmeyen hata: ' + (e && e.stack || e));
   } finally {

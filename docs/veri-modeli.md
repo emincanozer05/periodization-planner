@@ -69,6 +69,7 @@ testleri" (Takım Verileri) de tek sorgu olur. Güvenlik kuralı aynı: `teams/{
 | `team.setup` + `team.weekOverrides` (aktif sezon) | `seasons/{activeSeasonId}` | sezon `id` | Ekran yine `team.setup`'ı okur; katman kurar |
 | `team.seasonData[sid].{setup,weekOverrides}` | `seasons/{sid}` | `sid` | "Park etme" kalkar: sezon değiştirmek hiçbir şey yazmaz |
 | `team.seasons[]` | `teams/{teamId}.seasons` | — | Yalnızca liste (id, ad) |
+| `team.activeSeasonId` | `teams/{teamId}.activeSeasonId` + `seasons/{sid}._active` | — | Yalnızca **varsayılan** sezon. Her kişinin gördüğü sezon cihazda (`455` → `SEASON_PICK_KEY`); okurken `smSeasonView`, yazarken `smSeasonShared` (468): sezon değiştirmek yazılmaz (analiz K6) |
 | `team.days{tarih}.sessions[]` | `sessions/{id}` | seans `id` | `seasonId`, `date`, `order` alanları eklenir |
 | `team.seasonData[sid].days{tarih}.sessions[]` | `sessions/{id}` | seans `id` | Aynı koleksiyon, `seasonId` ile ayrılır |
 | `team.days{tarih}` (seanslar hariç) | `days/{sid}_{tarih}` | | Her günün belgesi var (boş gün de geri kurulabilsin); seans eklemek gün belgesine dokunmaz |
