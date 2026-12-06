@@ -285,7 +285,7 @@ function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
     const ref=athLatestDate(a);
     const l7=athLoadSum(a,fmt(addD(parseD(ref),-6)),ref);
     return{a,age:ageOf(a),l7,rd:athWellnessVal(a,'readiness',ref),
-      acwr:athACWR(a,ref),td:athTrainingDays(team.days,a.id,team.setup),inj:isInjured(a)};
+      acwr:athACWR(a,ref),td:athTrainingDays(team.days,a.id,team.setup,a.joinDate),inj:isInjured(a)};
   });
   const SORTS=[
     {id:'name',  label:L('İsim (A → Z)','Name (A → Z)')},
@@ -397,7 +397,7 @@ function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
           </div>
           <div className="rc-st">
             <span className="k">{L('Antrenman günü','Training days')}</span>
-            <span className="v" title={L(`${r.td.attended} antrenman günü katıldı · ${r.td.missed} kaçırdı${r.td.from?` — mezosiklüs ${fd(r.td.from)} → ${fd(r.td.to)}`:''}`,`${r.td.attended} training days attended · ${r.td.missed} missed${r.td.from?` — macrocycle ${fd(r.td.from)} → ${fd(r.td.to)}`:''}`)}>
+            <span className="v" title={L(`${r.td.attended} antrenman günü katıldı · ${r.td.missed} kaçırdı${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · takıma katılım tarihinden itibaren':''}`,`${r.td.attended} training days attended · ${r.td.missed} missed${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · counted from the date they joined':''}`)}>
               <span style={{color:'var(--green)'}}>{r.td.attended}</span>
               <span style={{color:'var(--dim)',fontWeight:500,margin:'0 3px'}}>/</span>
               <span style={{color:r.td.missed>0?'#f43f5e':'var(--dim)'}}>{r.td.missed}</span>

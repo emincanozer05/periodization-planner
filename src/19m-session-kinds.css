@@ -202,12 +202,17 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .sk-kx-tabs button:disabled{cursor:default}
 .sk-kx-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
-.sk-kx-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;padding:22px 16px 20px}
+.sk-kx-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;padding:26px 16px 24px}
+/* Kart, yanındaki Maç Kadrosu kadar uzun (ızgara satırı esniyor): skorbord kalan boşluğu
+   doldurup ortalanıyor, dört hücreli şerit kartın en altına oturuyor — altta boş alan kalmıyor. */
+.sk-match.sk-kx{display:flex;flex-direction:column}
+.sk-match.sk-kx>.sk-kx-board{flex:1 1 auto;align-content:center}
+.sk-match.sk-kx>.sk-kx-strip{margin-top:auto}
 .sk-kx-team{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
-.sk-kx .sk-crest{width:60px;height:60px;margin-bottom:4px;border-radius:0;font-size:14px;flex:none}
+.sk-kx .sk-crest{width:112px;height:112px;margin-bottom:8px;border-radius:0;font-size:22px;flex:none}
 .sk-kx .sk-crest.us{color:#fff;background:var(--k-blue-d,#1f7cc2);border:1px solid var(--k-blue-d,#1f7cc2)}
 .sk-kx .sk-crest.them{color:var(--text2);background:var(--k-chip,var(--elevated));border:1px solid var(--border2)}
-.sk-kx .sk-crest.img{padding:6px;background:#fff;border:1px solid var(--border2);overflow:hidden}
+.sk-kx .sk-crest.img{padding:10px;background:#fff;border:1px solid var(--border2);overflow:hidden}
 .sk-kx .sk-crest.img img{display:block;width:100%;height:100%;object-fit:contain}
 .sk-kx-side{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .sk-kx .sk-side-nm,.sk-kx-team .sk-sug{height:30px;line-height:30px}
@@ -256,7 +261,7 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 @media (max-width:520px){
   .sk-kx-board{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:18px 12px}
   .sk-kx-mid{grid-column:1/-1;grid-row:2}
-  .sk-kx .sk-crest{width:50px;height:50px}
+  .sk-kx .sk-crest{width:76px;height:76px;font-size:17px}
   .sk-kx .sk-score-n{font-size:44px!important}
 }
 @media (prefers-reduced-motion:reduce){.sk-kx-tabs button{transition:none}}
