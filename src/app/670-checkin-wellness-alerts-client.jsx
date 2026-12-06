@@ -530,6 +530,10 @@ function mergeCheckins(team,docs){
         scRPE,scDuration:scDur,scLoad:scLoad?Math.round(scLoad):null,
         gameRPE:gmRPE,gameDuration:gmDur,gameLoad:gmLoad?Math.round(gmLoad):null,
         totalLoad:total?Math.round(total):null};
+      /* Antrenman günlüğü (formun 2. bölümü): üç açık uçlu cevap, kayda `journal` olarak. */
+      const jt=v=>typeof v==='string'?v.trim().slice(0,1000):'';
+      const journal={good:jt(p.jGood),hard:jt(p.jHard),next:jt(p.jNext)};
+      if(journal.good||journal.hard||journal.next)entry.journal=journal;
       const k=ath.srpeLog.findIndex(e=>(e.srcId||e.notionId)===nid);
       if(k>=0){
         // Aynı günün daha ESKİ bir gönderimi, duran kaydın üstüne yazmıyor.
@@ -750,8 +754,9 @@ function CheckinPanel({data,setData,team,sync}){
   const shiftDay=n=>setDate(d=>fmt(addD(parseD(d),n)));
 
   const LINK_BTN=[
-    {kind:'srpe',tone:'rpe',icon:'bars',label:L('Antrenman sonrası — İçsel Yük (RPE)','Post-training — Internal Load (RPE)'),
-     hint:L('Antrenman/maç bitince at. Top antrenmanı, kuvvet & kondisyon ve müsabaka için zorluk + süre sorar.','Send after training/a match. Asks difficulty + duration for ball training, strength & conditioning, and competition.')},
+    {kind:'srpe',tone:'rpe',icon:'bars',label:L('İçsel Yük ve Antrenman Günlüğü','Internal Load & Training Journal'),
+     hint:L('Antrenman/maç bitince at. Top antrenmanı, kuvvet & kondisyon ve müsabaka için zorluk + süre; ardından üç açık uçlu günlük sorusu (neyi iyi yaptın, nerede zorlandın ve ne öğrendin, neyi geliştirmek istiyorsun).',
+       'Send after training/a match. Difficulty + duration for ball training, strength & conditioning and competition, then three open journal questions (what went well, what was hard and what you learned, what to improve).')},
     {kind:'wellness',tone:'well',icon:'heart',label:'Wellness',
      hint:L('Uyku, zihinsel yorgunluk, fiziksel yorgunluk ve ağrı bölgesi haritasını sorar.','Asks sleep, mental fatigue, physical fatigue, and the pain-region map.')},
   ];
@@ -783,7 +788,7 @@ function CheckinPanel({data,setData,team,sync}){
       const t=await ensureLink();
       const url=checkinUrl(t,kind);
       const msg=kind==='srpe'
-        ?L(`${name}, antrenman sonrası İçsel Yük (RPE) formunu doldurmayı unutma: ${url}`,`${name}, don't forget the post-training Internal Load (RPE) form: ${url}`)
+        ?L(`${name}, antrenman sonrası İçsel Yük ve Antrenman Günlüğü formunu doldurmayı unutma: ${url}`,`${name}, don't forget the post-training Internal Load & Training Journal form: ${url}`)
         :L(`${name}, bugünkü Wellness formunu doldurmayı unutma: ${url}`,`${name}, don't forget today's Wellness form: ${url}`);
       const ok=await copyText(msg);
       if(!ok)throw new Error(L('Panoya kopyalanamadı.','Could not copy to clipboard.'));
@@ -871,8 +876,6 @@ function CheckinPanel({data,setData,team,sync}){
       </div>}
     </div>
 
-    <LiftSection team={team} setData={setData} user={user} loaded={loaded} ensureLink={ensureLink} copyText={copyText}/>
-
     <div className="panel" ref={sumRef}>
       <div className="ck-head">
         <div className="ck-head-t">
@@ -942,6 +945,13 @@ function CheckinPanel({data,setData,team,sync}){
           </tbody>
         </table>
       </div>}
+      {/* Antrenman günlüğü: o gün formun açık uçlu sorularına yazılanlar, sporcu sporcu. */}
+      {nA>0&&(()=>{const js=rows.filter(r=>r.srpe&&srpeHasJournal(r.srpe));
+        return<div className="jr-day">
+          <div className="jr-day-h"><b>{L('Antrenman Günlüğü','Training Journal')}</b>
+            <span>{js.length?L(`${js.length} sporcu yazdı · ${fd(date)}`,`${js.length} athletes wrote · ${fd(date)}`):L('Bu gün günlük yazan yok','Nobody wrote a journal this day')}</span></div>
+          {js.length>0&&<div className="jr-grid">{js.map(({a,srpe})=><JournalCard key={a.id} entry={srpe} name={a.name} photo={a.photo}/>)}</div>}
+        </div>;})()}
       {copied==='rem'&&<div className="ck-toast">{L('Hatırlatma panoya kopyalandı','Reminder copied to the clipboard')}</div>}
       {menu&&ReactDOM.createPortal(<>
         <div className="abm-bd" onClick={()=>setMenu(null)}/>
@@ -957,6 +967,50 @@ function CheckinPanel({data,setData,team,sync}){
           <>This team has no athletes. Add the roster from the <b>Roster</b> screen — the form's name list comes from there.</>)}
       </div>}
     </div>
+  </div>);
+}
+
+/* ── Antrenman günlüğü ─────────────────────────────────────────────────────
+   İçsel Yük formunun ikinci bölümü: sporcu antrenmandan sonra üç açık uçlu soruya yazar,
+   cevap o günkü RPE kaydında `journal:{good,hard,next}` olarak durur. Check-in sayfasında
+   günün kartları, sporcunun profilinde geçmişi (AthJournal) bu kartla gösterilir. */
+const SRPE_JOURNAL_Q=()=>[
+  {k:'good',l:L('Bugünkü antrenmanda neleri iyi yaptın?','What did you do well in today\'s training?'),c:'good'},
+  {k:'hard',l:L('Hangi konularda zorlandın ve ne öğrendin?','What did you struggle with, and what did you learn?'),c:'hard'},
+  {k:'next',l:L('Bir sonraki antrenmanda neyi geliştirmek istiyorsun?','What do you want to improve in the next training?'),c:'next'},
+];
+const srpeHasJournal=e=>!!(e&&e.journal&&(e.journal.good||e.journal.hard||e.journal.next));
+function JournalCard({entry,name,photo,showDate}){
+  const j=entry.journal||{};
+  const t=entry.submittedAt?new Date(entry.submittedAt):null;
+  const hm=t&&!isNaN(t)?t.toLocaleTimeString(L('tr-TR','en-GB'),{hour:'2-digit',minute:'2-digit'}):'';
+  const ini=(name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
+  return(<article className="jr-card">
+    <header className="jr-card-h">
+      {name!=null&&<span className="jr-av">{photo&&hasMedia(photo)?<img src={mediaSrc(photo)} alt="" loading="lazy"/>:ini}</span>}
+      <div className="jr-card-id">
+        {name!=null&&<b>{name}</b>}
+        <span>{[showDate&&entry.date?fdLong(entry.date):'',hm].filter(Boolean).join(' · ')}</span>
+      </div>
+      {entry.totalLoad?<span className="jr-load">{entry.totalLoad} AU</span>:null}
+    </header>
+    {SRPE_JOURNAL_Q().map(q=>j[q.k]?<div key={q.k} className={'jr-qa '+q.c}>
+      <div className="jr-q">{q.l}</div>
+      <p className="jr-a">{j[q.k]}</p>
+    </div>:null)}
+  </article>);
+}
+/* Sporcu profilinde günlüğün geçmişi: en yeni üstte, önce 6 kayıt. */
+function AthJournal({ath}){
+  const[n,setN]=useState(6);
+  const list=useMemo(()=>(ath.srpeLog||[]).filter(srpeHasJournal)
+    .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.submittedAt||'').localeCompare(String(a.submittedAt||''))),[ath.srpeLog]);
+  return(<div className="panel jr-ath">
+    <h2>{L('Antrenman Günlüğü','Training Journal')}</h2>
+    <div className="jr-day-h"><span>{list.length?L(`${list.length} kayıt · İçsel Yük formundan`,`${list.length} entries · from the Internal Load form`)
+        :L('Sporcu, İçsel Yük ve Antrenman Günlüğü formundaki üç soruya yazınca burada görünür.','Shows here once the athlete answers the three questions on the Internal Load & Training Journal form.')}</span></div>
+    {list.length>0&&<div className="jr-grid">{list.slice(0,n).map(e=><JournalCard key={e.id||e.srcId||e.date} entry={e} showDate/>)}</div>}
+    {list.length>n&&<button type="button" className="btn sec sm jr-more" onClick={()=>setN(x=>x+12)}>{L(`Daha fazla göster (${list.length-n})`,`Show more (${list.length-n})`)}</button>}
   </div>);
 }
 

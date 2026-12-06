@@ -305,6 +305,18 @@ function wvNhr(a,dk,pnhr){
   return typeof v==='number'&&isFinite(v)&&v>0?v:null;
 }
 
+/* Kartın Ağrı satırı puan değil, düzey: Düşük / Orta / Yüksek. Kaynak o günün ağrı haritası
+   (en şiddetli işaretlenen bölge: hafif → Düşük, orta → Orta, yüksek → Yüksek); harita yoksa
+   eski formun kas ağrısı puanı (1-5, yüksek iyi: 4-5 Düşük, 3 Orta, 1-2 Yüksek). Check-in var
+   ama ağrı işaretlenmemişse "Yok"; yalnız serbest yazı varsa "Var". */
+const WV_PAIN_LVL=()=>({0:L('Yok','None'),1:L('Düşük','Low'),2:L('Orta','Moderate'),3:L('Yüksek','High')});
+function wvPainLevel(d){
+  if(!d)return null;
+  if(d.pain&&d.pain.max)return painSevKey(d.pain.max)||1;
+  if(d.soreness!=null)return d.soreness>=4?1:d.soreness>=3?2:3;
+  if(d.note)return -1;
+  return 0;
+}
 /* ---- Sporcu kutusu: fotoğraf + o günün değerleri ---- */
 function WvAthCard({a,d,i,onOpen,nhr}){
   const MS=WV_METRICS();
@@ -321,10 +333,15 @@ function WvAthCard({a,d,i,onOpen,nhr}){
     </div>
     {d?<div className="wv-card-vals">
       <div className="wv-card-r"><b style={{color:c||'var(--text)'}}>{wvFmt(r,true)}</b><span>{L('hazır oluş','readiness')}</span></div>
-      {MS.filter(m=>m.five&&m.id!=='readiness').map(m=>{const v=d[m.id];
+      {MS.filter(m=>m.five&&m.id!=='readiness'&&m.id!=='soreness').map(m=>{const v=d[m.id];
         return<div key={m.id} className="wv-cv"><span>{m.short}</span>
           <i className="wv-cv-bar"><em style={{width:v==null?0:(v/5*100)+'%',background:score5Color(v)||'var(--dim)'}}/></i>
           <b>{wvFmt(v,true)}</b></div>;})}
+      {(()=>{const lv=wvPainLevel(d),col=lv>0?PAIN_SEV_COL[lv]:lv<0?PAIN_SEV_COL[0]:null;
+        const tip=d.pain?d.pain.list.map(p=>painRegionShort(p.region)+' · '+PAIN_SEV_LABEL()[p.sev]).join('\n'):(d.note||'');
+        return<div className="wv-cv pain" title={tip||undefined}><span>{L('Ağrı','Pain')}</span>
+          <i className="wv-cv-bar">{lv!==0&&<em style={{width:(lv<0?34:lv/3*100)+'%',background:col}}/>}</i>
+          <b className={'wv-cv-lvl'+(lv===0?' none':'')} style={col?{color:col}:undefined}>{lv<0?L('Var','Yes'):WV_PAIN_LVL()[lv]}</b></div>;})()}
       <div className="wv-cv rhr"><span title={L('Polar gece nabzı','Polar night HR')}>{L('Gece N.','Night HR')}</span><b>{nhr!=null?Math.round(nhr):'—'}<small> bpm</small></b></div>
     </div>:<div className="wv-card-none">{L('Bu gün check-in yok','No check-in this day')}</div>}
   </button>);

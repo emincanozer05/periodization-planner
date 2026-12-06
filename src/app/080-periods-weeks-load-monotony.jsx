@@ -181,10 +181,13 @@ function macroWindow(setup){
    attended it if they're assigned to any of that day's sessions — otherwise the
    whole day counts as missed, no matter how many sessions it held.
    Only the macrocycle counts: days before General Preparation starts or after
-   Transition ends are ignored, as are days that haven't happened yet. */
-function athTrainingDays(teamDays,athId,setup){
+   Transition ends are ignored, as are days that haven't happened yet — and so are the days
+   before the athlete joined the club (`joinDate`, Profili Düzenle → Kulübe katılım tarihi):
+   a practice held before they were on the team is not one they missed. */
+function athTrainingDays(teamDays,athId,setup,joinDate){
   const todayKey=fmt(today);const win=macroWindow(setup);
-  const from=win?win.from:null;
+  const jd=typeof joinDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(joinDate)?joinDate:null;
+  const from=win&&jd?(jd>win.from?jd:win.from):(jd||(win?win.from:null));
   const to=(win&&win.to<todayKey)?win.to:todayKey;
   let attended=0,missed=0;
   for(const key of Object.keys(teamDays||{})){

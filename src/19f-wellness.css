@@ -161,6 +161,10 @@
 .wv-cv>span{font-size:11px;color:var(--muted);font-weight:600}
 .wv-cv>b{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.5px;font-weight:700;color:var(--text);text-align:right}
 .wv-cv.rhr{grid-template-columns:48px 1fr}
+/* Ağrı satırı düzeyi sözle söylüyor (Düşük / Orta / Yüksek): sağ sütun yazıya göre geniş. */
+.wv-cv.pain{grid-template-columns:48px 1fr auto}
+.wv-cv.pain .wv-cv-lvl{font-family:inherit;font-size:11.5px;font-weight:700;min-width:28px}
+.wv-cv.pain .wv-cv-lvl.none{color:var(--dim);font-weight:600}
 .wv-cv.rhr b small{font-size:9px;color:var(--dim);font-weight:500}
 .wv-cv-bar{display:block;height:6px;border-radius:4px;background:var(--border);overflow:hidden}
 .wv-cv-bar em,.wv-db i em{display:block;height:100%;border-radius:4px;transform-origin:left;animation:wvGrowX .9s var(--ease-out,ease) .25s both}

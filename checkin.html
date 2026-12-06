@@ -492,6 +492,56 @@ code{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;
 #root.swap{animation:swap .3s ease both}
 @keyframes swap{from{opacity:.2}to{opacity:1}}
 
+/* ── Kartlı düzen (tasarım yenilemesi) ──────────────────────────────────────
+   Her soru kendi kartında: koyu zeminden bir ton açık yüzey, ince çerçeve, yuvarlak
+   köşe. Cevaplanma rayı kartın içinde, solda. Sorular numaralı (01, 02 …: CSS sayacı),
+   sorular bölümlere ayrılmış (secHead: numara + ad + bir satır açıklama). Dolan kartın
+   çerçevesi bir ton açılıyor; boş geçilen zorunlu soru yine sarı. Renk dili aynı:
+   vurgu beyaz, tek renk yalnızca uyarı. */
+#root{counter-reset:q}
+.blk{background:var(--panel);border:1px solid var(--border);border-radius:12px;
+  padding:18px 18px 20px 26px;margin-bottom:12px;transition:border-color .3s var(--ease),background .3s var(--ease)}
+.blk::before,.blk::after{left:12px;top:20px;bottom:20px;width:2px}
+.blk.filled{border-color:#3a3a3a}
+.blk.need{border-color:rgba(242,193,78,.45)}
+.blk>.q{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.blk>.q::before{counter-increment:q;content:counter(q,decimal-leading-zero);flex:none;
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;font-weight:600;letter-spacing:.04em;
+  color:var(--dim);padding:2px 6px;border:1px solid var(--border2);border-radius:4px;line-height:1.3;
+  transform:translateY(-1px);transition:color .25s,border-color .25s,background .25s}
+.blk.filled>.q::before{color:var(--ink);background:var(--accent);border-color:var(--accent)}
+.blk>.q .req{margin-left:auto}
+.blk>.q .req.opt{color:var(--dim)}
+.blk .scale{margin-top:8px}
+@media (max-width:359px){.blk{padding:16px 14px 18px 22px}.blk::before,.blk::after{left:10px}}
+.note{margin:2px 0 8px;padding:0 4px;max-width:none}
+@media (max-width:359px){.note{padding-left:4px}}
+/* Bölüm başlığı. */
+.sec-h{display:flex;align-items:center;gap:12px;margin:30px 0 12px;padding:0 2px}
+.sec-n{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  border:1px solid var(--border2);background:var(--bg2);color:var(--text);font-size:13px;font-weight:700;
+  font-variant-numeric:tabular-nums}
+.sec-n:empty{display:none}
+.sec-t{font-size:12.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text)}
+.sec-s{font-size:12.5px;color:var(--dim);margin-top:2px;line-height:1.4}
+/* Günlük kartları: metin kutusu, yazdıkça uzar; sağ altta karakter sayısı. */
+.jwrap{position:relative;margin-top:12px}
+textarea.jt{display:block;width:100%;min-height:92px;resize:none;padding:13px 14px 24px;border-radius:8px;
+  border:1px solid var(--border);background:var(--bg2);color:var(--text);font-family:inherit;font-size:15.5px;line-height:1.5;
+  transition:border-color .18s,box-shadow .18s}
+textarea.jt::placeholder{color:var(--dim)}
+textarea.jt:focus{outline:none;border-color:var(--muted);box-shadow:0 0 0 3px var(--accent-bg)}
+.jcount{position:absolute;right:10px;bottom:7px;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10.5px;color:var(--dim);pointer-events:none}
+.jcount.hi{color:var(--warn)}
+/* Başlık: takım künyesi ince çerçeveli bir şerit içinde. */
+.team{padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg2)}
+.team.nologo{padding:12px 14px}
+.team-logo{height:44px;width:44px;background:#fff;padding:3px;border-radius:8px}
+/* Alanlar ve ölçekler kart içinde biraz daha yumuşak köşeli. */
+.meter,.opts{border-radius:8px}
+.blk input[type=date],.blk select{border-radius:8px}
+.intro .sec-h{animation:rise .55s var(--ease) calc(var(--o,0)*45ms) both}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;
     transition-duration:.01ms !important;transition-delay:0s !important}
@@ -526,9 +576,9 @@ var LANG=(function(){
 var I18N={
   tr:{
     loading:'Yükleniyor…',
-    srpe_title:'İçsel Yük Takibi',srpe_date:'Antrenman / Maç tarihi',
-    wellness_title:'Wellness Takibi',wellness_date:'Tarih',
-    srpe_sub:'Antrenman/maç sonrası doldur. Yapmadığın bölümü boş bırak.',
+    srpe_title:'İçsel Yük ve Antrenman Günlüğü',srpe_date:'Antrenman / Maç tarihi',
+    wellness_title:'Wellness Takibi',wellness_date:'Tarih',wellness_sec_s:'Üç kısa soru ve opsiyonel ağrı haritası',
+    srpe_sub:'Antrenman/maç sonrası doldur: önce ne kadar yorulduğunu, sonra kısa günlüğünü yaz.',
     wellness_sub:'Günaydın! Sabah kalkınca doldur — bir dakikanı almaz.',
     required:'zorunlu',other:'Diğer',
     roster_empty:'Bu linkte <b>sporcu listesi boş</b>, bu yüzden formu dolduramazsın.',
@@ -539,6 +589,12 @@ var I18N={
     sc_q:'Kuvvet & Kondisyon ne kadar yorucuydu?',sc_dur:'Kuvvet & Kondisyon süresi (dk)',
     game_q:'Müsabaka ne kadar yorucuydu?',game_dur:'Kaç dakika süre aldın?',
     srpe_hint:'O gün yapmadığın bölümü boş bırak — en az bir bölümü doldurman yeterli.',
+    sec_load:'İçsel Yük',sec_load_s:'Her bölüm için zorluk (RPE) ve süre',
+    sec_journal:'Antrenman Günlüğü',sec_journal_s:'Opsiyonel · birkaç cümle yeter, cevabını koçun okuyacak.',
+    j_good:'Bugünkü antrenmanda neleri iyi yaptın?',j_hard:'Hangi konularda zorlandın ve ne öğrendin?',
+    j_next:'Bir sonraki antrenmanda neyi geliştirmek istiyorsun?',
+    j_good_ph:'Örn. savunmada iletişimim iyiydi, şutlarım düzgündü…',j_hard_ph:'Örn. pick&roll savunmasında geç kaldım; erken konuşmam gerektiğini öğrendim…',
+    j_next_ph:'Örn. sol el turnikelerim…',optional:'opsiyonel',
     sleep_q:'Uyku kaliten nasıldı?',
     mental_q:'Mental stres/yorgunluk düzeyini nasıl değerlendiriyorsun?',mental_s:'Zihinsel Yorgunluk',
     physical_q:'Fiziksel olarak ne kadar yorgun hissediyorsun?',physical_s:'Fiziksel Yorgunluk',
@@ -585,9 +641,9 @@ var I18N={
   },
   en:{
     loading:'Loading…',
-    srpe_title:'Internal Load Tracking',srpe_date:'Training / match date',
-    wellness_title:'Wellness Tracking',wellness_date:'Date',
-    srpe_sub:'Fill in after training/a match. Leave out any part you didn\'t do.',
+    srpe_title:'Internal Load & Training Journal',srpe_date:'Training / match date',
+    wellness_title:'Wellness Tracking',wellness_date:'Date',wellness_sec_s:'Three short questions and an optional pain map',
+    srpe_sub:'Fill in after training/a match: first how hard it was, then a short journal.',
     wellness_sub:'Good morning! Fill it in when you wake up — it takes less than a minute.',
     required:'required',other:'Other',
     roster_empty:'The <b>athlete list is empty</b> on this link, so you can\'t fill in the form.',
@@ -598,6 +654,12 @@ var I18N={
     sc_q:'How hard was Strength & Conditioning?',sc_dur:'Strength & Conditioning duration (min)',
     game_q:'How hard was the competition?',game_dur:'How many minutes did you play?',
     srpe_hint:'Leave out any part you didn\'t do that day — filling in one is enough.',
+    sec_load:'Internal Load',sec_load_s:'Difficulty (RPE) and duration for each part',
+    sec_journal:'Training Journal',sec_journal_s:'Optional · a few sentences is enough, your coach will read it.',
+    j_good:'What did you do well in today\'s training?',j_hard:'What did you struggle with, and what did you learn?',
+    j_next:'What do you want to improve in the next training?',
+    j_good_ph:'E.g. my communication on defence was good…',j_hard_ph:'E.g. I was late on pick&roll defence; I learned to call it early…',
+    j_next_ph:'E.g. my left-hand layups…',optional:'optional',
     sleep_q:'How was your sleep quality?',
     mental_q:'How would you rate your mental stress/fatigue?',mental_s:'Mental Fatigue',
     physical_q:'How physically tired do you feel?',physical_s:'Physical Fatigue',
@@ -1422,7 +1484,37 @@ function buildSrpe(){
     ],function(){return A[S.rpe]!=null&&A[S.dur]!=null;});
   });
   out.push(el('div',{class:'note',text:T('srpe_hint')}));
+  out.unshift(secHead('1',T('sec_load'),T('sec_load_s')));
+  /* Antrenman günlüğü: üç açık uçlu soru, hepsi opsiyonel. Cevaplar RPE ile aynı
+     gönderimde gider (payload.jGood / jHard / jNext) ve koçun uygulamasında sporcunun
+     o günkü RPE kaydına yazılır. */
+  out.push(secHead('2',T('sec_journal'),T('sec_journal_s')));
+  [['jGood','j_good','j_good_ph'],['jHard','j_hard','j_hard_ph'],['jNext','j_next','j_next_ph']].forEach(function(J){
+    out.push(journalQ(J[0],T(J[1]),T(J[2])));
+  });
   return out;
+}
+var J_MAX=1000;
+/* Bölüm başlığı: numara, ad ve bir satır açıklama. */
+function secHead(n,title,sub){
+  return el('div',{class:'sec-h'},[el('span',{class:'sec-n',text:n}),
+    el('div',{class:'sec-tx'},[el('div',{class:'sec-t',text:title}),sub?el('div',{class:'sec-s',text:sub}):null])]);
+}
+/* Açık uçlu soru: yazdıkça uzayan metin kutusu ve kalan karakter sayısı. */
+function journalQ(field,label,ph){
+  var cnt=el('span',{class:'jcount'});
+  var ta=el('textarea',{class:'jt',rows:'3',maxlength:String(J_MAX),placeholder:ph,'aria-label':label});
+  ta.value=A[field]||'';
+  function grow(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,320)+'px';}
+  function paint(){var n=(ta.value||'').length;cnt.textContent=n?n+' / '+J_MAX:'';cnt.classList.toggle('hi',n>J_MAX*0.9);}
+  ta.addEventListener('input',function(){A[field]=ta.value;grow();paint();refreshAll();});
+  setTimeout(grow,0);paint();
+  var b=block(field,[
+    el('div',{class:'q'},[el('span',{text:label}),el('span',{class:'req opt',text:T('optional')})]),
+    el('div',{class:'ctl jwrap'},[ta,cnt])
+  ],function(){return !!(A[field]||'').trim();});
+  b.classList.add('jblk');
+  return b;
 }
 /* Dinlenik KAH sorusu kaldırıldı: istirahat nabzı artık Polar Loop'tan (günün en düşük
    nabzı) geliyor. Eski kayıtlardaki RHR alanı okunmaya devam ediyor.
@@ -1433,6 +1525,7 @@ function buildWellness(){
   // Her basamağın ne demek olduğunu altındaki söz anlatıyor (soruya göre değişiyor).
   function scale(field,labels){return chipRow(field,SCORE_5,{meter:true,labels:T(labels)});}
   return [
+    secHead('',T('wellness_title'),T('wellness_sec_s')),
     question('sleep',T('sleep_q'),true,scale('sleep','sleep_l'),null,
       function(){return A.sleep!=null;}),
     question('mentalFatigue',T('mental_q'),true,scale('mentalFatigue','mental_l'),T('mental_s'),
@@ -1481,9 +1574,11 @@ function validate(){
 }
 function payload(){
   if(KIND==='srpe'){
+    var jt=function(v){v=String(v||'').trim().slice(0,J_MAX);return v||null;};
     return {tpRPE:A.tpRPE??null,tpDuration:A.tpDuration??null,
             scRPE:A.scRPE??null,scDuration:A.scDuration??null,
-            gameRPE:A.gameRPE??null,gameDuration:A.gameDuration??null};
+            gameRPE:A.gameRPE??null,gameDuration:A.gameDuration??null,
+            jGood:jt(A.jGood),jHard:jt(A.jHard),jNext:jt(A.jNext)};
   }
   var pm={};Object.keys(A.painMap||{}).forEach(function(k){
     var v=A.painMap[k];

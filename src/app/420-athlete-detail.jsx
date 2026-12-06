@@ -25,6 +25,11 @@ const AthIc=({k,size})=>{const s=size||18;
    Ad ve soyad ayrı tutulur (`firstName`, `lastName`) ama uygulamanın her yerinin okuduğu
    `name` ikisinden yazılır; eski kayıtlarda yalnız `name` varsa son kelime soyad sayılır.
    Telefon kadronun kullandığı `phone` / `phoneCode` çifti; okul eski `school` alanı.
+   Takım alanı takımın kendi adını (Ayarlar → takım adı) otomatik gösterir; takımın adı
+   yoksa elle yazılır (`team`). Veli bölümünde anne ve baba ayrı ayrı (`motherName` /
+   `motherPhone`, `fatherName` / `fatherPhone`); eski tek veli kaydı (`parentName`,
+   `parentRelation`, `parentPhone`) yakınlığına göre anne ya da baba satırında görünür,
+   yazılınca yeni alanlara geçer. Polar Bağlantısı, Sağlık ve İzinler'in yanında.
    ========================================================= */
 const EP_SCHOOL_TYPES=[['Ortaokul','Middle school'],['Lise','High school'],['Üniversite','University']];
 const EP_RELATIONS=[['Anne','Mother'],['Baba','Father'],['Yasal Vasi','Legal guardian']];
@@ -44,6 +49,14 @@ const epAgeCatHint=dob=>{
   const t=new Date();const end=t.getMonth()>=6?t.getFullYear()+1:t.getFullYear();
   let n=end-b.getFullYear();if(n<10)return'U10';if(n>20)return n>23?'Senior':'U23';
   if(n%2)n++;return'U'+n;
+};
+/* Anne / baba alanı: yeni alan yazılmışsa o; yoksa eski tek veli kaydı, yakınlığı o
+   kişiyse (Anne → anne satırı, Baba → baba satırı). */
+const epParent=(a,who,field)=>{
+  const nk=who+field;if(a[nk]!=null)return a[nk];
+  const rel=who==='mother'?'Anne':'Baba';
+  if(a.parentRelation!==rel)return'';
+  return field==='Name'?(a.parentName||''):field==='Phone'?(a.parentPhone||''):(a.parentPhoneCode||'');
 };
 const epYearsSince=iso=>{
   if(!iso)return null;const b=parseD(iso);if(isNaN(b))return null;
@@ -79,7 +92,8 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
   const age=epYearsSince(ath.dateOfBirth);
   const years=epYearsSince(ath.joinDate);
   const hint=epAgeCatHint(ath.dateOfBirth);
-  const teamName=ath.team||setup.teamName||'';
+  /* Takım: takımın kendi adı otomatik; takımın adı girilmemişse sporcuya yazılan. */
+  const teamName=(setup.teamName||'').trim()||ath.team||'';
   const initials=(ath.name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
   const consent=EP_CONSENT.find(c=>c[0]===ath.mediaConsent);
   useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k);},[]);
@@ -91,6 +105,16 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
       {DIAL_CODES.map(c=><option key={c.c} value={c.d}>{c.d} · {c.c}</option>)}</select>
     <input id={'ep-'+num} type="tel" inputMode="tel" placeholder="532 123 45 67" value={ath[num]||''} onChange={e=>set({[num]:cleanPhone(e.target.value)})}/>
   </div>;
+  const ptel=who=>{const code=epParent(ath,who,'PhoneCode'),num=epParent(ath,who,'Phone');
+    return<div className="ep2-ph cmp">
+      <select value={code||DEFAULT_DIAL} onChange={e=>set({[who+'PhoneCode']:e.target.value})} title={L('Ülke kodu','Country code')} aria-label={L('Ülke kodu','Country code')}>
+        {DIAL_CODES.map(c=><option key={c.c} value={c.d}>{c.d} · {c.c}</option>)}</select>
+      <input id={'ep-'+who+'Phone'} type="tel" inputMode="tel" placeholder="532 123 45 67" value={num||''} onChange={e=>set({[who+'Phone']:cleanPhone(e.target.value)})}/>
+    </div>;};
+  const pname=who=><input id={'ep-'+who+'Name'} value={epParent(ath,who,'Name')||''} onChange={e=>set({[who+'Name']:e.target.value})}/>;
+  const motherN=epParent(ath,'mother','Name'),fatherN=epParent(ath,'father','Name');
+  const parentsFact=[motherN&&L(`${motherN} (Anne)`,`${motherN} (Mother)`),fatherN&&L(`${fatherN} (Baba)`,`${fatherN} (Father)`)].filter(Boolean).join(' · ')
+    ||(ath.parentName?[ath.parentName,ath.parentRelation&&L(ath.parentRelation,(EP_RELATIONS.find(r=>r[0]===ath.parentRelation)||[])[1]||ath.parentRelation)].filter(Boolean).join(' · '):'');
   const fact=(k,v)=><div className="ep2-fact"><dt>{k}</dt><dd className={v?'':'na'}>{v||'—'}</dd></div>;
   return(<div className="modal-bg ep2-bg" onClick={onClose}>
     <div className="modal ep-modal ep2" role="dialog" aria-modal="true" aria-labelledby="ep-title" onClick={e=>e.stopPropagation()}>
@@ -125,7 +149,7 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
             {fact(L('Doğum tarihi','Date of birth'),ath.dateOfBirth?fd(ath.dateOfBirth):'')}
             {fact(L('Kulüpte','At the club'),ath.joinDate?(years>0?L(`${years} yıl · ${fd(ath.joinDate)}'den beri`,`${years} yr · since ${fd(ath.joinDate)}`):L(`${fd(ath.joinDate)}'den beri`,`since ${fd(ath.joinDate)}`)):'')}
             {fact(L('Kan grubu','Blood type'),ath.bloodType)}
-            {fact(L('Veli','Parent'),ath.parentName?[ath.parentName,ath.parentRelation&&L(ath.parentRelation,(EP_RELATIONS.find(r=>r[0]===ath.parentRelation)||[])[1]||ath.parentRelation)].filter(Boolean).join(' · '):'')}
+            {fact(L('Veli','Parents'),parentsFact)}
             <div className="ep2-fact"><dt>{L('Görsel izni','Media consent')}</dt>
               <dd className={'cons '+(consent?consent[0]:'na')}>{consent?L(consent[1],consent[2]):L('Girilmemiş','Not set')}</dd></div>
           </dl>
@@ -144,24 +168,38 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
               <EpF label={L('Sporcu telefon numarası','Athlete phone')} id="ep-phone" span={2}>{tel('phoneCode','phone')}</EpF>
             </div>
           </EpSec>
-          <EpSec ic="school" title={L('Okul','School')} sub={L('Okul planlaması için','For school schedules')}>
-            <div className="ep-grid ep2-g2">
-              <EpF label={L('Okul adı','School name')} id="ep-school" span={2}>{txt('school',L('ör. Atatürk Anadolu Lisesi','e.g. Central High School'))}</EpF>
-              <EpF label={L('Okul türü','School type')} id="ep-schoolType" span={2}>{sel('schoolType',EP_SCHOOL_TYPES.map(([tr,en])=><option key={tr} value={tr}>{L(tr,en)}</option>))}</EpF>
+          <EpSec ic="school" title={L('Okul','School')} sub={L('Okul planlaması için','For school schedules')} cls="wide">
+            <div className="ep-grid ep2-g4">
+              <EpF label={L('Okul adı','School name')} id="ep-school" span={1}>{txt('school',L('ör. Atatürk Anadolu Lisesi','e.g. Central High School'))}</EpF>
+              <EpF label={L('Okul türü','School type')} id="ep-schoolType" span={1}>{sel('schoolType',EP_SCHOOL_TYPES.map(([tr,en])=><option key={tr} value={tr}>{L(tr,en)}</option>))}</EpF>
               <EpF label={L('İl','City')} id="ep-schoolCity" span={1}>{txt('schoolCity',L('ör. İzmir','e.g. Izmir'))}</EpF>
               <EpF label={L('İlçe','District')} id="ep-schoolDistrict" span={1}>{txt('schoolDistrict',L('ör. Karşıyaka','e.g. Karşıyaka'))}</EpF>
             </div>
           </EpSec>
-          <EpSec ic="family" title={L('Veli / Acil Durum','Parent / Emergency')} sub={L('Ulaşılacak kişi','Who to contact')}>
-            <div className="ep-grid ep2-g2">
-              <EpF label={L('Veli adı soyadı','Parent full name')} id="ep-parentName" span={2}>{txt('parentName')}</EpF>
-              <EpF label={L('Yakınlık derecesi','Relationship')} id="ep-parentRelation" span={2}>{sel('parentRelation',EP_RELATIONS.map(([tr,en])=><option key={tr} value={tr}>{L(tr,en)}</option>))}</EpF>
-              <EpF label={L('Veli telefon numarası','Parent phone')} id="ep-parentPhone" span={2}>{tel('parentPhoneCode','parentPhone')}</EpF>
+          <EpSec ic="family" title={L('Veli / Acil Durum','Parent / Emergency')} sub={L('Anne ve baba ayrı ayrı · ulaşılacak kişiler','Mother and father separately · who to contact')} cls="wide">
+            <div className="ep-grid ep2-g4">
+              <EpF label={L('Anne adı soyadı','Mother\'s full name')} id="ep-motherName" span={1}>{pname('mother')}</EpF>
+              <EpF label={L('Anne telefon numarası','Mother\'s phone')} id="ep-motherPhone" span={1}>{ptel('mother')}</EpF>
+              <EpF label={L('Baba adı soyadı','Father\'s full name')} id="ep-fatherName" span={1}>{pname('father')}</EpF>
+              <EpF label={L('Baba telefon numarası','Father\'s phone')} id="ep-fatherPhone" span={1}>{ptel('father')}</EpF>
+              <EpF label={L('Acil durumda önce aranacak','Call first in an emergency')} id="ep-parentRelation" span={2}>
+                {/* Yakınlık değişince eski tek veli kaydı önce kendi satırına (anne/baba) yazılır,
+                    yoksa ad bir satırdan ötekine kayardı. */}
+                <select id="ep-parentRelation" value={ath.parentRelation||''} onChange={e=>{
+                  const patch={parentRelation:e.target.value};
+                  ['mother','father'].forEach(w=>['Name','Phone','PhoneCode'].forEach(f=>{
+                    if(ath[w+f]==null){const v=epParent(ath,w,f);if(v)patch[w+f]=v;}}));
+                  set(patch);}}>
+                  <option value="">{L('— seçilmemiş','— not set')}</option>
+                  {EP_RELATIONS.map(([tr,en])=><option key={tr} value={tr}>{L(tr,en)}</option>)}</select></EpF>
             </div>
           </EpSec>
           <EpSec ic="club" title={L('Kulüp ve Takım','Club and Team')} sub={L('Kadro bilgisi','Squad details')} cls="wide">
             <div className="ep-grid ep2-g4">
-              <EpF label={L('Takım','Team')} id="ep-team" span={1}>{txt('team',setup.teamName||L('Takım adı','Team name'))}</EpF>
+              <EpF label={L('Takım','Team')} id="ep-team" span={1} help={(setup.teamName||'').trim()?L('Takım adından otomatik','Filled in from the team name'):null}>
+                {(setup.teamName||'').trim()
+                  ?<input id="ep-team" value={setup.teamName.trim()} readOnly className="ep2-auto" title={L('Takımın adı — Ayarlar\'dan değişir','The team\'s name — changed in Settings')}/>
+                  :txt('team',L('Takım adı','Team name'))}</EpF>
               <EpF label={L('Yaş kategorisi','Age category')} id="ep-ageCategory" span={1}
                 help={hint&&hint!==ath.ageCategory?<button type="button" className="ep2-hint" onClick={()=>set({ageCategory:hint})}>{L(`Doğum yılına göre: ${hint} · uygula`,`By birth year: ${hint} · apply`)}</button>:null}>
                 {sel('ageCategory',EP_AGE_CATS.map(c=><option key={c} value={c}>{c==='Senior'?L('Büyükler (A Takım)','Senior'):c}</option>))}</EpF>
@@ -183,7 +221,7 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
           <EpSec ic="watch" title={L('Polar Bağlantısı','Polar Connection')} sub={L('Saat / göğüs bandı verisi','Watch / chest strap data')} cls="ep-polar">
             <PolarConnect ath={ath} teamId={teamId}/>
           </EpSec>
-          <EpSec ic="note" title={L('Notlar','Notes')} sub={L('Özel durumlar, kısıtlar, aileyle ilgili bilgiler','Special considerations, restrictions, family notes')}>
+          <EpSec ic="note" title={L('Notlar','Notes')} sub={L('Özel durumlar, kısıtlar, aileyle ilgili bilgiler','Special considerations, restrictions, family notes')} cls="wide">
             <textarea aria-label={L('Notlar','Notes')} rows={4} value={ath.notes||''} onChange={e=>set({notes:e.target.value})} placeholder={L('Özel durumlar…','Special considerations…')}/>
           </EpSec>
         </div>
@@ -284,7 +322,7 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
       <button className="ap-edit" onClick={()=>setEditProfileOpen(true)} title={L('Profili düzenle','Edit profile')}>✎</button>
     </div>
     <div className="ath-tabs ath-tabs2" role="tablist">{ATH_TABS.map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} className={tab===t.id?'on':''} onClick={()=>setTab(t.id)}><AthIc k={t.id} size={19}/><span>{t.l}</span></button>)}</div>
-    {tab==='profile'&&<ProfileTab ath={ath} updAth={updAth} setup={setup}/>}
+    {tab==='profile'&&<><ProfileTab ath={ath} updAth={updAth} setup={setup}/><AthJournal ath={ath}/></>}
     {tab==='training'&&<TrainingProfileTab ath={ath} updAth={updAth} exercises={exercises}/>}
 
     {/* Profili Düzenle: ekranı neredeyse dolduran, bölümlere ayrılmış pencere (`AthEditProfile`). */}

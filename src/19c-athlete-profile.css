@@ -584,7 +584,9 @@
 .ep2-fact dd.cons.yes{color:#22c55e}.ep2-fact dd.cons.internal{color:#f59e0b}.ep2-fact dd.cons.no{color:#ef4444}
 .ep2-main.ep-body{padding:20px 24px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
 .ep2-sec{min-width:0;border:1px solid var(--border);border-radius:var(--r-sm,6px);background:var(--panel);padding:16px 18px 18px}
-.ep2-sec.wide,.ep2-sec.ep-polar{grid-column:1/-1}
+.ep2-sec.wide{grid-column:1/-1}
+/* Polar Bağlantısı, Sağlık ve İzinler'in yanında (yarım genişlik); altına düşmüyor. */
+.ep2-sec.ep-polar{grid-column:auto}
 .ep2-sec-h{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)}
 /* Bölüm simgesi: mavi tonlu kare rozet, net çizgili 18 px simge. */
 .ep2-sec-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;margin:0;border-radius:var(--r-sm,6px);
@@ -605,6 +607,10 @@
 .ep2-ph{display:flex;gap:8px}
 .ep2 .ep2-ph select{flex:0 0 118px;width:118px}
 .ep2 .ep2-ph input{flex:1;min-width:0}
+/* Anne / baba telefonu dar sütunda: ülke kodu kutusu daha kısa. */
+.ep2 .ep2-ph.cmp select{flex:0 0 110px;width:110px}
+/* Takımın adından otomatik gelen alan: yazılamaz, soluk zemin. */
+.ep2 .ep-f input.ep2-auto{background:var(--bg2);color:var(--text2);cursor:default}
 .ep2-hint{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:11.5px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .ep2-hint:hover{text-decoration-style:solid}
 .ep2 .ep2-sec textarea{width:100%;min-height:96px}
@@ -624,3 +630,34 @@
   .ep2 .ep-head,.ep2 .ep-foot{padding-left:16px;padding-right:16px}
 }
 @media (prefers-reduced-motion:reduce){.ep2-photo img,.ep2-photo-cta{transition:none}}
+
+/* ---- Antrenman Günlüğü (`jr-*`): İçsel Yük formunun üç açık uçlu sorusunun cevapları ----
+   Check-in sayfasında günün kartları (Günün Özeti tablosunun altında), sporcu profilinde
+   geçmiş (Sporcu Profili sekmesinin altında). Kart: başlıkta sporcu / tarih ve günün yükü,
+   altında soru → cevap; her sorunun solunda kendi renginde ince bir çizgi
+   (iyi yaptıkları yeşil, zorlandıkları turuncu, geliştirmek istedikleri mavi). */
+.jr-day{margin-top:20px;padding-top:18px;border-top:1px solid var(--border)}
+.jr-ath{margin-top:16px}
+.jr-day-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:14px}
+.jr-day-h b{font-size:15px;font-weight:800;color:var(--text)}
+.jr-day-h span{font-size:12.5px;color:var(--dim)}
+.jr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.jr-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px 16px 16px;border:1px solid var(--border);
+  border-radius:var(--r-sm,6px);background:var(--bg2)}
+.jr-card-h{display:flex;align-items:center;gap:10px;min-width:0}
+.jr-av{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;overflow:hidden;
+  background:var(--elevated,var(--panel));border:1px solid var(--border2);font-size:11px;font-weight:700;color:var(--muted)}
+.jr-av img{width:100%;height:100%;object-fit:cover;display:block}
+.jr-card-id{min-width:0;flex:1}
+.jr-card-id b{display:block;font-size:13.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jr-card-id span{display:block;font-size:11.5px;color:var(--dim);margin-top:1px}
+.jr-load{flex:none;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;font-weight:600;color:var(--text2);
+  padding:3px 7px;border:1px solid var(--border2);border-radius:4px}
+.jr-qa{padding-left:12px;border-left:2px solid var(--border2)}
+.jr-qa.good{border-left-color:#2dd4a7}
+.jr-qa.hard{border-left-color:#f59e0b}
+.jr-qa.next{border-left-color:#3b82f6}
+.jr-q{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);line-height:1.35}
+.jr-a{margin:4px 0 0;font-size:13.5px;line-height:1.55;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.jr-more{margin-top:12px}
+.jr-ath>h2{margin-bottom:4px}

@@ -338,55 +338,7 @@ function LiftSync({team,sync}){
   return null;
 }
 
-/* ---- Check-in ekranı bölümü: link + otomatik yayın ---- */
-function LiftSection({team,setData,user,loaded,ensureLink,copyText}){
-  const cfg=team.checkin||{};
-  const[busy,setBusy]=useState(false);
-  const[msg,setMsg]=useState('');
-  const[err,setErr]=useState('');
-  const flash=m=>{setMsg(m);setTimeout(()=>setMsg(''),4000);};
-  const saveCfg=upd=>setData(prev=>({...prev,teams:(prev.teams||[]).map(t=>
-    t.id===team.id?{...t,checkin:{...(t.checkin||{}),...upd}}:t)}));
-  const today_=fmt(today);
-  const athletes=(team.athletes||[]).filter(a=>(a.name||'').trim());
-  const logged=athletes.filter(a=>(a.liftLog||[]).some(e=>e.date===today_)).length;
-  const planned=athletes.filter(a=>liftPlanForDay(a,today_).items.length).length;
-  const run=async fn=>{setErr('');setBusy(true);try{await fn();}catch(e){setErr((e&&e.message)||String(e));}finally{setBusy(false);}};
-  const copy=()=>run(async()=>{
-    const t=await ensureLink();
-    const ok=await copyText(liftUrl(t));
-    if(!ok)throw new Error(L('Panoya kopyalanamadı.','Could not copy to clipboard.'));
-    flash(L('Link kopyalandı.','Link copied.'));
-  });
-  const publish=()=>run(async()=>{
-    const t=await ensureLink();
-    const r=await publishLiftPlans(user.uid,team,t,{force:true});
-    flash(L(`${r.total} program yayımlandı (dün … +${LIFT_WIN_FWD} gün).`,`${r.total} programme(s) published (yesterday … +${LIFT_WIN_FWD} days).`));
-  });
-  const toggle=on=>run(async()=>{
-    if(on){const t=await ensureLink();await publishLiftPlans(user.uid,team,t,{force:true});saveCfg({lift:true});flash(L('Otomatik yayın açıldı.','Auto-publish is on.'));}
-    else{saveCfg({lift:false});flash(L('Otomatik yayın kapatıldı.','Auto-publish is off.'));}
-  });
-  return(<div className="panel lift-sec">
-    <div className="ck-head"><div className="ck-head-t">
-      <b>{L('Antrenman Günlüğü (kg / tekrar)','Training Log (kg / reps)')}</b>
-      <span>{L('Sporcu, takvimindeki o günkü programa set set kg ve tekrar girer. Plan ile gerçekleşen sporcu sayfasında (Atletik Profil) karşılaştırılır. Link, check-in linkleriyle aynı takım anahtarını kullanır.',
-        'Athletes enter kg and reps set by set against that day\'s programme on their calendar. Plan vs actual is compared on the athlete page (Athletic Profile). The link uses the same team key as the check-in links.')}</span>
-    </div></div>
-    {err&&<div className="ck-note err">{err}</div>}
-    <div className="row" style={{gap:8,flexWrap:'wrap',marginTop:8}}>
-      <button className="btn" onClick={copy} disabled={busy||!user||!loaded}>{L('Günlük linkini kopyala','Copy log link')}</button>
-      <button className="btn sec" onClick={publish} disabled={busy||!user||!loaded}>{L('Programları şimdi yayımla','Publish programmes now')}</button>
-      <label className="row" style={{gap:6,alignItems:'center',cursor:'pointer'}}>
-        <input type="checkbox" checked={!!cfg.lift} disabled={busy||!user||!loaded} onChange={e=>toggle(e.target.checked)}/>
-        <span>{L('Takvim değişince otomatik yayımla','Auto-publish when the calendar changes')}</span>
-      </label>
-    </div>
-    {cfg.token&&<div className="help" style={{marginTop:8}}><code>{liftUrl(cfg.token)}</code></div>}
-    <div className="help" style={{marginTop:6}}>
-      {L(`Bugün: ${planned} sporcunun programı var, ${logged} sporcu kg/tekrar girdi.`,`Today: ${planned} athlete(s) have a programme, ${logged} entered kg/reps.`)}
-      {msg&&<b style={{marginLeft:8}}>{msg}</b>}
-    </div>
-  </div>);
-}
+/* Check-in ekranındaki "Antrenman Günlüğü (kg / tekrar)" bölümü (LiftSection) kaldırıldı:
+   sporcunun günlüğü artık İçsel Yük formunun açık uçlu soruları (670). Daha önce açılmış
+   otomatik yayın (LiftSync) ve gelen kayıtlar (LiftInbox) eski linkler için çalışmaya devam ediyor. */
 

@@ -8584,7 +8584,9 @@ main .panel,main .ap-head{animation:none}
 .ep2-fact dd.cons.yes{color:#22c55e}.ep2-fact dd.cons.internal{color:#f59e0b}.ep2-fact dd.cons.no{color:#ef4444}
 .ep2-main.ep-body{padding:20px 24px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
 .ep2-sec{min-width:0;border:1px solid var(--border);border-radius:var(--r-sm,6px);background:var(--panel);padding:16px 18px 18px}
-.ep2-sec.wide,.ep2-sec.ep-polar{grid-column:1/-1}
+.ep2-sec.wide{grid-column:1/-1}
+/* Polar Bağlantısı, Sağlık ve İzinler'in yanında (yarım genişlik); altına düşmüyor. */
+.ep2-sec.ep-polar{grid-column:auto}
 .ep2-sec-h{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)}
 /* Bölüm simgesi: mavi tonlu kare rozet, net çizgili 18 px simge. */
 .ep2-sec-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;margin:0;border-radius:var(--r-sm,6px);
@@ -8605,6 +8607,10 @@ main .panel,main .ap-head{animation:none}
 .ep2-ph{display:flex;gap:8px}
 .ep2 .ep2-ph select{flex:0 0 118px;width:118px}
 .ep2 .ep2-ph input{flex:1;min-width:0}
+/* Anne / baba telefonu dar sütunda: ülke kodu kutusu daha kısa. */
+.ep2 .ep2-ph.cmp select{flex:0 0 110px;width:110px}
+/* Takımın adından otomatik gelen alan: yazılamaz, soluk zemin. */
+.ep2 .ep-f input.ep2-auto{background:var(--bg2);color:var(--text2);cursor:default}
 .ep2-hint{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:11.5px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .ep2-hint:hover{text-decoration-style:solid}
 .ep2 .ep2-sec textarea{width:100%;min-height:96px}
@@ -8624,6 +8630,37 @@ main .panel,main .ap-head{animation:none}
   .ep2 .ep-head,.ep2 .ep-foot{padding-left:16px;padding-right:16px}
 }
 @media (prefers-reduced-motion:reduce){.ep2-photo img,.ep2-photo-cta{transition:none}}
+
+/* ---- Antrenman Günlüğü (`jr-*`): İçsel Yük formunun üç açık uçlu sorusunun cevapları ----
+   Check-in sayfasında günün kartları (Günün Özeti tablosunun altında), sporcu profilinde
+   geçmiş (Sporcu Profili sekmesinin altında). Kart: başlıkta sporcu / tarih ve günün yükü,
+   altında soru → cevap; her sorunun solunda kendi renginde ince bir çizgi
+   (iyi yaptıkları yeşil, zorlandıkları turuncu, geliştirmek istedikleri mavi). */
+.jr-day{margin-top:20px;padding-top:18px;border-top:1px solid var(--border)}
+.jr-ath{margin-top:16px}
+.jr-day-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:14px}
+.jr-day-h b{font-size:15px;font-weight:800;color:var(--text)}
+.jr-day-h span{font-size:12.5px;color:var(--dim)}
+.jr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.jr-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px 16px 16px;border:1px solid var(--border);
+  border-radius:var(--r-sm,6px);background:var(--bg2)}
+.jr-card-h{display:flex;align-items:center;gap:10px;min-width:0}
+.jr-av{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;overflow:hidden;
+  background:var(--elevated,var(--panel));border:1px solid var(--border2);font-size:11px;font-weight:700;color:var(--muted)}
+.jr-av img{width:100%;height:100%;object-fit:cover;display:block}
+.jr-card-id{min-width:0;flex:1}
+.jr-card-id b{display:block;font-size:13.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jr-card-id span{display:block;font-size:11.5px;color:var(--dim);margin-top:1px}
+.jr-load{flex:none;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;font-weight:600;color:var(--text2);
+  padding:3px 7px;border:1px solid var(--border2);border-radius:4px}
+.jr-qa{padding-left:12px;border-left:2px solid var(--border2)}
+.jr-qa.good{border-left-color:#2dd4a7}
+.jr-qa.hard{border-left-color:#f59e0b}
+.jr-qa.next{border-left-color:#3b82f6}
+.jr-q{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);line-height:1.35}
+.jr-a{margin:4px 0 0;font-size:13.5px;line-height:1.55;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.jr-more{margin-top:12px}
+.jr-ath>h2{margin-bottom:4px}
 /* ---- The pattern table ---------------------------------------------------
    "Egzersiz Ekle" opens a row and its Kategori box files it; every category is a group of the
    grid. Used by the calendar's block editor and by the individualization brief (PlanTable).
@@ -9182,6 +9219,10 @@ input.pp-nm:hover,input.pp-nm:focus{background:var(--panel)}
 .wv-cv>span{font-size:11px;color:var(--muted);font-weight:600}
 .wv-cv>b{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.5px;font-weight:700;color:var(--text);text-align:right}
 .wv-cv.rhr{grid-template-columns:48px 1fr}
+/* Ağrı satırı düzeyi sözle söylüyor (Düşük / Orta / Yüksek): sağ sütun yazıya göre geniş. */
+.wv-cv.pain{grid-template-columns:48px 1fr auto}
+.wv-cv.pain .wv-cv-lvl{font-family:inherit;font-size:11.5px;font-weight:700;min-width:28px}
+.wv-cv.pain .wv-cv-lvl.none{color:var(--dim);font-weight:600}
 .wv-cv.rhr b small{font-size:9px;color:var(--dim);font-weight:500}
 .wv-cv-bar{display:block;height:6px;border-radius:4px;background:var(--border);overflow:hidden}
 .wv-cv-bar em,.wv-db i em{display:block;height:100%;border-radius:4px;transform-origin:left;animation:wvGrowX .9s var(--ease-out,ease) .25s both}
@@ -11001,12 +11042,17 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .sk-kx-tabs button:disabled{cursor:default}
 .sk-kx-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
-.sk-kx-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;padding:22px 16px 20px}
+.sk-kx-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;padding:26px 16px 24px}
+/* Kart, yanındaki Maç Kadrosu kadar uzun (ızgara satırı esniyor): skorbord kalan boşluğu
+   doldurup ortalanıyor, dört hücreli şerit kartın en altına oturuyor — altta boş alan kalmıyor. */
+.sk-match.sk-kx{display:flex;flex-direction:column}
+.sk-match.sk-kx>.sk-kx-board{flex:1 1 auto;align-content:center}
+.sk-match.sk-kx>.sk-kx-strip{margin-top:auto}
 .sk-kx-team{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
-.sk-kx .sk-crest{width:60px;height:60px;margin-bottom:4px;border-radius:0;font-size:14px;flex:none}
+.sk-kx .sk-crest{width:112px;height:112px;margin-bottom:8px;border-radius:0;font-size:22px;flex:none}
 .sk-kx .sk-crest.us{color:#fff;background:var(--k-blue-d,#1f7cc2);border:1px solid var(--k-blue-d,#1f7cc2)}
 .sk-kx .sk-crest.them{color:var(--text2);background:var(--k-chip,var(--elevated));border:1px solid var(--border2)}
-.sk-kx .sk-crest.img{padding:6px;background:#fff;border:1px solid var(--border2);overflow:hidden}
+.sk-kx .sk-crest.img{padding:10px;background:#fff;border:1px solid var(--border2);overflow:hidden}
 .sk-kx .sk-crest.img img{display:block;width:100%;height:100%;object-fit:contain}
 .sk-kx-side{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .sk-kx .sk-side-nm,.sk-kx-team .sk-sug{height:30px;line-height:30px}
@@ -11055,7 +11101,7 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 @media (max-width:520px){
   .sk-kx-board{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:18px 12px}
   .sk-kx-mid{grid-column:1/-1;grid-row:2}
-  .sk-kx .sk-crest{width:50px;height:50px}
+  .sk-kx .sk-crest{width:76px;height:76px;font-size:17px}
   .sk-kx .sk-score-n{font-size:44px!important}
 }
 @media (prefers-reduced-motion:reduce){.sk-kx-tabs button{transition:none}}
@@ -15464,10 +15510,13 @@ function macroWindow(setup){
    attended it if they're assigned to any of that day's sessions — otherwise the
    whole day counts as missed, no matter how many sessions it held.
    Only the macrocycle counts: days before General Preparation starts or after
-   Transition ends are ignored, as are days that haven't happened yet. */
-function athTrainingDays(teamDays,athId,setup){
+   Transition ends are ignored, as are days that haven't happened yet — and so are the days
+   before the athlete joined the club (`joinDate`, Profili Düzenle → Kulübe katılım tarihi):
+   a practice held before they were on the team is not one they missed. */
+function athTrainingDays(teamDays,athId,setup,joinDate){
   const todayKey=fmt(today);const win=macroWindow(setup);
-  const from=win?win.from:null;
+  const jd=typeof joinDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(joinDate)?joinDate:null;
+  const from=win&&jd?(jd>win.from?jd:win.from):(jd||(win?win.from:null));
   const to=(win&&win.to<todayKey)?win.to:todayKey;
   let attended=0,missed=0;
   for(const key of Object.keys(teamDays||{})){
@@ -36002,6 +36051,11 @@ const AthIc=({k,size})=>{const s=size||18;
    Ad ve soyad ayrı tutulur (`firstName`, `lastName`) ama uygulamanın her yerinin okuduğu
    `name` ikisinden yazılır; eski kayıtlarda yalnız `name` varsa son kelime soyad sayılır.
    Telefon kadronun kullandığı `phone` / `phoneCode` çifti; okul eski `school` alanı.
+   Takım alanı takımın kendi adını (Ayarlar → takım adı) otomatik gösterir; takımın adı
+   yoksa elle yazılır (`team`). Veli bölümünde anne ve baba ayrı ayrı (`motherName` /
+   `motherPhone`, `fatherName` / `fatherPhone`); eski tek veli kaydı (`parentName`,
+   `parentRelation`, `parentPhone`) yakınlığına göre anne ya da baba satırında görünür,
+   yazılınca yeni alanlara geçer. Polar Bağlantısı, Sağlık ve İzinler'in yanında.
    ========================================================= */
 const EP_SCHOOL_TYPES=[['Ortaokul','Middle school'],['Lise','High school'],['Üniversite','University']];
 const EP_RELATIONS=[['Anne','Mother'],['Baba','Father'],['Yasal Vasi','Legal guardian']];
@@ -36021,6 +36075,14 @@ const epAgeCatHint=dob=>{
   const t=new Date();const end=t.getMonth()>=6?t.getFullYear()+1:t.getFullYear();
   let n=end-b.getFullYear();if(n<10)return'U10';if(n>20)return n>23?'Senior':'U23';
   if(n%2)n++;return'U'+n;
+};
+/* Anne / baba alanı: yeni alan yazılmışsa o; yoksa eski tek veli kaydı, yakınlığı o
+   kişiyse (Anne → anne satırı, Baba → baba satırı). */
+const epParent=(a,who,field)=>{
+  const nk=who+field;if(a[nk]!=null)return a[nk];
+  const rel=who==='mother'?'Anne':'Baba';
+  if(a.parentRelation!==rel)return'';
+  return field==='Name'?(a.parentName||''):field==='Phone'?(a.parentPhone||''):(a.parentPhoneCode||'');
 };
 const epYearsSince=iso=>{
   if(!iso)return null;const b=parseD(iso);if(isNaN(b))return null;
@@ -36056,7 +36118,8 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
   const age=epYearsSince(ath.dateOfBirth);
   const years=epYearsSince(ath.joinDate);
   const hint=epAgeCatHint(ath.dateOfBirth);
-  const teamName=ath.team||setup.teamName||'';
+  /* Takım: takımın kendi adı otomatik; takımın adı girilmemişse sporcuya yazılan. */
+  const teamName=(setup.teamName||'').trim()||ath.team||'';
   const initials=(ath.name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
   const consent=EP_CONSENT.find(c=>c[0]===ath.mediaConsent);
   useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k);},[]);
@@ -36068,6 +36131,16 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
       {DIAL_CODES.map(c=><option key={c.c} value={c.d}>{c.d} · {c.c}</option>)}</select>
     <input id={'ep-'+num} type="tel" inputMode="tel" placeholder="532 123 45 67" value={ath[num]||''} onChange={e=>set({[num]:cleanPhone(e.target.value)})}/>
   </div>;
+  const ptel=who=>{const code=epParent(ath,who,'PhoneCode'),num=epParent(ath,who,'Phone');
+    return<div className="ep2-ph cmp">
+      <select value={code||DEFAULT_DIAL} onChange={e=>set({[who+'PhoneCode']:e.target.value})} title={L('Ülke kodu','Country code')} aria-label={L('Ülke kodu','Country code')}>
+        {DIAL_CODES.map(c=><option key={c.c} value={c.d}>{c.d} · {c.c}</option>)}</select>
+      <input id={'ep-'+who+'Phone'} type="tel" inputMode="tel" placeholder="532 123 45 67" value={num||''} onChange={e=>set({[who+'Phone']:cleanPhone(e.target.value)})}/>
+    </div>;};
+  const pname=who=><input id={'ep-'+who+'Name'} value={epParent(ath,who,'Name')||''} onChange={e=>set({[who+'Name']:e.target.value})}/>;
+  const motherN=epParent(ath,'mother','Name'),fatherN=epParent(ath,'father','Name');
+  const parentsFact=[motherN&&L(`${motherN} (Anne)`,`${motherN} (Mother)`),fatherN&&L(`${fatherN} (Baba)`,`${fatherN} (Father)`)].filter(Boolean).join(' · ')
+    ||(ath.parentName?[ath.parentName,ath.parentRelation&&L(ath.parentRelation,(EP_RELATIONS.find(r=>r[0]===ath.parentRelation)||[])[1]||ath.parentRelation)].filter(Boolean).join(' · '):'');
   const fact=(k,v)=><div className="ep2-fact"><dt>{k}</dt><dd className={v?'':'na'}>{v||'—'}</dd></div>;
   return(<div className="modal-bg ep2-bg" onClick={onClose}>
     <div className="modal ep-modal ep2" role="dialog" aria-modal="true" aria-labelledby="ep-title" onClick={e=>e.stopPropagation()}>
@@ -36102,7 +36175,7 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
             {fact(L('Doğum tarihi','Date of birth'),ath.dateOfBirth?fd(ath.dateOfBirth):'')}
             {fact(L('Kulüpte','At the club'),ath.joinDate?(years>0?L(`${years} yıl · ${fd(ath.joinDate)}'den beri`,`${years} yr · since ${fd(ath.joinDate)}`):L(`${fd(ath.joinDate)}'den beri`,`since ${fd(ath.joinDate)}`)):'')}
             {fact(L('Kan grubu','Blood type'),ath.bloodType)}
-            {fact(L('Veli','Parent'),ath.parentName?[ath.parentName,ath.parentRelation&&L(ath.parentRelation,(EP_RELATIONS.find(r=>r[0]===ath.parentRelation)||[])[1]||ath.parentRelation)].filter(Boolean).join(' · '):'')}
+            {fact(L('Veli','Parents'),parentsFact)}
             <div className="ep2-fact"><dt>{L('Görsel izni','Media consent')}</dt>
               <dd className={'cons '+(consent?consent[0]:'na')}>{consent?L(consent[1],consent[2]):L('Girilmemiş','Not set')}</dd></div>
           </dl>
@@ -36121,24 +36194,38 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
               <EpF label={L('Sporcu telefon numarası','Athlete phone')} id="ep-phone" span={2}>{tel('phoneCode','phone')}</EpF>
             </div>
           </EpSec>
-          <EpSec ic="school" title={L('Okul','School')} sub={L('Okul planlaması için','For school schedules')}>
-            <div className="ep-grid ep2-g2">
-              <EpF label={L('Okul adı','School name')} id="ep-school" span={2}>{txt('school',L('ör. Atatürk Anadolu Lisesi','e.g. Central High School'))}</EpF>
-              <EpF label={L('Okul türü','School type')} id="ep-schoolType" span={2}>{sel('schoolType',EP_SCHOOL_TYPES.map(([tr,en])=><option key={tr} value={tr}>{L(tr,en)}</option>))}</EpF>
+          <EpSec ic="school" title={L('Okul','School')} sub={L('Okul planlaması için','For school schedules')} cls="wide">
+            <div className="ep-grid ep2-g4">
+              <EpF label={L('Okul adı','School name')} id="ep-school" span={1}>{txt('school',L('ör. Atatürk Anadolu Lisesi','e.g. Central High School'))}</EpF>
+              <EpF label={L('Okul türü','School type')} id="ep-schoolType" span={1}>{sel('schoolType',EP_SCHOOL_TYPES.map(([tr,en])=><option key={tr} value={tr}>{L(tr,en)}</option>))}</EpF>
               <EpF label={L('İl','City')} id="ep-schoolCity" span={1}>{txt('schoolCity',L('ör. İzmir','e.g. Izmir'))}</EpF>
               <EpF label={L('İlçe','District')} id="ep-schoolDistrict" span={1}>{txt('schoolDistrict',L('ör. Karşıyaka','e.g. Karşıyaka'))}</EpF>
             </div>
           </EpSec>
-          <EpSec ic="family" title={L('Veli / Acil Durum','Parent / Emergency')} sub={L('Ulaşılacak kişi','Who to contact')}>
-            <div className="ep-grid ep2-g2">
-              <EpF label={L('Veli adı soyadı','Parent full name')} id="ep-parentName" span={2}>{txt('parentName')}</EpF>
-              <EpF label={L('Yakınlık derecesi','Relationship')} id="ep-parentRelation" span={2}>{sel('parentRelation',EP_RELATIONS.map(([tr,en])=><option key={tr} value={tr}>{L(tr,en)}</option>))}</EpF>
-              <EpF label={L('Veli telefon numarası','Parent phone')} id="ep-parentPhone" span={2}>{tel('parentPhoneCode','parentPhone')}</EpF>
+          <EpSec ic="family" title={L('Veli / Acil Durum','Parent / Emergency')} sub={L('Anne ve baba ayrı ayrı · ulaşılacak kişiler','Mother and father separately · who to contact')} cls="wide">
+            <div className="ep-grid ep2-g4">
+              <EpF label={L('Anne adı soyadı','Mother\'s full name')} id="ep-motherName" span={1}>{pname('mother')}</EpF>
+              <EpF label={L('Anne telefon numarası','Mother\'s phone')} id="ep-motherPhone" span={1}>{ptel('mother')}</EpF>
+              <EpF label={L('Baba adı soyadı','Father\'s full name')} id="ep-fatherName" span={1}>{pname('father')}</EpF>
+              <EpF label={L('Baba telefon numarası','Father\'s phone')} id="ep-fatherPhone" span={1}>{ptel('father')}</EpF>
+              <EpF label={L('Acil durumda önce aranacak','Call first in an emergency')} id="ep-parentRelation" span={2}>
+                {/* Yakınlık değişince eski tek veli kaydı önce kendi satırına (anne/baba) yazılır,
+                    yoksa ad bir satırdan ötekine kayardı. */}
+                <select id="ep-parentRelation" value={ath.parentRelation||''} onChange={e=>{
+                  const patch={parentRelation:e.target.value};
+                  ['mother','father'].forEach(w=>['Name','Phone','PhoneCode'].forEach(f=>{
+                    if(ath[w+f]==null){const v=epParent(ath,w,f);if(v)patch[w+f]=v;}}));
+                  set(patch);}}>
+                  <option value="">{L('— seçilmemiş','— not set')}</option>
+                  {EP_RELATIONS.map(([tr,en])=><option key={tr} value={tr}>{L(tr,en)}</option>)}</select></EpF>
             </div>
           </EpSec>
           <EpSec ic="club" title={L('Kulüp ve Takım','Club and Team')} sub={L('Kadro bilgisi','Squad details')} cls="wide">
             <div className="ep-grid ep2-g4">
-              <EpF label={L('Takım','Team')} id="ep-team" span={1}>{txt('team',setup.teamName||L('Takım adı','Team name'))}</EpF>
+              <EpF label={L('Takım','Team')} id="ep-team" span={1} help={(setup.teamName||'').trim()?L('Takım adından otomatik','Filled in from the team name'):null}>
+                {(setup.teamName||'').trim()
+                  ?<input id="ep-team" value={setup.teamName.trim()} readOnly className="ep2-auto" title={L('Takımın adı — Ayarlar\'dan değişir','The team\'s name — changed in Settings')}/>
+                  :txt('team',L('Takım adı','Team name'))}</EpF>
               <EpF label={L('Yaş kategorisi','Age category')} id="ep-ageCategory" span={1}
                 help={hint&&hint!==ath.ageCategory?<button type="button" className="ep2-hint" onClick={()=>set({ageCategory:hint})}>{L(`Doğum yılına göre: ${hint} · uygula`,`By birth year: ${hint} · apply`)}</button>:null}>
                 {sel('ageCategory',EP_AGE_CATS.map(c=><option key={c} value={c}>{c==='Senior'?L('Büyükler (A Takım)','Senior'):c}</option>))}</EpF>
@@ -36160,7 +36247,7 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
           <EpSec ic="watch" title={L('Polar Bağlantısı','Polar Connection')} sub={L('Saat / göğüs bandı verisi','Watch / chest strap data')} cls="ep-polar">
             <PolarConnect ath={ath} teamId={teamId}/>
           </EpSec>
-          <EpSec ic="note" title={L('Notlar','Notes')} sub={L('Özel durumlar, kısıtlar, aileyle ilgili bilgiler','Special considerations, restrictions, family notes')}>
+          <EpSec ic="note" title={L('Notlar','Notes')} sub={L('Özel durumlar, kısıtlar, aileyle ilgili bilgiler','Special considerations, restrictions, family notes')} cls="wide">
             <textarea aria-label={L('Notlar','Notes')} rows={4} value={ath.notes||''} onChange={e=>set({notes:e.target.value})} placeholder={L('Özel durumlar…','Special considerations…')}/>
           </EpSec>
         </div>
@@ -36261,7 +36348,7 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
       <button className="ap-edit" onClick={()=>setEditProfileOpen(true)} title={L('Profili düzenle','Edit profile')}>✎</button>
     </div>
     <div className="ath-tabs ath-tabs2" role="tablist">{ATH_TABS.map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} className={tab===t.id?'on':''} onClick={()=>setTab(t.id)}><AthIc k={t.id} size={19}/><span>{t.l}</span></button>)}</div>
-    {tab==='profile'&&<ProfileTab ath={ath} updAth={updAth} setup={setup}/>}
+    {tab==='profile'&&<><ProfileTab ath={ath} updAth={updAth} setup={setup}/><AthJournal ath={ath}/></>}
     {tab==='training'&&<TrainingProfileTab ath={ath} updAth={updAth} exercises={exercises}/>}
 
     {/* Profili Düzenle: ekranı neredeyse dolduran, bölümlere ayrılmış pencere (`AthEditProfile`). */}
@@ -38674,6 +38761,18 @@ function wvNhr(a,dk,pnhr){
   return typeof v==='number'&&isFinite(v)&&v>0?v:null;
 }
 
+/* Kartın Ağrı satırı puan değil, düzey: Düşük / Orta / Yüksek. Kaynak o günün ağrı haritası
+   (en şiddetli işaretlenen bölge: hafif → Düşük, orta → Orta, yüksek → Yüksek); harita yoksa
+   eski formun kas ağrısı puanı (1-5, yüksek iyi: 4-5 Düşük, 3 Orta, 1-2 Yüksek). Check-in var
+   ama ağrı işaretlenmemişse "Yok"; yalnız serbest yazı varsa "Var". */
+const WV_PAIN_LVL=()=>({0:L('Yok','None'),1:L('Düşük','Low'),2:L('Orta','Moderate'),3:L('Yüksek','High')});
+function wvPainLevel(d){
+  if(!d)return null;
+  if(d.pain&&d.pain.max)return painSevKey(d.pain.max)||1;
+  if(d.soreness!=null)return d.soreness>=4?1:d.soreness>=3?2:3;
+  if(d.note)return -1;
+  return 0;
+}
 /* ---- Sporcu kutusu: fotoğraf + o günün değerleri ---- */
 function WvAthCard({a,d,i,onOpen,nhr}){
   const MS=WV_METRICS();
@@ -38690,10 +38789,15 @@ function WvAthCard({a,d,i,onOpen,nhr}){
     </div>
     {d?<div className="wv-card-vals">
       <div className="wv-card-r"><b style={{color:c||'var(--text)'}}>{wvFmt(r,true)}</b><span>{L('hazır oluş','readiness')}</span></div>
-      {MS.filter(m=>m.five&&m.id!=='readiness').map(m=>{const v=d[m.id];
+      {MS.filter(m=>m.five&&m.id!=='readiness'&&m.id!=='soreness').map(m=>{const v=d[m.id];
         return<div key={m.id} className="wv-cv"><span>{m.short}</span>
           <i className="wv-cv-bar"><em style={{width:v==null?0:(v/5*100)+'%',background:score5Color(v)||'var(--dim)'}}/></i>
           <b>{wvFmt(v,true)}</b></div>;})}
+      {(()=>{const lv=wvPainLevel(d),col=lv>0?PAIN_SEV_COL[lv]:lv<0?PAIN_SEV_COL[0]:null;
+        const tip=d.pain?d.pain.list.map(p=>painRegionShort(p.region)+' · '+PAIN_SEV_LABEL()[p.sev]).join('\n'):(d.note||'');
+        return<div className="wv-cv pain" title={tip||undefined}><span>{L('Ağrı','Pain')}</span>
+          <i className="wv-cv-bar">{lv!==0&&<em style={{width:(lv<0?34:lv/3*100)+'%',background:col}}/>}</i>
+          <b className={'wv-cv-lvl'+(lv===0?' none':'')} style={col?{color:col}:undefined}>{lv<0?L('Var','Yes'):WV_PAIN_LVL()[lv]}</b></div>;})()}
       <div className="wv-cv rhr"><span title={L('Polar gece nabzı','Polar night HR')}>{L('Gece N.','Night HR')}</span><b>{nhr!=null?Math.round(nhr):'—'}<small> bpm</small></b></div>
     </div>:<div className="wv-card-none">{L('Bu gün check-in yok','No check-in this day')}</div>}
   </button>);
@@ -41223,7 +41327,7 @@ function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
     const ref=athLatestDate(a);
     const l7=athLoadSum(a,fmt(addD(parseD(ref),-6)),ref);
     return{a,age:ageOf(a),l7,rd:athWellnessVal(a,'readiness',ref),
-      acwr:athACWR(a,ref),td:athTrainingDays(team.days,a.id,team.setup),inj:isInjured(a)};
+      acwr:athACWR(a,ref),td:athTrainingDays(team.days,a.id,team.setup,a.joinDate),inj:isInjured(a)};
   });
   const SORTS=[
     {id:'name',  label:L('İsim (A → Z)','Name (A → Z)')},
@@ -41335,7 +41439,7 @@ function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
           </div>
           <div className="rc-st">
             <span className="k">{L('Antrenman günü','Training days')}</span>
-            <span className="v" title={L(`${r.td.attended} antrenman günü katıldı · ${r.td.missed} kaçırdı${r.td.from?` — mezosiklüs ${fd(r.td.from)} → ${fd(r.td.to)}`:''}`,`${r.td.attended} training days attended · ${r.td.missed} missed${r.td.from?` — macrocycle ${fd(r.td.from)} → ${fd(r.td.to)}`:''}`)}>
+            <span className="v" title={L(`${r.td.attended} antrenman günü katıldı · ${r.td.missed} kaçırdı${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · takıma katılım tarihinden itibaren':''}`,`${r.td.attended} training days attended · ${r.td.missed} missed${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · counted from the date they joined':''}`)}>
               <span style={{color:'var(--green)'}}>{r.td.attended}</span>
               <span style={{color:'var(--dim)',fontWeight:500,margin:'0 3px'}}>/</span>
               <span style={{color:r.td.missed>0?'#f43f5e':'var(--dim)'}}>{r.td.missed}</span>
@@ -55994,6 +56098,10 @@ function mergeCheckins(team,docs){
         scRPE,scDuration:scDur,scLoad:scLoad?Math.round(scLoad):null,
         gameRPE:gmRPE,gameDuration:gmDur,gameLoad:gmLoad?Math.round(gmLoad):null,
         totalLoad:total?Math.round(total):null};
+      /* Antrenman günlüğü (formun 2. bölümü): üç açık uçlu cevap, kayda `journal` olarak. */
+      const jt=v=>typeof v==='string'?v.trim().slice(0,1000):'';
+      const journal={good:jt(p.jGood),hard:jt(p.jHard),next:jt(p.jNext)};
+      if(journal.good||journal.hard||journal.next)entry.journal=journal;
       const k=ath.srpeLog.findIndex(e=>(e.srcId||e.notionId)===nid);
       if(k>=0){
         // Aynı günün daha ESKİ bir gönderimi, duran kaydın üstüne yazmıyor.
@@ -56214,8 +56322,9 @@ function CheckinPanel({data,setData,team,sync}){
   const shiftDay=n=>setDate(d=>fmt(addD(parseD(d),n)));
 
   const LINK_BTN=[
-    {kind:'srpe',tone:'rpe',icon:'bars',label:L('Antrenman sonrası — İçsel Yük (RPE)','Post-training — Internal Load (RPE)'),
-     hint:L('Antrenman/maç bitince at. Top antrenmanı, kuvvet & kondisyon ve müsabaka için zorluk + süre sorar.','Send after training/a match. Asks difficulty + duration for ball training, strength & conditioning, and competition.')},
+    {kind:'srpe',tone:'rpe',icon:'bars',label:L('İçsel Yük ve Antrenman Günlüğü','Internal Load & Training Journal'),
+     hint:L('Antrenman/maç bitince at. Top antrenmanı, kuvvet & kondisyon ve müsabaka için zorluk + süre; ardından üç açık uçlu günlük sorusu (neyi iyi yaptın, nerede zorlandın ve ne öğrendin, neyi geliştirmek istiyorsun).',
+       'Send after training/a match. Difficulty + duration for ball training, strength & conditioning and competition, then three open journal questions (what went well, what was hard and what you learned, what to improve).')},
     {kind:'wellness',tone:'well',icon:'heart',label:'Wellness',
      hint:L('Uyku, zihinsel yorgunluk, fiziksel yorgunluk ve ağrı bölgesi haritasını sorar.','Asks sleep, mental fatigue, physical fatigue, and the pain-region map.')},
   ];
@@ -56247,7 +56356,7 @@ function CheckinPanel({data,setData,team,sync}){
       const t=await ensureLink();
       const url=checkinUrl(t,kind);
       const msg=kind==='srpe'
-        ?L(`${name}, antrenman sonrası İçsel Yük (RPE) formunu doldurmayı unutma: ${url}`,`${name}, don't forget the post-training Internal Load (RPE) form: ${url}`)
+        ?L(`${name}, antrenman sonrası İçsel Yük ve Antrenman Günlüğü formunu doldurmayı unutma: ${url}`,`${name}, don't forget the post-training Internal Load & Training Journal form: ${url}`)
         :L(`${name}, bugünkü Wellness formunu doldurmayı unutma: ${url}`,`${name}, don't forget today's Wellness form: ${url}`);
       const ok=await copyText(msg);
       if(!ok)throw new Error(L('Panoya kopyalanamadı.','Could not copy to clipboard.'));
@@ -56335,8 +56444,6 @@ function CheckinPanel({data,setData,team,sync}){
       </div>}
     </div>
 
-    <LiftSection team={team} setData={setData} user={user} loaded={loaded} ensureLink={ensureLink} copyText={copyText}/>
-
     <div className="panel" ref={sumRef}>
       <div className="ck-head">
         <div className="ck-head-t">
@@ -56406,6 +56513,13 @@ function CheckinPanel({data,setData,team,sync}){
           </tbody>
         </table>
       </div>}
+      {/* Antrenman günlüğü: o gün formun açık uçlu sorularına yazılanlar, sporcu sporcu. */}
+      {nA>0&&(()=>{const js=rows.filter(r=>r.srpe&&srpeHasJournal(r.srpe));
+        return<div className="jr-day">
+          <div className="jr-day-h"><b>{L('Antrenman Günlüğü','Training Journal')}</b>
+            <span>{js.length?L(`${js.length} sporcu yazdı · ${fd(date)}`,`${js.length} athletes wrote · ${fd(date)}`):L('Bu gün günlük yazan yok','Nobody wrote a journal this day')}</span></div>
+          {js.length>0&&<div className="jr-grid">{js.map(({a,srpe})=><JournalCard key={a.id} entry={srpe} name={a.name} photo={a.photo}/>)}</div>}
+        </div>;})()}
       {copied==='rem'&&<div className="ck-toast">{L('Hatırlatma panoya kopyalandı','Reminder copied to the clipboard')}</div>}
       {menu&&ReactDOM.createPortal(<>
         <div className="abm-bd" onClick={()=>setMenu(null)}/>
@@ -56421,6 +56535,50 @@ function CheckinPanel({data,setData,team,sync}){
           <>This team has no athletes. Add the roster from the <b>Roster</b> screen — the form's name list comes from there.</>)}
       </div>}
     </div>
+  </div>);
+}
+
+/* ── Antrenman günlüğü ─────────────────────────────────────────────────────
+   İçsel Yük formunun ikinci bölümü: sporcu antrenmandan sonra üç açık uçlu soruya yazar,
+   cevap o günkü RPE kaydında `journal:{good,hard,next}` olarak durur. Check-in sayfasında
+   günün kartları, sporcunun profilinde geçmişi (AthJournal) bu kartla gösterilir. */
+const SRPE_JOURNAL_Q=()=>[
+  {k:'good',l:L('Bugünkü antrenmanda neleri iyi yaptın?','What did you do well in today\'s training?'),c:'good'},
+  {k:'hard',l:L('Hangi konularda zorlandın ve ne öğrendin?','What did you struggle with, and what did you learn?'),c:'hard'},
+  {k:'next',l:L('Bir sonraki antrenmanda neyi geliştirmek istiyorsun?','What do you want to improve in the next training?'),c:'next'},
+];
+const srpeHasJournal=e=>!!(e&&e.journal&&(e.journal.good||e.journal.hard||e.journal.next));
+function JournalCard({entry,name,photo,showDate}){
+  const j=entry.journal||{};
+  const t=entry.submittedAt?new Date(entry.submittedAt):null;
+  const hm=t&&!isNaN(t)?t.toLocaleTimeString(L('tr-TR','en-GB'),{hour:'2-digit',minute:'2-digit'}):'';
+  const ini=(name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
+  return(<article className="jr-card">
+    <header className="jr-card-h">
+      {name!=null&&<span className="jr-av">{photo&&hasMedia(photo)?<img src={mediaSrc(photo)} alt="" loading="lazy"/>:ini}</span>}
+      <div className="jr-card-id">
+        {name!=null&&<b>{name}</b>}
+        <span>{[showDate&&entry.date?fdLong(entry.date):'',hm].filter(Boolean).join(' · ')}</span>
+      </div>
+      {entry.totalLoad?<span className="jr-load">{entry.totalLoad} AU</span>:null}
+    </header>
+    {SRPE_JOURNAL_Q().map(q=>j[q.k]?<div key={q.k} className={'jr-qa '+q.c}>
+      <div className="jr-q">{q.l}</div>
+      <p className="jr-a">{j[q.k]}</p>
+    </div>:null)}
+  </article>);
+}
+/* Sporcu profilinde günlüğün geçmişi: en yeni üstte, önce 6 kayıt. */
+function AthJournal({ath}){
+  const[n,setN]=useState(6);
+  const list=useMemo(()=>(ath.srpeLog||[]).filter(srpeHasJournal)
+    .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.submittedAt||'').localeCompare(String(a.submittedAt||''))),[ath.srpeLog]);
+  return(<div className="panel jr-ath">
+    <h2>{L('Antrenman Günlüğü','Training Journal')}</h2>
+    <div className="jr-day-h"><span>{list.length?L(`${list.length} kayıt · İçsel Yük formundan`,`${list.length} entries · from the Internal Load form`)
+        :L('Sporcu, İçsel Yük ve Antrenman Günlüğü formundaki üç soruya yazınca burada görünür.','Shows here once the athlete answers the three questions on the Internal Load & Training Journal form.')}</span></div>
+    {list.length>0&&<div className="jr-grid">{list.slice(0,n).map(e=><JournalCard key={e.id||e.srcId||e.date} entry={e} showDate/>)}</div>}
+    {list.length>n&&<button type="button" className="btn sec sm jr-more" onClick={()=>setN(x=>x+12)}>{L(`Daha fazla göster (${list.length-n})`,`Show more (${list.length-n})`)}</button>}
   </div>);
 }
 
@@ -56785,57 +56943,9 @@ function LiftSync({team,sync}){
   return null;
 }
 
-/* ---- Check-in ekranı bölümü: link + otomatik yayın ---- */
-function LiftSection({team,setData,user,loaded,ensureLink,copyText}){
-  const cfg=team.checkin||{};
-  const[busy,setBusy]=useState(false);
-  const[msg,setMsg]=useState('');
-  const[err,setErr]=useState('');
-  const flash=m=>{setMsg(m);setTimeout(()=>setMsg(''),4000);};
-  const saveCfg=upd=>setData(prev=>({...prev,teams:(prev.teams||[]).map(t=>
-    t.id===team.id?{...t,checkin:{...(t.checkin||{}),...upd}}:t)}));
-  const today_=fmt(today);
-  const athletes=(team.athletes||[]).filter(a=>(a.name||'').trim());
-  const logged=athletes.filter(a=>(a.liftLog||[]).some(e=>e.date===today_)).length;
-  const planned=athletes.filter(a=>liftPlanForDay(a,today_).items.length).length;
-  const run=async fn=>{setErr('');setBusy(true);try{await fn();}catch(e){setErr((e&&e.message)||String(e));}finally{setBusy(false);}};
-  const copy=()=>run(async()=>{
-    const t=await ensureLink();
-    const ok=await copyText(liftUrl(t));
-    if(!ok)throw new Error(L('Panoya kopyalanamadı.','Could not copy to clipboard.'));
-    flash(L('Link kopyalandı.','Link copied.'));
-  });
-  const publish=()=>run(async()=>{
-    const t=await ensureLink();
-    const r=await publishLiftPlans(user.uid,team,t,{force:true});
-    flash(L(`${r.total} program yayımlandı (dün … +${LIFT_WIN_FWD} gün).`,`${r.total} programme(s) published (yesterday … +${LIFT_WIN_FWD} days).`));
-  });
-  const toggle=on=>run(async()=>{
-    if(on){const t=await ensureLink();await publishLiftPlans(user.uid,team,t,{force:true});saveCfg({lift:true});flash(L('Otomatik yayın açıldı.','Auto-publish is on.'));}
-    else{saveCfg({lift:false});flash(L('Otomatik yayın kapatıldı.','Auto-publish is off.'));}
-  });
-  return(<div className="panel lift-sec">
-    <div className="ck-head"><div className="ck-head-t">
-      <b>{L('Antrenman Günlüğü (kg / tekrar)','Training Log (kg / reps)')}</b>
-      <span>{L('Sporcu, takvimindeki o günkü programa set set kg ve tekrar girer. Plan ile gerçekleşen sporcu sayfasında (Atletik Profil) karşılaştırılır. Link, check-in linkleriyle aynı takım anahtarını kullanır.',
-        'Athletes enter kg and reps set by set against that day\'s programme on their calendar. Plan vs actual is compared on the athlete page (Athletic Profile). The link uses the same team key as the check-in links.')}</span>
-    </div></div>
-    {err&&<div className="ck-note err">{err}</div>}
-    <div className="row" style={{gap:8,flexWrap:'wrap',marginTop:8}}>
-      <button className="btn" onClick={copy} disabled={busy||!user||!loaded}>{L('Günlük linkini kopyala','Copy log link')}</button>
-      <button className="btn sec" onClick={publish} disabled={busy||!user||!loaded}>{L('Programları şimdi yayımla','Publish programmes now')}</button>
-      <label className="row" style={{gap:6,alignItems:'center',cursor:'pointer'}}>
-        <input type="checkbox" checked={!!cfg.lift} disabled={busy||!user||!loaded} onChange={e=>toggle(e.target.checked)}/>
-        <span>{L('Takvim değişince otomatik yayımla','Auto-publish when the calendar changes')}</span>
-      </label>
-    </div>
-    {cfg.token&&<div className="help" style={{marginTop:8}}><code>{liftUrl(cfg.token)}</code></div>}
-    <div className="help" style={{marginTop:6}}>
-      {L(`Bugün: ${planned} sporcunun programı var, ${logged} sporcu kg/tekrar girdi.`,`Today: ${planned} athlete(s) have a programme, ${logged} entered kg/reps.`)}
-      {msg&&<b style={{marginLeft:8}}>{msg}</b>}
-    </div>
-  </div>);
-}
+/* Check-in ekranındaki "Antrenman Günlüğü (kg / tekrar)" bölümü (LiftSection) kaldırıldı:
+   sporcunun günlüğü artık İçsel Yük formunun açık uçlu soruları (670). Daha önce açılmış
+   otomatik yayın (LiftSync) ve gelen kayıtlar (LiftInbox) eski linkler için çalışmaya devam ediyor. */
 
 /* =========================================================
    WELLNESS ALERTS — the coach's side
