@@ -554,6 +554,48 @@ function smCheckDocs(docs){
   sizes.sort(function(a,b){return b[0]-a[0];});
   return{count:sizes.length,total:sizes.reduce(function(s,x){return s+x[0];},0),largest:sizes.slice(0,5),issues:issues};
 }
+
+/* KİŞİYE AİT SEZON (senkron analizi K6, karar D2, adım S0).
+   Ekranlar çalışılan sezonu hep team.setup / team.days / team.weekOverrides'ta okur; öbür sezonlar
+   team.seasonData'da "park" edilir (070 → switchTeamSeason). Buluttaki takım belgesindeki activeSeasonId ve
+   sezon belgesindeki _active işareti ise ORTAK: eskiden bir antrenörün sezon değiştirmesi herkesin ekranını
+   değiştiriyordu. Artık bulut yalnızca "varsayılan sezonu" tutar; her kişi kendi seçtiği sezonu görür:
+     okurken  smSeasonView(veri, kişininSeçimi)  → kişinin sezonu yerine konur (yalnızca bu cihazda),
+     yazarken smSeasonShared(veri, ortakSezon)   → veri buluttaki varsayılana geri çevrilir, sonra eşlenir.
+   İkisi birbirinin tersi olduğu için sezon değiştirmek buluta hiçbir şey yazmaz; o sezonda yapılan düzenleme ise
+   kendi belgesine gider (park edilmiş sezonun belgeleri, aktif olanınkilerle aynı yerde: seasons/{id}, sessions).
+   Saf: girdiyi değiştirmez; değişiklik yoksa aynı nesneyi döner. */
+function smSeasonSwap(t,id){
+  if(!smIsObj(t)||id==null||t.activeSeasonId==null||String(id)===String(t.activeSeasonId))return t;
+  var sd=smIsObj(t.seasonData)?t.seasonData:null,nx=sd?sd[id]:undefined;
+  if(!smIsObj(nx))return t;
+  var store={},k;
+  for(k in sd)if(k!==String(id))store[k]=sd[k];
+  store[t.activeSeasonId]={setup:t.setup,days:t.days||{},weekOverrides:t.weekOverrides||{}};
+  var o={};for(k in t)o[k]=t[k];
+  o.seasonData=store;o.activeSeasonId=id;o.setup=nx.setup;o.days=nx.days||{};o.weekOverrides=nx.weekOverrides||{};
+  return o;
+}
+function smSeasonMap(data,pick){
+  if(!smIsObj(data)||!Array.isArray(data.teams))return data;
+  var ch=false,teams=data.teams.map(function(t){
+    var want=smIsObj(t)?pick(t):null,nt=want==null?t:smSeasonSwap(t,want);
+    if(nt!==t)ch=true;return nt;
+  });
+  if(!ch)return data;
+  var o={};for(var k in data)o[k]=data[k];o.teams=teams;return o;
+}
+/* sidFor(teamId) → kişinin bu takımda seçtiği sezon (yoksa null). Seçilen sezon artık yoksa ortak kalır. */
+function smSeasonView(data,sidFor){return smSeasonMap(data,function(t){return sidFor(t.id);});}
+/* shared: { teamId: buluttaki activeSeasonId }. O sezon takımda hâlâ varsa (aktif ya da park) veri ona çevrilir;
+   yoksa (bu kişi onu sildi) olduğu gibi kalır ve yeni varsayılan yazılır. */
+function smSeasonShared(data,shared){return smSeasonMap(data,function(t){var s=shared&&shared[t.id];return s==null?null:s;});}
+/* Buluttan kurulan verideki ortak sezonlar: { teamId: activeSeasonId }. */
+function smSeasonOf(data){
+  var r={};
+  if(smIsObj(data)&&Array.isArray(data.teams))data.teams.forEach(function(t){if(smIsObj(t)&&t.id!=null&&t.activeSeasonId!=null)r[t.id]=t.activeSeasonId;});
+  return r;
+}
 /* </store-map> */
 
 /* <store-io> — Firestore bağlantısı. rules-test/test/store-io.test.js bu bölümü emulator'de, gerçek

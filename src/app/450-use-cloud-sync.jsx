@@ -95,8 +95,10 @@ function useCloudSync(data,setData){
   const[syncWarn,setSyncWarn]=useState('');
   /* Kayıt bazlı senkron (455-store-v2.jsx). Hesap yeni yapıya taşınmışsa veri oradan dinlenir ve
      yazılır; aşağıdaki eski dinleyici, yazıcı, boşaltma ve gözcü durur. Taşınmamış hesapta v2On false. */
-  useSyncConfig(user);   // senkron bayrakları + uzaktan kapatma anahtarı (447)
-  const v2=useStoreV2({user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready});
+  const outdated=useSyncConfig(user);   // senkron bayrakları + uzaktan kapatma anahtarı + sürüm kapısı (447)
+  const outdatedRef=useRef(false);outdatedRef.current=outdated;
+  useEffect(()=>{if(outdated)slog('sürüm kapısı: bu sürüm eski, yazım durdu','istemci='+SYNC_CLIENT);},[outdated]);
+  const v2=useStoreV2({user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated});
   const v2On=v2.active;
   const v2Ref=useRef(false);v2Ref.current=v2On;
   /* ESKİ YAPI TAŞINMIŞSA ESKİ SENKRON DEVREDER (senkron hız planı R0).
@@ -326,6 +328,7 @@ function useCloudSync(data,setData){
   // YAZIM: JSON'u parçalara böl → SADECE bulutta olmayan parçalar + manifest + artık gösterilmeyenleri temizle
   const writeNow=async(urgent)=>{
     if(offRef.current)return;   // yeni yapı (455-store-v2) ya da taşınmış eski yapı: eski manifest salt okunur
+    if(outdatedRef.current){slog('write: atlandı (sürüm kapısı: uygulamayı yenile)');return;}
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
     const fb=FB();const u=userRef.current;
     if(!fb||!u||!ready.current){slog('write: atlandı','ready='+(ready.current?1:0)+' user='+(u?1:0));return;}
@@ -1721,6 +1724,7 @@ function useCloudSync(data,setData){
   return{user,status,authLoading,syncErr,syncNote,clearSyncNote:()=>setSyncNote(''),syncWarn,
     /* Faz 5: açık kulüp ve bu kişinin oradaki rolü (yeni yapı etkin değilse ws/role null). */
     v2:{active:v2On,ws:v2.ws,role:v2.role,teams:v2.teams,clubs:v2.clubs,select:v2.select,hold:legacyHold&&!v2On,loading:!!v2.loading},
+    outdated,   // sürüm kapısı (447): bu sürüm buluttaki en düşük sürümün altında → ekran salt okunur, yazım yok
     sizeReport:()=>syncSizeReport(dataRef.current),
     /* Kayıt bazlı senkron ön kontrolü (468-store-map.jsx): hiçbir şey yazmaz. */
     preflight:()=>smPreflightReport(dataRef.current),

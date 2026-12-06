@@ -39,7 +39,17 @@ function useFollowToday(setDate){
     return()=>{clearInterval(id);document.removeEventListener('visibilitychange',onVis);window.removeEventListener('focus',tick);};
   },[]);
 }
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* Kayıt kimliği: zaman (sıralama ve okunurluk için, eskisiyle aynı önek) + 10 rastgele karakter.
+   Birden çok kişi aynı takıma aynı anda kayıt eklediğinde iki kimliğin çakışması iki kaydı tek belgede
+   birleştirirdi (senkron analizi K10): rastgele kısım kriptografik kaynaktan, 36^10 ≈ 3,7·10^15 seçenek.
+   Eski kimlikler aynen kalır; biçim yalnızca uzadı (Firestore belge adı sınırının çok altında). */
+const _uidRand=n=>{
+  let r='';
+  try{const a=new Uint8Array(n);crypto.getRandomValues(a);for(let i=0;i<n;i++)r+=(a[i]%36).toString(36);}
+  catch(e){while(r.length<n)r+=Math.random().toString(36).slice(2);r=r.slice(0,n);}
+  return r;
+};
+const uid=()=>Date.now().toString(36)+_uidRand(10);
 
 /* ===== App language (global TR/EN switch — drives the whole UI and every print
    output). Persisted to localStorage and reactive: any component that calls

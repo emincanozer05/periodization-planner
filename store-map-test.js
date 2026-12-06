@@ -19,7 +19,7 @@ const a = src.indexOf('/* <store-map>');
 const z = src.indexOf('/* </store-map> */');
 if (a < 0 || z < a) { console.error('468-store-map.jsx: <store-map> bölümü bulunamadı'); process.exit(1); }
 // eslint-disable-next-line no-new-func
-const SM = new Function(src.slice(a, z) + '; return { smToDocs, smFromDocs, smCheckDocs, smCanon, smEnc, smDec, smDiff, smApply, smOrder, SM_DOC_LIMIT };')();
+const SM = new Function(src.slice(a, z) + '; return { smToDocs, smFromDocs, smCheckDocs, smCanon, smEnc, smDec, smDiff, smApply, smOrder, SM_DOC_LIMIT, smSeasonView, smSeasonShared, smSeasonOf, smSeasonSwap };')();
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => {
@@ -202,6 +202,52 @@ one('sezon değiştirmek (günler ve seanslar yazılmaz)', d => {
   const nx = t.seasonData.S1; t.seasonData = { S2: park }; t.activeSeasonId = 'S1';
   t.setup = nx.setup; t.days = nx.days; t.weekOverrides = nx.weekOverrides;
 }, ['teams/T1', 'teams/T1/seasons/S1', 'teams/T1/seasons/S2']);
+
+section('kişiye ait sezon (K6): sezon değiştirmek buluta yazılmaz');
+{
+  const d = strip(realistic());
+  const docs = SM.smToDocs(clone(d));
+  const shared = SM.smSeasonOf(d);
+  check('ortak sezonlar buluttan okunur', shared.T1 === 'S2' && shared.T2 === 'X', JSON.stringify(shared));
+  // Kişi S1'i seçmiş: yalnızca onun ekranında S1 aktif
+  const view = SM.smSeasonView(d, tid => (tid === 'T1' ? 'S1' : null));
+  const vt = view.teams[0];
+  check('kişinin sezonu ekrana konur', vt.activeSeasonId === 'S1' && vt.setup.seasonStart === d.teams[0].seasonData.S1.setup.seasonStart && vt.seasonData.S2 && !vt.seasonData.S1);
+  check('girdi değişmez, öbür takım aynı nesne', d.teams[0].activeSeasonId === 'S2' && view.teams[1] === d.teams[1]);
+  check('seçim yoksa aynı nesne döner', SM.smSeasonView(d, () => null) === d);
+  check('olmayan sezon seçilmişse ortak kalır', SM.smSeasonView(d, () => 'yok') === d);
+  // Yazarken ortak sezona geri çevrilir: fark yok
+  const back = SM.smSeasonShared(view, shared);
+  const ops = SM.smDiff(docs, SM.smToDocs(clone(back), docs));
+  check('sezon değiştirmek: sıfır yazım', ops.length === 0, ops.map(o => o.path).join(', '));
+  check('geri çevirme birebir', same(back, d), firstDiff(back, d));
+  // O sezonda yapılan düzenleme kendi belgesine gider, varsayılan sezon değişmez
+  const e = clone(view); e.teams[0].setup.seasonEnd = D(-150);
+  const ops2 = SM.smDiff(docs, SM.smToDocs(clone(SM.smSeasonShared(e, shared)), docs));
+  check('seçili sezondaki düzenleme yalnızca o sezonun belgesine', ops2.length === 1 && ops2[0].path === 'teams/T1/seasons/S1', ops2.map(o => o.path).join(', '));
+  const e2 = clone(view); e2.teams[0].days[D(-400)].sessions[0].duration = 90;
+  const ops3 = SM.smDiff(docs, SM.smToDocs(clone(SM.smSeasonShared(e2, shared)), docs));
+  check('seçili sezondaki seans düzenlemesi yalnızca o seansın belgesine', ops3.length === 1 && ops3[0].path === 'teams/T1/sessions/old1', ops3.map(o => o.path).join(', '));
+  // Seçili sezondayken yeni sezon eklemek (180 → yeni sezona geçer): varsayılan yine S2
+  const n = clone(view); const nt = n.teams[0];
+  nt.seasonData = Object.assign({}, nt.seasonData, { S1: { setup: nt.setup, days: nt.days, weekOverrides: nt.weekOverrides } });
+  nt.seasons = nt.seasons.concat([{ id: 'S3' }]); nt.activeSeasonId = 'S3'; nt.setup = { teamName: 'A Takımı', seasonStart: D(300) }; nt.days = {}; nt.weekOverrides = {};
+  const nd = SM.smToDocs(clone(SM.smSeasonShared(n, shared)), docs);
+  const ops4 = SM.smDiff(docs, nd);
+  const paths4 = ops4.map(o => o.path).sort();
+  check('yeni sezon eklemek: varsayılan değişmez', nd['teams/T1'].activeSeasonId === 'S2' && nd['teams/T1/seasons/S2']._active === true && !nd['teams/T1/seasons/S3']._active,
+    JSON.stringify({ a: nd['teams/T1'].activeSeasonId, p: paths4 }));
+  check('yeni sezon eklemek: yalnızca takım listesi + yeni sezon belgesi', paths4.join(',') === 'teams/T1,teams/T1/seasons/S3', paths4.join(', '));
+  // Kişi varsayılan sezonu siler (o sezonu ekranda açıp): yeni varsayılan yazılır
+  const del = clone(d); const dt = del.teams[0]; const nx = dt.seasonData.S1;
+  dt.seasons = dt.seasons.filter(x => x.id !== 'S2'); dt.seasonData = {}; dt.activeSeasonId = 'S1'; dt.setup = nx.setup; dt.days = nx.days; dt.weekOverrides = nx.weekOverrides;
+  const dd = SM.smToDocs(clone(SM.smSeasonShared(del, shared)), docs);
+  check('varsayılan sezonu silmek: yeni varsayılan yazılır', dd['teams/T1'].activeSeasonId === 'S1' && !dd['teams/T1/seasons/S2'] && dd['teams/T1/seasons/S1']._active === true);
+  // İki kişi: A S1'de, B S2'de; A'nın düzenlemesi B'nin ekranında S1'e geçirmez
+  const fromCloud = SM.smFromDocs(SM.smApply(docs, ops2).docs);
+  const bView = SM.smSeasonView(fromCloud, () => null);
+  check('öbür kişinin ekranı kendi sezonunda kalır', bView.teams[0].activeSeasonId === 'S2' && bView.teams[0].seasonData.S1.setup.seasonEnd === D(-150));
+}
 
 section('sıra: kesirli değerler');
 {

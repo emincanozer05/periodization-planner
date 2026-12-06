@@ -26,7 +26,13 @@ const SYNC_FLAGS={
   incMap:'Artımlı eşleme: gönderimde yalnızca değişen kayıtların belgeleri kurulur ve karşılaştırılır (468 → smToDocs memo); boşta tam karşılaştırmayla denetlenir',
 };
 const SYNC_FLAG_LS='coachos_syncflag_';
-let _syncCfg={state:'unknown',off:false,kill:{},flags:{}};   // state: 'unknown' | 'ok' | 'error'
+/* SÜRÜM KAPISI (senkron analizi K11, S0). Senkronun buluta yazdığı biçimi ya da çakışma kurallarını değiştiren
+   her PR bu sayıyı bir artırır. Console'da config/sync.minClient bu cihazın sayısından büyükse cihaz YAZMAZ
+   (ekran salt okunur, eski ve yeni senkron yazıcısı durur) ve "uygulamayı yenile" der; okuma sürer. Service worker
+   önbelleğinde kalmış eski bir sürüm böylece yeni biçimdeki veriyi bozamaz. minClient yalnızca gerçek bir sayıysa
+   geçerlidir (açma katı); ayar okunamazsa kapı kapanmaz (bugünkü davranış). */
+const SYNC_CLIENT=1;
+let _syncCfg={state:'unknown',off:false,kill:{},flags:{},minClient:0};   // state: 'unknown' | 'ok' | 'error'
 const _syncTrip={};                                          // ad → sebep (bu oturumda kendiliğinden kapandı)
 const _syncObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 /* Kapatma GENİŞ yorumlanır, açma KATI: Console'da elle yazılan `off: "true"` ya da `kill: ["ad"]` de
@@ -36,8 +42,11 @@ function syncCfgSet(d,state){
   const x=_syncObj(d),kill={};
   if(Array.isArray(x.kill))x.kill.forEach(n=>{if(typeof n==='string')kill[n]=true;});
   else{const k=_syncObj(x.kill);Object.keys(k).forEach(n=>{if(_syncOn(k[n]))kill[n]=true;});}
-  _syncCfg={state,off:_syncOn(x.off),kill,flags:{..._syncObj(x.flags)}};
+  const mc=x.minClient;
+  _syncCfg={state,off:_syncOn(x.off),kill,flags:{..._syncObj(x.flags)},minClient:typeof mc==='number'&&isFinite(mc)?mc:0};
 }
+/* Bu cihaz, buluttaki en düşük istemci sürümünün altında mı (yazmamalı). */
+function syncClientOutdated(){const c=_syncCfg;return c.state==='ok'&&c.minClient>SYNC_CLIENT;}
 function syncFlag(name){
   if(!Object.prototype.hasOwnProperty.call(SYNC_FLAGS,name))return false;
   const c=_syncCfg;
@@ -69,7 +78,8 @@ function syncFlagsFromUrl(search){
 /* Tanı penceresi için: her tanımlı bayrağın durumu ve neden. */
 function syncFlagsReport(){
   const c=_syncCfg,names=Object.keys(SYNC_FLAGS);
-  const head=c.state==='ok'?(c.off?'ayar: HEPSİ KAPALI (off)':'ayar okundu'):c.state==='error'?'ayar okunamadı → hepsi kapalı':'ayar bekleniyor → hepsi kapalı';
+  const head=(c.state==='ok'?(c.off?'ayar: HEPSİ KAPALI (off)':'ayar okundu'):c.state==='error'?'ayar okunamadı → hepsi kapalı':'ayar bekleniyor → hepsi kapalı')
+    +' · istemci '+SYNC_CLIENT+(c.minClient?' (en düşük '+c.minClient+(syncClientOutdated()?', ESKİ: yazım durdu':'')+')':'');
   if(!names.length)return head+' · tanımlı bayrak yok';
   return head+' · '+names.map(n=>{
     let local=false;try{local=localStorage.getItem(SYNC_FLAG_LS+n)==='1';}catch(e){}
@@ -77,14 +87,16 @@ function syncFlagsReport(){
     return n+'='+(syncFlag(n)?'AÇIK':'kapalı')+' ('+why+')';
   }).join(', ');
 }
-/* config/sync'i canlı dinler. Okunamazsa (yetki, ağ) bütün bayraklar kapalı kalır. */
+/* config/sync'i canlı dinler. Okunamazsa (yetki, ağ) bütün bayraklar kapalı kalır.
+   Döner: bu cihaz eski mi (sürüm kapısı) — React durumu, ayar değişince ekran yeniden çizilir. */
 function useSyncConfig(user){
   const uid=user&&user.uid;
+  const[outdated,setOutdated]=useState(false);
   useEffect(()=>{
     try{const done=syncFlagsFromUrl(typeof location!=='undefined'?location.search:'');if(done.length)slog('bayrak (adres)',done.join(','));}catch(e){}
   },[]);
   useEffect(()=>{
-    syncCfgSet(null,'unknown');
+    syncCfgSet(null,'unknown');setOutdated(false);
     const fb=FB();if(!fb||!uid)return;
     let ref=null;
     try{ref=fb.firestore().collection('config').doc('sync');}catch(e){}
@@ -92,9 +104,11 @@ function useSyncConfig(user){
     let last='';
     const off=ref.onSnapshot(s=>{
       syncCfgSet(s.exists?s.data():null,'ok');
+      setOutdated(syncClientOutdated());
       const sum=syncFlagsReport();
       if(sum!==last){last=sum;slog('senkron ayarı',sum);}
-    },e=>{syncCfgSet(null,'error');slog('senkron ayarı okunamadı → bayraklar kapalı',(e&&e.code)||'?');});
+    },e=>{syncCfgSet(null,'error');setOutdated(false);slog('senkron ayarı okunamadı → bayraklar kapalı',(e&&e.code)||'?');});
     return()=>{try{off();}catch(e){}syncCfgSet(null,'unknown');};
   },[uid]);
+  return outdated;
 }

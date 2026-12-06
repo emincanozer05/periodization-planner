@@ -15,7 +15,8 @@ function App(){
   /* Taşınmış hesabın eski senkronu devretti, yeni yapı henüz açılmadı (450 → legacyLock): ekranda
      ya varsayılan ya da eski yapıdan kalmış bir hâl var; düzenleme ikisine de yazılamaz. */
   /* Yeni yapı ilk veriyi alana kadar da (v2.loading): o arada yapılan düzenleme gönderilemez ve ilk veriyle silinirdi. */
-  const readOnly=!bill.access.full||(sync.v2&&(sync.v2.role==='viewer'||sync.v2.hold||sync.v2.loading));
+  /* Sürüm kapısı (447 → sync.outdated): bu sürüm buluttaki en düşük sürümün altında; yenilenene kadar yazmaz. */
+  const readOnly=!bill.access.full||!!sync.outdated||(sync.v2&&(sync.v2.role==='viewer'||sync.v2.hold||sync.v2.loading));
   const setData=useCallback(u=>{if(readOnly)return;setDataRaw(u);},[readOnly]);
   const[view,setView]=useState('season');
   const[menuOpen,setMenuOpen]=useState(false);
