@@ -1,6 +1,7 @@
 # Senkron Hız Planı — riski sıfıra yaklaştırarak
 
 > **Durum:** R0 tamam · R2 sürüyor (metaSkip, echoSkip, pipeWrite, staleEcho yayında, varsayılan kapalı) · R3 sürüyor (R3a: ezberli eşleme, uygulamaya bağlı değil) · R1 (gerçek cihaz ölçümü) bekliyor · **Son güncelleme:** 2026-11-22
+> Kalıcı çözüm analizi (2026-12-06, karar bekliyor): [`senkron-kalici-cozum-analizi.md`](senkron-kalici-cozum-analizi.md).
 > Üst plan: [`senkron-gecis-plani.md`](senkron-gecis-plani.md) (kayıt bazlı yapıya geçiş). Bu dosya hız
 > işinin tek kaynağıdır; her PR sonunda en alttaki **İlerleme** güncellenir.
 
