@@ -1,6 +1,7 @@
 # Senkron Geçiş Planı — tek JSON'dan kayıt bazlı, çok kullanıcılı yapıya
 
 > **Durum:** Onaylandı (K1–K7, K10) · **Son güncelleme:** 2026-11-12
+> Kalıcı çözüm analizi (2026-12-06, karar bekliyor): [`senkron-kalici-cozum-analizi.md`](senkron-kalici-cozum-analizi.md).
 > Üst plan: [`yayina-hazirlik-plani.md`](yayina-hazirlik-plani.md) (abonelik ve KVKK ile birlikte sıra).
 > Bu dosya işin tek kaynağıdır. Her oturumda önce bu dosya okunur; her PR sonunda
 > en alttaki **İlerleme** bölümü güncellenir. Kararlar **Kararlar** bölümüne yazılır.
