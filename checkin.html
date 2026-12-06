@@ -542,6 +542,18 @@ textarea.jt:focus{outline:none;border-color:var(--muted);box-shadow:0 0 0 3px va
 .blk input[type=date],.blk select{border-radius:8px}
 .intro .sec-h{animation:rise .55s var(--ease) calc(var(--o,0)*45ms) both}
 
+/* Renkli ölçek (.meter.col): her basamağın altında kendi renginde şerit; seçilen
+   basamak o renge boyanır (rakam koyu), seçilene kadar olanlar kendi renklerinin soluk
+   tonuyla dolar, seçilenin sözü de o renkte yazılır. */
+.meter.col .cell{box-shadow:inset 0 -3px 0 var(--c)}
+.meter.col .cell::before{background:var(--c);opacity:calc(var(--a,.14) + .08)}
+.meter.col .cell::after{background:var(--c)}
+.meter.col .cell.in{color:var(--text)}
+.meter.col .cell.on{color:#111}
+.meter.col.set .cell:not(.on):not(.in){color:var(--dim)}
+.meter.col.set{border-color:var(--border2)}
+.lbls.set .slbl.on{color:var(--c,var(--text))}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;
     transition-duration:.01ms !important;transition-delay:0s !important}
@@ -739,6 +751,14 @@ var RPE_VALUES=[1,2,3,4,5,6,7,8,9,10];
 var DUR_VALUES=[30,40,50,60,70,80,90,100,110,120];
 var GAME_MIN=[0,5,10,15,20,25,30,35,40];
 var SCORE_5=[1,2,3,4,5];
+/* Ölçeklerin renkleri (koçun isteğiyle):
+     RPE 1-10   1-3 yeşil · 4-6 sarı · 7-9 turuncu · 10 kırmızı
+     1-5 puan   1 kırmızı · 2 turuncu · 3 sarı · 4 yeşil · 5 mavi
+   Her basamağın altında kendi renginde ince bir şerit var; seçilen basamak o renge
+   boyanır, ona kadar olanlar kendi renklerinin soluk tonuyla dolar. */
+var SC_COL={green:'#3fd18f',yellow:'#f5c84a',orange:'#fb8c3c',red:'#f2555a',blue:'#4b9dff'};
+function rpeColor(v){return v<=3?SC_COL.green:v<=6?SC_COL.yellow:v<=9?SC_COL.orange:SC_COL.red;}
+function score5Color(v){return [null,SC_COL.red,SC_COL.orange,SC_COL.yellow,SC_COL.green,SC_COL.blue][v]||null;}
 // Wellness ölçeği ters yönde okunuyor (1 kötü, 5 iyi); her basamağın sözle karşılığı
 // altında yazıyor.
 // Her basamağın sözle karşılığı (I18N'de *_l) soruya göre değişiyor, çünkü "5"
@@ -943,7 +963,7 @@ var LS_SEEN='coachos.checkin.seen.';
 function chipRow(field,values,opts){
   opts=opts||{};
   var wrap=el('div',{class:'ctl'});
-  var grid=el('div',{class:opts.meter?'meter':'opts',role:'group'});
+  var grid=el('div',{class:(opts.meter?'meter':'opts')+(opts.color?' col':''),role:'group'});
   if(opts.meter)grid.style.setProperty('--n',values.length);
   var custom=null,cells=[],labels=[],prev=-1,lb=null;
   values.forEach(function(v,i){
@@ -962,6 +982,7 @@ function chipRow(field,values,opts){
       b.style.setProperty('--y',(e.clientY-r.top).toFixed(1)+'px');
     });
     if(opts.labels&&opts.labels[i])b.setAttribute('aria-label',v+' — '+opts.labels[i]);
+    if(opts.color){var c=opts.color(v);if(c)b.style.setProperty('--c',c);}
     cells.push(b);grid.appendChild(b);
   });
   wrap.appendChild(grid);
@@ -969,7 +990,9 @@ function chipRow(field,values,opts){
   if(opts.labels){
     lb=el('div',{class:'lbls','aria-hidden':'true'});
     lb.style.setProperty('--n',values.length);
-    opts.labels.forEach(function(t){var n=el('span',{class:'slbl',text:t});labels.push(n);lb.appendChild(n);});
+    opts.labels.forEach(function(t,i){var n=el('span',{class:'slbl',text:t});
+      if(opts.color){var c=opts.color(values[i]);if(c)n.style.setProperty('--c',c);}
+      labels.push(n);lb.appendChild(n);});
     wrap.appendChild(lb);
   }
   if(opts.ends){
@@ -1479,7 +1502,7 @@ function buildSrpe(){
     dur.classList.remove('ctl');
     return block(S.k,[
       el('div',{class:'q',text:S.t}),
-      chipRow(S.rpe,RPE_VALUES,{meter:true,ends:[T('rpe_lo'),T('rpe_hi')]}),
+      chipRow(S.rpe,RPE_VALUES,{meter:true,color:rpeColor,ends:[T('rpe_lo'),T('rpe_hi')]}),
       lbl,dur
     ],function(){return A[S.rpe]!=null&&A[S.dur]!=null;});
   });
@@ -1523,7 +1546,7 @@ function journalQ(field,label,ph){
    uygulamada okunmaya devam ediyor. */
 function buildWellness(){
   // Her basamağın ne demek olduğunu altındaki söz anlatıyor (soruya göre değişiyor).
-  function scale(field,labels){return chipRow(field,SCORE_5,{meter:true,labels:T(labels)});}
+  function scale(field,labels){return chipRow(field,SCORE_5,{meter:true,color:score5Color,labels:T(labels)});}
   return [
     secHead('',T('wellness_title'),T('wellness_sec_s')),
     question('sleep',T('sleep_q'),true,scale('sleep','sleep_l'),null,
