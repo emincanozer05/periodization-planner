@@ -1,4 +1,4 @@
-const{useState,useEffect,useLayoutEffect,useMemo,useRef,useCallback}=React;
+const{useState,useEffect,useLayoutEffect,useMemo,useRef,useCallback,useSyncExternalStore}=React;
 
 /* Dışa aktarma kütüphaneleri İHTİYAÇ ANINDA. Eskiden <head>'de senkron yükleniyorlardı:
    her açılışta ~900 KB, ilk çizimi bekleten indirme — oysa yalnızca PDF/görsel dışa

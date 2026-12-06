@@ -1,8 +1,14 @@
 function App(){
   useAppLang();   // re-render the whole tree the instant the language changes
-  const[data,setDataRaw]=useState(()=>makeDefault());   // veri buluttan (kullanici_verileri) yüklenir
+  /* Veri React durumunda değil, depoda (445 → createDataStore): setData değişikliği o anda uygular, senkron her
+     zaman en güncel hâli okur (sıradaki düzenleme gelen bulut verisiyle silinemez). Veri buluttan yüklenir. */
+  const storeRef=useRef(null);
+  if(!storeRef.current){storeRef.current=createDataStore(makeDefault());window.__COACHOS_STORE=storeRef.current;}   // araçlar (tools/*-test.js) bununla okur/yazar
+  const store=storeRef.current;
+  const data=useSyncExternalStore(store.subscribe,store.get);
+  const setDataRaw=store.set;
   // Senkron buluttan geleni HER ZAMAN yazar; abonelik kapısı yalnızca ekrandan gelen düzenlemelerde.
-  const sync=useCloudSync(data,setDataRaw);
+  const sync=useCloudSync(data,setDataRaw,store.get);
   const bill=useBilling(sync.user,sync.v2&&sync.v2.ws);
   usePrivacyAck(sync.user);   // aydınlatma metninin hangi sürümü gösterildi (467-account.jsx)
   useJoinInvite(sync);        // ?join=<kulüp>.<davet> (469-team-access.jsx)

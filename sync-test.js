@@ -254,7 +254,7 @@ function loadSyncModule(world) {
   const args = ['bag', 'firebase', 'window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage',
     'Worker', 'Blob', 'requestIdleCallback', 'cancelIdleCallback'];
   const bag = {};
-  new Function(...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;')(
+  new Function(...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
     bag, world.firebase, world.win, world.document, world.navigator, world.location,
     world.localStorage, world.sessionStorage,
     undefined, undefined, undefined, undefined);   // Worker/Blob yok → parçalama ana iş parçacığında
@@ -272,6 +272,21 @@ function mountApp() {
     return null;
   });
   return { out, h };
+}
+/* Uygulamanın bugünkü kurulumu (690): veri depoda (445 → createDataStore), senkron en güncel hâli depodan okur.
+   Ekran depoya abonedir; değişince yeniden çizilir (useSyncExternalStore'un karşılığı). */
+function mountAppStore() {
+  const out = { sync: null, data: null, setData: null };
+  const store = BAG.createDataStore(makeDefaultState());
+  const h = mountHook(() => {
+    const [, force] = useState(0);
+    useEffect(() => store.subscribe(() => force(x => x + 1)), []);
+    const data = store.get();
+    out.data = data; out.setData = store.set;
+    out.sync = BAG.useCloudSync(data, store.set, store.get);
+    return null;
+  });
+  return { out, h, store };
 }
 const makeDefaultState = () => ({ activeTeamId: 't0', teams: [{ id: 't0', setup: { teamName: 'Örnek' }, days: {}, athletes: [] }], templates: [] });
 const realState = n => ({ activeTeamId: 't0', teams: [{ id: 't0', setup: { teamName: 'Takım' }, days: {}, athletes: [{ id: 'a1', name: 'Ali', note: 'n' + n }] }], templates: [] });
@@ -618,6 +633,31 @@ async function scenarioBlindWriteMerged() {
   check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status);
   endScene(); h.unmount();
 }
+/* EKRANIN ÇİZİLMEMİŞ DÜZENLEMESİ (senkron analizi K4, S1). Kullanıcı bir değişiklik yapar ve AYNI ANDA başka bir
+   cihazın yazımı gelir: ekran henüz yeniden çizilmeden senkron gelen hâli birleştirir. Senkron son ÇİZİLEN hâli
+   okursa düzenleme birleştirmeye hiç girmez ve gelen hâl onun üstüne yazılır. Veri deposuyla (690'daki kurulum)
+   senkron her zaman deponun son hâlini okur. `mount` hangi kurulumun sınandığını seçer. */
+async function runUnrenderedEdit(mount, label) {
+  scene('çizilmemiş düzenleme + aynı anda başka cihazın yazımı (' + label + '): ikisi de kalıyor');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const { out, h } = mount();
+  await sleep(400);
+  out.setData(realState(1));
+  await sleep(1500);
+  const r0 = cloudRev(w);
+  check('cihaz senkron', out.sync.status === 'synced' && cloudState(w).includes('n1'), 'status=' + out.sync.status);
+  remoteWrite(w, withSecond(1, 5), Date.now() + 5000, r0);   // tablet: r0'ın üstüne Veli'yi ekledi
+  out.setData(d => ({ ...d, teams: d.teams.map(t => ({ ...t, athletes: t.athletes.map(a => a.id === 'a1' ? { ...a, note: 'n7' } : a) })) }));
+  w.fake.emit({});                                            // aynı tur: ekran henüz yeniden çizilmedi
+  await sleep(3000);
+  const scr = JSON.stringify(out.data), cl = cloudState(w);
+  check('bu cihazın düzenlemesi (n7) ekranda', scr.includes('"n7"'), 'ekrandaki: ' + scr.slice(0, 200));
+  check('tabletin eklediği sporcu ekranda', scr.includes('"m5"'), 'ekrandaki: ' + scr.slice(0, 200));
+  check('ikisi de bulutta', cl.includes('"n7"') && cl.includes('"m5"'), 'buluttaki: ' + cl.slice(0, 200));
+  endScene(); h.unmount();
+}
+const scenarioUnrenderedEditStore = () => runUnrenderedEdit(mountAppStore, 'veri deposu');
+
 /* Aynısı, ama tablet ÇOK eski bir hâlden yazmış: dayandığı hâl bu cihazda artık yok. Kesin
    birleştirme yapılamıyor; yine de hiçbir şey silinmemeli. */
 async function scenarioBlindWriteNoAncestor() {
@@ -1048,7 +1088,7 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioBlindWriteMerged, scenarioBlindWriteNoAncestor, scenarioConcurrentWriteRejected,
     scenarioMissingChunkRepaired, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
     scenarioNoNeedlessKick, scenarioSlowAckNoLoss, scenarioCloseDuringPreRead, scenarioAutoWriteLoop, scenarioLogSurvivesCrash, scenarioSigCompactWritten,
-    scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags,
+    scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags, scenarioUnrenderedEditStore,
   ];
   // Yalnızca bazılarını koşmak için:  SYNCTEST_ONLY=Wedged node sync-test.js
   const only = process.env.SYNCTEST_ONLY;

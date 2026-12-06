@@ -11795,7 +11795,7 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 </div></div>
 <script>setTimeout(function(){var s=document.querySelector('.boot-splash');if(s)s.className+=' failed';},20000);</script>
 <script type="text/babel" data-presets="react">
-const{useState,useEffect,useLayoutEffect,useMemo,useRef,useCallback}=React;
+const{useState,useEffect,useLayoutEffect,useMemo,useRef,useCallback,useSyncExternalStore}=React;
 
 /* Dışa aktarma kütüphaneleri İHTİYAÇ ANINDA. Eskiden <head>'de senkron yükleniyorlardı:
    her açılışta ~900 KB, ilk çizimi bekleten indirme — oysa yalnızca PDF/görsel dışa
@@ -42395,6 +42395,29 @@ function stateFromOldDocs(arr){
 }
 
 /* =========================================================
+   UYGULAMA VERİSİNİN DEPOSU (senkron analizi S1, docs/senkron-kalici-cozum-analizi.md §5.2a)
+   =========================================================
+   Hesabın verisi (`data`) React durumunda değil, burada durur; ekran useSyncExternalStore ile okur (690).
+   Fark tek: setData(fn) fn'i O ANDA en güncel veriye uygular. React durumunda güncelleme bir sonraki çizime
+   kadar kuyrukta bekliyordu; o arada gelen bir bulut olayı ekrandaki eski hâli görüp kuyruktaki düzenlemeyi
+   siliyordu (#801'deki yeniden tabanlama v2'de bunun yamasıydı; eski senkronda yaması yoktu). Artık senkronun
+   okuduğu hâl (get) her zaman ekrana giden son hâldir.
+   Anlam useState'inkiyle aynı: aynı değer bir şey değiştirmez; fn bir öncekinin sonucunu alır.
+   Bu parça JSX içermez: sync-test.js 440–460'ı düz JS çalıştırır. */
+function createDataStore(init){
+  let cur=init;
+  const subs=new Set();
+  const get=()=>cur;
+  const set=u=>{
+    const next=typeof u==='function'?u(cur):u;
+    if(Object.is(next,cur))return;
+    cur=next;
+    subs.forEach(f=>{try{f();}catch(e){console.error('data store',e);}});
+  };
+  const subscribe=f=>{subs.add(f);return()=>{subs.delete(f);};};
+  return{get,set,subscribe};
+}
+/* =========================================================
    SENKRON BAYRAKLARI VE UZAKTAN KAPATMA ANAHTARI (senkron hız planı R0 → G2, G3, G5)
    =========================================================
    Senkronu hızlandıran her yeni davranış kendi bayrağının arkasında, varsayılan KAPALI gelir
@@ -42508,7 +42531,10 @@ function useSyncConfig(user){
   },[uid]);
   return outdated;
 }
-function useCloudSync(data,setData){
+/* getData (isteğe bağlı): verinin deposundan en güncel hâli veren işlev (445 → createDataStore, 690). Verilirse
+   senkronun okuduğu hâl (dataRef.current) çizimi beklemeden her zaman deponun son hâlidir: bir bulut olayı, ekranın
+   henüz çizilmemiş düzenlemesini eski hâlle birleştirip silemez. Verilmezse eskisi gibi son çizimin verisi. */
+function useCloudSync(data,setData,getData){
   const[user,setUser]=useState(null);
   const[authLoading,setAuthLoading]=useState(true);
   const[status,setStatus]=useState('offline');   // offline | syncing | synced | error
@@ -42516,7 +42542,10 @@ function useCloudSync(data,setData){
   const[syncNote,setSyncNote]=useState('');   // hata değil ama kullanıcının bilmesi gereken kurtarma notu
   const[subTick,setSubTick]=useState(0);     // artırılınca dinleyici yeniden kurulur (gözcü kullanır)
   const[authErr,setAuthErr]=useState('');
-  const dataRef=useRef(data); dataRef.current=data;
+  const dataRefBox=useRef(null);
+  if(!dataRefBox.current)dataRefBox.current=getData?{get current(){return getData();},set current(v){/* depo setData ile güncellenir */}}:{current:data};
+  const dataRef=dataRefBox.current;
+  if(!getData)dataRef.current=data;
   const userRef=useRef(null); userRef.current=user;
   const prevUid=useRef(null);           // hesap değişimini saptamak için (bellek-içi)
   const ready=useRef(false);            // ilk bulut yanıtı alındı mı
@@ -43115,7 +43144,13 @@ function useCloudSync(data,setData){
     /* Yazılmamış düzenleme YOKKEN bile birleştirmek gerekebilir: kendi yazımımız buluta
        gitmiş ama ortak ata olarak dönmemişse, gelen hâl bizimkiyle aynı tabandan yazılmış
        rakip bir yazım olabilir. */
-    const pending=blind||dirty.current||writing.current||queued.current||(mine!=null&&mine!==base);
+    /* ÇİZİLMEMİŞ DÜZENLEME (senkron analizi S1). dirty, veri değişince çizimden SONRA çalışan efektte dolar. Veri
+       deposuyla (getData) senkron en güncel hâli okur: depoda efektin henüz görmediği ve senkronun koymadığı bir hâl
+       varsa bu, kullanıcının az önce yaptığı ve henüz işaretlenmemiş bir düzenlemedir → birleştirilir, ezilmez.
+       Depo yoksa dataRef son çizimin verisidir, efekt de onu görmüştür: koşul hiç tutmaz (davranış aynı). */
+    const unseen=!!getData&&dataRef.current!==prevSeen.current&&dataRef.current!==lastApplied.current;
+    if(unseen)slog('snap: ekranda henüz işaretlenmemiş düzenleme var → birleştiriliyor');
+    const pending=blind||unseen||dirty.current||writing.current||queued.current||(mine!=null&&mine!==base);
     /* ATA YOKKEN DE BİRLEŞTİR. Ortak ata yalnızca dinleyici yeniden kurulduğunda ya da
        kurtarma turundan sonra boş kalır; tam o anda buluttan gelen hâli ekrandakinin üstüne
        YAZMAK, o sırada yapılmış ama henüz gönderilmemiş düzenlemeyi sessizce siliyordu.
@@ -57282,9 +57317,15 @@ function PushBridge({sync,openAlert}){
 
 function App(){
   useAppLang();   // re-render the whole tree the instant the language changes
-  const[data,setDataRaw]=useState(()=>makeDefault());   // veri buluttan (kullanici_verileri) yüklenir
+  /* Veri React durumunda değil, depoda (445 → createDataStore): setData değişikliği o anda uygular, senkron her
+     zaman en güncel hâli okur (sıradaki düzenleme gelen bulut verisiyle silinemez). Veri buluttan yüklenir. */
+  const storeRef=useRef(null);
+  if(!storeRef.current){storeRef.current=createDataStore(makeDefault());window.__COACHOS_STORE=storeRef.current;}   // araçlar (tools/*-test.js) bununla okur/yazar
+  const store=storeRef.current;
+  const data=useSyncExternalStore(store.subscribe,store.get);
+  const setDataRaw=store.set;
   // Senkron buluttan geleni HER ZAMAN yazar; abonelik kapısı yalnızca ekrandan gelen düzenlemelerde.
-  const sync=useCloudSync(data,setDataRaw);
+  const sync=useCloudSync(data,setDataRaw,store.get);
   const bill=useBilling(sync.user,sync.v2&&sync.v2.ws);
   usePrivacyAck(sync.user);   // aydınlatma metninin hangi sürümü gösterildi (467-account.jsx)
   useJoinInvite(sync);        // ?join=<kulüp>.<davet> (469-team-access.jsx)

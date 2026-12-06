@@ -86,7 +86,8 @@ const HOOKS = () => {
   const fr = root[k].stateNode;
   const walk = f => { for (; f; f = f.sibling) { if (f.type && f.type.name === 'App') return f; const r = walk(f.child); if (r) return r; } return null; };
   window.__cur = () => { const app = walk(fr.current.child); for (let h = app && app.memoizedState; h; h = h.next) if (h.memoizedState && h.memoizedState.teams) return h; return null; };
-  window.__setData = __cur().queue.dispatch;
+  /* Veri deposu (445, S1) varsa doğrudan o; yoksa (eski sürüm) App'in useState kuyruğu. */
+  window.__setData = window.__COACHOS_STORE ? window.__COACHOS_STORE.set : __cur().queue.dispatch;
   // Ağ kapalı: "sunucuya hiç ulaşılamadı → sayfayı yenile" koruması sınamayı bölmesin.
   window.__fsSwitchTransport = () => false;
   window.__cnt = 0; let last = null;
