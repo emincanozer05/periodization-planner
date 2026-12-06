@@ -48,8 +48,9 @@ const HOOKS = () => {
   const fr = root[k].stateNode;
   const walk = f => { for (; f; f = f.sibling) { if (f.type && f.type.name === 'App') return f; const r = walk(f.child); if (r) return r; } return null; };
   window.__cur = () => { const app = walk(fr.current.child); for (let h = app && app.memoizedState; h; h = h.next) if (h.memoizedState && h.memoizedState.teams) return h; return null; };
-  window.__setData = __cur().queue.dispatch;
-  window.__data = () => __cur().memoizedState;
+  /* Veri deposu (445, S1) varsa doğrudan o; yoksa (eski sürüm) App'in useState kuyruğu. */
+  window.__setData = window.__COACHOS_STORE ? window.__COACHOS_STORE.set : __cur().queue.dispatch;
+  window.__data = () => window.__COACHOS_STORE ? window.__COACHOS_STORE.get() : __cur().memoizedState;
 };
 const SEED = () => {
   const t = makeDefaultTeam(); t.id = 'T1'; t.setup.teamName = 'E2E Takım';

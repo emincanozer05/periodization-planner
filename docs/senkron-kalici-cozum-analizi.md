@@ -1,6 +1,6 @@
 # Senkron — Kalıcı Çözüm Analizi (çok kullanıcılı CoachOS)
 
-> **Durum:** Kararlar alındı (D1–D4, D6), uygulama başladı (S0) · **Tarih:** 2026-12-06
+> **Durum:** Kararlar alındı (D1–D4, D6) · S0 ve S1 tamam · **Tarih:** 2026-12-06
 > İlgili belgeler: [`senkron-gecis-plani.md`](senkron-gecis-plani.md) (kayıt bazlı yapıya geçiş, Faz 0–7),
 > [`senkron-hiz-plani.md`](senkron-hiz-plani.md) (R0–R6), [`veri-modeli.md`](veri-modeli.md).
 > Bu belge kod okumasına dayanır; her bulgu dosya ve satırla gösterilir. Uygulama ilerlemesi en alttaki **İlerleme** bölümünde.
@@ -346,4 +346,5 @@ POINT_IN_TIME_RECOVERY_ENABLED`; `gcloud firestore backups schedules list --data
 | Tarih | Adım | Ne yapıldı | PR |
 |---|---|---|---|
 | 2026-12-06 | — | Analiz | #814 |
-| 2026-12-06 | S0 | Kimlik: zaman + 10 kriptografik rastgele karakter (`030 → uid`). Sürüm kapısı: `SYNC_CLIENT` (447), `config/sync.minClient`; eski sürüm yazmaz (eski ve yeni senkron), ekran salt okunur, "yenile" uyarısı. Kişiye ait sezon (v2): `smSeasonView` / `smSeasonShared` (468), `455`'te okurken kişinin seçimi, yazarken ortak sezon; seçim cihazda. store-map-test +13; uçtan uca bölüm 13 (kişiye ait sezon, iki cihaz + yeniden yükleme) ve 14 (sürüm kapısı), 94/94; emulator 82/82. Yedek komutları (§9) | bu PR |
+| 2026-12-06 | S0 | Kimlik: zaman + 10 kriptografik rastgele karakter (`030 → uid`). Sürüm kapısı: `SYNC_CLIENT` (447), `config/sync.minClient`; eski sürüm yazmaz (eski ve yeni senkron), ekran salt okunur, "yenile" uyarısı. Kişiye ait sezon (v2): `smSeasonView` / `smSeasonShared` (468), `455`'te okurken kişinin seçimi, yazarken ortak sezon; seçim cihazda. store-map-test +13; uçtan uca bölüm 13 (kişiye ait sezon, iki cihaz + yeniden yükleme) ve 14 (sürüm kapısı), 94/94; emulator 82/82. Yedek komutları (§9) | #817 |
+| 2026-12-06 | S1 | Veri deposu (`445 → createDataStore`): `data` React dışında, `690` `useSyncExternalStore` ile okur, `setData(fn)` anında uygulanır; eski senkron `dataRef`'i depodan okur (`450 → getData`) ve depoda efektin henüz görmediği düzenlemeyi bekleyen düzenleme sayar. **Eski senkronda gerçek bir veri kaybı yarışı kapandı:** kullanıcının çizilmemiş düzenlemesiyle aynı anda başka cihazın yazımı gelince düzenleme siliniyordu (sync-test yeni senaryo: eski kurulumda 2/4 düşüyor, depoyla 4/4). Araçlar `window.__COACHOS_STORE`. sync-test 132/132, uçtan uca 94/94, duman testi 14 sekme önce/sonra birebir, sync-loop-test temiz | bu PR |

@@ -1,4 +1,7 @@
-function useCloudSync(data,setData){
+/* getData (isteğe bağlı): verinin deposundan en güncel hâli veren işlev (445 → createDataStore, 690). Verilirse
+   senkronun okuduğu hâl (dataRef.current) çizimi beklemeden her zaman deponun son hâlidir: bir bulut olayı, ekranın
+   henüz çizilmemiş düzenlemesini eski hâlle birleştirip silemez. Verilmezse eskisi gibi son çizimin verisi. */
+function useCloudSync(data,setData,getData){
   const[user,setUser]=useState(null);
   const[authLoading,setAuthLoading]=useState(true);
   const[status,setStatus]=useState('offline');   // offline | syncing | synced | error
@@ -6,7 +9,10 @@ function useCloudSync(data,setData){
   const[syncNote,setSyncNote]=useState('');   // hata değil ama kullanıcının bilmesi gereken kurtarma notu
   const[subTick,setSubTick]=useState(0);     // artırılınca dinleyici yeniden kurulur (gözcü kullanır)
   const[authErr,setAuthErr]=useState('');
-  const dataRef=useRef(data); dataRef.current=data;
+  const dataRefBox=useRef(null);
+  if(!dataRefBox.current)dataRefBox.current=getData?{get current(){return getData();},set current(v){/* depo setData ile güncellenir */}}:{current:data};
+  const dataRef=dataRefBox.current;
+  if(!getData)dataRef.current=data;
   const userRef=useRef(null); userRef.current=user;
   const prevUid=useRef(null);           // hesap değişimini saptamak için (bellek-içi)
   const ready=useRef(false);            // ilk bulut yanıtı alındı mı
@@ -605,7 +611,13 @@ function useCloudSync(data,setData){
     /* Yazılmamış düzenleme YOKKEN bile birleştirmek gerekebilir: kendi yazımımız buluta
        gitmiş ama ortak ata olarak dönmemişse, gelen hâl bizimkiyle aynı tabandan yazılmış
        rakip bir yazım olabilir. */
-    const pending=blind||dirty.current||writing.current||queued.current||(mine!=null&&mine!==base);
+    /* ÇİZİLMEMİŞ DÜZENLEME (senkron analizi S1). dirty, veri değişince çizimden SONRA çalışan efektte dolar. Veri
+       deposuyla (getData) senkron en güncel hâli okur: depoda efektin henüz görmediği ve senkronun koymadığı bir hâl
+       varsa bu, kullanıcının az önce yaptığı ve henüz işaretlenmemiş bir düzenlemedir → birleştirilir, ezilmez.
+       Depo yoksa dataRef son çizimin verisidir, efekt de onu görmüştür: koşul hiç tutmaz (davranış aynı). */
+    const unseen=!!getData&&dataRef.current!==prevSeen.current&&dataRef.current!==lastApplied.current;
+    if(unseen)slog('snap: ekranda henüz işaretlenmemiş düzenleme var → birleştiriliyor');
+    const pending=blind||unseen||dirty.current||writing.current||queued.current||(mine!=null&&mine!==base);
     /* ATA YOKKEN DE BİRLEŞTİR. Ortak ata yalnızca dinleyici yeniden kurulduğunda ya da
        kurtarma turundan sonra boş kalır; tam o anda buluttan gelen hâli ekrandakinin üstüne
        YAZMAK, o sırada yapılmış ama henüz gönderilmemiş düzenlemeyi sessizce siliyordu.
