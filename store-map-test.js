@@ -19,7 +19,8 @@ const a = src.indexOf('/* <store-map>');
 const z = src.indexOf('/* </store-map> */');
 if (a < 0 || z < a) { console.error('468-store-map.jsx: <store-map> bölümü bulunamadı'); process.exit(1); }
 // eslint-disable-next-line no-new-func
-const SM = new Function(src.slice(a, z) + '; return { smToDocs, smFromDocs, smCheckDocs, smCanon, smEnc, smDec, smDiff, smApply, smOrder, SM_DOC_LIMIT, smSeasonView, smSeasonShared, smSeasonOf, smSeasonSwap };')();
+const SM = new Function(src.slice(a, z) + '; return { smToDocs, smFromDocs, smCheckDocs, smCanon, smEnc, smDec, smDiff, smApply, smOrder, SM_DOC_LIMIT, smSeasonView, smSeasonShared, smSeasonOf, smSeasonSwap,'
+  + ' smScope, smScopeDocs, smOwnIndex, smOwnApply, smDelGuard, SM_DEL_GUARD };')();
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => {
@@ -378,6 +379,99 @@ both('biri çalışanı siler, öbürü onu düzenler → silme kalır (yarım g
   const e = clone(d); e.teams[0].staff.push({ id: 's5', name: 'X' });
   const r = SM.smApply(old, SM.smDiff(old, SM.smToDocs(clone(e), old)));
   check('eski biçimden ilk yazım: sonuç birebir', !r.failed.length && same(SM.smFromDocs(r.docs), e), firstDiff(SM.smFromDocs(r.docs), e));
+}
+
+section('kapsamlı fark (S2): değişen parça nesne kimliğinden, sonuç tam farkla birebir');
+{
+  const US = '\u0001', show = u => u.split(US).join('|');
+  const opsKey = ops => ops.map(o => SM.smCanon(o)).sort().join('\n');
+  /* Düzenlemeler ekranlardaki gibi yapısal paylaşımlı: değişen yol yeni nesne, gerisi aynı nesne. */
+  const upTeam = (d, i, f) => ({ ...d, teams: d.teams.map((t, j) => j === i ? { ...t, ...f(t) } : t) });
+  const upAth = (d, aid, f) => upTeam(d, 0, t => ({ athletes: t.athletes.map(x => x.id === aid ? { ...x, ...f(x) } : x) }));
+  const upDay = (d, dk, f) => upTeam(d, 0, t => ({ days: { ...t.days, [dk]: { ...t.days[dk], ...f(t.days[dk]) } } }));
+  const scopeCase = (name, base, f, units) => {
+    const prev = SM.smToDocs(base), next = f(base);
+    const sc = SM.smScope(base, next);
+    const r = sc && SM.smScopeDocs(next, prev, sc, base, SM.smOwnIndex(prev));
+    const full = SM.smToDocs(next, prev), fops = SM.smDiff(prev, full);
+    const same = !!r && opsKey(r.ops) === opsKey(fops) && Object.keys(full).length === Object.keys(r.next).length
+      && Object.keys(full).every(p => p in r.next && SM.smCanon(r.next[p]) === SM.smCanon(full[p]));
+    const got = r ? r.drop.map(show) : [];
+    const unitOk = typeof units === 'function' ? units(got, r) : SM.smCanon(got.slice().sort()) === SM.smCanon(units.slice().sort());
+    check(name, same && unitOk && fops.length > 0, r ? 'birimler: ' + got.join(', ') + (same ? '' : ' · yazımlar tam farktan farklı') : 'kapsam çıkarılamadı');
+    return r;
+  };
+  const base = strip(realistic());
+  scopeCase('test değeri → yalnızca o sporcu', base,
+    d => upAth(d, 'a2', x => ({ tests: x.tests.map((t, i) => i === 0 ? { ...t, cmj: 77 } : t) })), ['a|T1|a2']);
+  scopeCase('wellness kaydı (kimliksiz günlük) → yalnızca o sporcu', base,
+    d => upAth(d, 'a4', x => ({ wellness: x.wellness.concat([{ date: D(1), sleep: 2 }]) })), ['a|T1|a4']);
+  scopeCase('seans adı → yalnızca o gün', base,
+    d => upDay(d, D(1), dd => ({ sessions: dd.sessions.map((s, i) => i === 0 ? { ...s, name: 'Yeni' } : s) })), ['d|T1|S2|' + D(1)]);
+  scopeCase('seansı başka güne taşı → iki gün, seans belgesi güncellenir', base,
+    d => upTeam(d, 0, t => ({ days: { ...t.days, [D(1)]: { ...t.days[D(1)], sessions: t.days[D(1)].sessions.filter(s => s.id !== 'tp1') },
+      [D(2)]: { ...t.days[D(2)], sessions: t.days[D(2)].sessions.concat(t.days[D(1)].sessions.filter(s => s.id === 'tp1')) } } })),
+    ['d|T1|S2|' + D(1), 'd|T1|S2|' + D(2)]);
+  scopeCase('park edilmiş sezonda seans adı → yalnızca o sezonun günü', base,
+    d => upTeam(d, 0, t => { const sl = t.seasonData.S1, dd = sl.days[D(-400)];
+      return { seasonData: { ...t.seasonData, S1: { ...sl, days: { ...sl.days, [D(-400)]: { ...dd, sessions: [{ ...dd.sessions[0], name: 'Eski' }] } } } } }; }),
+    ['d|T1|S1|' + D(-400)]);
+  scopeCase('müsabaka ekle → takım ve sezon belgeleri (takvim ve sporcular yok)', base,
+    d => upTeam(d, 0, t => ({ setup: { ...t.setup, competitions: t.setup.competitions.concat([{ id: 'h_c9', date: D(9), name: 'Kupa' }]) } })), ['t|T1']);
+  scopeCase('sporcu ekle → yalnızca yeni sporcu', base,
+    d => upTeam(d, 0, t => ({ athletes: t.athletes.concat([{ id: 'a9', name: 'Yeni', tests: [{ id: 't90', date: D(0), cmj: 50 }], injuries: [], measurements: [], wellness: [], srpeLog: [], days: {} }]) })), ['a|T1|a9']);
+  const rm = scopeCase('sporcu sil → yalnızca o sporcunun belgeleri silinir', base,
+    d => upTeam(d, 0, t => ({ athletes: t.athletes.filter(x => x.id !== 'a3') })), ['a|T1|a3']);
+  check('  … ve hepsi silme işlemi', !!rm && rm.ops.length > 3 && rm.ops.every(o => o.op === 'delete'), rm && rm.ops.map(o => o.op + ' ' + o.path).join(', '));
+  scopeCase('kütüphanede egzersiz düzenle → yalnızca kütüphane', base,
+    d => ({ ...d, exercises: d.exercises.map((x, i) => i === 1 ? { ...x, name: 'RDL 2' } : x) }), ['c|exercises']);
+  scopeCase('kök ayar → yalnızca kök belge', base, d => ({ ...d, interval: { work: 40, rest: 15 } }), ['r']);
+  scopeCase('ikinci takım düzenlenir → birinciye dokunulmaz', base,
+    d => upTeam(d, 1, t => ({ setup: { ...t.setup, teamName: 'U18' } })), ['t|T2']);
+  scopeCase('sezon değişir → takımın tamamı', base,
+    d => upTeam(d, 0, t => SM.smSeasonSwap(t, 'S1')), got => got.includes('t|T1') && got.some(u => u.startsWith('a|T1|')) && got.some(u => u.startsWith('d|T1|')));
+  {
+    const dup = clone(base); dup.teams[0].athletes[1].tests[0].id = 't00';   // a0 ile a1 aynı test kimliğini taşıyor
+    scopeCase('değişen sporcunun test kimliği başka sporcuda da var → takımın tamamı (bölünebilirlik)', dup,
+      d => upAth(d, 'a0', x => ({ tests: x.tests.map((t, i) => i === 0 ? { ...t, cmj: 61 } : t) })), got => got.includes('t|T1') && got.length > 6);
+    scopeCase('… başka bir sporcu değişince kapsam yine dar', dup,
+      d => upAth(d, 'a4', x => ({ name: 'Ad' })), ['a|T1|a4']);
+    const dd = clone(base); dd.teams[0].days[D(2)].sessions[0].id = 'ts21';   // iki günde aynı seans kimliği
+    scopeCase('değişen günün seans kimliği başka günde de var → takımın tamamı', dd,
+      d => upDay(d, D(1), x => ({ dailyNotes: 'not' })), got => got.includes('t|T1') && got.length > 6);
+    scopeCase('… başka bir gün değişince kapsam yine dar', dd,
+      d => upDay(d, D(5), x => ({ dailyNotes: 'not' })), ['d|T1|S2|' + D(5)]);
+  }
+  check('takım eklenince kapsam çıkarılamaz (tam yol yürür)', SM.smScope(base, { ...base, teams: base.teams.concat([{ id: 'T3', days: {}, athletes: [] }]) }) === null);
+  check('takımların sırası değişince kapsam çıkarılamaz', SM.smScope(base, { ...base, teams: base.teams.slice().reverse() }) === null);
+  check('hiçbir şey değişmezse kapsam boş', (() => { const sc = SM.smScope(base, base); return sc && !sc.root && !sc.cols.length && !Object.keys(sc.teams).length; })());
+  {
+    /* Birim dizini adım adım güncellenince baştan kurulanla aynı kalır. */
+    let d = base, prev = SM.smToDocs(d), idx = SM.smOwnIndex(prev), ok = true;
+    const steps = [x => upAth(x, 'a1', y => ({ name: 'B' })), x => upTeam(x, 0, t => ({ athletes: t.athletes.filter(y => y.id !== 'a5') })),
+      x => upDay(x, D(3), y => ({ sessions: [] })), x => ({ ...x, exercises: x.exercises.slice(1) })];
+    for (const f of steps) {
+      const n = f(d), r = SM.smScopeDocs(n, prev, SM.smScope(d, n), d, idx);
+      if (!r) { ok = false; break; }
+      SM.smOwnApply(idx, r.drop, r.add); prev = r.next; d = n;
+    }
+    const norm = x => JSON.stringify(Object.keys(x.u).sort().map(k => [k, Object.keys(x.u[k]).sort()]));
+    check('birim dizini adım adım güncellenince baştan kurulanla aynı', ok && norm(idx) === norm(SM.smOwnIndex(prev)));
+  }
+}
+
+section('toplu silme sigortası (K2): üst kaydı duran çok sayıda ana kaydın silinmesi');
+{
+  const d = strip(realistic()), prev = SM.smToDocs(d);
+  const g = f => { const e = clone(d); f(e); const nx = SM.smToDocs(e, prev); return SM.smDelGuard(SM.smDiff(prev, nx), prev, nx); };
+  check('sporcu silinince (testleri, seansları, günlükleriyle) 1 kayıt sayılır', g(e => { e.teams[0].athletes.splice(2, 1); }).n === 1);
+  check('takım silinince (içindeki her şeyle) 1 kayıt sayılır', g(e => { e.teams.splice(0, 1); }).n === 1);
+  check('sezon tüm planıyla silinince seansları sayılmaz', g(e => { delete e.teams[0].seasonData.S1; e.teams[0].seasons = e.teams[0].seasons.filter(s => s.id !== 'S1'); }).n === 0);
+  const all = g(e => { Object.values(e.teams[0].days).forEach(x => { x.sessions = []; }); });
+  check('takvimdeki 17 seans birden silinince 17 sayılır → sigorta tutar (eşik ' + SM.SM_DEL_GUARD + ')', all.n === 17 && all.n >= SM.SM_DEL_GUARD && all.sample.length === 5, JSON.stringify(all));
+  check('tek seans silinince eşiğin altında', g(e => { e.teams[0].days[D(1)].sessions.pop(); }).n === 1);
+  check('test ve sakatlıklar (sporcu duruyor) sayılır', g(e => { e.teams[0].athletes.forEach(x => { x.tests = []; x.injuries = []; }); }).n === 15);
+  check('kütüphane kayıtları sayılır', g(e => { e.exercises = []; }).n === 5);
 }
 
 console.log('\n' + '─'.repeat(64) + '\n  ' + pass + ' geçti, ' + fail + ' kaldı');

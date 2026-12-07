@@ -24,6 +24,8 @@ const SYNC_FLAGS={
   pipeWrite:'Yazımlar bir öncekinin sunucu onayını beklemeden hemen Firestore\'a verilir; reddedilen paket en güncel hâlden yeniden yazılır (468 → smController.send)',
   staleEcho:'Kendi onaylanmamış yazımının ESKİ yankısı (daha yeni sürüm ekranda ve yolda) ekrana konmaz: yazarken geri gidip gelme biter (468 → smController)',
   incMap:'Artımlı eşleme: gönderimde yalnızca değişen kayıtların belgeleri kurulur ve karşılaştırılır (468 → smToDocs memo); boşta tam karşılaştırmayla denetlenir',
+  scopeWrite:'Kapsamlı yazım (senkron analizi S2): değişen parça (sporcu, takvim günü, takım, kütüphane) nesne kimliğinden çıkarılır, yalnızca onun belgeleri kurulup karşılaştırılır (468 → smScope / smScopeDocs); boşta tam karşılaştırmayla denetlenir',
+  delGuard:'Toplu silme sigortası (senkron analizi K2): üst kaydı duran 10 ya da daha fazla ana kaydı birden silen gönderim tutulur, kişiye sorulur (468 → smDelGuard)',
 };
 const SYNC_FLAG_LS='coachos_syncflag_';
 /* SÜRÜM KAPISI (senkron analizi K11, S0). Senkronun buluta yazdığı biçimi ya da çakışma kurallarını değiştiren

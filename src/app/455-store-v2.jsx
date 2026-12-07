@@ -31,6 +31,8 @@ function useStoreV2(o){
   /* İlk veri geldi mi. Gelmeden yapılan düzenleme kaybolurdu: denetleyici henüz bir taban bilmediği için onu
      gönderemez, ilk veri gelince ekran onunla değişir. O ana kadar ekran salt okunur (690 → readOnly). */
   const[loaded,setLoaded]=useState(false);
+  /* Toplu silme sigortası (468 → delGuard) bir gönderimi tuttuysa { n, sample }: CloudBar kişiye sorar (release). */
+  const[held,setHeld]=useState(null);
   const ctl=useRef(null);
   const slowAt=useRef({});
   /* Buluttaki ortak (varsayılan) sezonlar, son gelen veriden: { teamId: activeSeasonId }. Gönderimden önce veri
@@ -110,6 +112,7 @@ function useStoreV2(o){
       flag:syncFlag,                                  // bayraklar (447): denetleyici yeni davranışı yalnızca bunlarla açar
       trip:syncFlagTrip,                              // onarım ağı: uyuşmazlıkta bayrak bu oturumda kapanır (G5)
       shadow:(n,info)=>{const t=Date.now(),l=slowAt.current,k='sh:'+n;if(t-(l[k]||0)<30000)return;l[k]=t;slog('v2: gölge uyuşmazlığı ('+n+')',info);},
+      hold:h=>{slog('v2: toplu silme tutuldu, kişiye soruluyor','adet='+h.n+' · '+h.sample.join(', '));setHeld({n:h.n,sample:h.sample});},
       note:n=>{slog('v2: silinmiş kayda düzenleme düştü','adet='+n);
         setSyncNote(L('Başka bir cihazda silinmiş '+n+' kayda yaptığın değişiklik uygulanamadı.',
           'Your change to '+n+' record(s) deleted on another device could not be applied.'));},
@@ -117,10 +120,10 @@ function useStoreV2(o){
         setSyncErr(e&&e.code==='newer-format'?L('Veri uygulamanın daha yeni bir sürümüyle yazılmış. Değişiklikler gönderilmiyor: sayfayı yenile.',
           'The data was written by a newer version of the app. Changes are not being sent: reload the page.'):m);},
     });
-    setLoaded(false);
+    setLoaded(false);setHeld(null);
     sharedSeason.current={};
     ctl.current=c;c.start();
-    /* Onarım ağı (incMap, R3): düzenleme yapıldıysa 3 dakikada bir ve sekme gizlenince, tarayıcının boş anında
+    /* Onarım ağı (incMap R3, scopeWrite S2): düzenleme yapıldıysa 3 dakikada bir ve sekme gizlenince, tarayıcının boş anında
        ekrandaki veri tam eşlemeyle karşılaştırılır (bayrak kapalıyken hiçbir şey yapmaz). */
     let lastFlush=-1;
     const recon=()=>{const s=c.stats();if(s.flushN===lastFlush)return;lastFlush=s.flushN;
@@ -154,5 +157,7 @@ function useStoreV2(o){
     setPick(id||null);
   };
   const clubs=(own?[uid]:[]).concat(joined);
-  return{active,ws,role,teams,clubs,select,ownSrv,loading:active&&!loaded,stats:()=>ctl.current?ctl.current.stats():null,idle:()=>ctl.current?ctl.current.idle():Promise.resolve()};
+  /* Sigortanın sorusuna cevap: true → gönder, false → gönderilmemiş değişiklikleri geri al. */
+  const release=ok=>{slog('v2: toplu silme '+(ok?'onaylandı, gönderiliyor':'geri alındı'));setHeld(null);if(ctl.current)ctl.current.release(!!ok);};
+  return{active,ws,role,teams,clubs,select,ownSrv,loading:active&&!loaded,held:active?held:null,release,stats:()=>ctl.current?ctl.current.stats():null,idle:()=>ctl.current?ctl.current.idle():Promise.resolve()};
 }

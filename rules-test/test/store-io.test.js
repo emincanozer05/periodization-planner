@@ -186,7 +186,7 @@ test('verinin üst düzey alanları state/root\'ta; çalışma alanı belgesi (s
 
 /* ── denetleyici: iki cihaz, her birinin kendi "ekranı" ─────────────────────── */
 async function deviceCtl(uid = 'alice', teams, flags, reactQ) {
-  const screen = { data: null, status: '', notes: 0, errors: [], shadows: [], trips: [], q: reactQ ? [] : null, applies: 0 };
+  const screen = { data: null, status: '', notes: 0, errors: [], shadows: [], trips: [], holds: [], q: reactQ ? [] : null, applies: 0 };
   let ctl = null;
   ctl = SM.smController({
     fs: await device(uid), wsPath: WS, K: K(uid), teams,
@@ -202,12 +202,15 @@ async function deviceCtl(uid = 'alice', teams, flags, reactQ) {
     prep: d => { const c = Object.assign({}, d); delete c.activeTeamId; return c; },
     fromDocs: docs => Object.assign(SM.smFromDocs(docs), { activeTeamId: 'T1' }),
     status: s => { screen.status = s; }, note: n => { screen.notes += n; }, error: e => { screen.errors.push(e); },
+    hold: h => { screen.holds.push(h); },
   });
   ctl.start();
   const render = () => { if (!screen.q) return; let v = screen.data; const q = screen.q.splice(0); q.forEach(f => { v = f(v); }); if (v !== screen.data) { screen.data = v; ctl.changed(); } };
   const enqueue = mut => screen.q.push(prev => { const d = clone(prev); mut(d); return d; });
   /* Ekranda düzenleme: yeni nesne (React gibi), sonra denetleyiciye haber. */
   const edit = (mut, notify = true) => { const d = clone(screen.data); mut(d); screen.data = d; if (notify) ctl.changed(); };
+  /* Ekranlardaki gibi yapısal paylaşımlı düzenleme: f(veri) yeni veri döner; değişmeyen her şey aynı nesne. */
+  const editS = f => { screen.data = f(screen.data); ctl.changed(); };
   const until = (pred, ms = 10000) => new Promise((res, rej) => {
     const t0 = Date.now();
     const tick = () => { let ok = false; try { ok = !!screen.data && pred(screen.data); } catch (e) { /* henüz */ }
@@ -215,8 +218,12 @@ async function deviceCtl(uid = 'alice', teams, flags, reactQ) {
       setTimeout(tick, 50); };
     tick();
   });
-  return { screen, ctl, edit, until, render, enqueue };
+  return { screen, ctl, edit, editS, until, render, enqueue };
 }
+/* Yapısal paylaşımlı güncelleyiciler (690 → updateTeam, 340/428/430 → updAth gibi). */
+const upTeam = (d, f) => ({ ...d, teams: d.teams.map((t, i) => i === 0 ? { ...t, ...f(t) } : t) });
+const upAth = (d, aid, f) => upTeam(d, t => ({ athletes: t.athletes.map(x => x.id === aid ? { ...x, ...f(x) } : x) }));
+const upDay = (d, dk, f) => upTeam(d, t => ({ days: { ...t.days, [dk]: { ...t.days[dk], ...f(t.days[dk]) } } }));
 const A0 = d => d.teams[0].athletes.find(a => a.id === 'a0');
 
 test('denetleyici: iki cihaz açılır, A\'nın düzenlemesi B\'nin ekranına gelir', async () => {
@@ -562,6 +569,108 @@ test('denetleyici: silinmiş seansa düzenleme → not düşer, öbür değişik
   const c = await deviceCtl();
   await c.until(d => d.teams[0].days[D(3)].sessions.length === 0 && d.exercises[1].name === 'RDL 2');
   a.ctl.stop(); c.ctl.stop();
+});
+
+/* ── Senkron analizi S2: kapsamlı yazım (scopeWrite) ve toplu silme sigortası (delGuard) ─────────────── */
+const A1 = d => d.teams[0].athletes.find(a => a.id === 'a1');
+test('scopeWrite gölge (bayrak kapalı): her gönderimde kapsamlı fark tam farkla birebir aynı', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl(), b = await deviceCtl();
+  await a.until(d => same(d.teams, data.teams)); await b.until(d => same(d.teams, data.teams));
+  a.editS(d => upAth(d, 'a1', x => ({ tests: x.tests.map(t => ({ ...t, cmj: 55 })) }))); await a.ctl.idle();
+  a.editS(d => upDay(d, D(1), x => ({ sessions: x.sessions.map(s => ({ ...s, name: 'Gün 1' })) }))); await a.ctl.idle();
+  a.editS(d => upTeam(d, t => ({ athletes: t.athletes.filter(x => x.id !== 'a2') }))); await a.ctl.idle();
+  a.editS(d => ({ ...d, exercises: d.exercises.concat([{ id: 'e2', name: 'Hip Thrust' }]) })); await a.ctl.idle();
+  await b.until(d => d.teams[0].athletes.length === 2 && d.exercises.length === 3 && d.teams[0].days[D(1)].sessions[0].name === 'Gün 1' && A1(d).tests[0].cmj === 55);
+  const sa = a.ctl.stats();
+  assert.ok(sa.scSh >= 4, 'her gönderim gölgede sınanmalı: ' + JSON.stringify(sa));
+  assert.strictEqual(sa.scMiss, 0, JSON.stringify(a.screen.shadows));
+  assert.strictEqual(sa.scFall, 0, 'kapsam her düzenlemede çıkarılmalı: ' + JSON.stringify(sa));
+  assert.strictEqual(sa.scN, 0, 'bayrak kapalıyken buluta tam fark gider');
+  a.ctl.stop(); b.ctl.stop();
+});
+
+test('scopeWrite açık: iki cihaz aynı anda farklı sporculara, günlere, kütüphaneye yazar → hepsi kalır, ekranlar ve sunucu birebir', async () => {
+  const data = sample(); await start(data);
+  const F = { scopeWrite: true };
+  const a = await deviceCtl('alice', undefined, F), b = await deviceCtl('alice', undefined, F);
+  await a.until(d => same(d.teams, data.teams)); await b.until(d => same(d.teams, data.teams));
+  for (let i = 0; i < 5; i++) {
+    a.editS(d => upAth(d, 'a0', x => ({ tests: x.tests.map(t => ({ ...t, cmj: 60 + i })) })));
+    b.editS(d => upAth(d, 'a1', () => ({ position: 'P' + i })));
+    a.editS(d => upDay(d, D(0), () => ({ dailyNotes: 'A' + i })));
+    b.editS(d => ({ ...d, exercises: d.exercises.map((e, j) => j === 0 ? { ...e, name: 'B' + i } : e) }));
+    await Promise.all([a.ctl.idle(), b.ctl.idle()]);
+  }
+  const fin = d => A0(d).tests[0].cmj === 64 && A1(d).position === 'P4' && d.teams[0].days[D(0)].dailyNotes === 'A4' && d.exercises[0].name === 'B4';
+  await a.until(fin); await b.until(fin);
+  await a.until(() => a.screen.status === 'synced'); await b.until(() => b.screen.status === 'synced');
+  assert.ok(same(a.screen.data, b.screen.data), 'iki ekran birebir aynı olmalı');
+  const sa = a.ctl.stats(), sb = b.ctl.stats();
+  assert.ok(sa.scN + sb.scN >= 10, 'gönderimler kapsamlı yapılmalı: ' + JSON.stringify([sa, sb]));
+  assert.deepStrictEqual(a.screen.trips.concat(b.screen.trips), []);
+  // Onarım ağı: boşta tam karşılaştırma hiçbir fark bulmaz (kapsam hiçbir değişikliği kaçırmadı).
+  assert.strictEqual(a.ctl.reconcile().ops, 0); assert.strictEqual(b.ctl.reconcile().ops, 0);
+  const c = await deviceCtl(); await c.until(fin); assert.ok(same(c.screen.data.teams, a.screen.data.teams), 'sunucu ekranla aynı olmalı');
+  a.ctl.stop(); b.ctl.stop(); c.ctl.stop();
+});
+
+test('scopeWrite açık: ekran veriyi YERİNDE değiştirirse kapsam kaçırır, onarım ağı bulur ve gönderir, bayrak kapanır', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl('alice', undefined, { scopeWrite: true });
+  await a.until(d => same(d.teams, data.teams));
+  a.editS(d => upAth(d, 'a1', () => ({ position: 'C' })));
+  A0(a.screen.data).name = 'Yerinde';                       // hata: nesne yerinde değişti, kimlik aynı
+  const r = a.ctl.reconcile(); await a.ctl.idle();         // arada olay işlenmeden (yankı ekranı değiştirmeden)
+  assert.ok(r.ops >= 1, 'onarım ağı farkı bulmalı');
+  assert.ok(a.screen.trips.some(t => t.startsWith('scopeWrite:')), JSON.stringify(a.screen.trips));
+  const c = await deviceCtl(); await c.until(d => A0(d).name === 'Yerinde' && A1(d).position === 'C');
+  a.ctl.stop(); c.ctl.stop();
+});
+
+/* 6 seans + 3 test + 2 egzersiz = 11 ana kayıt (üst kayıtları duruyor) → sigorta eşiği (10) aşılır. */
+const wipe = d => ({ ...upTeam(d, t => ({ days: Object.fromEntries(Object.entries(t.days).map(([k, x]) => [k, { ...x, sessions: [] }])),
+  athletes: t.athletes.map(x => ({ ...x, tests: [] })) })), exercises: [] });
+test('delGuard gölge (bayrak kapalı): toplu silme gönderilir, yalnızca bildirilir', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl();
+  await a.until(d => same(d.teams, data.teams));
+  a.editS(wipe); await a.ctl.idle();
+  const s = a.ctl.stats();
+  assert.strictEqual(s.gN, 1); assert.strictEqual(s.gHeld, 0);
+  assert.deepStrictEqual(a.screen.holds, []);
+  assert.ok(a.screen.shadows.some(x => x.startsWith('delGuard:') && x.includes('11 kayıt')), JSON.stringify(a.screen.shadows));
+  assert.strictEqual((await (await device()).doc(WS + '/exercises/e0').get()).exists, false, 'bayrak kapalıyken silme gider');
+  a.ctl.stop();
+});
+
+test('delGuard açık: 11 kaydı birden silen gönderim tutulur; tutulurken gelen düzenleme görünür; "geri al" ekranı buluta döndürür, "gönder" siler', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl('alice', undefined, { delGuard: true }), b = await deviceCtl();
+  await a.until(d => same(d.teams, data.teams)); await b.until(d => same(d.teams, data.teams));
+  a.editS(wipe); await a.ctl.idle();
+  assert.strictEqual(a.screen.holds.length, 1); assert.strictEqual(a.screen.holds[0].n, 11);
+  assert.strictEqual(a.ctl.held().n, 11);
+  assert.strictEqual(a.screen.status, 'syncing', 'tutulan değişiklik gönderilmiş sayılmaz');
+  // Tutulurken başka cihazın düzenlemesi gelir: ekranda silme durur, gelen düzenleme de görünür; sunucuda hiçbir şey silinmez.
+  b.edit(d => { A0(d).position = 'SF'; });
+  await a.until(d => A0(d).position === 'SF');
+  assert.strictEqual(a.screen.data.exercises.length, 0, 'tutulan silme ekranda kalmalı');
+  await a.ctl.idle();
+  assert.ok((await (await device()).doc(WS + '/exercises/e0').get()).exists, 'tutulurken hiçbir şey silinmemeli');
+  // Geri al: ekran buluttaki hâle döner (b'nin düzenlemesi dahil).
+  a.ctl.release(false);
+  await a.until(d => d.exercises.length === 2 && d.teams[0].days[D(0)].sessions.length === 1 && A0(d).tests.length === 1 && A0(d).position === 'SF');
+  assert.strictEqual(a.ctl.held(), null);
+  await a.until(() => a.screen.status === 'synced');
+  // Aynı silme yeniden: bu kez gönder.
+  a.editS(wipe); await a.ctl.idle();
+  assert.strictEqual(a.screen.holds.length, 2);
+  a.ctl.release(true); await a.ctl.idle();
+  await b.until(d => d.exercises.length === 0 && d.teams[0].days[D(0)].sessions.length === 0 && A0(d).tests.length === 0 && A0(d).position === 'SF');
+  assert.deepStrictEqual(a.screen.errors, []);
+  assert.strictEqual(a.ctl.stats().gHeld, 2);
+  a.ctl.stop(); b.ctl.stop();
 });
 
 /* ── Faz 5: kulüp üyeleri ────────────────────────────────────────────────── */
