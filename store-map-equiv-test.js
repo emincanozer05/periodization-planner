@@ -14,6 +14,9 @@
      D5  KAPSAMLI ≡ REFERANS (senkron analizi S2): değişen parça nesne kimliğinden çıkarılır (smScope), yalnızca o
          parçanın belgeleri kurulup karşılaştırılır (smScopeDocs); belgeler ve yazımlar tam eşlemeyle birebir aynı.
          Birim dizini (smOwnIndex) adım adım güncellenir ve ara ara baştan kurulanla karşılaştırılır.
+     D6  ARTIMLI OKUMA ≡ TAM KURULUM (senkron analizi S3): belgeler Firestore'daki gibi değişir (yazılan belge yeni nesne,
+         öbürleri aynı nesne); okuyucu (smReader) yalnızca değişen birimleri kurup önceki veriye yamar. Sonuç belgelerden
+         tam kurulumla (smFromDocs) birebir aynı, değişmeyen takımlar ve sporcular aynı nesne.
 
    Kullanım:  node store-map-equiv-test.js                 (CI: küçük hesap, 3 tohum × 150 adım)
               node store-map-equiv-test.js --steps 20000 --seed 7 --size large
@@ -31,7 +34,7 @@ const W = { n: 0 };
 const body = src.slice(a, z).replace('function smCanon(v){', 'function smCanon(v){__W.n++;');
 if (body === src.slice(a, z)) { console.error('smCanon bulunamadı'); process.exit(1); }
 // eslint-disable-next-line no-new-func
-const SM = new Function('__W', body + '; return { smToDocs, smFromDocs, smDiff, smApply, smCanon, smCheckDocs, smScope, smScopeDocs, smOwnIndex, smOwnApply };')(W);
+const SM = new Function('__W', body + '; return { smToDocs, smFromDocs, smDiff, smApply, smCanon, smCheckDocs, smScope, smScopeDocs, smOwnIndex, smOwnApply, smReader, smMigId };')(W);
 
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : d; };
@@ -74,6 +77,13 @@ function share(oldV, newV) {
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const strip = d => { const c = clone(d); delete c.activeTeamId; return c; };
+/* İlk farklı yol (tanı için). */
+function firstDiff(x, y, p = '') {
+  if (SM.smCanon(x) === SM.smCanon(y)) return '';
+  if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return p + ': ' + String(SM.smCanon(x)).slice(0, 120) + ' ≠ ' + String(SM.smCanon(y)).slice(0, 120);
+  for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) { const d = firstDiff(x[k], y[k], p + '/' + k); if (d) return d; }
+  return p + ': (anahtar sırası/tanımsız)';
+}
 const opsKey = ops => ops.map(o => SM.smCanon(o)).sort().join('\n');
 
 /* ── rastgele düzenlemeler: ekranların yaptığı türden (React gibi yeni nesne) ────── */
@@ -128,6 +138,10 @@ for (const seed of SEEDS) {
   let prev = SM.smToDocs(data);
   const candidate = makeCandidate(data);
   let idx = SM.smOwnIndex(prev);
+  /* D6: Firestore taklidi — yazılan belge yeni nesne, öbürleri aynı. */
+  let mir = {}; for (const p in prev) mir[p] = clone(prev[p]);
+  const reader = SM.smReader(SM.smMigId); reader.sync(mir);
+  let rdN = 0, rdNull = 0, rdKeep = 0, rdAll = 0;
   let workRef = 0, workCan = 0, workSc = 0, scN = 0, scNull = 0;
   const count = {};
   const t0 = Date.now();
@@ -168,8 +182,23 @@ for (const seed of SEEDS) {
       const fresh = SM.smOwnIndex(ref.docs), norm = x => JSON.stringify(Object.keys(x.u).sort().map(k => [k, Object.keys(x.u[k]).sort()]));
       norm(fresh) === norm(idx) ? pass++ : bad('D5 birim dizini adım adım güncellenince baştan kurulandan farklı: ' + tag);
     }
+    // D6
+    const nm = {}; for (const p in mir) nm[p] = mir[p];
+    ref.ops.forEach(op => { if (op.op === 'delete') delete nm[op.path]; else nm[op.path] = clone(ref.docs[op.path]); });
+    const rd = reader.read(data, nm);
+    if (rd === null) rdNull++;
+    else {
+      rdN++;
+      SM.smCanon(rd) === SM.smCanon(next) ? pass++ : bad('D6 artımlı okuma ≠ tam kurulum: ' + tag, firstDiff(rd, next));
+      (rd === data) === !changed ? pass++ : bad('D6 değişiklik ' + (changed ? 'varken aynı nesne döndü' : 'yokken yeni nesne döndü') + ': ' + tag);
+      if (rd !== data) rd.teams.forEach((t, j) => { (t.athletes || []).forEach((a, k) => { rdAll++; const o = data.teams[j] && data.teams[j].athletes && data.teams[j].athletes.find(x => x.id === a.id); if (o === a) rdKeep++; }); });
+    }
+    mir = nm;
     data = next; prev = ref.docs;
   }
+  /* Artımlı okuma hemen her adımda yamayabilmeli ve değişmeyen sporcuları aynı nesne bırakmalı. */
+  rdNull === 0 ? pass++ : bad(`tohum ${seed}: ${rdNull} adımda artımlı okuma tam yola düştü`);
+  (rdAll === 0 || rdKeep / rdAll > 0.9) ? pass++ : bad(`tohum ${seed}: artımlı okuma değişmeyen sporcuları korumadı (%${(100 * rdKeep / Math.max(1, rdAll)).toFixed(1)})`);
   /* Kapsam hemen her düzenlemede çıkarılmalı (zincirde takım ekleme/silme yok) ve iş tam eşlemenin küçük bir kesri olmalı. */
   scNull === 0 ? pass++ : bad(`tohum ${seed}: ${scNull} adımda kapsam çıkarılamadı`);
   const scRatio = workSc / Math.max(1, workRef);
@@ -183,7 +212,7 @@ for (const seed of SEEDS) {
   rate > 0.9 ? pass++ : bad(`tohum ${seed}: ezber devrede değil (yeniden kullanılan belge oranı %${(rate * 100).toFixed(1)})`);
   const iss = SM.smCheckDocs(prev).issues.filter(x => x.kind !== 'nested-array');
   iss.length === 0 ? pass++ : bad(`tohum ${seed}: zincirin sonunda Firestore'a yazılamayacak belge`, JSON.stringify(iss.slice(0, 3)));
-  console.log(`  tohum ${seed}: ${STEPS} adım, ${Object.keys(count).length} düzenleme türü, ${((Date.now() - t0) / 1000).toFixed(1)} sn, ezberden kullanılan belge %${(rate * 100).toFixed(1)}, iş oranı %${(ratio * 100).toFixed(2)}, kapsamlı iş oranı %${(scRatio * 100).toFixed(2)}`);
+  console.log(`  tohum ${seed}: ${STEPS} adım, ${Object.keys(count).length} düzenleme türü, ${((Date.now() - t0) / 1000).toFixed(1)} sn, ezberden kullanılan belge %${(rate * 100).toFixed(1)}, iş oranı %${(ratio * 100).toFixed(2)}, kapsamlı iş oranı %${(scRatio * 100).toFixed(2)}, artımlı okuma ${rdN}/${STEPS}`);
 }
 
 if (failures.length) console.log('\n  KALANLAR:\n  · ' + failures.join('\n  · '));

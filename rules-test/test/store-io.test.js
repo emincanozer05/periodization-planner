@@ -15,11 +15,12 @@ const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'app', '468-
 const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
 // eslint-disable-next-line no-new-func
 const SM = new Function(cut('/* <store-map>', '/* </store-map> */') + cut('/* <store-io>', '/* </store-io> */')
-  + '; return { smToDocs, smFromDocs, smDiff, smCanon, smWrite, smListen, smController };')();
+  + '; return { smToDocs, smFromDocs, smDiff, smCanon, smWrite, smListen, smController, smMigId };')();
 
 before(getEnv);
 beforeEach(async () => {
-  await (await getEnv()).clearFirestore();
+  // Emülatör, ağı kapatılıp açılmış bir istemcinin akışı kapanırken temizliği bir kez 500 ile reddedebiliyor: bir kez yeniden denenir.
+  try { await (await getEnv()).clearFirestore(); } catch (e) { await new Promise(r => setTimeout(r, 500)); await (await getEnv()).clearFirestore(); }
   await seed(async s => {
     await setDoc(doc(s, 'workspaces/alice'), { name: 'Kulüp', ownerUid: 'alice', schemaVersion: 2 });
     await setDoc(doc(s, 'workspaces/alice/members/alice'), { uid: 'alice', role: 'owner', teams: ['*'] });
@@ -188,8 +189,9 @@ test('verinin üst düzey alanları state/root\'ta; çalışma alanı belgesi (s
 async function deviceCtl(uid = 'alice', teams, flags, reactQ) {
   const screen = { data: null, status: '', notes: 0, errors: [], shadows: [], trips: [], holds: [], q: reactQ ? [] : null, applies: 0 };
   let ctl = null;
+  const fsx = await device(uid);
   ctl = SM.smController({
-    fs: await device(uid), wsPath: WS, K: K(uid), teams,
+    fs: fsx, wsPath: WS, K: K(uid), teams,
     flag: n => !!(flags && flags[n]), shadow: (n, i) => screen.shadows.push(n + ':' + i), trip: (n, w) => screen.trips.push(n + ':' + w),
     getData: () => screen.data,
     /* reactQ: ekran React gibi davranır — güncellemeler sıraya girer, render() onları sırayla işler. apply, uygulamanın
@@ -201,6 +203,9 @@ async function deviceCtl(uid = 'alice', teams, flags, reactQ) {
     },
     prep: d => { const c = Object.assign({}, d); delete c.activeTeamId; return c; },
     fromDocs: docs => Object.assign(SM.smFromDocs(docs), { activeTeamId: 'T1' }),
+    /* Belge başına okuma (S3): normalleştirme yok (fromDocs gibi), ekran hâli = ortak hâl + activeTeamId. Her cihazda
+       verilir: bayrak kapalıyken her olayda gölgede sınanır. */
+    mig: SM.smMigId, view: m => Object.assign(m, { activeTeamId: 'T1' }),
     status: s => { screen.status = s; }, note: n => { screen.notes += n; }, error: e => { screen.errors.push(e); },
     hold: h => { screen.holds.push(h); },
   });
@@ -218,7 +223,7 @@ async function deviceCtl(uid = 'alice', teams, flags, reactQ) {
       setTimeout(tick, 50); };
     tick();
   });
-  return { screen, ctl, edit, editS, until, render, enqueue };
+  return { screen, ctl, edit, editS, until, render, enqueue, fs: fsx };
 }
 /* Yapısal paylaşımlı güncelleyiciler (690 → updateTeam, 340/428/430 → updAth gibi). */
 const upTeam = (d, f) => ({ ...d, teams: d.teams.map((t, i) => i === 0 ? { ...t, ...f(t) } : t) });
@@ -670,6 +675,73 @@ test('delGuard açık: 11 kaydı birden silen gönderim tutulur; tutulurken gele
   await b.until(d => d.exercises.length === 0 && d.teams[0].days[D(0)].sessions.length === 0 && A0(d).tests.length === 0 && A0(d).position === 'SF');
   assert.deepStrictEqual(a.screen.errors, []);
   assert.strictEqual(a.ctl.stats().gHeld, 2);
+  a.ctl.stop(); b.ctl.stop();
+});
+
+/* ── Senkron analizi S3: belge başına okuma (incRead) ───────────────────────── */
+test('incRead gölge (bayrak kapalı): her gelen olayda artımlı okuma tam kurulumla birebir aynı', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl(), b = await deviceCtl();
+  await a.until(d => same(d.teams, data.teams)); await b.until(d => same(d.teams, data.teams));
+  a.editS(d => upAth(d, 'a1', x => ({ tests: x.tests.map(t => ({ ...t, cmj: 41 })) }))); await a.ctl.idle();
+  a.editS(d => upDay(d, D(1), x => ({ sessions: x.sessions.map(s => ({ ...s, name: 'Gün 1' })) }))); await a.ctl.idle();
+  a.editS(d => upTeam(d, t => ({ setup: { ...t.setup, teamName: 'Yeni ad' } }))); await a.ctl.idle();
+  a.editS(d => upTeam(d, t => ({ athletes: t.athletes.filter(x => x.id !== 'a2').concat([{ id: 'a9', name: 'Yeni', tests: [] }]) }))); await a.ctl.idle();
+  a.editS(d => ({ ...d, exercises: d.exercises.concat([{ id: 'e2', name: 'Hip Thrust' }]), interval: { work: 30 } })); await a.ctl.idle();
+  await b.until(d => d.exercises.length === 3 && d.interval && d.interval.work === 30 && d.teams[0].athletes.some(x => x.id === 'a9')
+    && d.teams[0].setup.teamName === 'Yeni ad' && d.teams[0].days[D(1)].sessions[0].name === 'Gün 1' && A1(d).tests[0].cmj === 41);
+  const sa = a.ctl.stats(), sb = b.ctl.stats();
+  assert.ok(sb.rdSh >= 5, 'gelen her olay gölgede sınanmalı: ' + JSON.stringify(sb));
+  assert.strictEqual(sa.rdMiss + sb.rdMiss, 0, JSON.stringify(a.screen.shadows.concat(b.screen.shadows)));
+  assert.strictEqual(sa.rdFall + sb.rdFall, 0, 'yapı değişmedikçe artımlı okuma tam yola düşmemeli: ' + JSON.stringify([sa, sb]));
+  assert.strictEqual(sa.rdN + sb.rdN, 0, 'bayrak kapalıyken ekrana tam kurulum konur');
+  a.ctl.stop(); b.ctl.stop();
+});
+
+test('incRead açık: iki cihaz aynı anda farklı yerlere yazar → hepsi kalır; değişmeyen sporcu aynı nesne; boşta tam karşılaştırma fark bulmaz', async () => {
+  const data = sample(); await start(data);
+  const F = { incRead: true };
+  const a = await deviceCtl('alice', undefined, F), b = await deviceCtl('alice', undefined, F);
+  await a.until(d => same(d.teams, data.teams)); await b.until(d => same(d.teams, data.teams));
+  const a2b = b.screen.data.teams[0].athletes.find(x => x.id === 'a2');
+  for (let i = 0; i < 4; i++) {
+    a.editS(d => upAth(d, 'a0', x => ({ tests: x.tests.map(t => ({ ...t, cmj: 60 + i })) })));
+    b.editS(d => upAth(d, 'a1', () => ({ position: 'P' + i })));
+    a.editS(d => upDay(d, D(0), () => ({ dailyNotes: 'A' + i })));
+    b.editS(d => ({ ...d, exercises: d.exercises.map((e, j) => j === 0 ? { ...e, name: 'B' + i } : e) }));
+    await Promise.all([a.ctl.idle(), b.ctl.idle()]);
+  }
+  const fin = d => A0(d).tests[0].cmj === 63 && A1(d).position === 'P3' && d.teams[0].days[D(0)].dailyNotes === 'A3' && d.exercises[0].name === 'B3';
+  await a.until(fin); await b.until(fin);
+  await a.until(() => a.screen.status === 'synced'); await b.until(() => b.screen.status === 'synced');
+  assert.ok(same(a.screen.data, b.screen.data), 'iki ekran birebir aynı olmalı');
+  const sa = a.ctl.stats(), sb = b.ctl.stats();
+  assert.ok(sa.rdN >= 2 && sb.rdN >= 2, 'gelen olaylar artımlı okunmalı: ' + JSON.stringify([sa, sb]));
+  assert.ok(b.screen.data.teams[0].athletes.find(x => x.id === 'a2') === a2b, 'hiç değişmeyen sporcu aynı nesne kalmalı');
+  assert.deepStrictEqual(a.screen.trips.concat(b.screen.trips), []);
+  assert.ok(!a.ctl.reconcile().read && !b.ctl.reconcile().read, 'onarım ağı ekranı tam kurulumla aynı bulmalı');
+  assert.deepStrictEqual(a.screen.trips.concat(b.screen.trips), []);
+  const c = await deviceCtl(); await c.until(fin); assert.ok(same(c.screen.data.teams, a.screen.data.teams), 'sunucu ekranla aynı olmalı');
+  a.ctl.stop(); b.ctl.stop(); c.ctl.stop();
+});
+
+test('incRead açık: onaylanmamış yerel yazım taşıyan belge ekrana konmaz, sunucunun onayı gelince konur (başkasının aynı belgedeki değişikliği dahil)', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl('alice', undefined, { incRead: true }), b = await deviceCtl();
+  await a.until(d => same(d.teams, data.teams)); await b.until(d => same(d.teams, data.teams));
+  await a.fs.disableNetwork();
+  a.editS(d => upAth(d, 'a0', () => ({ name: 'Çevrimdışı' })));          // a'da onaylanmamış: a0 belgesi
+  await new Promise(r => setTimeout(r, 300));
+  assert.ok(a.ctl.stats().rdSkip >= 1, 'kendi onaylanmamış yazımı ekrana yeniden konmamalı: ' + JSON.stringify(a.ctl.stats()));
+  assert.strictEqual(A0(a.screen.data).name, 'Çevrimdışı');
+  b.editS(d => upAth(upAth(d, 'a0', () => ({ position: 'C' })), 'a1', () => ({ name: 'B adı' }))); await b.ctl.idle();
+  await a.fs.enableNetwork();
+  const fin = d => A0(d).name === 'Çevrimdışı' && A0(d).position === 'C' && A1(d).name === 'B adı';
+  await a.until(fin); await b.until(fin);
+  await a.ctl.idle(); await a.until(() => a.screen.status === 'synced');
+  assert.deepStrictEqual(a.screen.trips, []);
+  assert.ok(!a.ctl.reconcile().read, 'onarım ağı fark bulmamalı');
+  assert.ok(same(a.screen.data, b.screen.data), 'iki ekran birebir aynı olmalı');
   a.ctl.stop(); b.ctl.stop();
 });
 

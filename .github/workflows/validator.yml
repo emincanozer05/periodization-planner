@@ -40,5 +40,9 @@ jobs:
       # Senkron hız planı R0: gerçekçi hesapta rastgele düzenleme zincirleri; gönderilen fark Firestore'da
       # birebir hedef belgeleri üretir, aday eşleme (R3'ün artımlı eşlemesi) tam eşlemeyle aynıdır.
       - run: node store-map-equiv-test.js
+      # Senkron analizi S3 (belge başına okuma): migrate parçaları ≡ migrate; gerçek uygulamanın migrate'iyle eski
+      # biçimli bir hesapta artımlı okuma her adımda tam kurulumla (fromDocs + migrate) birebir aynı.
+      - run: node store-read-test.js
+      - run: node store-read-test.js --size large --steps 40 --seed 4
       # EWMA yöntem belgesi uygulamanın kodundan üretiliyor; kod değişip belge eskirse kırmızı.
       - run: node tools/gen-ewma-doc.js --check

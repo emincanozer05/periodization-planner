@@ -106,6 +106,14 @@ function useStoreV2(o){
         sharedSeason.current=smSeasonOf(m);
         return smSeasonView(m,tid=>seasonPickGet(uid,ws,tid));
       },
+      /* Belge başına okuma (incRead, S3): yalnızca değişen dala migrate'in ilgili parçası uygulanır (070 → MIGRATE_PARTS);
+         view, yamanmış ortak hâli fromDocs'un migrate'ten sonraki adımlarıyla ekran verisine çevirir. */
+      mig:MIGRATE_PARTS,
+      view:m=>{
+        m.activeTeamId=resolveTeam(m.teams,m.activeTeamId);
+        sharedSeason.current=smSeasonOf(m);
+        return smSeasonView(m,tid=>seasonPickGet(uid,ws,tid));
+      },
       status:s=>{setStatus(s);if(s==='synced'){ready.current=true;setSyncErr('');}if(ctl.current&&ctl.current.ready())setLoaded(true);},
       /* Yavaş tur (ana iş parçacığında SM_SLOW_MS'den uzun): her tür için en çok 30 sn'de bir günlüğe. */
       slow:(k,ms,info)=>{const t=Date.now(),l=slowAt.current;if(t-(l[k]||0)<30000)return;l[k]=t;slog('v2: yavaş tur ('+k+')',ms+' ms · '+info);},
@@ -123,11 +131,11 @@ function useStoreV2(o){
     setLoaded(false);setHeld(null);
     sharedSeason.current={};
     ctl.current=c;c.start();
-    /* Onarım ağı (incMap R3, scopeWrite S2): düzenleme yapıldıysa 3 dakikada bir ve sekme gizlenince, tarayıcının boş anında
-       ekrandaki veri tam eşlemeyle karşılaştırılır (bayrak kapalıyken hiçbir şey yapmaz). */
+    /* Onarım ağı (incMap R3, scopeWrite S2, incRead S3): düzenleme ya da artımlı okuma olduysa 3 dakikada bir ve sekme gizlenince,
+       tarayıcının boş anında ekrandaki veri tam eşlemeyle karşılaştırılır (bayraklar kapalıyken hiçbir şey yapmaz). */
     let lastFlush=-1;
-    const recon=()=>{const s=c.stats();if(s.flushN===lastFlush)return;lastFlush=s.flushN;
-      const run=()=>{try{const r=c.reconcile();if(r&&r.ops)slog('v2: uzlaşma farkı gönderildi','adet='+r.ops);}catch(e){console.warn('reconcile',e);}};
+    const recon=()=>{const s=c.stats(),n=s.flushN+s.rdN;if(n===lastFlush)return;lastFlush=n;
+      const run=()=>{try{const r=c.reconcile();if(r&&r.ops)slog('v2: uzlaşma farkı gönderildi','adet='+r.ops);if(r&&r.read)slog('v2: uzlaşma: ekran tam kurulumla değiştirildi');}catch(e){console.warn('reconcile',e);}};
       if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:5000});else setTimeout(run,0);};
     const iv=setInterval(recon,180000);
     const onVis=()=>{if(document.visibilityState==='hidden')recon();};

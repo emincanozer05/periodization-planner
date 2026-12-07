@@ -126,7 +126,24 @@ function rosterByName(t){
    yerinden ve içeriğinden türer: aynı girdi her cihazda, her seferinde aynı çıktıyı verir. Yeni kayıt
    oluşturan ekranlar (kullanıcının eylemi) uid() kullanmaya devam eder; bu yalnızca okuma yolu. */
 const detId=(pfx,s)=>pfx+compHash(String(s));
+/* PARÇA PARÇA (senkron analizi S3, belge başına okuma). migrateTeam aşağıdaki dört parçanın art arda uygulanmasıdır;
+   buluttan bir değişiklik gelince yeni yapının okuyucusu (468 → smReadInc) yalnızca değişen dala ilgili parçayı uygular:
+     migrateTeamHead(t, i)                 takımın kendi alanları (kurulum, kadro, sezonlar, form ayarı)
+     migrateTeamDay(tid, k, gün)           çalışılan sezonun bir takvim günü (yeni gün nesnesi döner)
+     migrateTeamAthlete(a, tid, günler, c) bir sporcu; günler: takımın (normalleştirilmiş) takvimi — takımın seansına bağlı
+                                           kopyalar ona göre ayıklanır; c: şablon kaynaklı otomatik programlar temizlensin mi
+   Bir parçanın sonucu yalnızca kendi girdisine bağlıdır; okuyucunun eşdeğerliğini (artımlı ≡ tam) bu sağlar. */
 function migrateTeam(t,i){
+  migrateTeamHead(t,i);
+  // Days migration (sections→blocks, etc.)
+  for(const k of Object.keys(t.days)){const d=t.days[k];if(!d)continue;t.days[k]=migrateTeamDay(t.id,k,d);}
+  /* ONE-TIME template cleanup flag (see migrateTeamAthlete): runs once per team. */
+  const clean=!t.tplIndivAutoCleanup;
+  if(clean)t.tplIndivAutoCleanup=true;
+  t.athletes=t.athletes.map(a=>migrateTeamAthlete(a,t.id,t.days,clean));
+  return t;
+}
+function migrateTeamHead(t,i){
   if(!t.id)t.id=detId('t_',(i||0)+'|'+JSON.stringify(t.setup||null));
   if(!t.setup)t.setup=makeDefaultTeam().setup;
   if(!('periods'in t.setup))t.setup.periods=null;
@@ -144,25 +161,27 @@ function migrateTeam(t,i){
     t.tallySync=t.notionSync?{...t.notionSync}:{workerUrl:'',autoSync:false,intervalMin:5,lastSyncedAt:null,lastStats:null};
   }
   delete t.notionSync;
-  // Days migration (sections→blocks, etc.)
-  for(const k of Object.keys(t.days)){
-    const d=t.days[k];if(!d)continue;
+  return t;
+}
+/* d: dolu bir gün (boş değer migrateTeam'de olduğu gibi kalır). Girdi günü yerinde değişebilir; sonucu kullan. */
+function migrateTeamDay(tid,k,d){
+  {
     if(d.sections&&!d.sessions){
       const blocks=[];
-      const sid='ses_'+t.id+'_'+k;
+      const sid='ses_'+tid+'_'+k;
       if(d.sections.warmup?.length)blocks.push({id:sid+'_wu',name:'Warm-up',exercises:d.sections.warmup});
       if(d.sections.main?.length)blocks.push({id:sid+'_main',name:'Main Phase',exercises:d.sections.main});
       if(d.sections.cooldown?.length)blocks.push({id:sid+'_cd',name:'Cool-down',exercises:d.sections.cooldown});
-      t.days[k]={date:k,sessions:[{id:sid,name:d.loadType||'Workout',time:d.time||'17:00',loadType:'Mechanical load',
+      d={date:k,sessions:[{id:sid,name:d.loadType||'Workout',time:d.time||'17:00',loadType:'Mechanical load',
         purpose:d.purpose||'Technical',duration:d.duration||60,sRPE:d.sRPE||'',au:'',blocks,notes:d.notes||''}],dailyNotes:''};
     }
     /* Çevrilen gün de aşağıdaki normalleştirmeden geçer: eskiden egzersizlerin varsayılan alanları ancak
        İKİNCİ okumada ekleniyordu, yani aynı veri her cihazda iki turda değişip iki kez yazılıyordu. */
-    const dd=t.days[k];
+    const dd=d;
     if(dd.sessions){
       dd.sessions=dd.sessions.map((s,si)=>{
         if(s.sections&&!s.blocks){
-          const blocks=[],bid=(s.id||('ses_'+t.id+'_'+k+'_'+si));
+          const blocks=[],bid=(s.id||('ses_'+tid+'_'+k+'_'+si));
           if(s.sections.warmup?.length)blocks.push({id:bid+'_wu',name:'Warm-up',exercises:s.sections.warmup});
           if(s.sections.main?.length)blocks.push({id:bid+'_main',name:'Main Phase',exercises:s.sections.main});
           if(s.sections.cooldown?.length)blocks.push({id:bid+'_cd',name:'Cool-down',exercises:s.sections.cooldown});
@@ -181,10 +200,15 @@ function migrateTeam(t,i){
         s.blocks=s.blocks.map(b=>({...b,exercises:(b.exercises||[]).map(e=>({description:'',superset:'',image:'',link:'',...e}))}));
         return s;
       });
-    } else{t.days[k]={date:k,sessions:[],dailyNotes:''};}
+      return dd;
+    }
+    return{date:k,sessions:[],dailyNotes:''};
   }
+}
+/* tid: takımın kimliği; days: takımın normalleştirilmiş takvimi (migrateTeamDay'den geçmiş); clean: şablon temizliği. */
+function migrateTeamAthlete(a,tid,days,clean){
   // Athletes migration
-  t.athletes=t.athletes.map(a=>{
+  {
     const tests=(a.tests||[]).map(tt=>{
       if(tt.circ){
         // Backfill new bilateral fields from legacy single thigh/calf
@@ -212,18 +236,18 @@ function migrateTeam(t,i){
     });
     /* `deletedSrpeSrcIds` are the Tally submissions the coach deleted from the Load tab.
        They are kept as ids (not rows) so a later sync knows not to bring them back. */
-    return{...a,phone:a.phone||'',phoneCode:a.phoneCode||DEFAULT_DIAL,days:a.days||{},injuries:a.injuries||[],measurements,wellness:a.wellness||[],srpeLog:a.srpeLog||[],deletedSrpeSrcIds:a.deletedSrpeSrcIds||[],tests};
-  });
+    a={...a,phone:a.phone||'',phoneCode:a.phoneCode||DEFAULT_DIAL,days:a.days||{},injuries:a.injuries||[],measurements,wellness:a.wellness||[],srpeLog:a.srpeLog||[],deletedSrpeSrcIds:a.deletedSrpeSrcIds||[],tests};
+  }
   // One-time cleanup: remove sessions previously created by Notion sync.
   // (We now keep sRPE as srpeLog only, not as sessions on the calendar.)
-  t.athletes.forEach(a=>{
+  {
     for(const d of Object.keys(a.days||{})){
       const day=a.days[d];if(!day?.sessions)continue;
       const filtered=day.sessions.filter(s=>!s.notionId||!String(s.notionId).startsWith('notion-'));
       if(filtered.length===0&&!day.dailyNotes)delete a.days[d];
       else if(filtered.length!==day.sessions.length)a.days[d]={...day,sessions:filtered};
     }
-  });
+  }
   /* ONE-TIME: take back the programs the Individualization page wrote on its own from a
      TEMPLATE. That page picks a source by itself, and on a date with no team session the
      source it picks is a template — which belongs to no day and to no assignment — so
@@ -234,9 +258,8 @@ function migrateTeam(t,i){
      there was no button, so every template-sourced program in the data came from that
      automatic pass. A program the coach has since edited by hand is their work and stays,
      as does anything written from a team session. Runs once per team. */
-  if(!t.tplIndivAutoCleanup){
-    t.tplIndivAutoCleanup=true;
-    t.athletes.forEach(a=>{
+  if(clean){
+    {
       for(const k of Object.keys(a.days||{})){
         const day=a.days[k];if(!day?.sessions?.length)continue;
         const kept=day.sessions.filter(s=>!(s.indiv&&String(s.indiv.srcKey||'').startsWith('tpl:')
@@ -245,7 +268,7 @@ function migrateTeam(t,i){
         if(kept.length===0&&!day.dailyNotes)delete a.days[k];
         else a.days[k]={...day,sessions:kept};
       }
-    });
+    }
   }
   /* A session on an athlete's calendar that carries `sourceId` is a mirror of a team
      session on the same day — syncSessionsToAthletes writes it, and takes it away again
@@ -263,18 +286,18 @@ function migrateTeam(t,i){
      list). A session the athlete's own calendar owns carries no `sourceId` at all and is
      never touched — nor is an individualized copy, which keeps its link to the team
      session precisely so it travels with it. */
-  t.athletes.forEach(a=>{
+  {
     for(const k of Object.keys(a.days||{})){
       const day=a.days[k];if(!day?.sessions?.length)continue;
-      const teamSes=new Map(((((t.days||{})[k])||{}).sessions||[]).map(s=>[s.id,s]));
+      const teamSes=new Map(((((days||{})[k])||{}).sessions||[]).map(s=>[s.id,s]));
       const kept=day.sessions.filter(s=>!s.sourceId||teamSessionCovers(teamSes.get(s.sourceId),a.id));
       if(kept.length===day.sessions.length)continue;
       if(kept.length===0&&!day.dailyNotes)delete a.days[k];
       else a.days[k]={...day,sessions:kept};
     }
-  });
+  }
   // Athlete days migration too
-  t.athletes.forEach(a=>{
+  {
     for(const k of Object.keys(a.days||{})){
       const d=a.days[k];if(!d?.sessions)continue;
       d.sessions=d.sessions.map(s=>({...s,
@@ -282,8 +305,8 @@ function migrateTeam(t,i){
         focus:Array.isArray(s.focus)?s.focus:sesFocus({...s,purpose:s.purpose==='Team Practice'?'Ball Practice':s.purpose}),
         blocks:(s.blocks||[]).map(b=>({...b,exercises:(b.exercises||[]).map(e=>({description:'',superset:'',image:'',link:'',...e}))}))}));
     }
-  });
-  return t;
+  }
+  return a;
 }
 function migrate(data){
   if(!data){const t=makeDefaultTeam('t_default');return{activeTeamId:t.id,teams:[t],templates:[]};}
@@ -304,85 +327,115 @@ function migrate(data){
      this one place is what keeps an incoming write from moving the team out from under
      whoever is reading it. */
   data.activeTeamId=resolveTeam(data.teams,data.activeTeamId);
-  delete data.notionSync;
-  if(!Array.isArray(data.customTests))data.customTests=[];
+  return migrateRoot(data);
+}
+/* Kütüphane koleksiyonları: her biri yalnızca kendi dizisine bakar (senkron analizi S3: ayrı belgelerde duran bir
+   koleksiyon değişince yalnızca o normalleştirilir). Sıra migrate'teki sırayla aynı. */
+const MIGRATE_COLS={
+  customTests:a=>a,
   /* Tryout candidates and saved test batteries ride in the workspace like everything
      else, so a sheet filled in at the gym is on the coach's laptop that evening. */
-  if(!Array.isArray(data.tryouts))data.tryouts=[];
-  /* Candidate sheets predate the picked-test list, the parents' details and the switch
-     from standing reach to shoe size, so each one is brought up to the current shape on
-     read. A sheet written before the picker keeps exactly the tests it already answered
-     (falling back to the default four when it answered none), so nothing a coach typed
-     at a trial disappears behind a picker it never knew about. */
-  data.tryouts=data.tryouts.map(t=>{
-    const tests={...(t.tests||{})};
-    let picked=Array.isArray(t.picked)?t.picked:null;
-    if(!picked){
-      const filled=Object.keys(tests).filter(k=>String(tests[k]||'').trim()!=='');
-      picked=filled.length?filled:[...TRYOUT_TESTS_DEFAULT];
-    }
-    /* `reach` (standing reach, replaced by shoe size) and `camp` (the group/camp box)
-       are no longer drawn anywhere, but they are left on the record rather than deleted:
-       a number a coach measured at a trial is not ours to throw away on an upgrade, and
-       an unread key costs nothing. */
-    return{...t,motherName:t.motherName||'',motherHeight:t.motherHeight||'',
-      fatherName:t.fatherName||'',fatherHeight:t.fatherHeight||'',
-      shoeSize:t.shoeSize||'',tests,picked};
-  });
+  tryouts:a=>{
+    /* Candidate sheets predate the picked-test list, the parents' details and the switch
+       from standing reach to shoe size, so each one is brought up to the current shape on
+       read. A sheet written before the picker keeps exactly the tests it already answered
+       (falling back to the default four when it answered none), so nothing a coach typed
+       at a trial disappears behind a picker it never knew about. */
+    return a.map(t=>{
+      const tests={...(t.tests||{})};
+      let picked=Array.isArray(t.picked)?t.picked:null;
+      if(!picked){
+        const filled=Object.keys(tests).filter(k=>String(tests[k]||'').trim()!=='');
+        picked=filled.length?filled:[...TRYOUT_TESTS_DEFAULT];
+      }
+      /* `reach` (standing reach, replaced by shoe size) and `camp` (the group/camp box)
+         are no longer drawn anywhere, but they are left on the record rather than deleted:
+         a number a coach measured at a trial is not ours to throw away on an upgrade, and
+         an unread key costs nothing. */
+      return{...t,motherName:t.motherName||'',motherHeight:t.motherHeight||'',
+        fatherName:t.fatherName||'',fatherHeight:t.fatherHeight||'',
+        shoeSize:t.shoeSize||'',tests,picked};
+    });
+  },
+  researches:a=>{
+    return a.map((r,i)=>({id:r.id||detId('r_',i+'|'+(r.url||'')+'|'+(r.title||'')),title:r.title||'',url:r.url||'',doi:r.doi||'',
+      authors:Array.isArray(r.authors)?r.authors:[],authorsText:r.authorsText||'',year:r.year||'',date:r.date||'',
+      journal:r.journal||'',apa:r.apa||'',summary:r.summary||'',tags:r.tags||'',addedAt:r.addedAt||0}));
+  },
+  templates:a=>{
+    return a.map(t=>{const s=t.session||{};
+      return{...t,session:{...s,focus:Array.isArray(s.focus)?s.focus:sesFocus(s)}};});
+  },
+  exercises:a=>{
+    /* The Interval Timer tab is gone (its place is the Programs tab, which keeps its records in
+       `templates` above). A workspace that still carries the timer's settings keeps them as they
+       are: nothing reads them, and rewriting them would only set the sync writing. */
+    const _typeRemap={'Agility':'Multi Directional Speed','COD':'Multi Directional Speed','Sprint':'Multi Directional Speed','Isolation':'','Compound':'','Olympic':'Full Body','Cardio':'','Stretching':'','Üst Vücut İtiş':'Upper Body Push','Üst Vücut Çekiş':'Upper Body Pull','Kalça Dominant':'Hip Dominant','Diz Dominant':'Knee Dominant','Power':'Medicine Ball'};
+    const _diffRemap={Easy:'Level 1',Moderate:'Level 2',Hard:'Level 3'};
+    /* Spread the entry first so the fields this normaliser does not name survive a reload —
+       the pattern / execution an exercise was tagged with and the plan picture put on a
+       program row are written onto the library entry, and rebuilding it from a whitelist
+       threw both away the next time the workspace was opened. */
+    /* Kimliksiz egzersiz içeriğinin özetini alır; birebir aynı iki kart sırasıyla _2, _3… ile ayrılır. */
+    const exSeen={};
+    const exId=e=>{const b=detId('ex_',JSON.stringify(e));const n=exSeen[b]=(exSeen[b]||0)+1;return n>1?b+'_'+n:b;};
+    return a.map(e=>({...e,id:e.id||exId(e),name:e.name||'',type:(_typeRemap[e.type]!=null?_typeRemap[e.type]:e.type)||'',subType:e.subType||(e.type==='COD'?'COD':e.type==='Sprint'?'Sprint Technique':e.type==='Olympic'?'Olympic Lift':''),pattern:e.pattern||'',difficulty:(_diffRemap[e.difficulty]||e.difficulty||''),muscle:Array.isArray(e.muscle)?e.muscle:(e.muscle?[e.muscle]:[]),
+      videoUrl:e.videoUrl||'',videoData:e.videoData||'',thumb:e.thumb||'',purpose:e.purpose||''}))
+      /* Hip / Knee Dominant: the old single "Contraction Type" list carried Push and Pull
+         beside Eccentric and Isometric. Push / Pull are the direction of the load and now
+         live in `action`; the contraction box keeps only what is a contraction. Nothing is
+         lost — an entry filed "Pull" reads Action: Pull, Contraction Focus: not set. */
+      .map(e=>(ACTIONS_FOR[e.type]&&EX_ACTIONS.includes(e.subType))
+        ?{...e,action:e.action||e.subType,subType:''}:e)
+      /* Mobility's regions became Ankle · Hip · Spine · Shoulder · Wrist; the thoracic
+         spine is part of the spine, so an entry filed "Thoracic" reads Spine. */
+      .map(e=>(e.type==='Mobility'&&e.subType==='Thoracic')?{...e,subType:'Spine'}:e)
+      /* The shelves became the eleven categories of the movement taxonomy (Kategori · Tür · Yön):
+         an old sub-type is read into the type / direction it now is. */
+      .map(e=>exLib(e)==='ball'?e:mvMigrateLibCard(e))
+      /* "Step-up" is spelled "Step-Up" now, as the rest of the pattern list is cased. */
+      .map(e=>e.pattern==='Step-up'?{...e,pattern:'Step-Up'}:e)
+      /* The one-off suggestion import marked every field it filled as "awaiting review".
+         The import and the marks are gone. The values it filled stay, except the
+         movement_pattern: that one is dropped again, so the pattern reads off the category
+         as before. A movement_pattern the entry carried before the import was never marked,
+         so it stays. */
+      .map(e=>{
+        if(!('review'in e))return e;
+        const{review,...rest}=e;
+        if(Array.isArray(review)&&review.includes('movePattern'))rest.movePattern='';
+        return rest;
+      });
+  },
+};
+/* Yeni senkronun artımlı okuyucusuna (468 → smReadInc, senkron analizi S3) migrate'in parçaları. Okuyucu yalnızca değişen
+   dala ilgili parçayı uygular; sonucu, bütün verinin migrate'ten geçmesiyle aynıdır (store-read-test.js). */
+const MIGRATE_PARTS={
+  root:(r,done)=>migrateRoot(r,done),
+  col:(c,a)=>MIGRATE_COLS[c]?MIGRATE_COLS[c](a):a,
+  head:t=>{migrateTeamHead(t);if(!t.tplIndivAutoCleanup)t.tplIndivAutoCleanup=true;return t;},
+  day:(tid,k,d)=>migrateTeamDay(tid,k,d),
+  ath:(a,tid,days,clean)=>migrateTeamAthlete(a,tid,days,clean),
+  team:t=>migrateTeam(t),
+  clean:t=>!t.tplIndivAutoCleanup,
+  compact:v=>{try{indivSigCompact(v);}catch(e){/* parmak izi yalnızca bir karşılaştırma kolaylığı */}},
+};
+/* Çalışma alanının takım dışındaki alanları. done: { koleksiyon: true } — zaten normalleştirilmiş (ayrı belgelerden
+   okunup MIGRATE_COLS'tan geçmiş) koleksiyonlar; dokunulmaz. */
+function migrateRoot(data,done){
+  delete data.notionSync;
+  for(const c in MIGRATE_COLS){
+    if(done&&done[c])continue;
+    if(!Array.isArray(data[c]))data[c]=[];
+    data[c]=MIGRATE_COLS[c](data[c]);
+  }
   /* A club's own tryout test lives beside the candidates rather than on any one of
      them, so it is offered on every sheet in the pool. */
   if(!Array.isArray(data.tryoutTests))data.tryoutTests=[];
   if(!Array.isArray(data.testTemplates))data.testTemplates=[];
   /* The assistant knowledge database is gone; a workspace that still carries it drops it. */
   delete data.knowledge;
-  if(!Array.isArray(data.researches))data.researches=[];
-  data.researches=data.researches.map((r,i)=>({id:r.id||detId('r_',i+'|'+(r.url||'')+'|'+(r.title||'')),title:r.title||'',url:r.url||'',doi:r.doi||'',
-    authors:Array.isArray(r.authors)?r.authors:[],authorsText:r.authorsText||'',year:r.year||'',date:r.date||'',
-    journal:r.journal||'',apa:r.apa||'',summary:r.summary||'',tags:r.tags||'',addedAt:r.addedAt||0}));
   if(!Array.isArray(data.savedResearch))data.savedResearch=[];
-  if(!Array.isArray(data.templates))data.templates=[];
-  data.templates=data.templates.map(t=>{const s=t.session||{};
-    return{...t,session:{...s,focus:Array.isArray(s.focus)?s.focus:sesFocus(s)}};});
-  if(!Array.isArray(data.exercises))data.exercises=[];
-  /* The Interval Timer tab is gone (its place is the Programs tab, which keeps its records in
-     `templates` above). A workspace that still carries the timer's settings keeps them as they
-     are: nothing reads them, and rewriting them would only set the sync writing. */
-  const _typeRemap={'Agility':'Multi Directional Speed','COD':'Multi Directional Speed','Sprint':'Multi Directional Speed','Isolation':'','Compound':'','Olympic':'Full Body','Cardio':'','Stretching':'','Üst Vücut İtiş':'Upper Body Push','Üst Vücut Çekiş':'Upper Body Pull','Kalça Dominant':'Hip Dominant','Diz Dominant':'Knee Dominant','Power':'Medicine Ball'};
-  const _diffRemap={Easy:'Level 1',Moderate:'Level 2',Hard:'Level 3'};
-  /* Spread the entry first so the fields this normaliser does not name survive a reload —
-     the pattern / execution an exercise was tagged with and the plan picture put on a
-     program row are written onto the library entry, and rebuilding it from a whitelist
-     threw both away the next time the workspace was opened. */
-  /* Kimliksiz egzersiz içeriğinin özetini alır; birebir aynı iki kart sırasıyla _2, _3… ile ayrılır. */
-  const exSeen={};
-  const exId=e=>{const b=detId('ex_',JSON.stringify(e));const n=exSeen[b]=(exSeen[b]||0)+1;return n>1?b+'_'+n:b;};
-  data.exercises=data.exercises.map(e=>({...e,id:e.id||exId(e),name:e.name||'',type:(_typeRemap[e.type]!=null?_typeRemap[e.type]:e.type)||'',subType:e.subType||(e.type==='COD'?'COD':e.type==='Sprint'?'Sprint Technique':e.type==='Olympic'?'Olympic Lift':''),pattern:e.pattern||'',difficulty:(_diffRemap[e.difficulty]||e.difficulty||''),muscle:Array.isArray(e.muscle)?e.muscle:(e.muscle?[e.muscle]:[]),
-    videoUrl:e.videoUrl||'',videoData:e.videoData||'',thumb:e.thumb||'',purpose:e.purpose||''}))
-    /* Hip / Knee Dominant: the old single "Contraction Type" list carried Push and Pull
-       beside Eccentric and Isometric. Push / Pull are the direction of the load and now
-       live in `action`; the contraction box keeps only what is a contraction. Nothing is
-       lost — an entry filed "Pull" reads Action: Pull, Contraction Focus: not set. */
-    .map(e=>(ACTIONS_FOR[e.type]&&EX_ACTIONS.includes(e.subType))
-      ?{...e,action:e.action||e.subType,subType:''}:e)
-    /* Mobility's regions became Ankle · Hip · Spine · Shoulder · Wrist; the thoracic
-       spine is part of the spine, so an entry filed "Thoracic" reads Spine. */
-    .map(e=>(e.type==='Mobility'&&e.subType==='Thoracic')?{...e,subType:'Spine'}:e)
-    /* The shelves became the eleven categories of the movement taxonomy (Kategori · Tür · Yön):
-       an old sub-type is read into the type / direction it now is. */
-    .map(e=>exLib(e)==='ball'?e:mvMigrateLibCard(e))
-    /* "Step-up" is spelled "Step-Up" now, as the rest of the pattern list is cased. */
-    .map(e=>e.pattern==='Step-up'?{...e,pattern:'Step-Up'}:e)
-    /* The one-off suggestion import marked every field it filled as "awaiting review".
-       The import and the marks are gone. The values it filled stay, except the
-       movement_pattern: that one is dropped again, so the pattern reads off the category
-       as before. A movement_pattern the entry carried before the import was never marked,
-       so it stays. */
-    .map(e=>{
-      if(!('review'in e))return e;
-      const{review,...rest}=e;
-      if(Array.isArray(review)&&review.includes('movePattern'))rest.movePattern='';
-      return rest;
-    });
   /* The Gemini key used to ride in the synced workspace (and so in this browser's
      cache of it). It lives on the server now, so an old copy is dropped here rather
      than left sitting in the browser. The Gemini-vs-Claude choice and the model stay. */
