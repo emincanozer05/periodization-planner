@@ -445,25 +445,43 @@ function smFromDocs(docs){
 function smDaysFromDocs(col,sorted,base,season,owner){
   var dayCol=owner==null?'days':'athleteDays',sesCol=owner==null?'sessions':'athleteSessions';
   var match=function(d){return owner==null?d._season===season:d._a===owner;};
+  return smDaysBuild(col(base+'/'+dayCol).filter(function(e){return match(e.doc);}),
+    sorted(col(base+'/'+sesCol).filter(function(e){return match(e.doc);})));
+}
+/* Bir takvimin günleri: dayDocs (çözülmüş gün belgeleri, [{id, doc}]) ve sıralı seans belgeleri. */
+function smDaysBuild(dayDocs,sesSorted){
   var days={},bySes={};
-  sorted(col(base+'/'+sesCol).filter(function(e){return match(e.doc);})).forEach(function(e){
-    (bySes[e.doc._date]||(bySes[e.doc._date]=[])).push(smOmit(e.doc,['_date','_season','_o','_a']));
-  });
-  col(base+'/'+dayCol).forEach(function(e){
-    var d=e.doc;if(!match(d))return;
-    var day=smOmit(d,['_key','_season','_sessions','_a']);
-    if(d._sessions)day.sessions=bySes[d._key]||[];
-    days[d._key]=day;
-  });
+  sesSorted.forEach(function(e){(bySes[e.doc._date]||(bySes[e.doc._date]=[])).push(e.doc);});
+  dayDocs.forEach(function(e){var d=e.doc;days[d._key]=smDayBuild(d,bySes[d._key]||[]);});
   return days;
+}
+/* Tek gün: gün belgesi ve o günün (sıralı, çözülmüş) seans belgeleri. */
+function smDayBuild(d,ses){
+  var day=smOmit(d,['_key','_season','_sessions','_a']);
+  if(d._sessions)day.sessions=ses.map(function(x){return smOmit(x,['_date','_season','_o','_a']);});
+  return day;
 }
 
 function smTeamFromDocs(id,base,td,col,sorted){
+  return smTeamBuild(td,col(base+'/seasons'),function(sid){return smDaysFromDocs(col,sorted,base,sid,null);},function(){
+    var subs={};
+    SM_ATH_SUBS.forEach(function(c){
+      sorted(col(base+'/'+c)).forEach(function(e){(subs[c+'|'+e.doc._a]||(subs[c+'|'+e.doc._a]=[])).push(e);});
+    });
+    var logs={};col(base+'/logs').forEach(function(e){(logs[e.doc._a]||(logs[e.doc._a]=[])).push(e);});
+    return sorted(col(base+'/athletes')).map(function(e){
+      var aid=e.id;
+      return smAthBuild(e.doc,function(c){return subs[c+'|'+aid]||[];},logs[aid]||[],function(){return smDaysFromDocs(col,sorted,base,null,aid);});
+    });
+  });
+}
+/* Takım: td (çözülmüş takım belgesi), seasons ([{id, doc}] sezon belgeleri), daysOf(sezon) → o sezonun günleri,
+   aths() → sporcular. Artımlı okuma (smReadInc) günleri ve sporcuları ekrandakinden verebilir. */
+function smTeamBuild(td,seasons,daysOf,aths){
   var t=smOmit(td,['_o','_hasSeasonData','_seasonDataRaw','_hasAthletes']);
-  var seasons=col(base+'/seasons');
   var restore=function(s,sid){
     var o=smOmit(s,['_active','_hasDays']);
-    if(s._hasDays)o.days=smDaysFromDocs(col,sorted,base,sid,null);
+    if(s._hasDays)o.days=daysOf(sid);
     return o;
   };
   seasons.forEach(function(e){if(e.doc._active){var o=restore(e.doc,e.id);for(var k in o)t[k]=o[k];}});
@@ -472,26 +490,24 @@ function smTeamFromDocs(id,base,td,col,sorted){
     seasons.forEach(function(e){if(!e.doc._active)t.seasonData[e.id]=restore(e.doc,e.id);});
     if(td._seasonDataRaw)for(var k in td._seasonDataRaw)t.seasonData[k]=td._seasonDataRaw[k];
   }
-  if(td._hasAthletes){
-    var subs={};
-    SM_ATH_SUBS.forEach(function(c){
-      sorted(col(base+'/'+c)).forEach(function(e){(subs[c+'|'+e.doc._a]||(subs[c+'|'+e.doc._a]=[])).push(smOmit(e.doc,['_a','_o']));});
-    });
-    var logs={};col(base+'/logs').forEach(function(e){(logs[e.doc._a]||(logs[e.doc._a]=[])).push(e.doc);});
-    t.athletes=sorted(col(base+'/athletes')).map(function(e){
-      var ad=e.doc,aid=e.id;
-      var a=smOmit(ad,['_o','_split','_logs','_hasDays']);
-      (ad._split||[]).forEach(function(c){a[c]=subs[c+'|'+aid]||[];});
-      (ad._logs||[]).forEach(function(c){
-        var f=SM_ATH_LOGS[c],rows=[];
-        (logs[aid]||[]).forEach(function(b){var m=b[f];if(m)for(var k in m)if(smLogEntryOk(k,m[k]))rows.push({o:m[k]._o,k:k,v:m[k].v});});
-        a[c]=rows.sort(smByOrder).map(function(r){return r.v;});
-      });
-      if(ad._hasDays)a.days=smDaysFromDocs(col,sorted,base,null,aid);
-      return a;
+  if(td._hasAthletes)t.athletes=aths();
+  return t;
+}
+/* Sporcu: ad (çözülmüş sporcu belgesi), subs(koleksiyon) → sıralı [{id, doc}], logs: günlük kovaları [{id, doc}]
+   (sıraları kimlikle sabitlenir: eşit sıralı girdilerde sonuç belge haritasının sırasına bağlı kalmasın), days() → takvimi. */
+function smAthBuild(ad,subs,logs,days){
+  var a=smOmit(ad,['_o','_split','_logs','_hasDays']);
+  (ad._split||[]).forEach(function(c){a[c]=subs(c).map(function(e){return smOmit(e.doc,['_a','_o']);});});
+  if((ad._logs||[]).length){
+    var bs=logs.slice().sort(function(x,y){return x.id<y.id?-1:x.id>y.id?1:0;});
+    ad._logs.forEach(function(c){
+      var f=SM_ATH_LOGS[c],rows=[];
+      bs.forEach(function(e){var m=e.doc[f];if(m)for(var k in m)if(smLogEntryOk(k,m[k]))rows.push({o:m[k]._o,k:k,v:m[k].v});});
+      a[c]=rows.sort(smByOrder).map(function(r){return r.v;});
     });
   }
-  return t;
+  if(ad._hasDays)a.days=days();
+  return a;
 }
 
 /* ── yazım farkı ──────────────────────────────────────────────────────────
@@ -533,13 +549,16 @@ function smDiff(prev,next,memo){
   return ops;
 }
 /* Firestore anlamı: update var olmayan belgeye uygulanamaz (NOT_FOUND) → atlanır ve bildirilir. */
+/* Yazılmayan belgeler aynı nesne olarak kalır (belgeler değişmez kabul edilir; artımlı okuma değişeni kimlikten tanır),
+   yazılan belge kopyalanıp öyle değiştirilir. */
 function smApply(docs,ops){
-  var r={},failed=[];for(var p in docs)r[p]=JSON.parse(JSON.stringify(docs[p]));
+  var r={},failed=[],own={};for(var p in docs)r[p]=docs[p];
   ops.forEach(function(op){
-    if(op.op==='set')r[op.path]=JSON.parse(JSON.stringify(op.data));
-    else if(op.op==='delete')delete r[op.path];
+    if(op.op==='set'){r[op.path]=JSON.parse(JSON.stringify(op.data));own[op.path]=1;}
+    else if(op.op==='delete'){delete r[op.path];delete own[op.path];}
     else if(op.op==='update'){
       if(!(op.path in r)){failed.push(op.path);return;}
+      if(!own[op.path]){r[op.path]=JSON.parse(JSON.stringify(r[op.path]));own[op.path]=1;}
       op.fields.forEach(function(f){
         var o=r[op.path];
         for(var i=0;i<f.path.length-1;i++){if(!smIsObj(o[f.path[i]]))o[f.path[i]]={};o=o[f.path[i]];}
@@ -875,6 +894,287 @@ function smDelGuard(ops,prev,next){
   });
   return{n:n,sample:sample};
 }
+/* ── ARTIMLI OKUMA (senkron analizi S3, §5.3) ──────────────────────────────────
+   Buluttan bir değişiklik gelince bütün veriyi belgelerden kurmak (smFromDocs + migrate) hesap kadar iş: büyük hesapta
+   yüzlerce ms. Burada yalnızca değişen belgelerin BİRİMLERİ (smUnitOf: kök, kütüphane, takım başı, takvim günü, sporcu)
+   belgelerden kurulur, normalleştirilir ve EKRANDAKİ veriye (base: buluta gidecek hâli, prep) yamanır; geri kalan her şey
+   aynı nesne kalır. Sonuç tam kurulumla (normalleştirilmiş smFromDocs) aynı olmalıdır; denetleyici bunu bayrak
+   kapalıyken her olayda gölgede sınar.
+   mig: normalleştirme parçaları (uygulamada 070 → migrate'in parçaları; testte kimlik):
+     root(kök, bitmiş)  col(ad, dizi)  head(takım)  day(takım, gün, gün nesnesi)  ath(sporcu, takım, günler, temizle)
+     team(takım)  clean(ham takım) → bool  compact(dal)  (bkz. smMigId)
+   Bir şey güvenle yamanamıyorsa (takım eklendi/silindi/sırası değişti, kökün yapısı değişti…) null: tam yol yürür. */
+/* Kimlik normalleştirmesi (testler ve normalleştirmesiz kullanım): okunan ham veri olduğu gibi. */
+var smMigId={root:function(r){return r;},col:function(c,a){return a;},head:function(t){return t;},day:function(tid,k,d){return d;},
+  ath:function(a){return a;},team:function(t){return t;},clean:function(){return false;},compact:function(){}};
+/* İçerik eşitliği (smCanon ile aynı anlam: tanımsız alan yok sayılır, dizideki tanımsız null), ama aynı nesneye
+   rastlayınca inmeden: yamada değişmeyen dallar aynı nesne olduğundan karşılaştırma değişenle orantılıdır. */
+function smEqId(a,b){
+  if(a===b)return true;
+  if(Array.isArray(a)){
+    if(!Array.isArray(b)||a.length!==b.length)return false;
+    for(var i=0;i<a.length;i++){var x=a[i]===undefined?null:a[i],y=b[i]===undefined?null:b[i];if(!smEqId(x,y))return false;}
+    return true;
+  }
+  if(a&&typeof a==='object'){
+    if(!b||typeof b!=='object'||Array.isArray(b))return false;
+    var n=0,k;
+    for(k in a){if(a[k]===undefined)continue;if(b[k]===undefined||!smEqId(a[k],b[k]))return false;n++;}
+    for(k in b)if(b[k]!==undefined)n--;
+    return n===0;
+  }
+  if(typeof a==='number'&&typeof b==='number')return JSON.stringify(a)===JSON.stringify(b);
+  return false;
+}
+/* İlk farklı yol (gölge uyuşmazlığının tanısı için; yalnızca fark bulunduğunda çağrılır). */
+function smWhere(a,b,p){
+  p=p||'';
+  if(smEqId(a,b))return '';
+  if(!smIsObj(a)&&!Array.isArray(a)||!smIsObj(b)&&!Array.isArray(b))return p||'/';
+  var k,keys={};for(k in a)keys[k]=1;for(k in b)keys[k]=1;
+  for(k in keys){var w=smWhere(a[k],b[k],p+'/'+k);if(w)return w;}
+  return p||'/';
+}
+/* Okuma dizini: { u: {birim: {yol:1}}, tu: {takım: {birim: yol sayısı}}, adk: {takım: {gün: {sporcu: n}}} (sporcu takvim
+   günleri), inl: {takım: {sporcu:1}} (takvimi sporcu belgesinin içinde duran sporcular), ath: {takım: {sporcu:1}} }. */
+function smReadIdx(docs){var idx={u:{},tu:{},adk:{},inl:{},ath:{}};for(var p in docs)smReadIdxAdd(idx,p,docs[p]);return idx;}
+function smReadIdxAdd(idx,p,doc){smReadIdxEdit(idx,p,doc,1);}
+function smReadIdxDel(idx,p,doc){smReadIdxEdit(idx,p,doc,-1);}
+function smReadIdxEdit(idx,p,doc,d){
+  var k=smUnitOf(p,doc),m=idx.u[k];
+  if(d>0)(m||(m=idx.u[k]={}))[p]=1;else if(m){delete m[p];for(var q in m){m=null;break;}if(m)delete idx.u[k];}
+  var s=p.split('/');
+  if(s[0]!=='teams'||s.length<2)return;
+  var T=s[1],tu=idx.tu[T]||(idx.tu[T]={});
+  tu[k]=(tu[k]||0)+d;if(tu[k]<=0)delete tu[k];
+  var bump=function(o,key){o[key]=(o[key]||0)+d;if(o[key]<=0)delete o[key];};
+  if(s.length===4&&s[2]==='athletes'){
+    bump(idx.ath[T]||(idx.ath[T]={}),s[3]);
+    if(smIsObj(doc)&&'days'in doc&&!doc._hasDays)bump(idx.inl[T]||(idx.inl[T]={}),s[3]);
+  }
+  if(s.length===4&&s[2]==='athleteDays'&&smIsObj(doc)&&doc._a!=null&&doc._key!=null){
+    var a=idx.adk[T]||(idx.adk[T]={}),g=a[doc._key]||(a[doc._key]={});
+    bump(g,String(doc._a));
+  }
+}
+/* Takımın yapısı (bu değişirse takımın tamamı yeniden kurulur): sezonlar, hangisinin çalışıldığı, günlerin ve sporcuların
+   ayrı belgede olup olmadığı, şablon temizliği. paths: takımın başına ait yollar (takım ve sezon belgeleri). */
+function smTeamSig(docs,T,paths,mig){
+  var td=docs['teams/'+T];if(!td)return null;
+  var se=[],pre='teams/'+T+'/seasons/';
+  paths.forEach(function(p){var d=docs[p];if(d&&p.indexOf(pre)===0)se.push([p.slice(pre.length),!!d._active,!!d._hasDays,'days'in d]);});
+  se.sort(function(x,y){return x[0]<y[0]?-1:x[0]>y[0]?1:0;});
+  return smCanon([td.activeSeasonId,!!td._hasAthletes,!!td._hasSeasonData,smIsObj(td._seasonDataRaw)?Object.keys(td._seasonDataRaw).sort():null,
+    'setup'in td,'days'in td,!!mig.clean(smDec(td)),se]);
+}
+/* base: ekrandaki verinin buluta gidecek hâli (prep; activeTeamId yok); prev/docs: önceki ve şimdiki belgeler; trig: yeniden
+   kurulacak belgelerin yolları (değişen ya da onayı gelen); idx: docs'a göre güncel okuma dizini. Döner: yamanmış veri, base'in
+   aynısı (hiçbir şey değişmedi) ya da null (tam yol). Saf: base'i, belgeleri ve dizini değiştirmez. */
+function smReadInc(base,prev,docs,trig,idx,mig){
+  if(!smIsObj(base)||!idx||!docs||!docs['']||!Array.isArray(base.teams))return null;
+  mig=mig||smMigId;
+  var D=function(p){return smDec(docs[p]);};
+  var root=docs[''];
+  if(!root._hasTeams)return null;
+  var pr=prev&&prev[''];
+  var splitOf=function(r){var x=smDec(r._split);return Array.isArray(x)?x:[];};
+  var split=splitOf(root),isSplit={};split.forEach(function(c){isSplit[c]=1;});
+  if(pr&&pr!==root&&(!pr._hasTeams||smCanon(splitOf(pr))!==smCanon(split)))return null;   // kökün yapısı değişti
+  // değişen birimler (belgenin eski ve yeni hâline göre)
+  var U={r:false,cols:{},teams:{}},headPaths={};
+  var team=function(T){return U.teams[T]||(U.teams[T]={head:false,days:{},aths:{}});};
+  var mark=function(p,doc){
+    var k=smUnitOf(p,doc),s=k.split(SM_US),c=s[0];
+    if(c==='r')U.r=true;
+    else if(c==='c')U.cols[s[1]]=1;
+    else if(c==='t'){team(s[1]).head=true;(headPaths[s[1]]||(headPaths[s[1]]={}))[p]=1;}
+    else if(c==='d'){var dd=team(s[1]).days;(dd[s[2]]||(dd[s[2]]={}))[s[3]]=1;}
+    else if(c==='a')team(s[1]).aths[s[2]]=1;
+  };
+  for(var i=0;i<trig.length;i++){var p=trig[i];if(prev&&prev[p]!==undefined)mark(p,prev[p]);if(docs[p]!==undefined)mark(p,docs[p]);}
+  var out=null,o=function(){if(!out){out={};for(var k in base)out[k]=base[k];}return out;};
+  // kök alanları (bölünmemiş koleksiyonlar dahil)
+  if(U.r){
+    var raw=smOmit(D(''),['schemaVersion','_fmt','_split','_hasTeams']);
+    var rr=mig.root(raw,isSplit)||raw;
+    var keys={},k;for(k in rr)keys[k]=1;for(k in base)if(k!=='teams'&&!isSplit[k])keys[k]=1;
+    for(k in keys){
+      if(k==='teams'||isSplit[k])continue;
+      if(!(k in rr)){if(k in base)delete o()[k];continue;}
+      if(!smEqId(base[k],rr[k]))o()[k]=rr[k];
+    }
+  }
+  // kütüphane koleksiyonları
+  for(var c in U.cols){
+    if(!isSplit[c])continue;
+    var list=[],m=idx.u['c'+SM_US+c]||{};
+    for(var q in m)list.push({o:docs[q]._o||0,k:q.slice(c.length+1),p:q});
+    list.sort(smByOrder);
+    var arr=mig.col(c,list.map(function(e){return smOmit(D(e.p),['_o']);}))||[];
+    if(!smEqId(base[c],arr))o()[c]=arr;
+  }
+  // takımlar
+  var tids=Object.keys(U.teams);
+  if(tids.length){
+    var bt=base.teams,at={};
+    bt.forEach(function(t,j){if(smIsObj(t))at[t.id]=j;});
+    var anyHead=false;
+    for(var ti=0;ti<tids.length;ti++){
+      var T=tids[ti];
+      if(!(T in at)){if(docs['teams/'+T])return null;delete U.teams[T];continue;}   // yeni takım → tam yol; takımsız artık belge → yok sayılır
+      if(!docs['teams/'+T])return null;                                          // takım silindi → tam yol
+      if(U.teams[T].head)anyHead=true;
+    }
+    if(anyHead){   // takımların sırası (_o) değişmediyse
+      var ord=bt.map(function(t){return{o:docs['teams/'+t.id]?(docs['teams/'+t.id]._o||0):0,k:t.id};}).sort(smByOrder);
+      for(var oi=0;oi<ord.length;oi++)if(ord[oi].k!==bt[oi].id)return null;
+    }
+    var nt=null;
+    for(var tj=0;tj<tids.length;tj++){
+      var TT=tids[tj];if(!U.teams[TT])continue;
+      var r=smReadTeam(bt[at[TT]],TT,U.teams[TT],headPaths[TT]||{},prev,docs,idx,mig,D);
+      if(r===null)return null;
+      if(r!==bt[at[TT]]){if(!nt)nt=bt.slice();nt[at[TT]]=r;}
+    }
+    if(nt)o().teams=nt;
+  }
+  return out||base;
+}
+/* Bir takımın yaması: tb ekrandaki (buluta gidecek) takım; u: {head, days: {sezon: {gün:1}}, aths: {sporcu:1}}. */
+function smReadTeam(tb,T,u,hp,prev,docs,idx,mig,D){
+  var base='teams/'+T,units=idx.tu[T]||{};
+  var td=D(base);
+  var paths=function(k){return Object.keys(idx.u[k]||{});};
+  var headList=paths('t'+SM_US+T);
+  /* Yapı değiştiyse ya da yamaya elverişli değilse takımın tamamı (yalnızca bu takımın belgelerinden) kurulur. */
+  var full=!td._hasAthletes||!smIsObj(tb)||!Array.isArray(tb.athletes);
+  var seasons=[],act=null;
+  headList.forEach(function(p){if(p.indexOf(base+'/seasons/')===0){var e={id:p.slice(base.length+9),doc:D(p)};seasons.push(e);if(e.doc._active){if(act)full=true;act=e;}}});
+  if(!act||!smValidId(act.id)||String(td.activeSeasonId)!==act.id||!act.doc._hasDays||'days'in act.doc)full=true;
+  if(!full&&u.head){
+    var hl=headList.concat(Object.keys(hp).filter(function(p){return headList.indexOf(p)<0;}));
+    if(smTeamSig(prev,T,hl,mig)!==smTeamSig(docs,T,hl,mig))full=true;
+  }
+  if(full){
+    var cols={};
+    for(var k in units)paths(k).forEach(function(p){var i=p.lastIndexOf('/');(cols[p.slice(0,i)]||(cols[p.slice(0,i)]=[])).push({id:p.slice(i+1),doc:D(p)});});
+    var col=function(c){return cols[c]||[];};
+    var sorted=function(list){return list.map(function(e){return{o:e.doc._o||0,k:e.id,e:e};}).sort(smByOrder).map(function(x){return x.e;});};
+    var ft=mig.team(smTeamFromDocs(T,base,td,col,sorted));
+    mig.compact(ft);
+    return smEqId(tb,ft)?tb:ft;
+  }
+  var A=act.id,clean=!!mig.clean(td);
+  var sdr=smIsObj(td._seasonDataRaw)?td._seasonDataRaw:{};
+  var t=tb,own=false,w=function(){if(!own){var c={};for(var k in t)c[k]=t[k];t=c;own=true;}return t;};
+  // takımın kendi alanları ve sezon belgeleri: günler ve sporcular ekrandakinden (yapı aynı → normalleştirmeleri değişmez)
+  if(u.head){
+    var h=smTeamBuild(td,seasons,function(sid){return sid===A?tb.days:(smIsObj(tb.seasonData)&&smIsObj(tb.seasonData[sid])?tb.seasonData[sid].days:undefined);},function(){return tb.athletes;});
+    h=mig.head(h)||h;
+    for(var hk in h){
+      if(hk==='days'||hk==='athletes')continue;
+      if(hk==='seasonData'&&smIsObj(h.seasonData)){for(var sk in h.seasonData){var sl=h.seasonData[sk];if(smIsObj(sl))for(var fk in sl)if(fk!=='days'||!(smIsObj(tb.seasonData)&&smIsObj(tb.seasonData[sk])&&sl.days===tb.seasonData[sk].days))mig.compact(sl[fk]);}continue;}
+      mig.compact(h[hk]);
+    }
+    if(!smEqId(tb,h)){t=h;own=true;}
+  }
+  // takvim günleri
+  var dep={},dayCh=false;
+  for(var sid in u.days){
+    if(sid!==A&&(sdr[sid]!==undefined))continue;
+    var sdoc=null;seasons.forEach(function(e){if(e.id===sid)sdoc=e.doc;});
+    if(!sdoc||!sdoc._hasDays)continue;
+    var isA=sid===A,cur=isA?t.days:(smIsObj(t.seasonData)&&smIsObj(t.seasonData[sid])?t.seasonData[sid].days:null);
+    if(!smIsObj(cur))return null;
+    var nd=null;
+    for(var dk in u.days[sid]){
+      var dd=null,ses=[];
+      paths('d'+SM_US+T+SM_US+sid+SM_US+dk).forEach(function(p){
+        var doc=docs[p],s=p.split('/');
+        if(s[2]==='days'&&doc._season===sid&&doc._key===dk)dd={id:s[3],doc:D(p)};
+        else if(s[2]==='sessions'&&doc._season===sid&&doc._date===dk)ses.push({o:doc._o||0,k:s[3],e:{id:s[3],doc:D(p)}});
+      });
+      var val;
+      if(dd){
+        ses.sort(smByOrder);
+        val=smDayBuild(dd.doc,ses.map(function(x){return x.e.doc;}));
+        if(isA)val=mig.day(T,dk,val)||val;
+        mig.compact(val);
+      }
+      var had=dk in cur;
+      if(!dd&&!had)continue;
+      if(dd&&had&&smEqId(cur[dk],val))continue;
+      if(!nd){nd={};for(var x in cur)nd[x]=cur[x];}
+      if(dd)nd[dk]=val;else delete nd[dk];
+      if(isA){dayCh=true;dep[dk]=1;}
+    }
+    if(!nd)continue;
+    if(isA)w().days=nd;
+    else{var sd={};for(var y in t.seasonData)sd[y]=t.seasonData[y];var ns={};for(var z in sd[sid])ns[z]=sd[sid][z];ns.days=nd;sd[sid]=ns;w().seasonData=sd;}
+  }
+  // sporcular: değişenler + takvim günü değişen günlerde kendi takvimi olanlar (takımın seansına bağlı kopyalar)
+  var aths={},ax;
+  for(ax in u.aths)aths[ax]=1;
+  if(dayCh){
+    var adk=idx.adk[T]||{};
+    for(var dd2 in dep)for(ax in (adk[dd2]||{}))aths[ax]=1;
+    for(ax in (idx.inl[T]||{}))aths[ax]=1;
+  }
+  var aid=Object.keys(aths);
+  if(aid.length){
+    var byId={};t.athletes.forEach(function(a){if(smIsObj(a))byId[a.id]=a;});
+    var rebuilt={},ach=false;
+    aid.forEach(function(id){
+      var ap=base+'/athletes/'+id;
+      if(!docs[ap])return;
+      var subs={},logs=[],dD=[],dS=[];
+      paths('a'+SM_US+T+SM_US+id).forEach(function(p){
+        if(p===ap)return;
+        var s=p.split('/'),c=s[2],e={id:s[3],doc:D(p)};
+        if(c==='logs')logs.push(e);
+        else if(c==='athleteDays')dD.push(e);
+        else if(c==='athleteSessions')dS.push(e);
+        else if(SM_ATH_SUBS.indexOf(c)>=0)(subs[c]||(subs[c]=[])).push(e);
+      });
+      var srt=function(l){return l.map(function(e){return{o:e.doc._o||0,k:e.id,e:e};}).sort(smByOrder).map(function(x){return x.e;});};
+      var a=smAthBuild(D(ap),function(c){return srt(subs[c]||[]);},logs,function(){return smDaysBuild(dD,srt(dS));});
+      a=mig.ath(a,T,t.days,clean)||a;
+      mig.compact(a);
+      rebuilt[id]=byId[id]&&smEqId(byId[id],a)?byId[id]:a;
+    });
+    var ord=[];
+    for(ax in (idx.ath[T]||{}))ord.push({o:docs[base+'/athletes/'+ax]._o||0,k:ax});
+    ord.sort(smByOrder);
+    var na=ord.map(function(e){return e.k in rebuilt?rebuilt[e.k]:byId[e.k];});
+    if(na.some(function(a){return a===undefined;}))return null;   // ekranda olmayan bir sporcu kurulmadı
+    if(na.length!==t.athletes.length)ach=true;
+    else for(var ai=0;ai<na.length;ai++)if(na[ai]!==t.athletes[ai]){ach=true;break;}
+    if(ach)w().athletes=na;
+  }
+  return t;
+}
+/* Okuyucu: belge haritasının son hâlini ve okuma dizinini tutar. read(base, docs, trig) bir yama (ya da null) döner;
+   sync(docs) yalnızca durumu ilerletir (tam yol yürüdüğünde). trig verilmezse değişen bütün belgeler. */
+function smReader(mig){
+  var prev=null,idx=null;
+  var move=function(docs){
+    var ch=[],p;
+    if(!idx){idx=smReadIdx(docs);prev=docs;return null;}
+    for(p in prev)if(docs[p]!==prev[p]){ch.push(p);smReadIdxDel(idx,p,prev[p]);if(docs[p]!==undefined)smReadIdxAdd(idx,p,docs[p]);}
+    for(p in docs)if(!(p in prev)){ch.push(p);smReadIdxAdd(idx,p,docs[p]);}
+    return ch;
+  };
+  return{
+    sync:function(docs){move(docs);prev=docs;},
+    read:function(base,docs,trig){
+      var p0=prev,ch=move(docs);
+      prev=docs;
+      if(!ch)return null;
+      return smReadInc(base,p0,docs,trig||ch,idx,mig);
+    },
+    reset:function(){prev=null;idx=null;},
+  };
+}
 /* </store-map> */
 
 /* <store-io> — Firestore bağlantısı. rules-test/test/store-io.test.js bu bölümü emulator'de, gerçek
@@ -938,10 +1238,14 @@ var SM_TEAM_COLS=['seasons','days','sessions','athletes','tests','injuries','mea
    kurallar bütün koleksiyonun listelenmesini o üyeye izin vermez. */
 /* info.changed: son onDocs'tan beri bir belge gerçekten değişti mi (eklendi, değişti, silindi). false ise
    olay yalnızca üst veridir — yazımın sunucu onayı (bekleyen → oturdu), önbellekten sunucuya geçiş — ve
-   belgeler bir öncekiyle aynıdır (senkron hız planı R2 → metaSkip). Kuşkuda true (tam yol). */
+   belgeler bir öncekiyle aynıdır (senkron hız planı R2 → metaSkip). Kuşkuda true (tam yol).
+   info.settled: içeriği değişmeden onaylanmamış yazımı biten (sunucunun son sözü olan) belgeler. Belge başına okuma
+   (incRead) onaylanmamış yazım taşıyan belgeyi ekrana koymaz; onayı gelince bunlarla koyar. */
 function smListen(fs,wsPath,onDocs,onError,teams){
   var docs={},waiting={},subs={},teamSubs={},dead=false,queued=false,lastInfo={fromCache:false,pending:false};
   var changed=true,docSig={},paths={},pend={};   // paths: son onDocs'tan beri içeriği değişen belgeler (echoSkip); pend: onlardan onaylanmamış yerel yazım taşıyanlar (staleEcho)
+  var dp={},settled={};                            // dp: belgenin son bilinen "onaylanmamış yazım" durumu; settled: bkz. info.settled
+  var hp=function(m){return !!(m&&m.hasPendingWrites);};
   var strip=function(d){var r={};for(var k in d)if(SM_META.indexOf(k)<0)r[k]=d[k];return r;};
   var emit=function(){
     if(queued||dead)return;queued=true;
@@ -949,8 +1253,8 @@ function smListen(fs,wsPath,onDocs,onError,teams){
       queued=false;
       if(dead||Object.keys(waiting).length)return;
       var copy={};for(var p in docs)copy[p]=docs[p];
-      var info={fromCache:lastInfo.fromCache,pending:lastInfo.pending,changed:changed,paths:Object.keys(paths),pend:pend};
-      changed=false;paths={};pend={};
+      var info={fromCache:lastInfo.fromCache,pending:lastInfo.pending,changed:changed,paths:Object.keys(paths),pend:pend,settled:Object.keys(settled)};
+      changed=false;paths={};pend={};settled={};
       onDocs(copy,info);
     });
   };
@@ -963,13 +1267,17 @@ function smListen(fs,wsPath,onDocs,onError,teams){
       /* Seçeneksiz docChanges() üst veri değişimlerini saymaz. Ama her yazım `_at: serverTimestamp()` taşıdığı
          için sunucu onayı da bir "değişti" olarak gelir (damga null → gerçek zaman). `_at`/`_by` okurken
          atıldığından içerik aynıysa bu bir içerik değişimi değildir: eski nesne korunur, olay sessiz kalır. */
-      snap.docChanges().forEach(function(ch){
+      snap.docChanges({includeMetadataChanges:true}).forEach(function(ch){
         var rel=colRel+'/'+ch.doc.id;
-        if(ch.type==='removed'){delete docs[rel];changed=true;paths[rel]=1;delete pend[rel];return;}
-        var nd=strip(ch.doc.data());
-        if(ch.type==='modified'&&docs[rel]!==undefined&&smCanon(docs[rel])===smCanon(nd))return;
-        docs[rel]=nd;changed=true;paths[rel]=1;
-        if(ch.doc.metadata&&ch.doc.metadata.hasPendingWrites)pend[rel]=1;else delete pend[rel];
+        if(ch.type==='removed'){delete docs[rel];changed=true;paths[rel]=1;delete pend[rel];delete dp[rel];delete settled[rel];return;}
+        var nd=strip(ch.doc.data()),h=hp(ch.doc.metadata);
+        if(ch.type==='modified'&&docs[rel]!==undefined&&smCanon(docs[rel])===smCanon(nd)){
+          if(!h)delete pend[rel];                    // aynı turda değişip onaylandı: son hâli sunucununki
+          if(dp[rel]&&!h&&!paths[rel])settled[rel]=1;
+          dp[rel]=h;return;
+        }
+        docs[rel]=nd;changed=true;paths[rel]=1;dp[rel]=h;delete settled[rel];
+        if(h)pend[rel]=1;else delete pend[rel];
       });
       lastInfo={fromCache:snap.metadata.fromCache,pending:snap.metadata.hasPendingWrites};
       if(onFirst)onFirst(snap);
@@ -989,7 +1297,10 @@ function smListen(fs,wsPath,onDocs,onError,teams){
   waiting.ws=1;
   subs.ws=fs.doc(wsPath+'/'+SM_ROOT).onSnapshot({includeMetadataChanges:true},function(snap){
     if(snap.exists)docs['']=strip(snap.data());else delete docs[''];
-    if(docChanged('',docs[''])){changed=true;paths['']=1;if(snap.metadata&&snap.metadata.hasPendingWrites)pend['']=1;else delete pend[''];}
+    var h=hp(snap.metadata);
+    if(docChanged('',docs[''])){changed=true;paths['']=1;delete settled[''];if(h)pend['']=1;else delete pend[''];}
+    else{if(!h)delete pend[''];if(dp['']&&!h&&!paths[''])settled['']=1;}
+    dp['']=h;
     delete waiting.ws;emit();
   },err);
   SM_WS_COLS.forEach(function(c){listenCol('c:'+c,c);});
@@ -1004,7 +1315,10 @@ function smListen(fs,wsPath,onDocs,onError,teams){
       subs[key]=fs.doc(wsPath+'/teams/'+tid).onSnapshot({includeMetadataChanges:true},function(snap){
         if(snap.exists){docs['teams/'+tid]=strip(snap.data());addTeam(tid);}
         else{delete docs['teams/'+tid];dropTeam(tid);}
-        if(docChanged('teams/'+tid,docs['teams/'+tid])){changed=true;paths['teams/'+tid]=1;if(snap.metadata&&snap.metadata.hasPendingWrites)pend['teams/'+tid]=1;else delete pend['teams/'+tid];}
+        var h=hp(snap.metadata),rel='teams/'+tid;
+        if(docChanged(rel,docs[rel])){changed=true;paths[rel]=1;delete settled[rel];if(h)pend[rel]=1;else delete pend[rel];}
+        else{if(!h)delete pend[rel];if(dp[rel]&&!h&&!paths[rel])settled[rel]=1;}
+        dp[rel]=h;
         delete waiting[key];emit();
       },err);
     });
@@ -1031,6 +1345,9 @@ function smListen(fs,wsPath,onDocs,onError,teams){
      trip(ad, sebep)                    (isteğe bağlı) bayrağı bu oturumda kapat (onarım ağı, G5)
      hold({n, sample})                  (isteğe bağlı) toplu silme sigortası (delGuard) bir gönderimi tuttu: kişiye sor,
                                         cevabı release(true: gönder | false: geri al) ile ver. Yoksa sigorta tutmaz.
+     mig, view(m) → data                (isteğe bağlı) belge başına okuma (incRead): mig normalleştirme parçaları (bkz.
+                                        smReadInc; uygulamada MIGRATE_PARTS), view buluttaki hâli (prep'in girdisi gibi,
+                                        activeTeamId'siz) ekran verisine çevirir (fromDocs'un migrate'ten sonraki kısmı)
    }
    Kural: yerel değişiklik her zaman ÖNCE gönderilir. Başka cihazdan güncelleme gelirken ekranda
    henüz gönderilmemiş bir düzenleme varsa, o düzenlemenin farkı gelen belgelerin üstüne uygulanır
@@ -1041,7 +1358,8 @@ var SM_SLOW_MS=50;
 var smNow=function(){return (typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();};
 function smStatsNew(){return{flushN:0,flushMs:0,flushMax:0,opsN:0,docs:0,echoN:0,echoMs:0,echoMax:0,applyN:0,writeN:0,ackMs:0,ackMax:0,slowN:0,
   quietN:0,quietSkip:0,quietMiss:0,quietRevert:0,ownN:0,ownHit:0,ownSkip:0,ownMiss:0,ownRevert:0,pipeN:0,pipeRetry:0,staleHit:0,staleSkip:0,staleRevert:0,rebaseN:0,
-  incN:0,shN:0,shMs:0,shMiss:0,reconN:0,reconMiss:0,scN:0,scSh:0,scMs:0,scMiss:0,scFall:0,gN:0,gHeld:0};}
+  incN:0,shN:0,shMs:0,shMiss:0,reconN:0,reconMiss:0,scN:0,scSh:0,scMs:0,scMiss:0,scFall:0,gN:0,gHeld:0,
+  rdN:0,rdMs:0,rdMax:0,rdFall:0,rdSkip:0,rdSh:0,rdShMs:0,rdMiss:0,rdRecon:0};}
 /* staleEcho: bir belge için bu cihazın gönderdiği sürümlerden en çok bu kadarı hatırlanır (belge başına). */
 var SM_SENT_KEEP=24;
 /* Belgenin içindeki bir alan yolunun değeri (yoksa undefined). */
@@ -1140,6 +1458,32 @@ function smController(o){
     try{o.hold({n:g.n,sample:g.sample});}catch(e){}
     return true;
   };
+  /* BELGE BAŞINA OKUMA (incRead, senkron analizi S3 §5.3). Gelen olayda yalnızca değişen belgelerin birimleri kurulup
+     normalleştirilir ve ekrana yamanır (smReader / smReadInc): iş hesabın değil değişikliğin büyüklüğüyle orantılı. Kural:
+     onaylanmamış yerel yazım taşıyan belge ekrana konmaz (içindeki yerel düzenlemeler zaten ekranda); sunucunun onayı gelince
+     (info.settled) konur. Bayrak kapalıyken GÖLGE: tam yol yürür, artımlı sonuç her olayda onunla karşılaştırılır (bu
+     karşılaştırmada kural uygulanmaz: değişen her belge). Bayrak açıkken onarım ağı reconcile(): boşta, bekleyen yazım
+     yokken ekran tam kurulumla karşılaştırılır; fark varsa tam hâl konur ve bayrak bu oturumda kapanır. */
+  var rd=o.mig&&o.view?smReader(o.mig):null;
+  var rdOn=function(){return !!(rd&&o.flag&&o.flag('incRead'));};
+  var waitQ={},pendSet={};          // waitQ: sırada bekleyip henüz Firestore'a verilmemiş yazımların yolları; pendSet: onaylanmamış yazımı süren belgeler
+  var cnt=function(m,ops,d){ops.forEach(function(op){m[op.path]=(m[op.path]||0)+d;if(m[op.path]<=0)delete m[op.path];});};
+  var queued=function(ops,d){cnt(waitQ,ops,d);};
+  /* handQ: Firestore'a verilmiş ama sonucu dönmemiş yazımların yolları. Firestore yazımı yerel önbelleğe ASENKRON uygular:
+     verildiği an ile gelen belgelerde görünmesi arasında gelen bir olay (ör. önceki yazımın onayı) onu henüz taşımaz. */
+  var handQ={};
+  var handed=function(ops,d){cnt(handQ,ops,d);};
+  var any=function(m){for(var k in m)return true;return false;};
+  /* Okunacak belgeler: sırada bekleyen (Firestore'a henüz verilmemiş) yazımın belgesi gelen hâliyle değil, gönderilmiş
+     hâliyle (base: olaydan önceki belgeler). Bekleyen yoksa gelen belgelerin kendisi. */
+  var viewDocs=function(merged,base,settled){
+    if(!any(waitQ)&&!any(handQ))return merged;
+    var ok={};(settled||[]).forEach(function(p){ok[p]=1;});   // onayı gelen belge: sunucunun sözü bütün yazımlarımızı içerir
+    var V={},put=function(wp){if(ok[wp])return;if(base[wp]!==undefined)V[wp]=base[wp];else delete V[wp];};
+    for(var vp in merged)V[vp]=merged[vp];
+    for(var wp in waitQ)put(wp);
+    for(var hp in handQ)put(hp);
+    return V;};
   var slow=function(kind,ms,info){st.slowN++;if(o.slow)try{o.slow(kind,Math.round(ms),info);}catch(e){}};
   var report=function(){o.status(inflight||lastPending||held?'syncing':'synced');};
   /* Veri bu uygulamadan daha yeni bir biçimle yazılmışsa ne okunur ne yazılır; uygulama yenilenmeli. */
@@ -1175,10 +1519,12 @@ function smController(o){
     if(!serialWait&&o.flag&&o.flag('pipeWrite')){
       st.pipeN++;
       var t1=smNow();
+      handed(ops,1);
       var p=smWrite(o.fs,o.wsPath,ops,o.K,{noRetry:true}).then(function(r){
-        ack(t1);
+        handed(ops,-1);ack(t1);
         if(r.retry){st.pipeRetry++;return reassert(r.retry);}
       }).catch(function(e){
+        handed(ops,-1);
         if(o.trip)try{o.trip('pipeWrite','yazım hatası: '+String((e&&(e.code||e.message))||e));}catch(x){}
         o.error(e);
       }).then(function(){inflight--;report();});
@@ -1187,10 +1533,12 @@ function smController(o){
     }
     serialWait++;
     var t0=0;
-    chain=chain.then(function(){t0=smNow();return smWrite(o.fs,o.wsPath,ops,o.K);}).then(function(r){
+    queued(ops,1);
+    var hd=false;
+    chain=chain.then(function(){t0=smNow();var w=smWrite(o.fs,o.wsPath,ops,o.K);queued(ops,-1);handed(ops,1);hd=true;return w;}).then(function(r){
       ack(t0);
       if(r.failed.length)o.note(r.failed.length);
-    }).catch(function(e){o.error(e);}).then(function(){serialWait--;inflight--;report();});
+    }).catch(function(e){o.error(e);}).then(function(){if(hd)handed(ops,-1);serialWait--;inflight--;report();});
     return chain;
   };
   /* Ekrandaki veri en son gönderilenden farklıysa farkı gönder; uygulanan yazım listesini döner. */
@@ -1226,6 +1574,9 @@ function smController(o){
     }
     newer=false;
     lastPending=!!info.pending;
+    (info.paths||[]).forEach(function(p){if(info.pend&&info.pend[p])pendSet[p]=1;else delete pendSet[p];});
+    (info.settled||[]).forEach(function(p){delete pendSet[p];});
+    var ro=rdOn(),settle=ro&&!!(info.settled&&info.settled.length);   // onayı gelen belge: sessiz olay değil
     /* SESSİZ OLAY (metaSkip, senkron hız planı R2): hiçbir belge değişmedi — yazımın sunucu onayı ya da
        önbellek→sunucu geçişi. Gelen belgeler bir öncekinin AYNISI olduğundan yeniden birleştirmenin
        yapabileceği tek şey, gönderilmiş ama henüz yankısı gelmemiş bir yerel düzenlemeyi ekranda bir an geri
@@ -1233,7 +1584,7 @@ function smController(o){
        gönderilmemiş bir düzenleme varsa her zamanki gibi gönderilir.
        Atlamanın dayandığı tek varsayım ("hiçbir belge değişmedi") HER sessiz olayda kimlikle doğrulanır
        (ucuz; bayrak kapalıyken de: gölge). Tutmazsa sayılır, bayrak bu oturumda kapanır ve tam yol yürür. */
-    var quiet=info.changed===false&&docs!==null,skipOn=false;
+    var quiet=info.changed===false&&docs!==null&&!settle,skipOn=false;
     if(quiet){
       st.quietN++;
       skipOn=!!(o.flag&&o.flag('metaSkip'));
@@ -1275,7 +1626,7 @@ function smController(o){
         if(echo&&!stale)st.ownHit++;
         if(echo&&stale)st.staleHit++;
         var staleOn=stale&&!!(o.flag&&o.flag('staleEcho'));
-        if(echo&&(stale?staleOn:echoOn)){if(stale)st.staleSkip++;else st.ownSkip++;flush();report();return;}
+        if(echo&&!settle&&(stale?staleOn:echoOn)){if(stale)st.staleSkip++;else st.ownSkip++;flush();report();return;}
       }
     }
     // Sunucunun son sözünü taşıyan (onaylanmamış yazımı olmayan) belgelerin gönderim geçmişi sıfırlanır.
@@ -1301,11 +1652,51 @@ function smController(o){
       report();return;
     }
     docs=merged;cdocs=merged;
-    var remote=o.fromDocs(merged);
     var cur=o.getData();
-    var applied=!base||smCanon(o.prep(remote))!==smCanon(o.prep(cur));
+    if(rd&&!base)rd.sync(merged);   // ilk olay: okuyucu yalnızca belgeleri öğrenir
+    else if(ro){
+      /* Belge başına okuma: değişen ve onaylanmamış yazım taşımayan belgeler + onayı gelenler yeniden kurulur. Sırada bekleyen
+         ya da Firestore'a verilip sonucu dönmemiş yazımın belgesi, gelen hâli değil gönderilmiş hâliyle okunur (bkz. viewDocs). */
+      var trig=[];
+      (info.paths||[]).forEach(function(p){if(info.pend&&info.pend[p])st.rdSkip++;else trig.push(p);});
+      (info.settled||[]).forEach(function(p){trig.push(p);});
+      var V=viewDocs(merged,base,info.settled);
+      var t2=smNow(),pc=o.prep(cur),m=null;
+      try{m=rd.read(pc,V,trig);}catch(e){m=null;if(o.shadow)try{o.shadow('incRead','okuma hatası: '+String((e&&e.message)||e));}catch(x){}}
+      if(m!==null){
+        var rdt=smNow()-t2;st.rdN++;st.rdMs+=rdt;if(rdt>st.rdMax)st.rdMax=rdt;
+        var nv=m===pc?cur:o.view(m);
+        if(nv!==cur){handled=nv;o.apply(nv,{cur:cur,base:base,merged:merged});st.applyN++;}
+        else handled=cur;
+        var dti=smNow()-t0;
+        st.echoN++;st.echoMs+=dti;if(dti>st.echoMax)st.echoMax=dti;
+        if(dti>SM_SLOW_MS)slow('gelen',dti,'artımlı'+(nv!==cur?' ekrana kondu':' ekran aynı'));
+        report();return;
+      }
+      st.rdFall++;
+    }
+    var pc0=rd&&base&&!ro?o.prep(cur):null;   // gölge için: ortak sezonlar gelen veriyle güncellenmeden önce
+    /* Gölge, bayrak açıkken okunacak belgelerle (V) yapılır ve aynı belgelerin tam kurulumuyla karşılaştırılır: sırada bekleyen
+       yazım varken ekran gelen belgelerin önündedir; tam yol onu bir an geri alır, artımlı okuma korur — bu fark hata değildir. */
+    var V0=pc0?viewDocs(merged,base,info.settled):null;
+    var remote=o.fromDocs(merged);
+    var cr=smCanon(o.prep(remote));
+    var applied=!base||cr!==smCanon(o.prep(cur));
     if(applied){handled=remote;o.apply(remote,{cur:cur,base:base,merged:merged});st.applyN++;}
     else handled=cur;
+    if(pc0){   // gölge: artımlı okuma aynı ekranı kurar mıydı
+      var t3=smNow(),mm=null,why='';
+      try{mm=rd.read(pc0,V0,null);}catch(e){why='okuma hatası: '+String((e&&e.message)||e);}
+      st.rdSh++;
+      if(mm===null){st.rdFall++;if(why&&o.shadow)try{o.shadow('incRead','gölge: '+why);}catch(x){}}
+      else{
+        var iv=mm===pc0?cur:o.view(mm);
+        var piv=o.prep(iv),rv=V0===merged?remote:o.fromDocs(V0),pr=V0===merged?null:o.prep(rv);
+        if(smCanon(piv)!==(pr?smCanon(pr):cr)){st.rdMiss++;if(o.shadow)try{o.shadow('incRead','gölge: artımlı okuma tam kurulumdan farklı ('+smWhere(piv,pr||o.prep(remote)).slice(0,120)+')');}catch(x){}}
+      }
+      st.rdShMs+=smNow()-t3;
+    }
+    else if(rd&&ro)rd.sync(merged);
     if(quiet&&applied)st.quietRevert++;
     if(echo&&applied){if(stale)st.staleRevert++;else st.ownRevert++;}   // gölge: tam yol yankı olayında ekranı değiştirdi (geri aldı)   // gölge: tam yol sessiz olayda ekranı değiştirdi (yankısı gelmemiş düzenlemeyi geri aldı)
     var dt=smNow()-t0;
@@ -1332,29 +1723,45 @@ function smController(o){
       st.rebaseN++;
       return o.fromDocs(smApply(c.merged,lops).docs);
     },
-    /* Onarım ağı (incMap ya da scopeWrite açıkken): ekrandaki veriyi tam eşlemeyle (ezbersiz, kapsamsız) belgelere
+    /* Onarım ağı (incMap, scopeWrite ya da incRead açıkken): ekrandaki veriyi tam eşlemeyle (ezbersiz, kapsamsız) belgelere
        çevirip elimizdekiyle karşılaştırır. Fark ezberin ya da kapsamın kaçırdığı bir değişikliktir (ör. ekranın veriyi
-       yerinde değiştirmesi): gönderilir, ezber sıfırlanır, açık bayraklar bu oturumda kapanır.
-       Döner: { skipped } | { ops: fark sayısı }. Pahalıdır (tam eşleme): boşta ve seyrek çağrılır. */
+       yerinde değiştirmesi): gönderilir, ezber sıfırlanır, açık bayraklar bu oturumda kapanır. incRead açıkken ayrıca
+       ekran belgelerin tam kurulumuyla karşılaştırılır (bkz. belge başına okuma).
+       Döner: { skipped } | { ops: fark sayısı, read?: 1 }. Pahalıdır (tam eşleme): boşta ve seyrek çağrılır. */
     reconcile:function(){
-      var inc=incOn(),sc=scopeOn();
-      if(!docs||newer||held||(!inc&&!sc))return{skipped:true};
+      var inc=incOn(),sc=scopeOn(),ro=rdOn();
+      if(!docs||newer||held||(!inc&&!sc&&!ro))return{skipped:true};
       flush();
       if(held)return{skipped:true};
-      var ref=smToDocs(o.prep(o.getData()),docs),rops=smDiff(docs,ref);
-      st.reconN++;
-      if(rops.length){
-        st.reconMiss++;
-        var ps=rops.map(function(x){return x.path;}),why='boşta tam karşılaştırma '+rops.length+' fark buldu';
-        [inc&&'incMap',sc&&'scopeWrite'].forEach(function(n){
-          if(!n)return;
-          if(o.shadow)try{o.shadow(n,'uzlaşma: '+rops.length+' değişiklik kaçmıştı ('+ps.slice(0,4).join(', ')+')');}catch(e){}
-          if(o.trip)try{o.trip(n,why);}catch(e){}
-        });
-        for(var mk in memo)delete memo[mk];
-        docs=ref;own=null;noteSent(rops,ref);send(rops);
+      var res={ops:0};
+      if(inc||sc){
+        var ref=smToDocs(o.prep(o.getData()),docs),rops=smDiff(docs,ref);
+        st.reconN++;
+        if(rops.length){
+          st.reconMiss++;
+          var ps=rops.map(function(x){return x.path;}),why='boşta tam karşılaştırma '+rops.length+' fark buldu';
+          [inc&&'incMap',sc&&'scopeWrite'].forEach(function(n){
+            if(!n)return;
+            if(o.shadow)try{o.shadow(n,'uzlaşma: '+rops.length+' değişiklik kaçmıştı ('+ps.slice(0,4).join(', ')+')');}catch(e){}
+            if(o.trip)try{o.trip(n,why);}catch(e){}
+          });
+          for(var mk in memo)delete memo[mk];
+          docs=ref;own=null;noteSent(rops,ref);send(rops);
+        }
+        res.ops=rops.length;
       }
-      return{ops:rops.length};
+      /* Okuma tarafı (incRead): yolda ya da onay bekleyen yazım yokken ekran, belgelerin tam kurulumuyla aynı olmalı. */
+      if(ro&&!inflight&&!any(pendSet)&&!any(waitQ)&&!any(handQ)){
+        var full=o.fromDocs(docs),cur=o.getData();
+        st.reconN++;
+        if(smCanon(o.prep(full))!==smCanon(o.prep(cur))){
+          st.rdRecon++;st.reconMiss++;
+          if(o.shadow)try{o.shadow('incRead','uzlaşma: ekran tam kurulumdan farklıydı');}catch(e){}
+          if(o.trip)try{o.trip('incRead','boşta tam karşılaştırma ekranı farklı buldu');}catch(e){}
+          handled=full;o.apply(full,{cur:cur,base:docs,merged:docs});st.applyN++;res.read=1;
+        }
+      }
+      return res;
     },
     /* Toplu silme sigortasının tuttuğu gönderim: { n, sample } | null. */
     held:function(){return held;},
