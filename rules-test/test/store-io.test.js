@@ -15,7 +15,8 @@ const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'app', '468-
 const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
 // eslint-disable-next-line no-new-func
 const SM = new Function(cut('/* <store-map>', '/* </store-map> */') + cut('/* <store-io>', '/* </store-io> */')
-  + '; return { smToDocs, smFromDocs, smDiff, smCanon, smWrite, smListen, smController, smMigId };')();
+  + '; return { smToDocs, smFromDocs, smDiff, smCanon, smWrite, smListen, smController, smMigId, SM_ROOT };')();
+const SM_ROOT = SM.SM_ROOT;
 
 before(getEnv);
 beforeEach(async () => {
@@ -186,7 +187,9 @@ test('verinin üst düzey alanları state/root\'ta; çalışma alanı belgesi (s
 });
 
 /* ── denetleyici: iki cihaz, her birinin kendi "ekranı" ─────────────────────── */
-async function deviceCtl(uid = 'alice', teams, flags, reactQ) {
+/* opt.norm: okurken normalleştirme (migrate yerine; belirlenimci, kendi sonucuna uygulanınca değiştirmez). Verilince
+   belge başına okuyucu (mig) verilmez: okuyucu bu normalleştirmeyi bilmez. */
+async function deviceCtl(uid = 'alice', teams, flags, reactQ, opt = {}) {
   const screen = { data: null, status: '', notes: 0, errors: [], shadows: [], trips: [], holds: [], q: reactQ ? [] : null, applies: 0 };
   let ctl = null;
   const fsx = await device(uid);
@@ -202,10 +205,10 @@ async function deviceCtl(uid = 'alice', teams, flags, reactQ) {
       screen.q.push(prev => (!cx || prev === cx.cur || prev === d) ? d : (ctl.rebase(prev, cx) || d));
     },
     prep: d => { const c = Object.assign({}, d); delete c.activeTeamId; return c; },
-    fromDocs: docs => Object.assign(SM.smFromDocs(docs), { activeTeamId: 'T1' }),
+    fromDocs: docs => Object.assign(opt.norm ? opt.norm(SM.smFromDocs(docs)) : SM.smFromDocs(docs), { activeTeamId: 'T1' }),
     /* Belge başına okuma (S3): normalleştirme yok (fromDocs gibi), ekran hâli = ortak hâl + activeTeamId. Her cihazda
        verilir: bayrak kapalıyken her olayda gölgede sınanır. */
-    mig: SM.smMigId, view: m => Object.assign(m, { activeTeamId: 'T1' }),
+    mig: opt.norm ? undefined : SM.smMigId, view: m => Object.assign(m, { activeTeamId: 'T1' }),
     status: s => { screen.status = s; }, note: n => { screen.notes += n; }, error: e => { screen.errors.push(e); },
     hold: h => { screen.holds.push(h); },
   });
@@ -586,10 +589,15 @@ test('scopeWrite gölge (bayrak kapalı): her gönderimde kapsamlı fark tam far
   a.editS(d => upDay(d, D(1), x => ({ sessions: x.sessions.map(s => ({ ...s, name: 'Gün 1' })) }))); await a.ctl.idle();
   a.editS(d => upTeam(d, t => ({ athletes: t.athletes.filter(x => x.id !== 'a2') }))); await a.ctl.idle();
   a.editS(d => ({ ...d, exercises: d.exercises.concat([{ id: 'e2', name: 'Hip Thrust' }]) })); await a.ctl.idle();
-  await b.until(d => d.teams[0].athletes.length === 2 && d.exercises.length === 3 && d.teams[0].days[D(1)].sessions[0].name === 'Gün 1' && A1(d).tests[0].cmj === 55);
+  // Takımın tamamı kurulur (her nesne yeni) ve yeni bir park edilmiş sezon günü eklenir: yeni birimler de kapsamın içinde.
+  a.edit(d => { d.teams[0].seasons.push({ id: 'S9' }); d.teams[0].seasonData = { S9: { setup: { teamName: 'Eski' }, days: { '2025-05-01': { date: '2025-05-01', dailyNotes: '', sessions: [{ id: 's9', name: 'Eski', blocks: [] }] } }, weekOverrides: {} } }; });
+  await a.ctl.idle();
+  await b.until(d => d.teams[0].athletes.length === 2 && d.exercises.length === 3 && d.teams[0].days[D(1)].sessions[0].name === 'Gün 1' && A1(d).tests[0].cmj === 55
+    && d.teams[0].seasonData && d.teams[0].seasonData.S9);
   const sa = a.ctl.stats();
-  assert.ok(sa.scSh >= 4, 'her gönderim gölgede sınanmalı: ' + JSON.stringify(sa));
+  assert.ok(sa.scSh >= 5, 'her gönderim gölgede sınanmalı: ' + JSON.stringify(sa));
   assert.strictEqual(sa.scMiss, 0, JSON.stringify(a.screen.shadows));
+  assert.strictEqual(sa.nlSkip, 0, 'normalleştirme yokken kapsam dışına yazım olmamalı: ' + JSON.stringify(a.screen.shadows));
   assert.strictEqual(sa.scFall, 0, 'kapsam her düzenlemede çıkarılmalı: ' + JSON.stringify(sa));
   assert.strictEqual(sa.scN, 0, 'bayrak kapalıyken buluta tam fark gider');
   a.ctl.stop(); b.ctl.stop();
@@ -743,6 +751,91 @@ test('incRead açık: onaylanmamış yerel yazım taşıyan belge ekrana konmaz,
   assert.ok(!a.ctl.reconcile().read, 'onarım ağı fark bulmamalı');
   assert.ok(same(a.screen.data, b.screen.data), 'iki ekran birebir aynı olmalı');
   a.ctl.stop(); b.ctl.stop();
+});
+
+/* ── Senkron analizi S3b: normalleştirme yerelde kalır (normLocal) ─────────────
+   Buluttaki belgelerde eski biçim var: takım belgesinde `legacy`, a2'de `pos2` (yeni yeri position), kökte `oldRoot`.
+   Okuyan cihaz normalleştirir (migrate gibi). Bayrak açıkken bir gönderim yalnızca kişinin değiştirdiği birimlere gider. */
+const NORM = d => {
+  delete d.oldRoot;
+  (d.teams || []).forEach(t => { delete t.legacy; (t.athletes || []).forEach(a => { if (a.pos2 !== undefined) { a.position = a.pos2; delete a.pos2; } }); });
+  return d;
+};
+const legacyData = () => { const d = sample(); d.oldRoot = 1; d.teams[0].legacy = 1; d.teams[0].athletes[2].pos2 = 'X'; return d; };
+const raw = async p => { const s = await (await device()).doc(WS + '/' + (p || SM_ROOT)).get(); return s.exists ? s.data() : null; };
+const normScreen = () => NORM(clone(legacyData()));
+
+test('normLocal gölge (bayrak kapalı): ilk düzenleme normalleştirmeyi de yazar (bugünkü davranış), sayılır ve bildirilir', async () => {
+  await start(legacyData());
+  const a = await deviceCtl('alice', undefined, {}, false, { norm: NORM });
+  await a.until(d => same(d.teams, normScreen().teams));
+  a.editS(d => upAth(d, 'a0', () => ({ position: 'C' }))); await a.ctl.idle();
+  assert.strictEqual((await raw('teams/T1/athletes/a0')).position, 'C');
+  assert.strictEqual((await raw('teams/T1/athletes/a2')).pos2, undefined, 'bayrak kapalıyken normalleştirme yazılır');
+  const s = a.ctl.stats();
+  assert.ok(s.nlSkip >= 1 && s.nlN === 0, JSON.stringify(s));
+  assert.ok(a.screen.shadows.some(x => x.startsWith('normLocal:')), JSON.stringify(a.screen.shadows));
+  a.ctl.stop();
+});
+
+test('normLocal açık: düzenleme yalnızca değişen birime gider; dokunulmayan birimin eski biçimi bulutta kalır; okuyan cihaz aynı ekranı kurar', async () => {
+  await start(legacyData());
+  const F = { normLocal: true };
+  const a = await deviceCtl('alice', undefined, F, false, { norm: NORM }), b = await deviceCtl('alice', undefined, F, false, { norm: NORM });
+  await a.until(d => same(d.teams, normScreen().teams)); await b.until(d => same(d.teams, normScreen().teams));
+  a.editS(d => upAth(d, 'a0', () => ({ position: 'C' }))); await a.ctl.idle();
+  assert.strictEqual((await raw('teams/T1/athletes/a0')).position, 'C');
+  assert.strictEqual((await raw('teams/T1/athletes/a2')).pos2, 'X', 'dokunulmayan sporcu yazılmamalı');
+  assert.strictEqual((await raw('teams/T1')).legacy, 1, 'dokunulmayan takım belgesi yazılmamalı');
+  assert.strictEqual((await raw('')).oldRoot, 1, 'dokunulmayan kök yazılmamalı');
+  await b.until(d => A0(d).position === 'C');
+  // a2'nin kendisi düzenlenince birimi bütünüyle (normalleştirilmiş) yazılır.
+  b.editS(d => upAth(d, 'a2', () => ({ name: 'Yeni' }))); await b.ctl.idle();
+  const a2 = await raw('teams/T1/athletes/a2');
+  assert.ok(a2.name === 'Yeni' && a2.position === 'X' && a2.pos2 === undefined, JSON.stringify(a2));
+  assert.strictEqual((await raw('teams/T1')).legacy, 1);
+  // Takım başı düzenlenince takım belgesi normalleşir; kök hâlâ dokunulmadı.
+  a.editS(d => upTeam(d, t => ({ setup: { ...t.setup, teamName: 'B' } }))); await a.ctl.idle();
+  const t1 = await raw('teams/T1');
+  assert.ok(t1.legacy === undefined, JSON.stringify(t1));
+  assert.strictEqual((await raw('')).oldRoot, 1);
+  const fin = d => A0(d).position === 'C' && d.teams[0].athletes[2].name === 'Yeni' && d.teams[0].setup.teamName === 'B';
+  await a.until(fin); await b.until(fin);
+  const c = await deviceCtl('alice', undefined, {}, false, { norm: NORM }); await c.until(fin);
+  assert.ok(same(c.screen.data, a.screen.data) && same(a.screen.data, b.screen.data), 'yazılan hâl okunduğunda üç ekran birebir aynı');
+  const sa = a.ctl.stats(), sb = b.ctl.stats();
+  assert.ok(sa.nlN >= 1 && sb.nlN >= 1, JSON.stringify([sa, sb]));
+  assert.deepStrictEqual(a.screen.trips.concat(b.screen.trips), []);
+  a.ctl.stop(); b.ctl.stop(); c.ctl.stop();
+});
+
+test('normLocal + scopeWrite açık: kapsamlı yazım normalleştirme yazmaz; onarım ağı normalleştirmeyi fark saymaz; kapsam çıkmayınca (takım ekleme) yalnızca değişen birimler', async () => {
+  await start(legacyData());
+  const a = await deviceCtl('alice', undefined, { normLocal: true, scopeWrite: true }, false, { norm: NORM });
+  await a.until(d => same(d.teams, normScreen().teams));
+  a.editS(d => upDay(d, D(0), () => ({ dailyNotes: 'N' }))); await a.ctl.idle();
+  assert.strictEqual((await raw('teams/T1/athletes/a2')).pos2, 'X');
+  assert.strictEqual((await raw('teams/T1')).legacy, 1);
+  const r = a.ctl.reconcile(); await a.ctl.idle();
+  assert.strictEqual(r.ops, 0, 'onarım ağı normalleştirmeyi kaçırılmış değişiklik saymamalı');
+  assert.strictEqual((await raw('')).oldRoot, 1);
+  // Yerinde değiştirme (kapsamın göremediği) yine bulunur ve yalnızca o birim gönderilir.
+  a.editS(d => upAth(d, 'a1', () => ({ position: 'F' })));
+  A0(a.screen.data).name = 'Yerinde';
+  const r2 = a.ctl.reconcile(); await a.ctl.idle();
+  assert.ok(r2.ops >= 1, 'yerinde değişiklik bulunmalı');
+  assert.strictEqual((await raw('teams/T1/athletes/a0')).name, 'Yerinde');
+  assert.strictEqual((await raw('teams/T1/athletes/a2')).pos2, 'X', 'onarım ağı da normalleştirme yazmamalı');
+  // Takım ekleme: kapsam çıkarılamaz → tam fark, değişen birimlerle sınırlanır.
+  a.editS(d => ({ ...d, teams: d.teams.concat([{ id: 'T2', setup: { teamName: 'U16' }, days: {}, weekOverrides: {}, staff: [], seasons: [{ id: 'X' }], activeSeasonId: 'X', seasonData: {}, athletes: [] }]) }));
+  await a.ctl.idle();
+  assert.ok(await raw('teams/T2'), 'yeni takım yazılmalı');
+  assert.strictEqual((await raw('teams/T1/athletes/a2')).pos2, 'X');
+  assert.strictEqual((await raw('teams/T1')).legacy, 1);
+  const c = await deviceCtl('alice', undefined, {}, false, { norm: NORM });
+  await c.until(d => d.teams.length === 2 && A0(d).name === 'Yerinde');
+  assert.ok(same(c.screen.data, a.screen.data), 'yazılan hâl okunduğunda ekranla aynı');
+  a.ctl.stop(); c.ctl.stop();
 });
 
 /* ── Faz 5: kulüp üyeleri ────────────────────────────────────────────────── */

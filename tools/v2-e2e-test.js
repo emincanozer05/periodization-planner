@@ -378,7 +378,7 @@ const SEED = () => {
       const t13 = canon((await data(D)).teams);
       check('aynı sezonda D ve H ekranı birebir aynı', !!(await until(async () => canon((await data(H)).teams) === t13, 8000)));
     }
-    const bad13 = await Promise.all([D, H].map(pg => pg.evaluate(() => /gölge uyuşmazlığı|bayrak kendiliğinden kapandı|v2: hata/.test(slogText()))));
+    const bad13 = await Promise.all([D, H].map(pg => pg.evaluate(() => (slogText().match(/[^\n]*(gölge uyuşmazlığı|bayrak kendiliğinden kapandı|v2: hata)[^\n]*(\n[^\n]*)?/g) || []).join(' ¦ ').slice(0, 400))));
     check('13. bölümde uyuşmazlık ya da senkron hatası yok', !bad13.some(Boolean), JSON.stringify(bad13));
     check('13. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
 
@@ -434,9 +434,44 @@ const SEED = () => {
       const t15 = canon({ t: (await data(D)).teams, e: (await data(D)).exercises });
       check('J ve D ekranı birebir aynı', !!(await until(async () => canon({ t: (await data(J)).teams, e: (await data(J)).exercises }) === t15, 8000)));
     }
-    const bad15 = await Promise.all([D, J].map(pg => pg.evaluate(() => /gölge uyuşmazlığı|bayrak kendiliğinden kapandı|v2: hata/.test(slogText()))));
+    const bad15 = await Promise.all([D, J].map(pg => pg.evaluate(() => (slogText().match(/[^\n]*(gölge uyuşmazlığı|bayrak kendiliğinden kapandı|v2: hata)[^\n]*(\n[^\n]*)?/g) || []).join(' ¦ ').slice(0, 400))));
     check('15. bölümde uyuşmazlık, kapanma ya da senkron hatası yok (J açık, D gölgede)', !bad15.some(Boolean), JSON.stringify(bad15));
     check('15. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+    /* Senkron analizi S3b — normalleştirme yerelde kalır (normLocal). Buluta eski biçim konur (gerçek migrate'in okurken
+       düzelttiği şeyler): takım belgesinde notionSync, a2'de phoneCode yok. K üç bayrakla (normLocal, scopeWrite, incRead):
+       düzenleme yalnızca değişen birime gider; dokunulmayan birimin eski biçimi bulutta kalır; okuyan cihazlar aynı ekranı kurar. */
+    console.log('\n== 16. normalleştirme yerelde kalır');
+    const TP = `workspaces/${UID}/teams/T1`, AP = id => `${TP}/athletes/${id}`;
+    await admin(async db => {
+      const t = (await db.doc(TP).get()).data(); await db.doc(TP).set({ ...t, notionSync: { workerUrl: 'eski' } });
+      const a = (await db.doc(AP('a2')).get()).data(); delete a.phoneCode; await db.doc(AP('a2')).set(a);
+    });
+    const K = await open('K', UID, '?syncflag=normLocal,scopeWrite,incRead');
+    check('K\'de normLocal, scopeWrite, incRead açık', !!(await until(() => K.evaluate(() => syncFlag('normLocal') && syncFlag('scopeWrite') && syncFlag('incRead')), 10000)));
+    await until(async () => (await data(K)).teams && ath(await data(K), 'a2'), 20000);
+    check('K ekranında eski biçim normalleşmiş (a2 phoneCode var, notionSync yok)', !!(await until(async () => { const d = await data(K); return ath(d, 'a2').phoneCode && !('notionSync' in d.teams[0]); }, 10000)));
+    await editS(K, 'a0', "a.position='N0'; return a;");
+    check('K\'nin düzenlemesi bulutta', !!(await until(async () => ((await get(AP('a0'))) || {}).position === 'N0')));
+    await sleep(1500);
+    check('dokunulmayan sporcunun eski biçimi bulutta kaldı (a2 phoneCode yok)', !('phoneCode' in (await get(AP('a2')))));
+    check('dokunulmayan takım belgesinin eski biçimi bulutta kaldı (notionSync)', !!((await get(TP)).notionSync));
+    await editS(K, 'a2', "a.name='Normal'; return a;");
+    check('düzenlenen sporcu bütünüyle normalleşmiş yazıldı (a2 phoneCode)', !!(await until(async () => { const a = await get(AP('a2')); return a && a.name === 'Normal' && !!a.phoneCode; })));
+    check('takım belgesi hâlâ dokunulmadı', !!((await get(TP)).notionSync));
+    await K.evaluate(() => __setData(d => ({ ...d, teams: d.teams.map((t, i) => i ? t : { ...t, setup: { ...t.setup, teamName: 'S3b Takım' } }) })));
+    check('takım düzenlenince takım belgesi normalleşti (notionSync gitti)', !!(await until(async () => !('notionSync' in (await get(TP))))));
+    {
+      const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+      const fin16 = d => ath(d, 'a0').position === 'N0' && ath(d, 'a2').name === 'Normal' && d.teams[0].setup.teamName === 'S3b Takım';
+      check('D son hâli gösteriyor', !!(await until(async () => fin16(await data(D)))));
+      const kd = await data(K), dd = await data(D);
+      check('K ve D ekranı birebir aynı', canon({ t: kd.teams, e: kd.exercises }) === canon({ t: dd.teams, e: dd.exercises }));
+    }
+    const st16 = await K.evaluate(() => JSON.stringify(slogText().match(/v2: (gölge uyuşmazlığı|uzlaşma)[^\n]*/g) || []));
+    const bad16 = await K.evaluate(() => /gölge uyuşmazlığı \((normLocal|scopeWrite|incRead)\)|bayrak kendiliğinden kapandı|v2: hata/.test(slogText()));
+    check('16. bölümde K\'de uyuşmazlık, kapanma ya da senkron hatası yok', !bad16, st16);
+    check('16. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
   } catch (e) {
     fail++; console.log('  FAIL beklenmeyen hata: ' + (e && e.stack || e));
   } finally {

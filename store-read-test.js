@@ -17,6 +17,11 @@
 
    Ayrıca migrate'in parçalara bölünmüş hâli eski tek parça hâliyle aynı sonucu verir (M1, birkaç eski biçimle).
 
+   W (S3b, normLocal): bulutta eski biçimli belgeler; kişi normalleştirilmiş ekranda düzenler, gönderim yalnızca değişen
+   birimlere gider (smUnitsChanged / smKeepUnits). Her adımda:
+     W1  yazılan hâl okunduğunda (migrate) ekranın normalleştirilmiş hâlinin aynısı
+     W2  düzenleme yoksa hiçbir yazım yok (normalleştirme kendiliğinden yazılmaz)
+
    Kullanım:  node store-read-test.js                       (CI: küçük hesap, 3 tohum × 120 adım)
               node store-read-test.js --size large --steps 300 --seed 4
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -24,7 +29,8 @@
 const { loadApp } = require('./tools/load-app.js');
 const { makeFixture, prng } = require('./tools/sync-fixture.js');
 
-const A = loadApp(['migrate', 'MIGRATE_PARTS', 'smToDocs', 'smFromDocs', 'smDiff', 'smCanon', 'smReader', 'smMigId', 'migrateTeam', 'migrateRoot']);
+const A = loadApp(['migrate', 'MIGRATE_PARTS', 'smToDocs', 'smFromDocs', 'smDiff', 'smApply', 'smCanon', 'smReader', 'smMigId', 'migrateTeam', 'migrateRoot',
+  'smUnitsChanged', 'smKeepUnits', 'smCoupled']);
 
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : d; };
@@ -168,6 +174,34 @@ for (const seed of SEEDS) {
   ok(all === 0 || keep / all > 0.8, `R2 tohum ${seed}: değişmeyen sporcular korunmadı (%${(100 * keep / Math.max(1, all)).toFixed(1)})`);
   console.log(`  tohum ${seed}: ${STEPS} adım, artımlı ${rdN} (tam yola düşen ${rdNull}), korunan sporcu %${(100 * keep / Math.max(1, all)).toFixed(1)}, ` +
     `okuma ort. artımlı ${(tIncr / STEPS).toFixed(2)} ms · tam ${(tFull / STEPS).toFixed(1)} ms`);
+}
+
+/* ── W: normalleştirme yerelde kalır ── */
+for (const seed of SEEDS) {
+  const r = prng(seed * 7919 + 3);
+  const E = edits(r);
+  const raw0 = legacy(clone(makeFixture(SIZE, seed)), r);
+  delete raw0.activeTeamId;
+  let docs = A.smToDocs(raw0);
+  let screen = full(docs);
+  let nW = 0, nFull = 0, noop = 0, coupled = 0;
+  { const first = A.smDiff(docs, A.smToDocs(screen, docs)).length; ok(first > 0, `W tohum ${seed}: eski biçimli hesapta normalleştirme farkı olmalı (sınamanın anlamı)`); }
+  for (let i = 0; i < STEPS; i++) {
+    const [name, fn] = E[Math.floor(r() * E.length)];
+    const tag = `tohum ${seed} adım ${i} (${name})`;
+    const next = clone(screen); fn(next);
+    const a = A.smToDocs(screen, docs), b = A.smToDocs(next, docs);
+    const U = A.smUnitsChanged(a, b), all = A.smDiff(docs, b);
+    let ops = A.smKeepUnits(all, U, docs, b);
+    if (A.smCoupled(ops, docs, b)) { ops = all; coupled++; }   // temsil değişiyor: süzülmez (denetleyicideki gibi)
+    nW += ops.length; nFull += all.length;
+    if (canon(next) === canon(screen)) { noop++; ok(ops.length === 0, 'W2 düzenleme yokken yazım: ' + tag, ops.slice(0, 3).map(x => x.path).join(', ')); }
+    const nd = A.smApply(docs, ops).docs;
+    const back = full(nd), want = full(b);
+    ok(canon(back) === canon(want), 'W1 yazılan hâl okununca ekranın normalleştirilmiş hâlinden farklı: ' + tag, firstDiff(back, want));
+    docs = nd; screen = back;
+  }
+  console.log(`  W tohum ${seed}: ${STEPS} adım (düzenlemesiz ${noop}, bağlı birim ${coupled}), yazım ${nW} · tam farkla ${nFull} (%${(100 * nW / Math.max(1, nFull)).toFixed(1)})`);
 }
 
 if (failures.length) console.log('\n  KALANLAR:\n  · ' + failures.join('\n  · '));
