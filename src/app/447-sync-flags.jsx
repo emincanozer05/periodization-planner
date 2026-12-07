@@ -26,6 +26,7 @@ const SYNC_FLAGS={
   incMap:'Artımlı eşleme: gönderimde yalnızca değişen kayıtların belgeleri kurulur ve karşılaştırılır (468 → smToDocs memo); boşta tam karşılaştırmayla denetlenir',
   scopeWrite:'Kapsamlı yazım (senkron analizi S2): değişen parça (sporcu, takvim günü, takım, kütüphane) nesne kimliğinden çıkarılır, yalnızca onun belgeleri kurulup karşılaştırılır (468 → smScope / smScopeDocs); boşta tam karşılaştırmayla denetlenir',
   delGuard:'Toplu silme sigortası (senkron analizi K2): üst kaydı duran 10 ya da daha fazla ana kaydı birden silen gönderim tutulur, kişiye sorulur (468 → smDelGuard)',
+  normLocal:'Normalleştirme yerelde kalır (senkron analizi S3b): okurken yapılan normalleştirme (migrate) buluta kendiliğinden yazılmaz; bir gönderim yalnızca kişinin değiştirdiği birimlere (sporcu, takvim günü, takım, kütüphane, kök) gider (468 → smController.compute)',
   incRead:'Belge başına okuma (senkron analizi S3): gelen değişiklikte yalnızca değişen dal (sporcu, takvim günü, takım, kütüphane) kurulup normalleştirilir ve ekrana yamanır; onaylanmamış yerel yazım taşıyan belge onay gelene kadar ekrana konmaz (468 → smReader); boşta tam kurulumla denetlenir',
 };
 const SYNC_FLAG_LS='coachos_syncflag_';

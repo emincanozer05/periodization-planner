@@ -5,7 +5,7 @@
 
 ## Değişmezler (CI denetliyor)
 
-- Üst düzey ad sayısı: **2301**, yinelenen: **0**
+- Üst düzey ad sayısı: **2307**, yinelenen: **0**
 - Yükleme sırasında (erken) ileriye başvuru: **0**
 
 ## Çekirdek parçalar (en çok bağlanılanlar)
@@ -118,7 +118,7 @@ Parça, kendinden SONRA gelen bir parçadaki adı yalnızca bir işlevin içinde
 | 70 | `privacy-notice` | 5 | `prelude`, `dates-language-factories` |
 | 71 | `billing` | 4 | `prelude`, `dates-language-factories`, `sync-infra-chunking-merge`, `ai-coach`↑ |
 | 72 | `account` | 7 | `prelude`, `dates-language-factories`, `photo-local-media-store`, `sync-infra-chunking-merge`, `privacy-notice`, `ai-coach`↑ |
-| 73 | `store-map` | 105 | `team-data-migration` |
+| 73 | `store-map` | 111 | `team-data-migration` |
 | 74 | `team-access` | 7 | `prelude`, `dates-language-factories`, `sync-infra-chunking-merge` |
 | 75 | `exercise-taxonomy-text` | 22 | `prelude`, `dates-language-factories`, `move-taxonomy`¹ |
 | 76 | `exercise-video-picker` | 6 | `prelude`, `dates-language-factories`, `photo-local-media-store`, `exercise-taxonomy-text` |
