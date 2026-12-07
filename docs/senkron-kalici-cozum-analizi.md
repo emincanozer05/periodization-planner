@@ -1,6 +1,6 @@
 # Senkron — Kalıcı Çözüm Analizi (çok kullanıcılı CoachOS)
 
-> **Durum:** Kararlar alındı (D1–D4, D6) · S0 ve S1 tamam · **Tarih:** 2026-12-06
+> **Durum:** Kararlar alındı (D1–D4, D6) · S0, S1 ve S2 tamam · yedekler açık · **Tarih:** 2026-12-07
 > İlgili belgeler: [`senkron-gecis-plani.md`](senkron-gecis-plani.md) (kayıt bazlı yapıya geçiş, Faz 0–7),
 > [`senkron-hiz-plani.md`](senkron-hiz-plani.md) (R0–R6), [`veri-modeli.md`](veri-modeli.md).
 > Bu belge kod okumasına dayanır; her bulgu dosya ve satırla gösterilir. Uygulama ilerlemesi en alttaki **İlerleme** bölümünde.
@@ -324,6 +324,9 @@ sayıları) için sayı henüz verilmedi; okuma maliyeti ölçümü ve Aşama B 
 
 ## 9. Yedek ayarları (D4) — Firebase Console / gcloud, kod dışı
 
+**Durum (2026-12-07): açık.** Proje sahibi Console'dan açtı: point-in-time recovery (7 gün) ve günlük yedek
+(98 gün saklama). Aşağıdaki komutlar yeniden kurulum ya da başka bir proje için.
+
 Depodan ya da CI'dan yapılamaz (proje yetkisi ister). Proje sahibinin bir kez çalıştırması yeterli:
 
 ```bash
@@ -347,4 +350,6 @@ POINT_IN_TIME_RECOVERY_ENABLED`; `gcloud firestore backups schedules list --data
 |---|---|---|---|
 | 2026-12-06 | — | Analiz | #814 |
 | 2026-12-06 | S0 | Kimlik: zaman + 10 kriptografik rastgele karakter (`030 → uid`). Sürüm kapısı: `SYNC_CLIENT` (447), `config/sync.minClient`; eski sürüm yazmaz (eski ve yeni senkron), ekran salt okunur, "yenile" uyarısı. Kişiye ait sezon (v2): `smSeasonView` / `smSeasonShared` (468), `455`'te okurken kişinin seçimi, yazarken ortak sezon; seçim cihazda. store-map-test +13; uçtan uca bölüm 13 (kişiye ait sezon, iki cihaz + yeniden yükleme) ve 14 (sürüm kapısı), 94/94; emulator 82/82. Yedek komutları (§9) | #817 |
-| 2026-12-06 | S1 | Veri deposu (`445 → createDataStore`): `data` React dışında, `690` `useSyncExternalStore` ile okur, `setData(fn)` anında uygulanır; eski senkron `dataRef`'i depodan okur (`450 → getData`) ve depoda efektin henüz görmediği düzenlemeyi bekleyen düzenleme sayar. **Eski senkronda gerçek bir veri kaybı yarışı kapandı:** kullanıcının çizilmemiş düzenlemesiyle aynı anda başka cihazın yazımı gelince düzenleme siliniyordu (sync-test yeni senaryo: eski kurulumda 2/4 düşüyor, depoyla 4/4). Araçlar `window.__COACHOS_STORE`. sync-test 132/132, uçtan uca 94/94, duman testi 14 sekme önce/sonra birebir, sync-loop-test temiz | bu PR |
+| 2026-12-06 | S1 | Veri deposu (`445 → createDataStore`): `data` React dışında, `690` `useSyncExternalStore` ile okur, `setData(fn)` anında uygulanır; eski senkron `dataRef`'i depodan okur (`450 → getData`) ve depoda efektin henüz görmediği düzenlemeyi bekleyen düzenleme sayar. **Eski senkronda gerçek bir veri kaybı yarışı kapandı:** kullanıcının çizilmemiş düzenlemesiyle aynı anda başka cihazın yazımı gelince düzenleme siliniyordu (sync-test yeni senaryo: eski kurulumda 2/4 düşüyor, depoyla 4/4). Araçlar `window.__COACHOS_STORE`. sync-test 132/132, uçtan uca 94/94, duman testi 14 sekme önce/sonra birebir, sync-loop-test temiz | #818 |
+| 2026-12-07 | D4 | Point-in-time recovery ve günlük yedek (98 gün) Console'dan açıldı (§9) | — |
+| 2026-12-07 | S2 | **Kapsamlı yazım** (`scopeWrite` bayrağı, 468): değişen parça önceki ve sonraki veri yalnızca nesne kimliğiyle karşılaştırılarak çıkarılır (`smScope`); birimler kök belge, kütüphane, takım + sezon belgeleri, takvimin tek günü, tek sporcu. Yalnızca o birimlerin belgeleri kurulur ve karşılaştırılır (`smScopeDocs`); hangi belgenin hangi birime ait olduğu bir dizinde tutulur (`smOwnIndex`, adım adım güncellenir). Kapsam ekranlara dokunmadan çıkarılır: `updAth` / `updateTeam` zaten değişmeyen her şeyi aynı nesne bırakıyor. Kapsam güvenle sınırlanamazsa (takım eklendi/silindi, bölünemeyen yapı, bir kimliğin kapsam dışında da geçmesi) takımın tamamı ya da tam yol. Bayrak kapalıyken gölge: her gönderimde kapsamlı farkın yazımları tam farkınkiyle karşılaştırılır; açıkken onarım ağı `reconcile` (boşta tam karşılaştırma, fark bulursa bayrak kapanır). **Toplu silme sigortası** (`delGuard` bayrağı, K2): üst kaydı duran 10 ya da daha fazla ana kaydı birden silen gönderim tutulur, CloudBar "Gönder / Geri al" diye sorar; tutulurken gelen başka cihaz düzenlemesi ekrana gelir, hiçbir şey silinmez. Yazımın beklemeden gitmesi mevcut `pipeWrite` bayrağı; üç bayrak pilotta (S7) `config/sync.flags` ile açılır. Testler: store-map-test 119 (kapsamlı fark 21, sigorta 7), eşdeğerlik testine D5 (3 tohum × 150 adım birebir; kapsamlı iş tam eşlemenin ~%3'ü), emulator +5 (gölge, iki cihaz aynı anda, yerinde değiştirme → onarım ağı, sigorta gölge/açık), uçtan uca bölüm 15 | bu PR |

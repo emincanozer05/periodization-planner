@@ -396,6 +396,47 @@ const SEED = () => {
     await edit(D, "d.teams[0].athletes.find(a=>a.id==='a1').position='OPEN';");
     check('kapı kalkınca bekleyen düzenleme de gönderildi', !!(await until(async () => { const a0 = await get(`workspaces/${UID}/teams/T1/athletes/a0`), a1 = await get(`workspaces/${UID}/teams/T1/athletes/a1`); return a0.position === 'GATE' && a1.position === 'OPEN'; })));
     check('14. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+    /* Senkron analizi S2 — kapsamlı yazım (scopeWrite) ve toplu silme sigortası (delGuard): G iki bayrakla, D gölgede.
+       Düzenlemeler uygulamanın güncelleyicileri gibi yapısal paylaşımlı (değişmeyen her şey aynı nesne). */
+    console.log('\n== 15. kapsamlı yazım ve toplu silme sigortası');
+    const J = await open('J', UID, '?syncflag=scopeWrite,delGuard');
+    check('J\'de scopeWrite ve delGuard açık', !!(await until(() => J.evaluate(() => syncFlag('scopeWrite') && syncFlag('delGuard')), 10000)), await J.evaluate(() => syncFlagsReport()));
+    await until(async () => (await data(J)).teams && ath(await data(J), 'a1'), 20000);
+    for (let i = 0; i < 4; i++) {
+      await editS(J, 'a0', `a.tests[0].cmj=${120 + i}; return a;`);
+      await editS(D, 'a2', `a.position='G${i}'; return a;`);
+      await sleep(120);
+    }
+    const fin15 = d => ath(d, 'a0').tests[0].cmj === 123 && ath(d, 'a2').position === 'G3';
+    for (const [n, pg] of [['D', D], ['J', J]]) check(n + ' son hâli gösteriyor', !!(await until(async () => fin15(await data(pg)))));
+    check('J\'nin kapsamlı yazımı bulutta', ((await get(`workspaces/${UID}/teams/T1/tests/t0`)) || {}).cmj === 123);
+    await J.evaluate(() => __setData(d => ({ ...d, exercises: (d.exercises || []).concat(Array.from({ length: 12 }, (_, i) => ({ id: 'g' + i, name: 'Toplu ' + i }))) })));
+    check('12 egzersiz buluta yazıldı', !!(await until(() => get(`workspaces/${UID}/exercises/g11`))));
+    const dropG = () => J.evaluate(() => __setData(d => ({ ...d, exercises: d.exercises.filter(e => !/^g\d+$/.test(e.id)) })));
+    const heldBox = () => J.evaluate(() => [...document.querySelectorAll('[role=alert]')].some(x => /12 kaydı birden siliyor|deletes 12 records/.test(x.innerText)));
+    const answer = re => J.evaluate(src => { const box = [...document.querySelectorAll('[role=alert]')].find(x => /kaydı birden siliyor|records at once/.test(x.innerText));
+      const a = box && [...box.querySelectorAll('a')].find(x => new RegExp(src).test(x.innerText.trim())); if (a) a.click(); return !!a; }, re);
+    await dropG();
+    check('J sigorta uyarısını gösteriyor (12 kayıt)', !!(await until(heldBox, 10000)));
+    await sleep(1500);
+    check('tutulan silme buluta gitmedi', !!(await get(`workspaces/${UID}/exercises/g0`)));
+    check('"Geri al" tıklandı', await answer('^(Geri al|Undo)$'));
+    check('geri al: egzersizler J\'nin ekranına döndü, uyarı kalktı', !!(await until(async () => (await data(J)).exercises.some(e => e.id === 'g11') && !(await heldBox()))));
+    check('geri al: bulutta egzersizler duruyor', !!(await get(`workspaces/${UID}/exercises/g11`)));
+    await dropG();
+    check('ikinci silmede yine uyarı', !!(await until(heldBox, 10000)));
+    check('"Gönder" tıklandı', await answer('^(Gönder|Send)$'));
+    check('gönder: silme buluta gitti', !!(await until(async () => !(await get(`workspaces/${UID}/exercises/g0`)) && !(await get(`workspaces/${UID}/exercises/g11`)))));
+    check('D silmeyi görüyor', !!(await until(async () => !(await data(D)).exercises.some(e => /^g\d+$/.test(e.id)))));
+    {
+      const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+      const t15 = canon({ t: (await data(D)).teams, e: (await data(D)).exercises });
+      check('J ve D ekranı birebir aynı', !!(await until(async () => canon({ t: (await data(J)).teams, e: (await data(J)).exercises }) === t15, 8000)));
+    }
+    const bad15 = await Promise.all([D, J].map(pg => pg.evaluate(() => /gölge uyuşmazlığı|bayrak kendiliğinden kapandı|v2: hata/.test(slogText()))));
+    check('15. bölümde uyuşmazlık, kapanma ya da senkron hatası yok (J açık, D gölgede)', !bad15.some(Boolean), JSON.stringify(bad15));
+    check('15. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
   } catch (e) {
     fail++; console.log('  FAIL beklenmeyen hata: ' + (e && e.stack || e));
   } finally {

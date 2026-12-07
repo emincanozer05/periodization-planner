@@ -402,6 +402,7 @@ function SyncDiag({sync,onClose}){
 
 function CloudBar({sync,onOpen}){
   const{user,status,syncErr,syncNote,clearSyncNote,syncWarn,outdated}=sync;
+  const held=sync.v2&&sync.v2.held;   // toplu silme sigortası (468 → delGuard): gönderim tutuldu, kişiye soruluyor
   const[diagOpen,setDiagOpen]=useState(false);
   const dot={offline:'var(--dim)',syncing:'var(--yellow)',synced:'var(--green)',error:'var(--red)'}[status];
   const label={offline:L('Çevrimdışı','Offline'),syncing:L('Senkronize ediliyor…','Syncing…'),synced:L('Senkronize','Synced'),error:L('Senkron hatası!','Sync error!')}[status];
@@ -447,6 +448,16 @@ function CloudBar({sync,onOpen}){
         <b>{L('Uygulamanın yeni sürümü var.','A new version of the app is available.')}</b> {L('Verin güvende; bu sürüm değişiklik kaydetmiyor. Devam etmek için sayfayı yenile.','Your data is safe; this version does not save changes. Reload the page to continue.')}
         <a style={{display:'block',marginTop:6,color:'var(--accent2)',cursor:'pointer',fontWeight:600}}
            onClick={()=>{try{location.reload();}catch(e){}}}>{L('Şimdi yenile','Reload now')}</a>
+      </div>
+    )}
+    {held&&(
+      <div role="alert" style={{margin:'6px 0 0',padding:'8px 10px',border:'1px solid var(--yellow)',borderRadius:6,
+                   background:'rgba(250,204,21,.08)',color:'var(--yellow)',fontSize:11,lineHeight:1.5}}>
+        <b>{L('Son değişiklik '+held.n+' kaydı birden siliyor.','Your last change deletes '+held.n+' records at once.')}</b> {L('Bilerek yaptıysan gönder. Yapmadıysan geri al: buluttaki veri değişmeden kalır.','If you meant it, send it. If not, undo: the data in the cloud stays as it is.')}
+        <div style={{display:'flex',gap:12,marginTop:6}}>
+          <a style={{color:'var(--accent2)',cursor:'pointer',fontWeight:600}} onClick={()=>sync.v2.release(true)}>{L('Gönder','Send')}</a>
+          <a style={{color:'var(--accent2)',cursor:'pointer',fontWeight:600}} onClick={()=>sync.v2.release(false)}>{L('Geri al','Undo')}</a>
+        </div>
       </div>
     )}
     {!syncErr&&syncWarn&&(

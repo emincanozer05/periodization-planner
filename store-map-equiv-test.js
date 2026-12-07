@@ -11,6 +11,9 @@
          çıktısı ve ezberiyle) her adımda tam eşlemeyle (ezbersiz smToDocs + smDiff) aynı belgeleri ve aynı
          yazımları üretir. Düzenlemeler ekranlardaki gibi YAPISAL PAYLAŞIMLI yapılır (değişmeyen kayıt aynı
          nesne kalır), yoksa ezber hiç sınanmazdı. Uzun koşu: `--steps 20000 --size large`.
+     D5  KAPSAMLI ≡ REFERANS (senkron analizi S2): değişen parça nesne kimliğinden çıkarılır (smScope), yalnızca o
+         parçanın belgeleri kurulup karşılaştırılır (smScopeDocs); belgeler ve yazımlar tam eşlemeyle birebir aynı.
+         Birim dizini (smOwnIndex) adım adım güncellenir ve ara ara baştan kurulanla karşılaştırılır.
 
    Kullanım:  node store-map-equiv-test.js                 (CI: küçük hesap, 3 tohum × 150 adım)
               node store-map-equiv-test.js --steps 20000 --seed 7 --size large
@@ -28,7 +31,7 @@ const W = { n: 0 };
 const body = src.slice(a, z).replace('function smCanon(v){', 'function smCanon(v){__W.n++;');
 if (body === src.slice(a, z)) { console.error('smCanon bulunamadı'); process.exit(1); }
 // eslint-disable-next-line no-new-func
-const SM = new Function('__W', body + '; return { smToDocs, smFromDocs, smDiff, smApply, smCanon, smCheckDocs };')(W);
+const SM = new Function('__W', body + '; return { smToDocs, smFromDocs, smDiff, smApply, smCanon, smCheckDocs, smScope, smScopeDocs, smOwnIndex, smOwnApply };')(W);
 
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : d; };
@@ -61,7 +64,11 @@ function share(oldV, newV) {
   if (oldV === newV) return oldV;
   if (!oldV || !newV || typeof oldV !== 'object' || typeof newV !== 'object' || Array.isArray(oldV) !== Array.isArray(newV)) return newV;
   if (SM.smCanon(oldV) === SM.smCanon(newV)) return oldV;
-  if (Array.isArray(newV)) return newV.map((x, i) => share(oldV[i], x));
+  if (Array.isArray(newV)) {
+    /* Kimlikli kayıtlar kimlikle eşleşir (filter/splice sonrası kayan kayıt yine aynı nesne kalır, React'taki gibi). */
+    const byId = new Map(); oldV.forEach(x => { if (x && typeof x === 'object' && x.id != null && !byId.has(x.id)) byId.set(x.id, x); });
+    return newV.map((x, i) => share(x && typeof x === 'object' && x.id != null && byId.has(x.id) ? byId.get(x.id) : oldV[i], x));
+  }
   const r = {}; for (const k of Object.keys(newV)) r[k] = share(oldV[k], newV[k]); return r;
 }
 
@@ -120,7 +127,8 @@ for (const seed of SEEDS) {
   let data = strip(makeFixture(SIZE, seed));
   let prev = SM.smToDocs(data);
   const candidate = makeCandidate(data);
-  let workRef = 0, workCan = 0;
+  let idx = SM.smOwnIndex(prev);
+  let workRef = 0, workCan = 0, workSc = 0, scN = 0, scNull = 0;
   const count = {};
   const t0 = Date.now();
   for (let i = 0; i < STEPS; i++) {
@@ -146,8 +154,26 @@ for (const seed of SEEDS) {
     const sameDocs = Object.keys(ref.docs).length === Object.keys(can.docs).length &&
       Object.keys(ref.docs).every(p => p in can.docs && SM.smCanon(can.docs[p]) === SM.smCanon(ref.docs[p]));
     (sameDocs && opsKey(can.ops) === opsKey(ref.ops)) ? pass++ : bad('D4 aday ≠ referans: ' + tag);
+    // D5
+    W.n = 0; const sc = SM.smScope(data, next); const scr = sc && SM.smScopeDocs(next, prev, sc, data, idx); workSc += W.n;
+    if (scr) {
+      scN++;
+      const sameSc = Object.keys(ref.docs).length === Object.keys(scr.next).length &&
+        Object.keys(ref.docs).every(p => p in scr.next && SM.smCanon(scr.next[p]) === SM.smCanon(ref.docs[p]));
+      (sameSc && opsKey(scr.ops) === opsKey(ref.ops)) ? pass++ : bad('D5 kapsamlı ≠ referans: ' + tag,
+        opsKey(scr.ops).slice(0, 300) + '\n       ≠ ' + opsKey(ref.ops).slice(0, 300));
+      SM.smOwnApply(idx, scr.drop, scr.add);
+    } else { scNull++; idx = SM.smOwnIndex(ref.docs); }
+    if (i % 25 === 24) {
+      const fresh = SM.smOwnIndex(ref.docs), norm = x => JSON.stringify(Object.keys(x.u).sort().map(k => [k, Object.keys(x.u[k]).sort()]));
+      norm(fresh) === norm(idx) ? pass++ : bad('D5 birim dizini adım adım güncellenince baştan kurulandan farklı: ' + tag);
+    }
     data = next; prev = ref.docs;
   }
+  /* Kapsam hemen her düzenlemede çıkarılmalı (zincirde takım ekleme/silme yok) ve iş tam eşlemenin küçük bir kesri olmalı. */
+  scNull === 0 ? pass++ : bad(`tohum ${seed}: ${scNull} adımda kapsam çıkarılamadı`);
+  const scRatio = workSc / Math.max(1, workRef);
+  scRatio < 0.08 ? pass++ : bad(`tohum ${seed}: kapsamlı fark tam eşlemenin %${(scRatio * 100).toFixed(1)}'i kadar metne çevirdi (sınır %8)`);
   /* İŞ BÜTÇESİ (senkron hız planı R3): aday, düzenleme başına tam eşlemenin %10'undan az metne çevirme
      yapmalı. Biri ileride ezberi bozan (her şeyi yeniden kuran/karşılaştıran) bir değişiklik yaparsa kırmızı. */
   const ratio = workCan / Math.max(1, workRef);
@@ -157,7 +183,7 @@ for (const seed of SEEDS) {
   rate > 0.9 ? pass++ : bad(`tohum ${seed}: ezber devrede değil (yeniden kullanılan belge oranı %${(rate * 100).toFixed(1)})`);
   const iss = SM.smCheckDocs(prev).issues.filter(x => x.kind !== 'nested-array');
   iss.length === 0 ? pass++ : bad(`tohum ${seed}: zincirin sonunda Firestore'a yazılamayacak belge`, JSON.stringify(iss.slice(0, 3)));
-  console.log(`  tohum ${seed}: ${STEPS} adım, ${Object.keys(count).length} düzenleme türü, ${((Date.now() - t0) / 1000).toFixed(1)} sn, ezberden kullanılan belge %${(rate * 100).toFixed(1)}, iş oranı %${(ratio * 100).toFixed(2)}`);
+  console.log(`  tohum ${seed}: ${STEPS} adım, ${Object.keys(count).length} düzenleme türü, ${((Date.now() - t0) / 1000).toFixed(1)} sn, ezberden kullanılan belge %${(rate * 100).toFixed(1)}, iş oranı %${(ratio * 100).toFixed(2)}, kapsamlı iş oranı %${(scRatio * 100).toFixed(2)}`);
 }
 
 if (failures.length) console.log('\n  KALANLAR:\n  · ' + failures.join('\n  · '));
