@@ -838,6 +838,117 @@ test('normLocal + scopeWrite açık: kapsamlı yazım normalleştirme yazmaz; on
   a.ctl.stop(); c.ctl.stop();
 });
 
+/* ── Senkron analizi S4: yumuşak silme ve çöp kutusu (softDel) ──────────────── */
+const SOFT = { softDel: true };
+const A2 = d => d.teams[0].athletes.find(a => a.id === 'a2');
+test('softDel açık: silinen sporcu çöpe gider (belge durur, işaretli); bayrağı kapalı cihaz da gizler; çöp grubu; geri al iki ekrana döner', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl('alice', undefined, SOFT), b = await deviceCtl();
+  await a.until(d => !!A2(d)); await b.until(d => !!A2(d));
+  a.edit(d => { d.teams[0].athletes = d.teams[0].athletes.filter(x => x.id !== 'a2'); });
+  await a.ctl.idle();
+  await b.until(d => !A2(d) && d.teams[0].athletes.length === 2);
+  const r = await raw('teams/T1/athletes/a2');
+  assert.ok(r && r.name === 'Sporcu 2 ğüş' && r._delG && r._delBy === 'alice' && r._del, 'belge çöpte durmalı: ' + JSON.stringify(r));
+  await a.until(() => a.ctl.trash().length === 1 && a.ctl.trash()[0].at != null);
+  const g = a.ctl.trash()[0];
+  assert.deepStrictEqual([g.items[0].kind, g.items[0].label, g.by], ['athletes', 'Sporcu 2 ğüş', 'alice']);
+  assert.ok(g.n >= 2 && g.paths.every(p => p === 'teams/T1/athletes/a2' || /\/(tests|logs|athleteDays|athleteSessions)\//.test(p)), JSON.stringify(g.paths));
+  assert.strictEqual(b.ctl.trash().length, 1);
+  const res = await a.ctl.restore(g.g);
+  assert.ok(res.n === g.paths.length && !res.failed && !res.blocked, JSON.stringify(res));
+  await a.until(d => !!A2(d)); await b.until(d => !!A2(d) && same(d.teams, data.teams));
+  assert.ok(same(a.screen.data.teams, data.teams), 'geri gelen sporcu silinmeden önceki hâliyle');
+  assert.strictEqual((await raw('teams/T1/athletes/a2'))._delG, undefined);
+  await a.until(() => a.ctl.trash().length === 0);
+  assert.deepStrictEqual([a.screen.errors.length, b.screen.errors.length, a.screen.notes, b.screen.notes], [0, 0, 0, 0]);
+  a.ctl.stop(); b.ctl.stop();
+});
+
+test('softDel: biri siler, öbürü (çevrimdışı) düzenler → düzenleme reddedilmez, çöpteki kayda işlenir; geri alınınca son hâliyle döner', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl('alice', undefined, SOFT), b = await deviceCtl('alice', undefined, SOFT);
+  await a.until(d => !!A2(d)); await b.until(d => !!A2(d));
+  b.ctl.stop();                                                 // B güncelleme almıyor
+  a.edit(d => { d.teams[0].athletes = d.teams[0].athletes.filter(x => x.id !== 'a2'); d.teams[0].days[D(3)].sessions = []; });
+  await a.ctl.idle();
+  b.edit(d => { A2(d).position = 'C'; A2(d).tests[0].cmj = 77; d.teams[0].days[D(3)].sessions[0].name = 'Çöpte düzenlendi'; });
+  await b.ctl.idle();
+  assert.strictEqual(b.screen.notes, 0, 'silinmiş kayda düzenleme notu düşmemeli');
+  assert.strictEqual(b.screen.errors.length, 0);
+  const r = await raw('teams/T1/athletes/a2');
+  assert.ok(r._delG && r.position === 'C', 'düzenleme çöpteki kayıtta: ' + JSON.stringify(r));
+  const c = await deviceCtl();
+  await c.until(d => !A2(d) && d.teams[0].days[D(3)].sessions.length === 0);
+  await c.until(() => c.ctl.trash().length === 1);
+  await c.ctl.restore(c.ctl.trash()[0].g);
+  await c.until(d => !!A2(d) && A2(d).position === 'C' && A2(d).tests[0].cmj === 77 && d.teams[0].days[D(3)].sessions[0].name === 'Çöpte düzenlendi');
+  await a.until(d => !!A2(d) && A2(d).position === 'C' && d.teams[0].days[D(3)].sessions[0].name === 'Çöpte düzenlendi');
+  assert.ok(same(a.screen.data.teams, c.screen.data.teams));
+  a.ctl.stop(); c.ctl.stop();
+});
+
+test('softDel: kalıcı sil hemen kaldırır; bayrak kapalıyken silme bugünkü gibi kalıcı', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl('alice', undefined, SOFT);
+  await a.until(d => !!A2(d));
+  a.edit(d => { d.exercises = d.exercises.filter(x => x.id !== 'e1'); });
+  await a.ctl.idle();
+  await a.until(() => a.ctl.trash().length === 1);
+  const g = a.ctl.trash()[0];
+  assert.deepStrictEqual([g.items[0].kind, g.items[0].label], ['exercises', 'RDL']);
+  assert.ok((await raw('exercises/e1'))._delG);
+  const res = await a.ctl.purge(g.g);
+  assert.strictEqual(res.failed, 0);
+  assert.strictEqual(await raw('exercises/e1'), null);
+  await a.until(() => a.ctl.trash().length === 0);
+  a.ctl.stop();
+  const h = await deviceCtl();                                  // bayrak kapalı
+  await h.until(d => !!A2(d));
+  h.edit(d => { d.teams[0].athletes = d.teams[0].athletes.filter(x => x.id !== 'a2'); });
+  await h.ctl.idle();
+  assert.strictEqual(await raw('teams/T1/athletes/a2'), null);
+  assert.strictEqual(h.ctl.trash().length, 0);
+  h.ctl.stop();
+});
+
+test('softDel + üyeler: koç takımı çöpe atamaz; yöneticinin çöpe attığı takım koçun ekranından gider, geri alınınca döner; üst kaydı çöpteki kayıt önce takım ister', async () => {
+  await twoTeams();
+  const owner = await deviceCtl('alice', undefined, SOFT), bob = await deviceCtl('bob', ['T1'], SOFT), dave = await deviceCtl('dave', ['*']);
+  await owner.until(d => d.teams.length === 2); await bob.until(d => d.teams.length === 1); await dave.until(d => d.teams.length === 2);
+  bob.edit(d => { d.teams = []; });
+  await bob.ctl.idle();
+  assert.ok(bob.screen.errors.some(e => e.code === 'permission-denied'), 'koçun takım silmesi reddedilmeli');
+  assert.ok(!(await raw('teams/T1'))._delG);
+  bob.ctl.stop();
+  const bob2 = await deviceCtl('bob', ['T1'], SOFT);
+  await bob2.until(d => d.teams.length === 1);
+  // sahip önce T2'nin sporcusunu, sonra T2'yi siler (iki ayrı grup)
+  owner.edit(d => { d.teams[1].athletes = []; });
+  await owner.ctl.idle();
+  owner.edit(d => { d.teams = d.teams.filter(t => t.id !== 'T2'); });
+  await owner.ctl.idle();
+  await dave.until(d => d.teams.length === 1 && d.teams[0].id === 'T1');
+  await owner.until(() => owner.ctl.trash().length === 2);
+  const [gT, gA] = owner.ctl.trash();                           // en yeni önce: takım
+  assert.deepStrictEqual([gT.items[0].kind, gT.items[0].label, gA.items[0].kind, gA.items[0].label], ['team', 'U16', 'athletes', 'Genç']);
+  assert.deepStrictEqual(await owner.ctl.restore(gA.g), { blocked: 'team', label: 'U16' });
+  // sahip T1'i çöpe atar: yalnız T1'e erişen koçun tek belge dinleyicisi de gizler
+  owner.edit(d => { d.teams = d.teams.filter(t => t.id !== 'T1'); });
+  await owner.ctl.idle();
+  await bob2.until(d => d.teams.length === 0);
+  await owner.until(() => owner.ctl.trash().length === 3);
+  await owner.ctl.restore(owner.ctl.trash()[0].g);
+  await bob2.until(d => d.teams.length === 1 && A0(d).name === 'Sporcu 0 ğüş');
+  await owner.ctl.restore(gT.g);
+  await dave.until(d => d.teams.length === 2 && d.teams.find(t => t.id === 'T2').athletes.length === 0);
+  await owner.ctl.restore(gA.g);
+  await dave.until(d => d.teams.length === 2 && (d.teams.find(t => t.id === 'T2').athletes[0] || {}).name === 'Genç');
+  await owner.until(d => d.teams.length === 2 && same(d.teams, dave.screen.data.teams));
+  assert.strictEqual(owner.screen.errors.length, 0);
+  owner.ctl.stop(); bob2.ctl.stop(); dave.ctl.stop();
+});
+
 /* ── Faz 5: kulüp üyeleri ────────────────────────────────────────────────── */
 async function twoTeams() {
   const data = sample();

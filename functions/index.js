@@ -603,3 +603,24 @@ exports.deleteAccount = functions
       throw new functions.https.HttpsError('internal', 'Hesap silinirken bir hata oldu. Tekrar dene; kalan kayıtlar silinir.', { code: 'INTERNAL' });
     }
   });
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ÇÖP KUTUSU (senkron analizi S4 §5.4) — günde bir kez, 30 günü geçen çöp kayıtlarını kalıcı siler.
+   Uygulama silinen kaydı kaldırmaz, işaretler (`_del`, `_delG`); Ayarlar → Çöp kutusu'ndan geri alınabilir.
+   Mantık: trash/purge.js (saf, test: test/trash.test.js). Zamanlanmış fonksiyon Cloud Scheduler ister
+   (Blaze); deploy edilemezse çöp yalnızca birikir, uygulamada hiçbir şey bozulmaz.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const trashPurge = require('./trash/purge');
+exports.purgeTrash = functions
+  .region(REGION)
+  .runWith({ timeoutSeconds: 540, memory: '512MB' })
+  .pubsub.schedule('every day 03:17')
+  .timeZone('Europe/Istanbul')
+  .onRun(async () => {
+    await trashPurge.purgeTrash({
+      db: db(),
+      now: () => Date.now(),
+      log: (level, event, fields) => (functions.logger[level] || functions.logger.info)('trash: ' + event, fields || {}),
+    });
+    return null;
+  });

@@ -1274,6 +1274,49 @@ var SM_BATCH=400;
    kurallar sahipliğin değiştirilmesine izin vermez. */
 var SM_ROOT='state/root';
 function smRef(fs,wsPath,rel){return fs.doc(wsPath+'/'+(rel===''?SM_ROOT:rel));}
+/* ── ÇÖP KUTUSU (yumuşak silme, senkron analizi S4 §5.4, K7) ─────────────────
+   Çöpteki belge `_delG` taşır (grup kimliği; `_del` sunucu zamanıdır, yazım onaylanana kadar null okunur — işaret olarak
+   `_delG` kullanılır). Okuyan HER cihaz (bayrak kapalı olsa da) böyle bir belgeyi yokmuş gibi okur; çöp kutusu ekranı onları
+   gruplar hâlinde gösterir. 30 günü geçenleri sunucu siler (functions/trash.js → purgeTrash). */
+var SM_DEL_KEYS=['_del','_delBy','_delG'];
+var SM_TRASH_DAYS=30;
+function smGid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function smIsDel(d){return !!(d&&d._delG!=null);}
+/* İçerik taşımayan çöp belgesi (yalnızca silme ve damga alanları): başka cihazın önceden kaldırdığı belgeye düşen yumuşak silme
+   böyle bir koçan bırakır. Geri alınmaz, kaldırılır (boş belge ekrana bozuk kayıt olarak dönerdi). */
+function smTrashStub(d){for(var k in d)if(SM_META.indexOf(k)<0&&SM_DEL_KEYS.indexOf(k)<0)return false;return true;}
+var SM_TRASH_RANK={team:0,athletes:1,seasons:2,sessions:3,tests:4,injuries:4,measurements:4,athleteSessions:5,athleteDays:6,logs:6,days:7};
+function smTrashKind(p){var s=p.split('/');if(s[0]!=='teams')return s[0];return s.length===2?'team':s[2];}
+/* trash verilirse takımın adı çöpteki etkin sezon belgesinden okunur (takım adı sezonun setup'ında durur). */
+function smTrashLabel(p,d,trash){
+  var v=d&&(d.name||d.title||d.teamName||(d.setup&&d.setup.teamName)||d.label||d.date||d._date||d._key);
+  if(v==null&&trash&&/^teams\/[^/]+$/.test(p)){
+    var pre=p+'/seasons/';
+    for(var q in trash){var s=trash[q];if(q.indexOf(pre)===0&&s&&s._active&&s.setup&&s.setup.teamName){v=s.setup.teamName;break;}}
+  }
+  return typeof v==='string'||typeof v==='number'?String(v):p.split('/').pop();
+}
+function smMillis(v){return v&&typeof v.toMillis==='function'?v.toMillis():(typeof v==='number'?v:(v instanceof Date?v.getTime():null));}
+/* trash: yol → ham belge (smListen). Gruplar, en yeni silme önce: { g, at (ms | null: onay bekliyor), by, n, items:[{path,kind,label}] }
+   items önemine göre sıralı (takım, sporcu, sezon…); koçanlar sayılmaz. */
+function smTrashGroups(trash){
+  var G={},out=[];
+  Object.keys(trash||{}).forEach(function(p){
+    var d=trash[p],g=d._delG;if(g==null)return;
+    var x=G[g]||(G[g]={g:g,at:null,by:d._delBy||null,n:0,items:[],paths:[]});
+    x.paths.push(p);
+    var t=smMillis(d._del);if(t!=null&&(x.at==null||t<x.at))x.at=t;
+    if(smTrashStub(d))return;
+    x.n++;x.items.push({path:p,kind:smTrashKind(p),label:smTrashLabel(p,d,trash)});
+  });
+  for(var g in G){
+    var x=G[g];
+    x.items.sort(function(a,b){var ra=SM_TRASH_RANK[a.kind],rb=SM_TRASH_RANK[b.kind];ra=ra==null?8:ra;rb=rb==null?8:rb;return ra-rb||(a.path<b.path?-1:a.path>b.path?1:0);});
+    out.push(x);
+  }
+  out.sort(function(a,b){if(a.at==null)return b.at==null?0:-1;if(b.at==null)return 1;return b.at-a.at;});
+  return out;
+}
 
 /* Yazım listesini Firestore'a uygular. Toplu yazım (batch) atomiktir: içindeki bir update var
    olmayan belgeye düşerse (başka cihaz silmiş) bütün paket reddedilir. O zaman paketin işlemleri
@@ -1282,12 +1325,19 @@ function smRef(fs,wsPath,rel){return fs.doc(wsPath+'/'+(rel===''?SM_ROOT:rel));}
 /* opts.noRetry (pipeWrite): paket "silinmiş belgeye düzenleme" ile reddedilirse işlemler tek tek ESKİ
    değerleriyle yeniden denenmez — arkasından daha yeni bir yazım çoktan gitmiş olabilir, eski değer onu ezerdi.
    Reddedilen paket ve sonrası `retry` olarak döner; çağıran (denetleyici) o yolları EN GÜNCEL hâlden yeniden yazar. */
+/* opts.soft (softDel, senkron analizi S4 §5.4): silme belgeyi kaldırmaz, çöpe atar — `_del` (sunucu zamanı), `_delBy`, `_delG`
+   (bu çağrının silme grubu: birlikte silinenler birlikte geri alınır) birleştirilerek yazılır. Belge durduğu için ona düşen
+   düzenleme (başka cihaz) reddedilmez, çöpteki kayda işlenir; geri alınınca son hâliyle döner. */
 async function smWrite(fs,wsPath,ops,K,opts){
   var meta=function(){var m={_at:K.FieldValue.serverTimestamp()};if(K.uid)m._by=K.uid;return m;};
+  var soft=!!(opts&&opts.soft),g=soft?smGid():null;
   var one=function(b,op){
     var ref=smRef(fs,wsPath,op.path);
     if(op.op==='set')b.set(ref,Object.assign({},op.data,meta()));
-    else if(op.op==='delete')b.delete(ref);
+    else if(op.op==='delete'){
+      if(soft){var m=meta();m._del=K.FieldValue.serverTimestamp();m._delG=g;if(K.uid)m._delBy=K.uid;b.set(ref,m,{merge:true});}
+      else b.delete(ref);
+    }
     else{
       var args=[];
       op.fields.forEach(function(f){args.push(new (Function.prototype.bind.apply(K.FieldPath,[null].concat(f.path)))(),f.del?K.FieldValue.delete():f.value);});
@@ -1326,8 +1376,12 @@ var SM_TEAM_COLS=['seasons','days','sessions','athletes','tests','injuries','mea
    belgeler bir öncekiyle aynıdır (senkron hız planı R2 → metaSkip). Kuşkuda true (tam yol).
    info.settled: içeriği değişmeden onaylanmamış yazımı biten (sunucunun son sözü olan) belgeler. Belge başına okuma
    (incRead) onaylanmamış yazım taşıyan belgeyi ekrana koymaz; onayı gelince bunlarla koyar. */
-function smListen(fs,wsPath,onDocs,onError,teams){
+/* Çöpteki belge (smIsDel) yokmuş gibi okunur (onDocs'a girmez), `trash`te tutulur: dönen işlevin trash() ile okunur,
+   değişince opts.onTrash() çağrılır. Çöpteki takımın koleksiyonları dinlenmeye devam eder (geri alınınca canlı döner). */
+function smListen(fs,wsPath,onDocs,onError,teams,opts){
   var docs={},waiting={},subs={},teamSubs={},dead=false,queued=false,lastInfo={fromCache:false,pending:false};
+  var trash={},trashDirty=false,onTrash=opts&&opts.onTrash;
+  var trashPut=function(rel,d){if(d===undefined){if(!(rel in trash))return;delete trash[rel];}else trash[rel]=d;trashDirty=true;};
   var changed=true,docSig={},paths={},pend={};   // paths: son onDocs'tan beri içeriği değişen belgeler (echoSkip); pend: onlardan onaylanmamış yerel yazım taşıyanlar (staleEcho)
   var dp={},settled={};                            // dp: belgenin son bilinen "onaylanmamış yazım" durumu; settled: bkz. info.settled
   var hp=function(m){return !!(m&&m.hasPendingWrites);};
@@ -1337,6 +1391,7 @@ function smListen(fs,wsPath,onDocs,onError,teams){
     Promise.resolve().then(function(){
       queued=false;
       if(dead||Object.keys(waiting).length)return;
+      if(trashDirty){trashDirty=false;if(onTrash)try{onTrash();}catch(e){}}
       var copy={};for(var p in docs)copy[p]=docs[p];
       var info={fromCache:lastInfo.fromCache,pending:lastInfo.pending,changed:changed,paths:Object.keys(paths),pend:pend,settled:Object.keys(settled)};
       changed=false;paths={};pend={};settled={};
@@ -1354,8 +1409,15 @@ function smListen(fs,wsPath,onDocs,onError,teams){
          atıldığından içerik aynıysa bu bir içerik değişimi değildir: eski nesne korunur, olay sessiz kalır. */
       snap.docChanges({includeMetadataChanges:true}).forEach(function(ch){
         var rel=colRel+'/'+ch.doc.id;
-        if(ch.type==='removed'){delete docs[rel];changed=true;paths[rel]=1;delete pend[rel];delete dp[rel];delete settled[rel];return;}
-        var nd=strip(ch.doc.data()),h=hp(ch.doc.metadata);
+        if(ch.type==='removed'){trashPut(rel);if(docs[rel]!==undefined){delete docs[rel];changed=true;paths[rel]=1;}delete pend[rel];delete dp[rel];delete settled[rel];return;}
+        var raw=ch.doc.data();
+        if(smIsDel(raw)){   // çöpe atıldı (ya da çöpteyken düzenlendi): ekran için silinmiş
+          trashPut(rel,raw);
+          if(docs[rel]!==undefined){delete docs[rel];changed=true;paths[rel]=1;}
+          delete pend[rel];delete dp[rel];delete settled[rel];return;
+        }
+        trashPut(rel);
+        var nd=strip(raw),h=hp(ch.doc.metadata);
         if(ch.type==='modified'&&docs[rel]!==undefined&&smCanon(docs[rel])===smCanon(nd)){
           if(!h)delete pend[rel];                    // aynı turda değişip onaylandı: son hâli sunucununki
           if(dp[rel]&&!h&&!paths[rel])settled[rel]=1;
@@ -1377,6 +1439,7 @@ function smListen(fs,wsPath,onDocs,onError,teams){
     (teamSubs[tid]||[]).forEach(function(k){if(subs[k])subs[k]();delete subs[k];delete waiting[k];});
     delete teamSubs[tid];
     var pre='teams/'+tid+'/';for(var p in docs)if(p.indexOf(pre)===0){delete docs[p];paths[p]=1;}
+    for(var q in trash)if(q.indexOf(pre)===0)trashPut(q);
     changed=true;
   };
   waiting.ws=1;
@@ -1398,8 +1461,10 @@ function smListen(fs,wsPath,onDocs,onError,teams){
     teams.forEach(function(tid){
       var key='td:'+tid;waiting[key]=1;
       subs[key]=fs.doc(wsPath+'/teams/'+tid).onSnapshot({includeMetadataChanges:true},function(snap){
-        if(snap.exists){docs['teams/'+tid]=strip(snap.data());addTeam(tid);}
-        else{delete docs['teams/'+tid];dropTeam(tid);}
+        var raw=snap.exists?snap.data():undefined;
+        if(raw&&smIsDel(raw)){trashPut('teams/'+tid,raw);delete docs['teams/'+tid];addTeam(tid);}   // çöpteki takım: koleksiyonları dinlenir
+        else if(raw){trashPut('teams/'+tid);docs['teams/'+tid]=strip(raw);addTeam(tid);}
+        else{trashPut('teams/'+tid);delete docs['teams/'+tid];dropTeam(tid);}
         var h=hp(snap.metadata),rel='teams/'+tid;
         if(docChanged(rel,docs[rel])){changed=true;paths[rel]=1;delete settled[rel];if(h)pend[rel]=1;else delete pend[rel];}
         else{if(!h)delete pend[rel];if(dp[rel]&&!h&&!paths[rel])settled[rel]=1;}
@@ -1408,7 +1473,9 @@ function smListen(fs,wsPath,onDocs,onError,teams){
       },err);
     });
   }
-  return function(){dead=true;Object.keys(subs).forEach(function(k){try{subs[k]();}catch(e){}});};
+  var off=function(){dead=true;Object.keys(subs).forEach(function(k){try{subs[k]();}catch(e){}});};
+  off.trash=function(){var r={};for(var p in trash)r[p]=trash[p];return r;};
+  return off;
 }
 
 /* Denetleyici: bir cihazın yeni yapıyla senkronu (React'tan bağımsız; emulator testinde iki cihaz
@@ -1611,6 +1678,10 @@ function smController(o){
          yeniden yazılır (reassert); gerçekten silinmiş belgeye düşen düzenleme bildirilir.
        • Başka bir hata (yetki vb.) → bayrak bu oturumda kapanır, hata her zamanki gibi bildirilir. */
   var serialWait=0;
+  /* YUMUŞAK SİLME (softDel, senkron analizi S4). Bayrak açıkken gönderimdeki silmeler çöpe atar (smWrite opts.soft). Denetleyici
+     içinde işlem yine 'delete'tir (fark, yankı, sigorta aynı); okuyan cihaz çöpteki belgeyi silinmiş okur. */
+  var softOn=function(){return !!(o.flag&&o.flag('softDel'));};
+  var wopt=function(x){var r=x||{};if(softOn())r.soft=true;return r;};
   var ack=function(t0){var dt=smNow()-t0;st.writeN++;st.ackMs+=dt;if(dt>st.ackMax)st.ackMax=dt;};
   var reassert=async function(rops){
     var seen={},paths=[],failed=[];
@@ -1622,7 +1693,7 @@ function smController(o){
       if(cur===undefined)op={op:'delete',path:p};
       else if(orig.op==='update')op={op:'update',path:p,fields:orig.fields.map(function(f){var v=smGetIn(cur,f.path);return v===undefined?{path:f.path,del:true}:{path:f.path,value:v};})};
       else op={op:'set',path:p,data:cur};
-      var r=await smWrite(o.fs,o.wsPath,[op],o.K,{noRetry:true});
+      var r=await smWrite(o.fs,o.wsPath,[op],o.K,wopt({noRetry:true}));
       if(r.retry)failed.push(p);
     }
     if(failed.length)o.note(failed.length);
@@ -1633,7 +1704,7 @@ function smController(o){
       st.pipeN++;
       var t1=smNow();
       handed(ops,1);
-      var p=smWrite(o.fs,o.wsPath,ops,o.K,{noRetry:true}).then(function(r){
+      var p=smWrite(o.fs,o.wsPath,ops,o.K,wopt({noRetry:true})).then(function(r){
         handed(ops,-1);ack(t1);
         if(r.retry){st.pipeRetry++;return reassert(r.retry);}
       }).catch(function(e){
@@ -1648,7 +1719,7 @@ function smController(o){
     var t0=0;
     queued(ops,1);
     var hd=false;
-    chain=chain.then(function(){t0=smNow();var w=smWrite(o.fs,o.wsPath,ops,o.K);queued(ops,-1);handed(ops,1);hd=true;return w;}).then(function(r){
+    chain=chain.then(function(){t0=smNow();var w=smWrite(o.fs,o.wsPath,ops,o.K,wopt());queued(ops,-1);handed(ops,1);hd=true;return w;}).then(function(r){
       ack(t0);
       if(r.failed.length)o.note(r.failed.length);
     }).catch(function(e){o.error(e);}).then(function(){if(hd)handed(ops,-1);serialWait--;inflight--;report();});
@@ -1818,7 +1889,7 @@ function smController(o){
     report();
   };
   return{
-    start:function(){if(!off)off=smListen(o.fs,o.wsPath,onDocs,o.error,o.teams);},
+    start:function(){if(!off)off=smListen(o.fs,o.wsPath,onDocs,o.error,o.teams,{onTrash:o.onTrash});},
     stop:function(){if(off){off();off=null;}},
     changed:flush,                      // ekranda veri değişti
     ready:function(){return docs!==null;},
@@ -1885,6 +1956,29 @@ function smController(o){
     },
     /* Toplu silme sigortasının tuttuğu gönderim: { n, sample } | null. */
     held:function(){return held;},
+    /* ÇÖP KUTUSU (S4). trash(): silme grupları (smTrashGroups). restore(g): grubun belgelerinden silme işaretleri kaldırılır,
+       kayıtlar çöpteyken aldıkları düzenlemelerle döner (koçanlar kaldırılır). Takımı ayrı bir grupla çöpteyse önce o geri
+       alınmalı: { blocked:'team', label }. purge(g): grup hemen kalıcı silinir. İkisi de { n, failed } döner. */
+    trash:function(){return smTrashGroups(off&&off.trash?off.trash():{});},
+    restore:async function(g){
+      var t=off&&off.trash?off.trash():{},ps=Object.keys(t).filter(function(p){return t[p]._delG===g;});
+      for(var i=0;i<ps.length;i++){   // üst kayıt (takım, sporcu) başka bir grupla çöpteyse geri alınan kayıt görünmezdi
+        var s=ps[i].split('/'),tp=s[0]==='teams'&&s.length>2?'teams/'+s[1]:null,d=t[ps[i]];
+        if(tp&&t[tp]&&t[tp]._delG!==g)return{blocked:'team',label:smTrashLabel(tp,t[tp],t)};
+        var ap=tp&&SM_ATH_COLS[s[2]]&&d._a!=null?tp+'/athletes/'+d._a:null;
+        if(ap&&t[ap]&&t[ap]._delG!==g)return{blocked:'athlete',label:smTrashLabel(ap,t[ap])};
+      }
+      var un=SM_DEL_KEYS.map(function(k){return{path:[k],del:true};});
+      var ops=ps.map(function(p){return smTrashStub(t[p])?{op:'delete',path:p}:{op:'update',path:p,fields:un};});
+      var r=await smWrite(o.fs,o.wsPath,ops,o.K);
+      return{n:ops.length,failed:r.failed.length};
+    },
+    purge:async function(g){
+      var t=off&&off.trash?off.trash():{};
+      var ops=Object.keys(t).filter(function(p){return t[p]._delG===g;}).map(function(p){return{op:'delete',path:p};});
+      var r=await smWrite(o.fs,o.wsPath,ops,o.K);
+      return{n:ops.length,failed:r.failed.length};
+    },
     /* Kişinin cevabı: true → tutulan düzenleme (ve arkasından yapılanlar) gönderilir; false → ekran buluttaki hâle
        döner (gönderilmemiş düzenlemeler geri alınır). */
     release:function(ok){

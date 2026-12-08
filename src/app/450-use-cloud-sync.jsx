@@ -1736,7 +1736,8 @@ function useCloudSync(data,setData,getData){
   return{user,status,authLoading,syncErr,syncNote,clearSyncNote:()=>setSyncNote(''),syncWarn,
     /* Faz 5: açık kulüp ve bu kişinin oradaki rolü (yeni yapı etkin değilse ws/role null). */
     v2:{active:v2On,ws:v2.ws,role:v2.role,teams:v2.teams,clubs:v2.clubs,select:v2.select,hold:legacyHold&&!v2On,loading:!!v2.loading,
-      held:v2On?v2.held:null,release:v2.release},   // toplu silme sigortası (455 → held/release)
+      held:v2On?v2.held:null,release:v2.release,   // toplu silme sigortası (455 → held/release)
+      trash:v2.trash,trashV:v2.trashV,restore:v2.restore,purge:v2.purge},   // çöp kutusu (455; S4)
     outdated,   // sürüm kapısı (447): bu sürüm buluttaki en düşük sürümün altında → ekran salt okunur, yazım yok
     sizeReport:()=>syncSizeReport(dataRef.current),
     /* Kayıt bazlı senkron ön kontrolü (468-store-map.jsx): hiçbir şey yazmaz. */

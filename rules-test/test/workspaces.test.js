@@ -1,11 +1,14 @@
 /* Çalışma alanı kuralları (senkron Faz 1): üyelik, roller, takım kapsamı, davet, eski senkronun kilidi. */
 const { test, before, after, beforeEach } = require('node:test');
 const { assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, writeBatch, Timestamp } = require('firebase/firestore');
+const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, collection, writeBatch, Timestamp } = require('firebase/firestore');
 const { getEnv, seed, as } = require('./env');
 
 before(getEnv);
-beforeEach(async () => (await getEnv()).clearFirestore());
+beforeEach(async () => {
+  // Emülatör, önceki dosyada ağı kapatılıp açılmış bir istemcinin akışı kapanırken temizliği bir kez 500 ile reddedebiliyor: bir kez yeniden denenir.
+  try { await (await getEnv()).clearFirestore(); } catch (e) { await new Promise(r => setTimeout(r, 500)); await (await getEnv()).clearFirestore(); }
+});
 after(async () => (await getEnv()).cleanup());
 
 const db = ctx => ctx.firestore();
@@ -93,6 +96,29 @@ test('koç düzenler (takım verisi, kütüphane); üye yönetemez', async () =>
   await assertFails(setDoc(doc(bob, 'workspaces/alice/members/eve'), { uid: 'eve', role: 'coach', teams: ['*'] }));
   await assertFails(updateDoc(doc(bob, 'workspaces/alice/members/bob'), { teams: ['*'] }));   // kendine yetki veremez
   await assertFails(deleteDoc(doc(bob, 'workspaces/alice/teams/T1')));                       // takımı silemez
+});
+
+// ── çöp kutusu (senkron S4) ─────────────────────────────────────────────────
+test('çöp: koç kaydı çöpe atar ve geri alır; takımı çöpe atamaz, geri alamaz, çöpte takım kuramaz', async () => {
+  await seedWs();
+  const bob = db(await as('bob'));
+  const ts = Timestamp.now();
+  await assertSucceeds(setDoc(doc(bob, 'workspaces/alice/teams/T1/athletes/a1'), { _del: ts, _delG: 'g1', _delBy: 'bob' }, { merge: true }));
+  await assertSucceeds(updateDoc(doc(bob, 'workspaces/alice/teams/T1/athletes/a1'), { position: 'SF' }));   // çöpteki kayda düzenleme
+  await assertSucceeds(setDoc(doc(bob, 'workspaces/alice/exercises/e1'), { _del: ts, _delG: 'g2' }, { merge: true }));
+  await assertFails(setDoc(doc(bob, 'workspaces/alice/teams/T1'), { _del: ts, _delG: 'g3' }, { merge: true }));
+  await assertFails(updateDoc(doc(bob, 'workspaces/alice/teams/T1'), { _del: Timestamp.fromMillis(0) }));   // sunucu silmesini öne çekemez
+  await assertFails(setDoc(doc(bob, 'workspaces/alice/teams/T9'), { _delG: 'g4' }));
+  await assertSucceeds(updateDoc(doc(bob, 'workspaces/alice/teams/T1'), { name: 'A' }));   // öbür alanlar serbest
+  const dave = db(await as('dave'));
+  await assertSucceeds(setDoc(doc(dave, 'workspaces/alice/teams/T2'), { _del: ts, _delG: 'g5', _delBy: 'dave' }, { merge: true }));
+  await assertSucceeds(updateDoc(doc(bob, 'workspaces/alice/teams/T1/athletes/a1'), { _del: deleteField(), _delG: deleteField(), _delBy: deleteField() }));
+  await seed(async s => { await setDoc(doc(s, 'workspaces/alice/teams/T1'), { name: 'A', _del: ts, _delG: 'g6' }); });
+  await assertSucceeds(updateDoc(doc(bob, 'workspaces/alice/teams/T1'), { name: 'B' }));   // çöpteki takıma eşzamanlı düzenleme
+  await assertFails(updateDoc(doc(bob, 'workspaces/alice/teams/T1'), { _del: deleteField(), _delG: deleteField() }));
+  await assertSucceeds(updateDoc(doc(dave, 'workspaces/alice/teams/T1'), { _del: deleteField(), _delG: deleteField() }));
+  const carol = db(await as('carol'));
+  await assertFails(setDoc(doc(carol, 'workspaces/alice/exercises/e1'), { _del: ts, _delG: 'g7' }, { merge: true }));
 });
 
 test('izleyici her şeyi görür, hiçbir şey yazamaz', async () => {

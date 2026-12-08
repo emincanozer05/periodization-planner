@@ -28,6 +28,7 @@ const SYNC_FLAGS={
   delGuard:'Toplu silme sigortası (senkron analizi K2): üst kaydı duran 10 ya da daha fazla ana kaydı birden silen gönderim tutulur, kişiye sorulur (468 → smDelGuard)',
   normLocal:'Normalleştirme yerelde kalır (senkron analizi S3b): okurken yapılan normalleştirme (migrate) buluta kendiliğinden yazılmaz; bir gönderim yalnızca kişinin değiştirdiği birimlere (sporcu, takvim günü, takım, kütüphane, kök) gider (468 → smController.compute)',
   incRead:'Belge başına okuma (senkron analizi S3): gelen değişiklikte yalnızca değişen dal (sporcu, takvim günü, takım, kütüphane) kurulup normalleştirilir ve ekrana yamanır; onaylanmamış yerel yazım taşıyan belge onay gelene kadar ekrana konmaz (468 → smReader); boşta tam kurulumla denetlenir',
+  softDel:'Yumuşak silme (senkron analizi S4): silinen kayıt kaldırılmaz, çöpe atılır (_del, _delBy, _delG); başka cihazın aynı anda yaptığı düzenleme çöpteki kayda işlenir, Ayarlar → Çöp kutusu\'ndan 30 gün içinde geri alınır (468 → smWrite opts.soft). Açmadan önce config/sync.minClient = 2: çöpteki kaydı gizlemeyi bilmeyen eski sürüm onu canlı gösterirdi',
 };
 const SYNC_FLAG_LS='coachos_syncflag_';
 /* SÜRÜM KAPISI (senkron analizi K11, S0). Senkronun buluta yazdığı biçimi ya da çakışma kurallarını değiştiren
@@ -35,7 +36,8 @@ const SYNC_FLAG_LS='coachos_syncflag_';
    (ekran salt okunur, eski ve yeni senkron yazıcısı durur) ve "uygulamayı yenile" der; okuma sürer. Service worker
    önbelleğinde kalmış eski bir sürüm böylece yeni biçimdeki veriyi bozamaz. minClient yalnızca gerçek bir sayıysa
    geçerlidir (açma katı); ayar okunamazsa kapı kapanmaz (bugünkü davranış). */
-const SYNC_CLIENT=1;
+/* 2 (S4): çöpteki belge (`_delG`) okurken yokmuş gibi sayılır; 1 onu canlı gösterir. */
+const SYNC_CLIENT=2;
 let _syncCfg={state:'unknown',off:false,kill:{},flags:{},minClient:0};   // state: 'unknown' | 'ok' | 'error'
 const _syncTrip={};                                          // ad → sebep (bu oturumda kendiliğinden kapandı)
 const _syncObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
