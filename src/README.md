@@ -12,6 +12,11 @@ tek genel kapsam (parçalar arası `import` yok): bir parça başka parçadaki a
 CI üç şeyi denetler: `node assemble.js --check` (`index.html` `src/`'den üretilenle aynı mı),
 her parçanın tek başına derlenmesi (`check-syntax.js`) ve `node deps.js --check`.
 
+Sunucu da uygulamanın bazı işlevlerini çalıştırır (senkron S5, sunucu tarafı içe aktarım): `functions/import/applib.js`
+`mergeCheckins` / `liftMerge` ve yeni yapının eşleme yardımcılarından (`468-store-map.jsx`) **üretilir**. Bunlara ya da
+kullandıkları adlara dokunduysan `node tools/applib.js` çalıştır ve üretilen dosyayı birlikte commit'le; CI
+`node tools/applib.js --check` ile yakalar.
+
 ## Gerçek tarayıcıda duman sınaması
 `node build.js && node tools/smoke-test.js`: dist/ altındaki GERÇEK siteyi Chromium'da açar
 (kütüphaneler npm'den, Firebase ağı kapalı, sahte oturum), kenar çubuğundaki her sekmeyi gezer

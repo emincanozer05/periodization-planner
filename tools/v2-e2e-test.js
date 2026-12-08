@@ -502,6 +502,42 @@ const SEED = () => {
     const bad17 = await Promise.all([D, L].map(pg => pg.evaluate(() => (slogText().match(/[^\n]*(gölge uyuşmazlığı|bayrak kendiliğinden kapandı|v2: hata)[^\n]*(\n[^\n]*)?/g) || []).join(' ¦ ').slice(0, 400))));
     check('17. bölümde uyuşmazlık, kapanma ya da senkron hatası yok', !bad17.some(Boolean), JSON.stringify(bad17));
     check('17. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+    /* Senkron analizi S5 — sunucu tarafı içe aktarım. Sunucunun işi (functions/import/logs.js) burada aynı modülle,
+       kuralsız bağlamda çalıştırılır. Bayrak bulutta açıkken açık cihazların gelen kutusu birleştirme yapmaz: kovayı
+       yalnız sunucu yazar. Kapatma anahtarıyla gelen kutusu geri döner. */
+    console.log('\n== 18. sunucu tarafı içe aktarım');
+    const fcA = require(path.join(ROOT, 'rules-test', 'node_modules', 'firebase', 'compat', 'app'));
+    require(path.join(ROOT, 'rules-test', 'node_modules', 'firebase', 'compat', 'firestore'));
+    const IMP = require(path.join(ROOT, 'functions', 'import', 'logs.js'));
+    const srvImp = (kind, id, sub) => admin(db => IMP.importSubmission({ db, FieldValue: fcA.firestore.FieldValue, FieldPath: fcA.firestore.FieldPath }, kind, id, sub));
+    const DAY = new Date().toISOString().slice(0, 10), BK = id => `workspaces/${UID}/teams/T1/logs/${id}_${DAY.slice(0, 7)}`;
+    const nameOf = async id => ath(await data(D), id).name;
+    const has = (d, id, f, src) => (ath(d, id)[f] || []).filter(e => e.srcId === src).length;
+    await admin(db => db.doc('config/sync').set({ flags: { srvImport: true } }));
+    const OPEN18 = { D, E, F, G, H, I, J, K, L };   // açık bütün koç cihazları (hepsinin gelen kutusu dinliyor)
+    const flagOn = async () => { const r = {}; for (const n in OPEN18) r[n] = await OPEN18[n].evaluate(() => syncFlagCloud('srvImport')); return r; };
+    check('açık bütün cihazlar bayrağı bulutta açık görüyor', !!(await until(async () => Object.values(await flagOn()).every(Boolean), 10000)), JSON.stringify(await flagOn()));
+    const s1 = { kind: 'srpe', coachUid: UID, teamId: 'T1', athleteId: 'a1', athleteName: await nameOf('a1'), date: DAY, token: 'x', payload: { tpRPE: 6, tpDuration: 70 }, at: fcA.firestore.Timestamp.now() };
+    await admin(db => db.doc('checkins/e2e1').set(s1));
+    const r1 = await srvImp('checkin', 'e2e1', s1);
+    check('sunucu sporcunun kaydına yazdı', (r1 || {}).status === 'written', JSON.stringify(r1) + ' ' + JSON.stringify(await get(BK('a1'))).slice(0, 600));
+    const src1 = 'ci-srpe-a1-' + DAY;
+    check('kayıt D ve L ekranında bir kez', !!(await until(async () => has(await data(D), 'a1', 'srpeLog', src1) === 1 && has(await data(L), 'a1', 'srpeLog', src1) === 1)));
+    await sleep(3000);
+    check('kovayı yalnız sunucu yazdı (açık cihazların gelen kutusu birleştirmedi)', ((await get(BK('a1'))) || {})._by === 'srv-import', JSON.stringify(((await get(BK('a1'))) || {})._by));
+    check('ikinci işleme hiçbir şey yazmaz', ((await srvImp('checkin', 'e2e1', s1)) || {}).status === 'same');
+    await admin(db => db.doc('config/sync').set({ flags: { srvImport: true }, kill: { srvImport: true } }));
+    check('kapatma anahtarı: D bayrağı kapalı görüyor', !!(await until(() => D.evaluate(() => !syncFlagCloud('srvImport')), 10000)));
+    const s2 = { kind: 'wellness', coachUid: UID, teamId: 'T1', athleteId: 'a2', athleteName: await nameOf('a2'), date: DAY, token: 'x', payload: { sleep: 3, mentalFatigue: 4, physicalFatigue: 4, soreness: 3 }, at: fcA.firestore.Timestamp.now() };
+    await admin(db => db.doc('checkins/e2e2').set(s2));
+    check('kapalıyken gelen kutusu yine birleştiriyor (D ekranında, bulutta)', !!(await until(async () => has(await data(D), 'a2', 'wellness', 'ci-w-a2-' + DAY) === 1
+      && Object.values(((await get(BK('a2'))) || {}).wellness || {}).some(e => e.v && e.v.srcId === 'ci-w-a2-' + DAY))), JSON.stringify((ath(await data(D), 'a2').wellness || []).slice(-2)) + ' ' + JSON.stringify(await get(BK('a2'))).slice(0, 400) + ' ' + JSON.stringify(await get('checkins/e2e2')).slice(0, 300) + ' ' + (await D.evaluate(() => slogText().split('\n').filter(l => /check|gelen|içe/i.test(l)).slice(-6).join(' | '))));
+    check('sunucunun yazdığı kayıt ve gelen kutusunun yazdığı L ekranında da', !!(await until(async () => { const d = await data(L); return has(d, 'a1', 'srpeLog', src1) === 1 && has(d, 'a2', 'wellness', 'ci-w-a2-' + DAY) === 1; })));
+    await admin(db => db.doc('config/sync').delete());
+    const bad18 = await Promise.all([D, L].map(pg => pg.evaluate(() => (slogText().match(/[^\n]*(gölge uyuşmazlığı|bayrak kendiliğinden kapandı|v2: hata)[^\n]*(\n[^\n]*)?/g) || []).join(' ¦ ').slice(0, 400))));
+    check('18. bölümde uyuşmazlık, kapanma ya da senkron hatası yok', !bad18.some(Boolean), JSON.stringify(bad18));
+    check('18. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
   } catch (e) {
     fail++; console.log('  FAIL beklenmeyen hata: ' + (e && e.stack || e));
   } finally {

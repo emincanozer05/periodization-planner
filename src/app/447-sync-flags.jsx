@@ -29,6 +29,7 @@ const SYNC_FLAGS={
   normLocal:'Normalleştirme yerelde kalır (senkron analizi S3b): okurken yapılan normalleştirme (migrate) buluta kendiliğinden yazılmaz; bir gönderim yalnızca kişinin değiştirdiği birimlere (sporcu, takvim günü, takım, kütüphane, kök) gider (468 → smController.compute)',
   incRead:'Belge başına okuma (senkron analizi S3): gelen değişiklikte yalnızca değişen dal (sporcu, takvim günü, takım, kütüphane) kurulup normalleştirilir ve ekrana yamanır; onaylanmamış yerel yazım taşıyan belge onay gelene kadar ekrana konmaz (468 → smReader); boşta tam kurulumla denetlenir',
   softDel:'Yumuşak silme (senkron analizi S4): silinen kayıt kaldırılmaz, çöpe atılır (_del, _delBy, _delG); başka cihazın aynı anda yaptığı düzenleme çöpteki kayda işlenir, Ayarlar → Çöp kutusu\'ndan 30 gün içinde geri alınır (468 → smWrite opts.soft). Açmadan önce config/sync.minClient = 2: çöpteki kaydı gizlemeyi bilmeyen eski sürüm onu canlı gösterirdi',
+  srvImport:'Sunucu tarafı içe aktarım (senkron analizi S5): sporcunun check-in ve lift gönderimini sporcunun kaydına sunucu yazar (functions/import/logs.js); uygulamanın gelen kutuları (670 / 675) birleştirme yapmaz. YALNIZCA bulut ayarıyla açılır (config/sync.flags.srvImport): sunucu cihazdaki açmayı göremez. Açmadan önce config/sync.minClient = 3',
 };
 const SYNC_FLAG_LS='coachos_syncflag_';
 /* SÜRÜM KAPISI (senkron analizi K11, S0). Senkronun buluta yazdığı biçimi ya da çakışma kurallarını değiştiren
@@ -37,22 +38,33 @@ const SYNC_FLAG_LS='coachos_syncflag_';
    önbelleğinde kalmış eski bir sürüm böylece yeni biçimdeki veriyi bozamaz. minClient yalnızca gerçek bir sayıysa
    geçerlidir (açma katı); ayar okunamazsa kapı kapanmaz (bugünkü davranış). */
 /* 2 (S4): çöpteki belge (`_delG`) okurken yokmuş gibi sayılır; 1 onu canlı gösterir. */
-const SYNC_CLIENT=2;
+const SYNC_CLIENT=3;   // 3 (S5): check-in kaydının kimliği srcId (sunucuyla aynı anahtar); eski sürüm aynı gönderime ikinci satır açardı
 let _syncCfg={state:'unknown',off:false,kill:{},flags:{},minClient:0};   // state: 'unknown' | 'ok' | 'error'
 const _syncTrip={};                                          // ad → sebep (bu oturumda kendiliğinden kapandı)
 const _syncObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 /* Kapatma GENİŞ yorumlanır, açma KATI: Console'da elle yazılan `off: "true"` ya da `kill: ["ad"]` de
    kapatır (şüphede kapalı); açmak için yalnızca gerçek `true` geçer. */
 const _syncOn=v=>v!==undefined&&v!==null&&v!==false&&v!==0&&v!==''&&v!=='false';
+const _syncCfgSubs=new Set();   // ayar değişince haber alacaklar (useSyncFlagCloud)
 function syncCfgSet(d,state){
   const x=_syncObj(d),kill={};
   if(Array.isArray(x.kill))x.kill.forEach(n=>{if(typeof n==='string')kill[n]=true;});
   else{const k=_syncObj(x.kill);Object.keys(k).forEach(n=>{if(_syncOn(k[n]))kill[n]=true;});}
   const mc=x.minClient;
   _syncCfg={state,off:_syncOn(x.off),kill,flags:{..._syncObj(x.flags)},minClient:typeof mc==='number'&&isFinite(mc)?mc:0};
+  _syncCfgSubs.forEach(f=>{try{f();}catch(e){}});
 }
 /* Bu cihaz, buluttaki en düşük istemci sürümünün altında mı (yazmamalı). */
 function syncClientOutdated(){const c=_syncCfg;return c.state==='ok'&&c.minClient>SYNC_CLIENT;}
+/* Bayrak açık VE bulut ayarı onu herkese açmış (cihazdaki açma sayılmaz): sunucunun da gördüğü bayraklar için (srvImport). */
+function syncFlagCloud(name){return syncFlag(name)&&_syncCfg.flags[name]===true;}
+/* syncFlagCloud'un canlı hâli: bulut ayarı değişince bileşen yeniden çizilir. Bayrak bir modül değişkeninden okunur;
+   onu yalnız çizimde okuyan bileşen (gelen kutuları, 670 / 675) bir sonraki çizime kadar eski değerde kalırdı. */
+function useSyncFlagCloud(name){
+  const[v,setV]=useState(()=>syncFlagCloud(name));
+  useEffect(()=>{const f=()=>setV(syncFlagCloud(name));f();_syncCfgSubs.add(f);return()=>{_syncCfgSubs.delete(f);};},[name]);
+  return v;
+}
 function syncFlag(name){
   if(!Object.prototype.hasOwnProperty.call(SYNC_FLAGS,name))return false;
   const c=_syncCfg;

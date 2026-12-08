@@ -100,7 +100,7 @@ jobs:
         continue-on-error: true
         run: >
           npx --yes firebase-tools@15 deploy
-          --only functions:wellnessAlert,functions:processCheckins
+          --only functions:wellnessAlert,functions:processCheckins,functions:importLift
           --project periodization-planner
           --non-interactive
           --force

@@ -42503,6 +42503,7 @@ const SYNC_FLAGS={
   normLocal:'Normalleştirme yerelde kalır (senkron analizi S3b): okurken yapılan normalleştirme (migrate) buluta kendiliğinden yazılmaz; bir gönderim yalnızca kişinin değiştirdiği birimlere (sporcu, takvim günü, takım, kütüphane, kök) gider (468 → smController.compute)',
   incRead:'Belge başına okuma (senkron analizi S3): gelen değişiklikte yalnızca değişen dal (sporcu, takvim günü, takım, kütüphane) kurulup normalleştirilir ve ekrana yamanır; onaylanmamış yerel yazım taşıyan belge onay gelene kadar ekrana konmaz (468 → smReader); boşta tam kurulumla denetlenir',
   softDel:'Yumuşak silme (senkron analizi S4): silinen kayıt kaldırılmaz, çöpe atılır (_del, _delBy, _delG); başka cihazın aynı anda yaptığı düzenleme çöpteki kayda işlenir, Ayarlar → Çöp kutusu\'ndan 30 gün içinde geri alınır (468 → smWrite opts.soft). Açmadan önce config/sync.minClient = 2: çöpteki kaydı gizlemeyi bilmeyen eski sürüm onu canlı gösterirdi',
+  srvImport:'Sunucu tarafı içe aktarım (senkron analizi S5): sporcunun check-in ve lift gönderimini sporcunun kaydına sunucu yazar (functions/import/logs.js); uygulamanın gelen kutuları (670 / 675) birleştirme yapmaz. YALNIZCA bulut ayarıyla açılır (config/sync.flags.srvImport): sunucu cihazdaki açmayı göremez. Açmadan önce config/sync.minClient = 3',
 };
 const SYNC_FLAG_LS='coachos_syncflag_';
 /* SÜRÜM KAPISI (senkron analizi K11, S0). Senkronun buluta yazdığı biçimi ya da çakışma kurallarını değiştiren
@@ -42511,22 +42512,33 @@ const SYNC_FLAG_LS='coachos_syncflag_';
    önbelleğinde kalmış eski bir sürüm böylece yeni biçimdeki veriyi bozamaz. minClient yalnızca gerçek bir sayıysa
    geçerlidir (açma katı); ayar okunamazsa kapı kapanmaz (bugünkü davranış). */
 /* 2 (S4): çöpteki belge (`_delG`) okurken yokmuş gibi sayılır; 1 onu canlı gösterir. */
-const SYNC_CLIENT=2;
+const SYNC_CLIENT=3;   // 3 (S5): check-in kaydının kimliği srcId (sunucuyla aynı anahtar); eski sürüm aynı gönderime ikinci satır açardı
 let _syncCfg={state:'unknown',off:false,kill:{},flags:{},minClient:0};   // state: 'unknown' | 'ok' | 'error'
 const _syncTrip={};                                          // ad → sebep (bu oturumda kendiliğinden kapandı)
 const _syncObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 /* Kapatma GENİŞ yorumlanır, açma KATI: Console'da elle yazılan `off: "true"` ya da `kill: ["ad"]` de
    kapatır (şüphede kapalı); açmak için yalnızca gerçek `true` geçer. */
 const _syncOn=v=>v!==undefined&&v!==null&&v!==false&&v!==0&&v!==''&&v!=='false';
+const _syncCfgSubs=new Set();   // ayar değişince haber alacaklar (useSyncFlagCloud)
 function syncCfgSet(d,state){
   const x=_syncObj(d),kill={};
   if(Array.isArray(x.kill))x.kill.forEach(n=>{if(typeof n==='string')kill[n]=true;});
   else{const k=_syncObj(x.kill);Object.keys(k).forEach(n=>{if(_syncOn(k[n]))kill[n]=true;});}
   const mc=x.minClient;
   _syncCfg={state,off:_syncOn(x.off),kill,flags:{..._syncObj(x.flags)},minClient:typeof mc==='number'&&isFinite(mc)?mc:0};
+  _syncCfgSubs.forEach(f=>{try{f();}catch(e){}});
 }
 /* Bu cihaz, buluttaki en düşük istemci sürümünün altında mı (yazmamalı). */
 function syncClientOutdated(){const c=_syncCfg;return c.state==='ok'&&c.minClient>SYNC_CLIENT;}
+/* Bayrak açık VE bulut ayarı onu herkese açmış (cihazdaki açma sayılmaz): sunucunun da gördüğü bayraklar için (srvImport). */
+function syncFlagCloud(name){return syncFlag(name)&&_syncCfg.flags[name]===true;}
+/* syncFlagCloud'un canlı hâli: bulut ayarı değişince bileşen yeniden çizilir. Bayrak bir modül değişkeninden okunur;
+   onu yalnız çizimde okuyan bileşen (gelen kutuları, 670 / 675) bir sonraki çizime kadar eski değerde kalırdı. */
+function useSyncFlagCloud(name){
+  const[v,setV]=useState(()=>syncFlagCloud(name));
+  useEffect(()=>{const f=()=>setV(syncFlagCloud(name));f();_syncCfgSubs.add(f);return()=>{_syncCfgSubs.delete(f);};},[name]);
+  return v;
+}
 function syncFlag(name){
   if(!Object.prototype.hasOwnProperty.call(SYNC_FLAGS,name))return false;
   const c=_syncCfg;
@@ -57369,7 +57381,7 @@ function mergeCheckins(team,docs){
       const scLoad=scRPE&&scDur?scRPE*scDur:null;
       const gmLoad=gmRPE&&gmDur?gmRPE*gmDur:null;
       const total=((tpLoad||0)+(scLoad||0)+(gmLoad||0))||null;
-      const entry={id:uid(),srcId:nid,date,submittedAt:at,
+      const entry={id:nid,srcId:nid,date,submittedAt:at,
         tpRPE,tpDuration:tpDur,tpLoad:tpLoad?Math.round(tpLoad):null,
         scRPE,scDuration:scDur,scLoad:scLoad?Math.round(scLoad):null,
         gameRPE:gmRPE,gameDuration:gmDur,gameLoad:gmLoad?Math.round(gmLoad):null,
@@ -57407,7 +57419,7 @@ function mergeCheckins(team,docs){
         if(!rg||!sev)return;
         (painMap||(painMap={}))[rg]=Math.round(sev);
       });
-      const entry={id:uid(),srcId:nid,date,submittedAt:at,
+      const entry={id:nid,srcId:nid,date,submittedAt:at,
         RHR:rhr,sleep,mentalFatigue:mental,physicalFatigue:physical,fatigue:fat,soreness:sor,
         areaOfPain:'',painMap,pain:painTagsFromMap(painMap),readiness:null};
       entry.readiness=wellReadiness(entry);
@@ -57440,6 +57452,11 @@ function mergeCheckins(team,docs){
    gönderimlerini dinler ve günlüğe işler. */
 function CheckinInbox({sync,setData}){
   const user=sync&&sync.user,status=sync&&sync.status;
+  /* Senkron S5: yeni yapıda ve srvImport bulutta açıkken gönderimi sporcunun kaydına SUNUCU yazar (functions/import/logs.js);
+     burada birleştirme yapılmaz, yalnızca süpürme (eski gönderimleri silmek, sunucunun kaçırdığını dürtmek) kalır. */
+  const srvOn=useSyncFlagCloud('srvImport');
+  const srv=!!(sync&&sync.v2&&sync.v2.active&&srvOn);
+  const srvRef=useRef(srv);srvRef.current=srv;
   // Buluttan ilk yükleme bitmeden yazmaya kalkmak, boş bir duruma check-in yazıp onu
   // geri göndermek demek olurdu. Bir kez "synced" görene kadar beklenir.
   const[ready,setReady]=useState(false);
@@ -57466,7 +57483,8 @@ function CheckinInbox({sync,setData}){
       // Bir dakikadan uzun süredir işlenmemiş gönderim varsa tetikleyici kaçırmış demektir.
       if(seen.current.some(d=>{
         const t=d.at&&d.at.toDate?d.at.toDate().getTime():null;
-        return !checkinProcessed(d)&&t!=null&&now-t>60*1000&&now-t<6*60*60*1000;
+        const open=!checkinProcessed(d)||(srvRef.current&&!d.importedAt&&!d.importSkip);
+        return open&&t!=null&&now-t>60*1000&&now-t<6*60*60*1000;
       }))sweepCheckinsOnServer();
     };
     const unsub=col.where('coachUid','==',user.uid).onSnapshot(snap=>{
@@ -57474,7 +57492,7 @@ function CheckinInbox({sync,setData}){
       const docs=[];
       snap.forEach(d=>{const v=d.data();if(v)docs.push({...v,_docId:d.id});});
       seen.current=docs;
-      if(docs.length)setData(prev=>{
+      if(docs.length&&!srvRef.current)setData(prev=>{
         let changed=false;
         const teams=(prev.teams||[]).map(t=>{
           const mine=docs.filter(d=>d.teamId===t.id);
@@ -57490,7 +57508,7 @@ function CheckinInbox({sync,setData}){
     },e=>console.warn('checkin inbox',e));
     const iv=setInterval(sweep,5*60*1000);
     return()=>{alive=false;clearInterval(iv);unsub();};
-  },[user,ready,setData]);
+  },[user,ready,setData,srv]);   // srv değişince yeniden abone: kapanırsa ilk görüntüde birleştirilir
   return null;
 }
 
@@ -58166,6 +58184,10 @@ function liftWeekly(ath,n){
 /* ---- Dinleyiciler (görünmez) ---- */
 function LiftInbox({sync,setData}){
   const user=sync&&sync.user,status=sync&&sync.status;
+  /* Senkron S5: yeni yapıda ve srvImport bulutta açıkken kayda SUNUCU yazar (functions → importLift); burada yalnızca süpürme. */
+  const srvOn=useSyncFlagCloud('srvImport');
+  const srv=!!(sync&&sync.v2&&sync.v2.active&&srvOn);
+  const srvRef=useRef(srv);srvRef.current=srv;
   const[ready,setReady]=useState(false);
   useEffect(()=>{if(status==='synced')setReady(true);},[status]);
   useEffect(()=>{if(!user)setReady(false);},[user]);
@@ -58181,13 +58203,16 @@ function LiftInbox({sync,setData}){
       const now=Date.now();
       seen.current.filter(d=>{const t=d.at&&d.at.toDate?d.at.toDate().getTime():null;return t!=null&&now-t>LIFT_KEEP_MS;})
         .forEach(d=>col.doc(d._docId).delete().catch(()=>{}));
+      // Sunucunun tetikleyicisi kaçırdıysa: süpürme kapısı (processCheckins) sahibin lift günlüklerini de işler.
+      if(srvRef.current&&seen.current.some(d=>{const t=d.at&&d.at.toDate?d.at.toDate().getTime():null;return !d.importedAt&&!d.importSkip&&t!=null&&now-t>60*1000;}))
+        sweepCheckinsOnServer();
     };
     const unsub=col.where('coachUid','==',user.uid).onSnapshot(snap=>{
       if(!alive)return;
       const docs=[];
       snap.forEach(d=>{const v=d.data();if(v)docs.push({...v,_docId:d.id});});
       seen.current=docs;
-      if(docs.length)setData(prev=>{
+      if(docs.length&&!srvRef.current)setData(prev=>{
         let changed=false;
         const teams=(prev.teams||[]).map(t=>{
           const mine=docs.filter(d=>d.teamId===t.id);
@@ -58203,7 +58228,7 @@ function LiftInbox({sync,setData}){
     },e=>console.warn('lift inbox',e));
     const iv=setInterval(sweep,5*60*1000);
     return()=>{alive=false;clearInterval(iv);unsub();};
-  },[user,ready,setData]);
+  },[user,ready,setData,srv]);   // srv değişince yeniden abone: kapanırsa ilk görüntüde birleştirilir
   return null;
 }
 /* Otomatik yayın: açıksa, takvim değiştikten 4 sn sonra değişen planlar yayımlanır. */

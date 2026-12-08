@@ -15,6 +15,7 @@ on:
       - 'firebase.json'
       - 'rules-test/**'
       - 'src/app/468-store-map.jsx'
+      - 'functions/import/**'
       - '.github/workflows/rules.yml'
   push:
     branches: [main]
@@ -23,6 +24,7 @@ on:
       - 'storage.rules'
       - 'rules-test/**'
       - 'src/app/468-store-map.jsx'
+      - 'functions/import/**'
   workflow_dispatch:
 
 permissions:

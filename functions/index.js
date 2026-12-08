@@ -38,7 +38,8 @@ const { sendAlert } = require('./push');
 const { buildRpeRecord } = require('./rpe-report');
 const { rosterDocId, alertDocId, rpeDocId, staffAlertLink } = require('./ids');
 const { claimForAlert } = require('./claim');
-const { pickPending, pushStillUseful, isNewer, SWEEP_LIMIT } = require('./pending');
+const { pickPending, pickImport, pushStillUseful, isNewer, SWEEP_LIMIT } = require('./pending');
+const importLogs = require('./import/logs');
 
 admin.initializeApp();
 
@@ -117,16 +118,64 @@ exports.processCheckins = functions
       try { await processCheckin(p.ref, p.data, p.id, id ? 'kick' : 'sweep'); }
       catch (err) { functions.logger.error('checkin: işlenemedi', { checkinId: p.id, error: String(err) }); }
     }
+    /* İçe aktarım (S5): uyarısı işlenmiş ama sporcunun kaydına henüz yazılmamış gönderimler. Hesabın sahibi süpürünce
+       eski linklerin lift günlükleri de (tetikleyicisi kaçırmışsa). */
+    let imported = 0;
+    if (await importOn()) {
+      const done = new Set(pending.map(p => p.id));
+      const rows = snaps.map(s => ({ id: s.id, ref: s.ref, data: s.data() || {} })).filter(r => !done.has(r.id));
+      if (!id) {
+        const sm = await db().collection(STAFF_MEMBERS_COL).doc(uid).get();
+        if (!sm.exists) {
+          const ls = await db().collection(LIFT_LOGS_COL).where('coachUid', '==', uid).limit(SWEEP_LIMIT).get();
+          ls.docs.forEach(s => rows.push({ id: s.id, ref: s.ref, data: s.data() || {}, lift: true }));
+        }
+      }
+      for (const r of pickImport(rows, Date.now())) {
+        const x = await importInto(r.ref, r.lift ? 'lift' : 'checkin', r.id, r.data, id ? 'kick' : 'sweep');
+        if (x && x.status === 'written') imported++;
+      }
+    }
     if (pending.length) {
       functions.logger.warn('checkin: tetikleyicinin işlemediği gönderimler HTTPS ile işlendi', {
         processed: pending.length, checked: snaps.length, via: id ? 'kick' : 'sweep',
       });
     }
-    return { checked: snaps.length, processed: pending.length };
+    return { checked: snaps.length, processed: pending.length, imported };
   });
+
+/* ── Sunucu tarafı içe aktarım (senkron analizi S5) ──────────────────────────
+   Gönderim, yeni yapıya taşınmış hesapta doğrudan sporcunun ay kovasına yazılır (import/logs.js): uygulama
+   kapalıyken de, tek kez, kulübün yöneticileri de görür. Uyarı akışından BAĞIMSIZ: düşerse uyarı yine çalışır;
+   uygulamanın gelen kutusu (bayrak açılmadıkça) işlemeye devam eder. Açılış: config/sync.flags.srvImport. */
+const LIFT_LOGS_COL = 'lift_logs';
+let importCfg = { at: 0, on: false };
+async function importOn() {
+  if (Date.now() - importCfg.at < 60 * 1000) return importCfg.on;
+  let on = false;
+  try { const s = await db().doc('config/sync').get(); on = importLogs.srvImportOn(s.exists ? s.data() : null); }
+  catch (err) { functions.logger.warn('import: config/sync okunamadı, kapalı sayıldı', { error: String(err).slice(0, 200) }); }
+  importCfg = { at: Date.now(), on };
+  return on;
+}
+async function importInto(ref, kind, id, sub, via) {
+  if (!(await importOn())) return null;
+  try {
+    const r = await importLogs.importSubmission({ db: db(), FieldValue: admin.firestore.FieldValue, FieldPath: admin.firestore.FieldPath }, kind, id, sub);
+    // Eski düzendeki hesap damgalanmaz: taşınınca sonraki süpürmede işlenebilir.
+    if (r.status === 'written' || r.status === 'same') await ref.update({ importedAt: now() }).catch(() => {});
+    else if (r.reason !== 'legacy') await ref.update({ importSkip: r.reason }).catch(() => {});
+    functions.logger.info('import: ' + r.status, { kind, id, via, reason: r.reason || null });
+    return r;
+  } catch (err) {
+    functions.logger.error('import: işlenemedi', { kind, id, via, error: String((err && err.message) || err).slice(0, 300) });
+    return null;
+  }
+}
 
 /* ── Tek bir gönderimin işlenmesi — tetikleyici ve HTTPS kapısı aynı yolu kullanıyor ── */
 async function processCheckin(ref, sub, checkinId, via) {
+    await importInto(ref, 'checkin', checkinId, sub, via);
     if (sub.kind === 'srpe') return recordRpe(ref, sub, checkinId);
     if (sub.kind !== 'wellness') return null;
     if (!sub.coachUid || !sub.teamId || !sub.athleteId) {
@@ -624,3 +673,10 @@ exports.purgeTrash = functions
     });
     return null;
   });
+
+/* ── Lift günlüğü (eski linkler) → sporcunun kaydı (senkron S5). Yalnızca içe aktarım; bayrak kapalıysa hiçbir şey yapmaz. */
+exports.importLift = functions
+  .region(REGION)
+  .runWith({ timeoutSeconds: 60, memory: '256MB', failurePolicy: false })
+  .firestore.document(LIFT_LOGS_COL + '/{logId}')
+  .onCreate(snap => importInto(snap.ref, 'lift', snap.id, snap.data() || {}, 'trigger').then(() => null));
