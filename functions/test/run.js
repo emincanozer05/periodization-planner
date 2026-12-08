@@ -17,5 +17,6 @@ require('./polar-sync.test.js');       // Polar · veri senkronu, commit sıras�
 require('./billing.test.js');          // Abonelik · erişim kuralı, deneme, uygulamayla aynı sonuç
 require('./account-delete.test.js');   // KVKK · hesabı sil: her kayıt gider, başkasınınki kalır
 require('./trash.test.js');            // Çöp kutusu · 30 günü geçen kayıtlar kalıcı silinir
+require('./import.test.js');          // Senkron S5 · sunucu içe aktarımı: bayrak, süpürme, üretilmiş ortak kod
 
 run();

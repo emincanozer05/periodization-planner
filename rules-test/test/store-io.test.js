@@ -949,6 +949,125 @@ test('softDel + üyeler: koç takımı çöpe atamaz; yöneticinin çöpe attı�
   owner.ctl.stop(); bob2.ctl.stop(); dave.ctl.stop();
 });
 
+/* ── Senkron analizi S5: sunucu tarafı içe aktarım (functions/import/logs.js) ─────────────────────────────
+   Sunucunun yazdığı, uygulamanın kendi birleştirmesinin (mergeCheckins / liftMerge, aynı kod: applib.js) ekranda
+   kuracağıyla birebir aynı olmalı; açık cihazlar yalnızca okur. */
+const IMP = require('../../functions/import/logs.js');
+const LIB = require('../../functions/import/applib.js');
+const TS = ms => fc.firestore.Timestamp.fromMillis(ms);
+const T0 = Date.UTC(2026, 10, 12, 7);
+const srv = async (kind, id, sub) => { let r; await (await getEnv()).withSecurityRulesDisabled(async c => {
+  r = await IMP.importSubmission({ db: c.firestore(), FieldValue: fc.firestore.FieldValue, FieldPath: fc.firestore.FieldPath }, kind, id, sub); }); return r; };
+const migrated = () => seed(async s => { await setDoc(doc(s, WS), { name: 'Kulüp', ownerUid: 'alice', schemaVersion: 2, migrated: true }); });
+const ci = (kind, athleteId, date, payload, at, extra) => Object.assign({ kind, coachUid: 'alice', teamId: 'T1', athleteId, athleteName: 'Sporcu ' + athleteId.slice(1) + ' ğüş', date, payload, at: TS(at) }, extra || {});
+/* Beklenen: uygulamanın gelen kutusu aynı gönderimi ekrandaki veriye işleseydi. */
+const expectMerge = (data, docs, lift) => { const t = clone(data.teams[0]); const r = lift ? LIB.liftMerge(t, docs) : LIB.mergeCheckins(t, docs); return r ? r.athletes : t.athletes; };
+const strip = o => JSON.parse(JSON.stringify(o));
+
+test('srvImport: iki koç cihazı açıkken gönderim bir kez yazılır; cihazlar yalnız okur; ekran uygulamanın birleştirmesiyle birebir; ikinci işleme hiçbir şey yazmaz', async () => {
+  const data = sample(); await start(data); await migrated();
+  const a = await deviceCtl(), b = await deviceCtl();
+  await a.until(d => !!d.teams); await b.until(d => !!d.teams);
+  const w0 = a.ctl.stats().writeN + b.ctl.stats().writeN, before0 = clone(a.screen.data);
+  const sr = ci('srpe', 'a1', D(0), { tpRPE: 7, tpDuration: 90, scRPE: 5, scDuration: 30, jGood: 'iyi' }, T0);
+  const wl = ci('wellness', 'a1', D(0), { sleep: 4, mentalFatigue: 3, physicalFatigue: 2, soreness: 4, RHR: 52, painMap: { 'Sağ diz': 2 } }, T0 + 1000);
+  assert.strictEqual((await srv('checkin', 'c1', sr)).status, 'written');
+  assert.strictEqual((await srv('checkin', 'c2', wl)).status, 'written');
+  const want = expectMerge(before0, [Object.assign({}, sr), Object.assign({}, wl)]);
+  const W = want.find(x => x.id === 'a1');
+  for (const dv of [a, b]) await dv.until(d => same(strip(A1(d).srpeLog), strip(W.srpeLog)) && same(strip(A1(d).wellness), strip(W.wellness)));
+  assert.strictEqual(A1(a.screen.data).srpeLog.filter(e => e.srcId === 'ci-srpe-a1-' + D(0)).length, 1);
+  const bk = await raw('teams/T1/logs/a1_' + D(0).slice(0, 7));
+  assert.ok(bk.srpe['k_ci-srpe-a1-' + D(0)], 'sRPE girdisi uygulamanın anahtarıyla: ' + Object.keys(bk.srpe));
+  assert.strictEqual(bk._by, 'srv-import');
+  // aynı gönderim yeniden (tetikleyici + süpürme): yazım yok
+  assert.strictEqual((await srv('checkin', 'c1', sr)).status, 'same');
+  assert.strictEqual((await srv('checkin', 'c2', wl)).status, 'same');
+  await new Promise(r => setTimeout(r, 600));
+  assert.strictEqual(a.ctl.stats().writeN + b.ctl.stats().writeN, w0, 'açık cihazlar içe aktarım için yazmamalı');
+  assert.ok(same(a.screen.data.teams, b.screen.data.teams));
+  assert.deepStrictEqual([a.screen.errors.length, b.screen.errors.length], [0, 0]);
+  a.ctl.stop(); b.ctl.stop();
+});
+
+test('srvImport: uygulama kapalıyken işlenir; aynı günün yenisi eskisini değiştirir, eskisi yenisini ezmez; koçun elle düzelttiği alan ve sildiği kayıt korunur', async () => {
+  const data = sample(); await start(data); await migrated();
+  const w1 = ci('wellness', 'a2', D(0), { sleep: 2, mentalFatigue: 2, physicalFatigue: 2, soreness: 2 }, T0);
+  assert.strictEqual((await srv('checkin', 'w1', w1)).status, 'written');           // hiçbir cihaz açık değil
+  const a = await deviceCtl();
+  await a.until(d => A2(d).wellness.some(w => w.srcId === 'ci-w-a2-' + D(0) && w.sleep === 2));
+  // koç uykuyu elle düzeltir
+  a.edit(d => { const w = A2(d).wellness.find(x => x.srcId === 'ci-w-a2-' + D(0)); w.sleep = 5; w.manualEdits = ['sleep']; });
+  await a.ctl.idle();
+  const w2 = ci('wellness', 'a2', D(0), { sleep: 3, mentalFatigue: 4, physicalFatigue: 4, soreness: 4 }, T0 + 60000);
+  assert.strictEqual((await srv('checkin', 'w2', w2)).status, 'written');
+  await a.until(d => { const w = A2(d).wellness.find(x => x.srcId === 'ci-w-a2-' + D(0)); return w && w.mentalFatigue === 4 && w.sleep === 5; });
+  assert.strictEqual(A2(a.screen.data).wellness.filter(x => x.srcId === 'ci-w-a2-' + D(0)).length, 1);
+  assert.strictEqual((await srv('checkin', 'w1', w1)).status, 'same', 'eski gönderim yenisini ezmez');
+  // koç bir sRPE kaydını siler (mezar taşı): sunucu geri getirmez
+  const s1 = ci('srpe', 'a2', D(-3), { tpRPE: 6, tpDuration: 60 }, T0 - 3 * 864e5);
+  assert.strictEqual((await srv('checkin', 's1', s1)).status, 'written');
+  await a.until(d => A2(d).srpeLog.some(e => e.srcId === 'ci-srpe-a2-' + D(-3)));
+  a.edit(d => { const x = A2(d); x.srpeLog = x.srpeLog.filter(e => e.srcId !== 'ci-srpe-a2-' + D(-3)); x.deletedSrpeSrcIds = ['ci-srpe-a2-' + D(-3)]; });
+  await a.ctl.idle();
+  assert.strictEqual((await srv('checkin', 's1b', Object.assign({}, s1, { at: TS(T0) }))).status, 'same');
+  await new Promise(r => setTimeout(r, 500));
+  assert.ok(!A2(a.screen.data).srpeLog.some(e => e.srcId === 'ci-srpe-a2-' + D(-3)));
+  const c = await deviceCtl();
+  await c.until(d => same(d.teams, a.screen.data.teams));
+  assert.strictEqual(a.screen.errors.length, 0);
+  a.ctl.stop(); c.ctl.stop();
+});
+
+test('srvImport: lift günlüğü (iç içe diziler) uygulamanın birleştirmesiyle aynı; aynı gün + planın yenisi eskisinin yerine; eski düzendeki hesap atlanır', async () => {
+  const data = sample(); await start(data);
+  const L1 = { coachUid: 'alice', teamId: 'T1', athleteId: 'a0', date: D(0), planId: 'p1', at: TS(T0), note: 'ok',
+    ex: [{ k: 'sq', n: 'Squat', pl: { s: '3', r: '5', kg: 100 }, s: [{ kg: 100, r: 5, p: 8 }, { kg: 102.5, r: 5 }] }] };
+  assert.deepStrictEqual(await srv('lift', 'L1', L1), { status: 'skip', reason: 'legacy' });
+  await migrated();
+  const a = await deviceCtl();
+  await a.until(d => !!d.teams);
+  const before1 = clone(a.screen.data);
+  assert.strictEqual((await srv('lift', 'L1', L1)).status, 'written');
+  const want1 = expectMerge(before1, [Object.assign({ _docId: 'L1' }, L1)], true).find(x => x.id === 'a0').liftLog;
+  await a.until(d => same(strip(A0(d).liftLog || []), strip(want1)));
+  const L2 = Object.assign({}, L1, { at: TS(T0 + 3600e3), ex: [{ k: 'sq', n: 'Squat', s: [{ kg: 105, r: 3 }] }] });
+  const before = clone(a.screen.data);
+  assert.strictEqual((await srv('lift', 'L2', L2)).status, 'written');
+  const want2 = expectMerge(before, [Object.assign({ _docId: 'L2' }, L2)], true).find(x => x.id === 'a0').liftLog;
+  await a.until(d => same(strip(A0(d).liftLog), strip(want2)) && A0(d).liftLog.length === 1);
+  assert.strictEqual((await srv('lift', 'L1', L1)).status, 'same', 'eski günlük yenisini ezmez');
+  const bk = await raw('teams/T1/logs/a0_' + D(0).slice(0, 7));
+  assert.deepStrictEqual(Object.keys(bk.lift), ['k_L2']);
+  a.ctl.stop();
+});
+
+test('srvImport: cihazda gönderilmemiş düzenleme varken içe aktarım → ikisi de kalır; çöpteki sporcuya gelen gönderim çöpte bekler, geri alınınca görünür', async () => {
+  const data = sample(); await start(data); await migrated();
+  const a = await deviceCtl('alice', undefined, SOFT);
+  await a.until(d => !!A1(d));
+  a.edit(d => { A1(d).position = 'SF'; A1(d).srpeLog.push({ id: 'man1', date: D(1), scRPE: 4 }); });
+  const r = await srv('checkin', 'x1', ci('srpe', 'a1', D(1), { tpRPE: 8, tpDuration: 45 }, T0));
+  assert.strictEqual(r.status, 'written');
+  await a.until(d => A1(d).position === 'SF' && A1(d).srpeLog.some(e => e.id === 'man1') && A1(d).srpeLog.some(e => e.srcId === 'ci-srpe-a1-' + D(1)));
+  await a.ctl.idle();
+  const c = await deviceCtl();
+  await c.until(d => same(d.teams, a.screen.data.teams));
+  c.ctl.stop();
+  // çöpteki sporcu
+  a.edit(d => { d.teams[0].athletes = d.teams[0].athletes.filter(x => x.id !== 'a1'); });
+  await a.ctl.idle();
+  await a.until(() => a.ctl.trash().length === 1);
+  assert.strictEqual((await srv('checkin', 'x2', ci('wellness', 'a1', D(2), { sleep: 4 }, T0 + 5000))).status, 'written');
+  assert.ok((await raw('teams/T1/logs/a1_' + D(2).slice(0, 7)))._delG, 'çöpteki sporcunun kovası çöpte kalır');
+  await new Promise(r => setTimeout(r, 400));
+  assert.ok(!A1(a.screen.data));
+  await a.ctl.restore(a.ctl.trash()[0].g);
+  await a.until(d => !!A1(d) && A1(d).wellness.some(w => w.srcId === 'ci-w-a1-' + D(2)) && A1(d).position === 'SF');
+  assert.strictEqual(a.screen.errors.length, 0);
+  a.ctl.stop();
+});
+
 /* ── Faz 5: kulüp üyeleri ────────────────────────────────────────────────── */
 async function twoTeams() {
   const data = sample();

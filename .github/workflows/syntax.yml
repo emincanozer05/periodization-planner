@@ -32,6 +32,7 @@ jobs:
           node-version: '22'
       - run: node assemble.js --check
       - run: node deps.js --check
+      - run: node tools/applib.js --check
       - run: node check-syntax.js
       - run: node build.js
       - run: node validator-test.js --dist

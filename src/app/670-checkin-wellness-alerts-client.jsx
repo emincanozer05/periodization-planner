@@ -525,7 +525,7 @@ function mergeCheckins(team,docs){
       const scLoad=scRPE&&scDur?scRPE*scDur:null;
       const gmLoad=gmRPE&&gmDur?gmRPE*gmDur:null;
       const total=((tpLoad||0)+(scLoad||0)+(gmLoad||0))||null;
-      const entry={id:uid(),srcId:nid,date,submittedAt:at,
+      const entry={id:nid,srcId:nid,date,submittedAt:at,
         tpRPE,tpDuration:tpDur,tpLoad:tpLoad?Math.round(tpLoad):null,
         scRPE,scDuration:scDur,scLoad:scLoad?Math.round(scLoad):null,
         gameRPE:gmRPE,gameDuration:gmDur,gameLoad:gmLoad?Math.round(gmLoad):null,
@@ -563,7 +563,7 @@ function mergeCheckins(team,docs){
         if(!rg||!sev)return;
         (painMap||(painMap={}))[rg]=Math.round(sev);
       });
-      const entry={id:uid(),srcId:nid,date,submittedAt:at,
+      const entry={id:nid,srcId:nid,date,submittedAt:at,
         RHR:rhr,sleep,mentalFatigue:mental,physicalFatigue:physical,fatigue:fat,soreness:sor,
         areaOfPain:'',painMap,pain:painTagsFromMap(painMap),readiness:null};
       entry.readiness=wellReadiness(entry);
@@ -596,6 +596,11 @@ function mergeCheckins(team,docs){
    gönderimlerini dinler ve günlüğe işler. */
 function CheckinInbox({sync,setData}){
   const user=sync&&sync.user,status=sync&&sync.status;
+  /* Senkron S5: yeni yapıda ve srvImport bulutta açıkken gönderimi sporcunun kaydına SUNUCU yazar (functions/import/logs.js);
+     burada birleştirme yapılmaz, yalnızca süpürme (eski gönderimleri silmek, sunucunun kaçırdığını dürtmek) kalır. */
+  const srvOn=useSyncFlagCloud('srvImport');
+  const srv=!!(sync&&sync.v2&&sync.v2.active&&srvOn);
+  const srvRef=useRef(srv);srvRef.current=srv;
   // Buluttan ilk yükleme bitmeden yazmaya kalkmak, boş bir duruma check-in yazıp onu
   // geri göndermek demek olurdu. Bir kez "synced" görene kadar beklenir.
   const[ready,setReady]=useState(false);
@@ -622,7 +627,8 @@ function CheckinInbox({sync,setData}){
       // Bir dakikadan uzun süredir işlenmemiş gönderim varsa tetikleyici kaçırmış demektir.
       if(seen.current.some(d=>{
         const t=d.at&&d.at.toDate?d.at.toDate().getTime():null;
-        return !checkinProcessed(d)&&t!=null&&now-t>60*1000&&now-t<6*60*60*1000;
+        const open=!checkinProcessed(d)||(srvRef.current&&!d.importedAt&&!d.importSkip);
+        return open&&t!=null&&now-t>60*1000&&now-t<6*60*60*1000;
       }))sweepCheckinsOnServer();
     };
     const unsub=col.where('coachUid','==',user.uid).onSnapshot(snap=>{
@@ -630,7 +636,7 @@ function CheckinInbox({sync,setData}){
       const docs=[];
       snap.forEach(d=>{const v=d.data();if(v)docs.push({...v,_docId:d.id});});
       seen.current=docs;
-      if(docs.length)setData(prev=>{
+      if(docs.length&&!srvRef.current)setData(prev=>{
         let changed=false;
         const teams=(prev.teams||[]).map(t=>{
           const mine=docs.filter(d=>d.teamId===t.id);
@@ -646,7 +652,7 @@ function CheckinInbox({sync,setData}){
     },e=>console.warn('checkin inbox',e));
     const iv=setInterval(sweep,5*60*1000);
     return()=>{alive=false;clearInterval(iv);unsub();};
-  },[user,ready,setData]);
+  },[user,ready,setData,srv]);   // srv değişince yeniden abone: kapanırsa ilk görüntüde birleştirilir
   return null;
 }
 

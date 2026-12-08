@@ -285,6 +285,10 @@ function liftWeekly(ath,n){
 /* ---- Dinleyiciler (görünmez) ---- */
 function LiftInbox({sync,setData}){
   const user=sync&&sync.user,status=sync&&sync.status;
+  /* Senkron S5: yeni yapıda ve srvImport bulutta açıkken kayda SUNUCU yazar (functions → importLift); burada yalnızca süpürme. */
+  const srvOn=useSyncFlagCloud('srvImport');
+  const srv=!!(sync&&sync.v2&&sync.v2.active&&srvOn);
+  const srvRef=useRef(srv);srvRef.current=srv;
   const[ready,setReady]=useState(false);
   useEffect(()=>{if(status==='synced')setReady(true);},[status]);
   useEffect(()=>{if(!user)setReady(false);},[user]);
@@ -300,13 +304,16 @@ function LiftInbox({sync,setData}){
       const now=Date.now();
       seen.current.filter(d=>{const t=d.at&&d.at.toDate?d.at.toDate().getTime():null;return t!=null&&now-t>LIFT_KEEP_MS;})
         .forEach(d=>col.doc(d._docId).delete().catch(()=>{}));
+      // Sunucunun tetikleyicisi kaçırdıysa: süpürme kapısı (processCheckins) sahibin lift günlüklerini de işler.
+      if(srvRef.current&&seen.current.some(d=>{const t=d.at&&d.at.toDate?d.at.toDate().getTime():null;return !d.importedAt&&!d.importSkip&&t!=null&&now-t>60*1000;}))
+        sweepCheckinsOnServer();
     };
     const unsub=col.where('coachUid','==',user.uid).onSnapshot(snap=>{
       if(!alive)return;
       const docs=[];
       snap.forEach(d=>{const v=d.data();if(v)docs.push({...v,_docId:d.id});});
       seen.current=docs;
-      if(docs.length)setData(prev=>{
+      if(docs.length&&!srvRef.current)setData(prev=>{
         let changed=false;
         const teams=(prev.teams||[]).map(t=>{
           const mine=docs.filter(d=>d.teamId===t.id);
@@ -322,7 +329,7 @@ function LiftInbox({sync,setData}){
     },e=>console.warn('lift inbox',e));
     const iv=setInterval(sweep,5*60*1000);
     return()=>{alive=false;clearInterval(iv);unsub();};
-  },[user,ready,setData]);
+  },[user,ready,setData,srv]);   // srv değişince yeniden abone: kapanırsa ilk görüntüde birleştirilir
   return null;
 }
 /* Otomatik yayın: açıksa, takvim değiştikten 4 sn sonra değişen planlar yayımlanır. */
