@@ -4,19 +4,12 @@
    gerçek: çalışma alanı üyeliği ve roller (firestore.rules) devrede. */
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const path = require('node:path');
 const fc = require('firebase/compat/app');
 require('firebase/compat/firestore');
 const { setDoc, doc } = require('firebase/firestore');
-const { getEnv, seed, as } = require('./env');
+const { getEnv, seed } = require('./env');
 
-const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'app', '468-store-map.jsx'), 'utf8');
-const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
-// eslint-disable-next-line no-new-func
-const SM = new Function(cut('/* <store-map>', '/* </store-map> */') + cut('/* <store-io>', '/* </store-io> */')
-  + '; return { smToDocs, smFromDocs, smDiff, smCanon, smWrite, smListen, smController, smMigId, SM_ROOT };')();
-const SM_ROOT = SM.SM_ROOT;
+const { SM, SM_ROOT, WS, K, device, clone, D, sample, watch, same, start, opsFrom, deviceCtl, upTeam, upAth, upDay, A0 } = require('./sm-harness');
 
 before(getEnv);
 beforeEach(async () => {
@@ -30,50 +23,6 @@ beforeEach(async () => {
 });
 after(async () => (await getEnv()).cleanup());
 
-const WS = 'workspaces/alice';
-const K = uid => ({ FieldPath: fc.firestore.FieldPath, FieldValue: fc.firestore.FieldValue, uid });
-const device = async (uid = 'alice') => (await as(uid)).firestore();
-const clone = o => JSON.parse(JSON.stringify(o));
-const D = n => new Date(Date.UTC(2026, 10, 12) + n * 864e5).toISOString().slice(0, 10);
-
-function sample() {
-  const ses = (id, extra) => Object.assign({ id, name: 'Kuvvet', duration: 60, blocks: [{ id: id + 'b', exercises: [{ name: 'Squat', sets: '4' }] }] }, extra || {});
-  const athletes = [0, 1, 2].map(k => ({
-    id: 'a' + k, name: 'Sporcu ' + k + ' ğüş', position: 'PG', phaseBank: { rows: [['Squat', 3]] },
-    tests: [{ id: 't' + k, date: D(-10), cmj: 40 + k }], injuries: [], measurements: [],
-    wellness: [{ date: D(-1), sleep: 4 }], srpeLog: [{ id: 'r' + k, date: D(-1), scRPE: 6 }], nightLog: [], liftLog: [],
-    days: { [D(1)]: { date: D(1), dailyNotes: '', sessions: [ses('as' + k, { sourceId: 's1' })] } },
-  }));
-  const days = {}; for (let o = -2; o <= 3; o++) days[D(o)] = { date: D(o), dailyNotes: '', sessions: [ses('s' + (o + 3))] };
-  return {
-    teams: [{ id: 'T1', setup: { teamName: 'A' }, days, weekOverrides: {}, athletes, staff: [], seasons: [{ id: 'S1' }], activeSeasonId: 'S1', seasonData: {} }],
-    exercises: [{ id: 'e0', name: 'Squat' }, { id: 'e1', name: 'RDL' }], templates: [], interval: { work: 30 },
-  };
-}
-
-/* İstemcinin gördüğü veri: dinleyiciden gelen belgeler → data. pred sağlanana kadar bekler. */
-function watch(db) {
-  let last = null, waiters = [];
-  const off = SM.smListen(db, WS, docs => { last = docs; waiters = waiters.filter(w => !w(docs)); }, e => { throw e; });
-  return {
-    off,
-    until: (pred, ms = 10000) => new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error('bekleme süresi doldu; son veri: ' + (last ? SM.smCanon(SM.smFromDocs(last)).slice(0, 300) : 'yok'))), ms);
-      const w = docs => { try { const d = SM.smFromDocs(docs); if (pred(d, docs)) { clearTimeout(t); res(d); return true; } } catch (e) { /* henüz değil */ } return false; };
-      if (last && w(last)) return; waiters.push(w);
-    }),
-  };
-}
-const same = (a, b) => SM.smCanon(a) === SM.smCanon(b);
-
-/* Başlangıç: A bütün veriyi yazar; döner: belgeler (iki cihazın ortak başlangıcı). */
-async function start(data) {
-  const docs = SM.smToDocs(clone(data));
-  const r = await SM.smWrite(await device(), WS, SM.smDiff({}, docs), K('alice'));
-  assert.deepStrictEqual(r.failed, []);
-  return docs;
-}
-const opsFrom = (docs0, data, mut) => { const d = clone(data); mut(d); return SM.smDiff(docs0, SM.smToDocs(d, docs0)); };
 
 test('gerçek Firestore: yazılan veri öbür cihazda birebir geri kurulur', async () => {
   const data = sample(); data.ai = { grid: [[1, 2], [3]] };   // iç içe dizi de
@@ -186,53 +135,6 @@ test('verinin üst düzey alanları state/root\'ta; çalışma alanı belgesi (s
   assert.strictEqual(root._by, 'alice');
 });
 
-/* ── denetleyici: iki cihaz, her birinin kendi "ekranı" ─────────────────────── */
-/* opt.norm: okurken normalleştirme (migrate yerine; belirlenimci, kendi sonucuna uygulanınca değiştirmez). Verilince
-   belge başına okuyucu (mig) verilmez: okuyucu bu normalleştirmeyi bilmez. */
-async function deviceCtl(uid = 'alice', teams, flags, reactQ, opt = {}) {
-  const screen = { data: null, status: '', notes: 0, errors: [], shadows: [], trips: [], holds: [], q: reactQ ? [] : null, applies: 0 };
-  let ctl = null;
-  const fsx = await device(uid);
-  ctl = SM.smController({
-    fs: fsx, wsPath: WS, K: K(uid), teams,
-    flag: n => !!(flags && flags[n]), shadow: (n, i) => screen.shadows.push(n + ':' + i), trip: (n, w) => screen.trips.push(n + ':' + w),
-    getData: () => screen.data,
-    /* reactQ: ekran React gibi davranır — güncellemeler sıraya girer, render() onları sırayla işler. apply, uygulamanın
-       455'teki güncelleyicisiyle aynı: sıradaki son hâl karşılaştırılan hâl değilse yeniden tabanlanır. */
-    apply: (d, cx) => {
-      screen.applies++;
-      if (!screen.q || screen.data === null) { screen.data = d; if (screen.trace) screen.trace.push(screen.traceOf(d)); return; }
-      screen.q.push(prev => (!cx || prev === cx.cur || prev === d) ? d : (ctl.rebase(prev, cx) || d));
-    },
-    prep: d => { const c = Object.assign({}, d); delete c.activeTeamId; return c; },
-    fromDocs: docs => Object.assign(opt.norm ? opt.norm(SM.smFromDocs(docs)) : SM.smFromDocs(docs), { activeTeamId: 'T1' }),
-    /* Belge başına okuma (S3): normalleştirme yok (fromDocs gibi), ekran hâli = ortak hâl + activeTeamId. Her cihazda
-       verilir: bayrak kapalıyken her olayda gölgede sınanır. */
-    mig: opt.norm ? undefined : SM.smMigId, view: m => Object.assign(m, { activeTeamId: 'T1' }),
-    status: s => { screen.status = s; }, note: n => { screen.notes += n; }, error: e => { screen.errors.push(e); },
-    hold: h => { screen.holds.push(h); },
-  });
-  ctl.start();
-  const render = () => { if (!screen.q) return; let v = screen.data; const q = screen.q.splice(0); q.forEach(f => { v = f(v); }); if (v !== screen.data) { screen.data = v; ctl.changed(); } };
-  const enqueue = mut => screen.q.push(prev => { const d = clone(prev); mut(d); return d; });
-  /* Ekranda düzenleme: yeni nesne (React gibi), sonra denetleyiciye haber. */
-  const edit = (mut, notify = true) => { const d = clone(screen.data); mut(d); screen.data = d; if (notify) ctl.changed(); };
-  /* Ekranlardaki gibi yapısal paylaşımlı düzenleme: f(veri) yeni veri döner; değişmeyen her şey aynı nesne. */
-  const editS = f => { screen.data = f(screen.data); ctl.changed(); };
-  const until = (pred, ms = 10000) => new Promise((res, rej) => {
-    const t0 = Date.now();
-    const tick = () => { let ok = false; try { ok = !!screen.data && pred(screen.data); } catch (e) { /* henüz */ }
-      if (ok) return res(screen.data); if (Date.now() - t0 > ms) return rej(new Error('bekleme doldu: ' + (screen.data ? SM.smCanon(screen.data).slice(0, 200) : 'veri yok')));
-      setTimeout(tick, 50); };
-    tick();
-  });
-  return { screen, ctl, edit, editS, until, render, enqueue, fs: fsx };
-}
-/* Yapısal paylaşımlı güncelleyiciler (690 → updateTeam, 340/428/430 → updAth gibi). */
-const upTeam = (d, f) => ({ ...d, teams: d.teams.map((t, i) => i === 0 ? { ...t, ...f(t) } : t) });
-const upAth = (d, aid, f) => upTeam(d, t => ({ athletes: t.athletes.map(x => x.id === aid ? { ...x, ...f(x) } : x) }));
-const upDay = (d, dk, f) => upTeam(d, t => ({ days: { ...t.days, [dk]: { ...t.days[dk], ...f(t.days[dk]) } } }));
-const A0 = d => d.teams[0].athletes.find(a => a.id === 'a0');
 
 test('denetleyici: iki cihaz açılır, A\'nın düzenlemesi B\'nin ekranına gelir', async () => {
   const data = sample(); await start(data);
@@ -947,6 +849,57 @@ test('softDel + üyeler: koç takımı çöpe atamaz; yöneticinin çöpe attı�
   await owner.until(d => d.teams.length === 2 && same(d.teams, dave.screen.data.teams));
   assert.strictEqual(owner.screen.errors.length, 0);
   owner.ctl.stop(); bob2.ctl.stop(); dave.ctl.stop();
+});
+
+/* ── Senkron analizi S6: N istemcili testin (nclient.test.js) bulduğu iki kusurun gerileme testleri ───────── */
+test('metaSkip: kök belgeye (state/root) yazımın onay olayı sessiz kalır, bayrak kapanmaz', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl('alice', undefined, { metaSkip: true }), b = await deviceCtl();
+  await a.until(d => same(d.teams, data.teams)); await b.until(d => same(d.teams, data.teams));
+  for (let i = 0; i < 3; i++) { a.edit(d => { d.interval = { work: 40 + i }; }); await a.ctl.idle(); }
+  await b.until(d => d.interval.work === 42);
+  await a.until(() => a.screen.status === 'synced'); await new Promise(r => setTimeout(r, 400));
+  assert.deepStrictEqual(a.screen.trips, []);
+  assert.ok(a.ctl.stats().quietSkip >= 1 && a.ctl.stats().quietMiss === 0, JSON.stringify(a.ctl.stats()));
+  a.ctl.stop(); b.ctl.stop();
+});
+
+test('incRead + softDel: çevrimdışı cihaz, başka cihazın çöpe attığı seansı düzenler; bağlanınca seans onun ekranından da gider, düzenleme çöpteki kayıtta', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl('alice', undefined, SOFT), b = await deviceCtl('alice', undefined, { softDel: true, incRead: true });
+  await a.until(d => same(d.teams, data.teams)); await b.until(d => same(d.teams, data.teams));
+  await b.fs.disableNetwork();
+  /* Kuyrukta birkaç ayrı gönderim: bağlanınca sunucunun "çöpte" olayı bu cihazın yazımlarının sonucu dönmeden gelir. */
+  for (let i = 0; i < 6; i++) {
+    b.editS(d => upDay(d, D(2), day => ({ sessions: day.sessions.map(z => ({ ...z, name: i === 5 ? 'Çevrimdışı ad' : 'ara ' + i })) })));
+    b.editS(d => upAth(d, 'a' + (i % 3), () => ({ position: 'P' + i })));
+    await new Promise(r => setTimeout(r, 30));
+  }
+  a.editS(d => upDay(d, D(2), () => ({ sessions: [] }))); await a.ctl.idle();
+  await b.fs.enableNetwork();
+  await b.until(d => d.teams[0].days[D(2)].sessions.length === 0);
+  await b.ctl.idle(); await b.until(() => b.screen.status === 'synced');
+  assert.ok(same(a.screen.data.teams, b.screen.data.teams), 'iki ekran aynı olmalı');
+  const r = await raw('teams/T1/sessions/s5');
+  assert.ok(r && r._delG && r.name === 'Çevrimdışı ad', 'düzenleme çöpteki kayıtta: ' + JSON.stringify(r));
+  assert.deepStrictEqual(b.screen.trips, []);
+  a.ctl.stop(); b.ctl.stop();
+});
+
+test('iki cihaz aynı sporcunun YENİ bir ayına aynı anda girdi ekler (biri çevrimdışı) → ay kovası iki kez ilk kez yazılır, iki girdi de kalır', async () => {
+  const data = sample(); await start(data);
+  const a = await deviceCtl('alice', undefined, SOFT), b = await deviceCtl('alice', undefined, SOFT);
+  await a.until(d => same(d.teams, data.teams)); await b.until(d => same(d.teams, data.teams));
+  await b.fs.disableNetwork();
+  b.editS(d => upAth(d, 'a1', x => ({ wellness: x.wellness.concat([{ id: 'wb', date: '2026-12-02', sleep: 2 }]) })));
+  a.editS(d => upAth(d, 'a1', x => ({ wellness: x.wellness.concat([{ id: 'wa', date: '2026-12-01', sleep: 5 }]) }))); await a.ctl.idle();
+  assert.ok(await raw('teams/T1/logs/a1_2026-12'), 'A kovayı oluşturdu');
+  await b.fs.enableNetwork(); await b.ctl.idle();
+  const fin = d => ['wa', 'wb'].every(id => d.teams[0].athletes.find(x => x.id === 'a1').wellness.some(w => w.id === id));
+  await a.until(fin); await b.until(fin);
+  assert.deepStrictEqual(Object.values((await raw('teams/T1/logs/a1_2026-12')).wellness).map(e => e.v.id).sort(), ['wa', 'wb']);
+  assert.ok(same(a.screen.data.teams, b.screen.data.teams));
+  a.ctl.stop(); b.ctl.stop();
 });
 
 /* ── Senkron analizi S5: sunucu tarafı içe aktarım (functions/import/logs.js) ─────────────────────────────
