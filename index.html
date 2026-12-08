@@ -42512,7 +42512,10 @@ const SYNC_FLAG_LS='coachos_syncflag_';
    önbelleğinde kalmış eski bir sürüm böylece yeni biçimdeki veriyi bozamaz. minClient yalnızca gerçek bir sayıysa
    geçerlidir (açma katı); ayar okunamazsa kapı kapanmaz (bugünkü davranış). */
 /* 2 (S4): çöpteki belge (`_delG`) okurken yokmuş gibi sayılır; 1 onu canlı gösterir. */
-const SYNC_CLIENT=3;   // 3 (S5): check-in kaydının kimliği srcId (sunucuyla aynı anahtar); eski sürüm aynı gönderime ikinci satır açardı
+/* 3 (S5): check-in kaydının kimliği srcId (sunucuyla aynı anahtar); eski sürüm aynı gönderime ikinci satır açardı.
+   4 (S6): yeni belge birleştirerek yazılır (468 → smWrite); eski sürüm aynı ay kovasını aynı anda ilk kez yazan öbür cihazın
+   girdilerini düz yazımla silerdi. */
+const SYNC_CLIENT=4;
 let _syncCfg={state:'unknown',off:false,kill:{},flags:{},minClient:0};   // state: 'unknown' | 'ok' | 'error'
 const _syncTrip={};                                          // ad → sebep (bu oturumda kendiliğinden kapandı)
 const _syncObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
@@ -46746,7 +46749,11 @@ async function smWrite(fs,wsPath,ops,K,opts){
   var soft=!!(opts&&opts.soft),g=soft?smGid():null;
   var one=function(b,op){
     var ref=smRef(fs,wsPath,op.path);
-    if(op.op==='set')b.set(ref,Object.assign({},op.data,meta()));
+    /* Yeni belge (bu cihaz onu yok biliyor). opts.inTrash verilince (denetleyici) birleştirerek yazılır: deterministik kimlikli
+       belgeyi (sporcunun ay kovası, takvim günü) iki cihaz aynı anda ilk kez yazarsa ikincisi birincinin girdilerini
+       silmesin (senkron S6: çevrimdışı cihazın wellness kovası öbürününkini eziyordu). Bu cihazın çöpte bildiği belge düz
+       yazılır: çöpteki eski içerik (ör. boşaltılmış ayın girdileri) yeni belgeye karışıp geri gelmesin. */
+    if(op.op==='set'){var mg=!!(opts&&opts.inTrash)&&!opts.inTrash(op.path);var sd=Object.assign({},op.data,meta());if(mg)b.set(ref,sd,{merge:true});else b.set(ref,sd);}
     else if(op.op==='delete'){
       if(soft){var m=meta();m._del=K.FieldValue.serverTimestamp();m._delG=g;if(K.uid)m._delBy=K.uid;b.set(ref,m,{merge:true});}
       else b.delete(ref);
@@ -46827,7 +46834,13 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
         if(smIsDel(raw)){   // çöpe atıldı (ya da çöpteyken düzenlendi): ekran için silinmiş
           trashPut(rel,raw);
           if(docs[rel]!==undefined){delete docs[rel];changed=true;paths[rel]=1;}
-          delete pend[rel];delete dp[rel];delete settled[rel];return;
+          /* Onaylanmamış yazım taşımayan çöp hâli sunucunun son sözüdür: bu cihazın o belgeye yazdıkları da içinde (çöpteki
+             kayda düzenleme). Onu yazan cihazın belge başına okuması, yazımın sonucu dönene kadar belgenin gönderilmiş hâlini
+             gösterir; çöpteki belge için bir daha "onaylandı" olayı gelmez, bu yüzden burada bildirilir (info.settled) — yoksa
+             kayıt o ekranda kalırdı (senkron S6, N istemcili test). */
+          delete pend[rel];delete dp[rel];
+          if(!hp(ch.doc.metadata))settled[rel]=1;else delete settled[rel];
+          return;
         }
         trashPut(rel);
         var nd=strip(raw),h=hp(ch.doc.metadata);
@@ -46857,9 +46870,11 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
   };
   waiting.ws=1;
   subs.ws=fs.doc(wsPath+'/'+SM_ROOT).onSnapshot({includeMetadataChanges:true},function(snap){
-    if(snap.exists)docs['']=strip(snap.data());else delete docs[''];
+    /* İçerik aynıysa eski nesne korunur (koleksiyon dinleyicisi gibi): yazımın onay olayı sessiz kalır, metaSkip'in nesne
+       kimliği denetimi tutar (yeni nesne her onayda bayrağı kapatıyordu; senkron S6). */
+    var nr=snap.exists?strip(snap.data()):undefined;
     var h=hp(snap.metadata);
-    if(docChanged('',docs[''])){changed=true;paths['']=1;delete settled[''];if(h)pend['']=1;else delete pend[''];}
+    if(docChanged('',nr)){if(nr===undefined)delete docs[''];else docs['']=nr;changed=true;paths['']=1;delete settled[''];if(h)pend['']=1;else delete pend[''];}
     else{if(!h)delete pend[''];if(dp['']&&!h&&!paths[''])settled['']=1;}
     dp['']=h;
     delete waiting.ws;emit();
@@ -46875,11 +46890,12 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
       var key='td:'+tid;waiting[key]=1;
       subs[key]=fs.doc(wsPath+'/teams/'+tid).onSnapshot({includeMetadataChanges:true},function(snap){
         var raw=snap.exists?snap.data():undefined;
-        if(raw&&smIsDel(raw)){trashPut('teams/'+tid,raw);delete docs['teams/'+tid];addTeam(tid);}   // çöpteki takım: koleksiyonları dinlenir
-        else if(raw){trashPut('teams/'+tid);docs['teams/'+tid]=strip(raw);addTeam(tid);}
-        else{trashPut('teams/'+tid);delete docs['teams/'+tid];dropTeam(tid);}
-        var h=hp(snap.metadata),rel='teams/'+tid;
-        if(docChanged(rel,docs[rel])){changed=true;paths[rel]=1;delete settled[rel];if(h)pend[rel]=1;else delete pend[rel];}
+        var rel='teams/'+tid,nt;
+        if(raw&&smIsDel(raw)){trashPut(rel,raw);addTeam(tid);}   // çöpteki takım: koleksiyonları dinlenir
+        else if(raw){trashPut(rel);nt=strip(raw);addTeam(tid);}
+        else{trashPut(rel);dropTeam(tid);}
+        var h=hp(snap.metadata);
+        if(docChanged(rel,nt)){if(nt===undefined)delete docs[rel];else docs[rel]=nt;changed=true;paths[rel]=1;delete settled[rel];if(h)pend[rel]=1;else delete pend[rel];}
         else{if(!h)delete pend[rel];if(dp[rel]&&!h&&!paths[rel])settled[rel]=1;}
         dp[rel]=h;
         delete waiting[key];emit();
@@ -46888,6 +46904,7 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
   }
   var off=function(){dead=true;Object.keys(subs).forEach(function(k){try{subs[k]();}catch(e){}});};
   off.trash=function(){var r={};for(var p in trash)r[p]=trash[p];return r;};
+  off.inTrash=function(p){return Object.prototype.hasOwnProperty.call(trash,p);};
   return off;
 }
 
@@ -46959,8 +46976,10 @@ function smController(o){
   var memo={},cdocs=null;
   var incOn=function(){return !!(o.flag&&o.flag('incMap'));};
   var opsKey=function(ops){return ops.map(function(x){return smCanon(x);}).sort().join('\n');};
+  var lastDoc={},SM_GONE={};   // her belgenin en son gönderilen hâli (silindiyse SM_GONE); bkz. viewDocs
   var noteSent=function(ops,nd){
     ops.forEach(function(op){
+      lastDoc[op.path]=nd[op.path]===undefined?SM_GONE:nd[op.path];
       var h=sent[op.path]||(sent[op.path]=[]);
       h.push(nd[op.path]===undefined?'∅':smCanon(nd[op.path]));
       if(h.length>SM_SENT_KEEP)h.shift();
@@ -47067,12 +47086,22 @@ function smController(o){
   var handQ={};
   var handed=function(ops,d){cnt(handQ,ops,d);};
   var any=function(m){for(var k in m)return true;return false;};
-  /* Okunacak belgeler: sırada bekleyen (Firestore'a henüz verilmemiş) yazımın belgesi gelen hâliyle değil, gönderilmiş
-     hâliyle (base: olaydan önceki belgeler). Bekleyen yoksa gelen belgelerin kendisi. */
-  var viewDocs=function(merged,base,settled){
+  /* Okunacak belgeler: sırada bekleyen (Firestore'a henüz verilmemiş) ya da sonucu dönmemiş yazımın belgesi gelen hâliyle
+     değil, EN SON GÖNDERİLEN hâliyle (lastDoc). Olaydan önceki belgeler (base) yetmez: kendi yazımımızın geç gelen eski yankısı
+     onları geriye götürmüş olabilir; o hâl ekrana konsaydı bir sonraki gönderim eski değeri geri yazardı (senkron S6, N istemci
+     testi). Bekleyen yoksa gelen belgelerin kendisi. Gölgede (bayrak kapalı, last yok) ekranı tam yol kurar ve olaydan önceki
+     belgeleri izler; okunacak hâl de onlardan (base) kurulur, yoksa gölge kendi kopyasıyla ekran arasındaki farkı hata sayardı. */
+  var viewDocs=function(merged,base,settled,last){
     if(!any(waitQ)&&!any(handQ))return merged;
-    var ok={};(settled||[]).forEach(function(p){ok[p]=1;});   // onayı gelen belge: sunucunun sözü bütün yazımlarımızı içerir
-    var V={},put=function(wp){if(ok[wp])return;if(base[wp]!==undefined)V[wp]=base[wp];else delete V[wp];};
+    var ok={};(settled||[]).forEach(function(p){if(!waitQ[p])ok[p]=1;});
+    /* Onayı gelen belge: sunucunun sözü Firestore'a verilmiş bütün yazımlarımızı içerir. Sırada bekleyen (henüz verilmemiş)
+       yazımı olan belge bunun dışında: onay ancak önceki yazımındır, sıradaki (ör. çöpe atma) daha gitmedi; bulut hâli ekrana
+       konsaydı çöpe atılan kayıt geri gelirdi (senkron S6, N istemci testi). */
+    /* Bulutta çöpe atılmış belge, bekleyen yazımı olsa da okunacak hâlde de yoktur: gönderilmiş
+       hâliyle ekranda tutulsaydı denetleyicinin belgelerinde olmadığı için bir sonraki gönderim onu YENİ belge diye yeniden
+       yazardı (çöpteki kayıt eski içerikle canlanır, başkalarının yazımlarını ezerdi; senkron S6). Bekleyen yazım yine gider ve
+       çöpteki kayda işlenir (tam okumanın davranışı). */
+    var gone=off&&off.inTrash,V={},put=function(wp){if(ok[wp]||(merged[wp]===undefined&&gone&&gone(wp)))return;var ld=last?lastDoc[wp]:undefined;if(ld===undefined)ld=base[wp];if(ld===undefined||ld===SM_GONE)delete V[wp];else V[wp]=ld;};
     for(var vp in merged)V[vp]=merged[vp];
     for(var wp in waitQ)put(wp);
     for(var hp in handQ)put(hp);
@@ -47094,7 +47123,7 @@ function smController(o){
   /* YUMUŞAK SİLME (softDel, senkron analizi S4). Bayrak açıkken gönderimdeki silmeler çöpe atar (smWrite opts.soft). Denetleyici
      içinde işlem yine 'delete'tir (fark, yankı, sigorta aynı); okuyan cihaz çöpteki belgeyi silinmiş okur. */
   var softOn=function(){return !!(o.flag&&o.flag('softDel'));};
-  var wopt=function(x){var r=x||{};if(softOn())r.soft=true;return r;};
+  var wopt=function(x){var r=x||{};if(softOn())r.soft=true;r.inTrash=function(p){return !!(off&&off.inTrash&&off.inTrash(p));};return r;};
   var ack=function(t0){var dt=smNow()-t0;st.writeN++;st.ackMs+=dt;if(dt>st.ackMax)st.ackMax=dt;};
   var reassert=async function(rops){
     var seen={},paths=[],failed=[];
@@ -47257,7 +47286,7 @@ function smController(o){
       var trig=[];
       (info.paths||[]).forEach(function(p){if(info.pend&&info.pend[p])st.rdSkip++;else trig.push(p);});
       (info.settled||[]).forEach(function(p){trig.push(p);});
-      var V=viewDocs(merged,base,info.settled);
+      var V=viewDocs(merged,base,info.settled,true);
       var t2=smNow(),pc=o.prep(cur),m=null;
       try{m=rd.read(pc,V,trig);}catch(e){m=null;if(o.shadow)try{o.shadow('incRead','okuma hatası: '+String((e&&e.message)||e));}catch(x){}}
       if(m!==null){

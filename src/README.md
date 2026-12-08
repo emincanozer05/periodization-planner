@@ -31,6 +31,10 @@ senkrondaki sigorta (`450-use-cloud-sync.jsx`, `AUTO_*`) yazımı seyreltir ve d
 Senkronun yeni yapısına (`455-store-v2.jsx`, `468-store-map.jsx`) dokunan işlerde ayrıca uçtan uca test:
 `node build.js && cd rules-test && npx firebase emulators:exec --config ../firebase.json --only firestore --project periodization-planner "node ../tools/v2-e2e-test.js"`
 — gerçek uygulama emulator'e bağlanır, bir hesabı eski düzenden taşır ve iki cihazı yeni yapıda aynı anda çalıştırır.
+N istemcili rastgele senaryo testi (`rules-test/test/nclient.test.js`, CI'da `npm test` içinde 3 tohum × 80 adım): 4 koç
+cihazı + izleyici rastgele düzenler, ekler, siler, çöpten geri alır, ağı keser; sonunda G1, G2, G5, G6 sınanır. Uzun koşu:
+`NCLIENT_SEEDS=1,2,…,20 NCLIENT_STEPS=150`; kalan hatayı izlemek için `NCLIENT_TRACE=<yol parçası>` (o yola yapılan
+her yazım adımıyla döker).
 Senkronun hesap yüküne dokunan işlerde (`468-store-map.jsx`, `455-store-v2.jsx`) önce/sonra ölçümü:
 `node tools/sync-bench.js --save once.json`, değişiklikten sonra `--compare once.json` (aynı makinede; iş sayısı
 makineden bağımsız). Düzenleme zinciri ve eşdeğerlik testi CI'da: `node store-map-equiv-test.js` (uzun koşu:

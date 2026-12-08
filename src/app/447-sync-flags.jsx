@@ -38,7 +38,10 @@ const SYNC_FLAG_LS='coachos_syncflag_';
    önbelleğinde kalmış eski bir sürüm böylece yeni biçimdeki veriyi bozamaz. minClient yalnızca gerçek bir sayıysa
    geçerlidir (açma katı); ayar okunamazsa kapı kapanmaz (bugünkü davranış). */
 /* 2 (S4): çöpteki belge (`_delG`) okurken yokmuş gibi sayılır; 1 onu canlı gösterir. */
-const SYNC_CLIENT=3;   // 3 (S5): check-in kaydının kimliği srcId (sunucuyla aynı anahtar); eski sürüm aynı gönderime ikinci satır açardı
+/* 3 (S5): check-in kaydının kimliği srcId (sunucuyla aynı anahtar); eski sürüm aynı gönderime ikinci satır açardı.
+   4 (S6): yeni belge birleştirerek yazılır (468 → smWrite); eski sürüm aynı ay kovasını aynı anda ilk kez yazan öbür cihazın
+   girdilerini düz yazımla silerdi. */
+const SYNC_CLIENT=4;
 let _syncCfg={state:'unknown',off:false,kill:{},flags:{},minClient:0};   // state: 'unknown' | 'ok' | 'error'
 const _syncTrip={};                                          // ad → sebep (bu oturumda kendiliğinden kapandı)
 const _syncObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
