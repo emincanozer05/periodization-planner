@@ -472,6 +472,36 @@ const SEED = () => {
     const bad16 = await K.evaluate(() => /gölge uyuşmazlığı \((normLocal|scopeWrite|incRead)\)|bayrak kendiliğinden kapandı|v2: hata/.test(slogText()));
     check('16. bölümde K\'de uyuşmazlık, kapanma ya da senkron hatası yok', !bad16, st16);
     check('16. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+    /* Senkron analizi S4 — yumuşak silme ve çöp kutusu (softDel). L bayrakla siler: belge çöpte durur, D (bayrak kapalı) gizler.
+       L'nin Ayarlar'ındaki çöp kutusundan "Geri al" kaydı iki ekrana da döndürür; "Kalıcı sil" belgeyi kaldırır. */
+    console.log('\n== 17. yumuşak silme ve çöp kutusu');
+    const L = await open('L', UID, '?syncflag=softDel');
+    check('L\'de softDel açık', !!(await until(() => L.evaluate(() => syncFlag('softDel')), 10000)));
+    await until(async () => (await data(L)).teams && ath(await data(L), 'a1'), 20000);
+    const a1Name = ath(await data(L), 'a1').name;
+    await L.evaluate(() => __setData(d => ({ ...d, teams: d.teams.map((t, i) => i ? t : { ...t, athletes: t.athletes.filter(a => a.id !== 'a1') }) })));
+    check('silinen sporcu bulutta çöpte (belge duruyor, işaretli)', !!(await until(async () => { const a = await get(AP('a1')); return a && a._delG && a._delBy === UID; })));
+    check('D (bayrak kapalı) sporcuyu gizliyor', !!(await until(async () => !ath(await data(D), 'a1'))));
+    await L.locator('.nav-item', { hasText: /^(Ayarlar|Settings)/ }).first().click();
+    const trashRow = () => L.evaluate(n => { const p = document.querySelector('[data-panel=trash]'); return !!p && [...p.querySelectorAll('.trash-row')].some(r => r.innerText.includes(n)); }, a1Name);
+    check('Ayarlar\'da çöp kutusu silinen sporcuyu gösteriyor', !!(await until(trashRow, 10000)));
+    check('"Geri al" tıklandı', await L.evaluate(() => { const b = [...document.querySelectorAll('[data-panel=trash] button')].find(x => /^(Geri al|Restore)$/.test(x.innerText.trim())); if (b) b.click(); return !!b; }));
+    check('geri al: sporcu D\'nin ekranına döndü', !!(await until(async () => (ath(await data(D), 'a1') || {}).name === a1Name)));
+    check('geri al: bulutta işaret kalktı', !(await get(AP('a1')))._delG);
+    check('geri al: çöp kutusu boşaldı', !!(await until(async () => !(await trashRow()), 10000)));
+    await L.evaluate(() => __setData(d => ({ ...d, exercises: d.exercises.filter(e => e.id !== 'e1') })));
+    check('egzersiz çöpte', !!(await until(async () => ((await get(`workspaces/${UID}/exercises/e1`)) || {})._delG)));
+    check('"Kalıcı sil" tıklandı', !!(await until(() => L.evaluate(() => { const b = [...document.querySelectorAll('[data-panel=trash] button')].find(x => /^(Kalıcı sil|Delete forever)$/.test(x.innerText.trim())); if (b) b.click(); return !!b; }), 10000)));
+    check('kalıcı sil: belge bulutta yok', !!(await until(async () => !(await get(`workspaces/${UID}/exercises/e1`)))));
+    {
+      const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+      const ld = await data(L);
+      check('L ve D ekranı birebir aynı', !!(await until(async () => { const dd = await data(D); return canon({ t: ld.teams, e: ld.exercises }) === canon({ t: dd.teams, e: dd.exercises }); }, 8000)));
+    }
+    const bad17 = await Promise.all([D, L].map(pg => pg.evaluate(() => (slogText().match(/[^\n]*(gölge uyuşmazlığı|bayrak kendiliğinden kapandı|v2: hata)[^\n]*(\n[^\n]*)?/g) || []).join(' ¦ ').slice(0, 400))));
+    check('17. bölümde uyuşmazlık, kapanma ya da senkron hatası yok', !bad17.some(Boolean), JSON.stringify(bad17));
+    check('17. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
   } catch (e) {
     fail++; console.log('  FAIL beklenmeyen hata: ' + (e && e.stack || e));
   } finally {

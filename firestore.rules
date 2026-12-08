@@ -121,7 +121,13 @@ service cloud.firestore {
       // Takımın bütün alt verisi: üye ve o takıma erişimi var.
       match /teams/{teamId} {
         allow read: if isMember(ws) && teamOk(ws, teamId);
-        allow create, update: if canWrite(ws) && teamOk(ws, teamId);
+        /* Çöp kutusu (senkron S4): takımı çöpe atmak ya da geri almak (`_del` / `_delG` değişimi) silme gibi yalnızca
+           yöneticiye. Çöpteki takımın öbür alanlarını düzenlemek (başka cihazın eşzamanlı düzenlemesi) serbest. */
+        allow create: if canWrite(ws) && teamOk(ws, teamId)
+                      && (canManage(ws) || !('_del' in request.resource.data || '_delG' in request.resource.data));
+        allow update: if canWrite(ws) && teamOk(ws, teamId)
+                      && (canManage(ws) || (request.resource.data.get('_del', null) == resource.data.get('_del', null)
+                                            && request.resource.data.get('_delG', null) == resource.data.get('_delG', null)));
         allow delete: if canManage(ws) && teamOk(ws, teamId);
         /* {sub} en az bir segment ister: `{rest=**}` tek başına SIFIR segmentle de eşleşir
            ve takım belgesinin kendisini (silme dahil) koça açardı. */

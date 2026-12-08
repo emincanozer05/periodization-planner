@@ -33,6 +33,8 @@ function useStoreV2(o){
   const[loaded,setLoaded]=useState(false);
   /* Toplu silme sigortası (468 → delGuard) bir gönderimi tuttuysa { n, sample }: CloudBar kişiye sorar (release). */
   const[held,setHeld]=useState(null);
+  /* Çöp kutusu (468 → S4): değişince artar; Ayarlar'daki liste bununla yeniden okunur (ctl.trash()). */
+  const[trashV,setTrashV]=useState(0);
   const ctl=useRef(null);
   const slowAt=useRef({});
   /* Buluttaki ortak (varsayılan) sezonlar, son gelen veriden: { teamId: activeSeasonId }. Gönderimden önce veri
@@ -120,6 +122,7 @@ function useStoreV2(o){
       flag:syncFlag,                                  // bayraklar (447): denetleyici yeni davranışı yalnızca bunlarla açar
       trip:syncFlagTrip,                              // onarım ağı: uyuşmazlıkta bayrak bu oturumda kapanır (G5)
       shadow:(n,info)=>{const t=Date.now(),l=slowAt.current,k='sh:'+n;if(t-(l[k]||0)<30000)return;l[k]=t;slog('v2: gölge uyuşmazlığı ('+n+')',info);},
+      onTrash:()=>setTrashV(v=>v+1),
       hold:h=>{slog('v2: toplu silme tutuldu, kişiye soruluyor','adet='+h.n+' · '+h.sample.join(', '));setHeld({n:h.n,sample:h.sample});},
       note:n=>{slog('v2: silinmiş kayda düzenleme düştü','adet='+n);
         setSyncNote(L('Başka bir cihazda silinmiş '+n+' kayda yaptığın değişiklik uygulanamadı.',
@@ -167,5 +170,9 @@ function useStoreV2(o){
   const clubs=(own?[uid]:[]).concat(joined);
   /* Sigortanın sorusuna cevap: true → gönder, false → gönderilmemiş değişiklikleri geri al. */
   const release=ok=>{slog('v2: toplu silme '+(ok?'onaylandı, gönderiliyor':'geri alındı'));setHeld(null);if(ctl.current)ctl.current.release(!!ok);};
-  return{active,ws,role,teams,clubs,select,ownSrv,loading:active&&!loaded,held:active?held:null,release,stats:()=>ctl.current?ctl.current.stats():null,idle:()=>ctl.current?ctl.current.idle():Promise.resolve()};
+  /* Çöp kutusu: gruplar, geri al, kalıcı sil (468 → smController.trash / restore / purge). */
+  const trash=()=>active&&ctl.current?ctl.current.trash():[];
+  const restore=g=>ctl.current?ctl.current.restore(g).then(r=>{slog('v2: çöpten geri alındı','belge='+r.n+(r.blocked?' · engel='+r.blocked:'')+(r.failed?' · düşen='+r.failed:''));return r;}):Promise.resolve({n:0,failed:0});
+  const purge=g=>ctl.current?ctl.current.purge(g).then(r=>{slog('v2: çöpten kalıcı silindi','belge='+r.n);return r;}):Promise.resolve({n:0,failed:0});
+  return{active,ws,role,teams,clubs,select,ownSrv,loading:active&&!loaded,held:active?held:null,release,trash,trashV,restore,purge,stats:()=>ctl.current?ctl.current.stats():null,idle:()=>ctl.current?ctl.current.idle():Promise.resolve()};
 }

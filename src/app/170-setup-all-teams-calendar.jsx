@@ -457,6 +457,8 @@ function Setup({team,updateTeam,data,setData,sync}){
 
     {/* Faz 5b: davet, üyeler, roller — yalnızca sahip ve yöneticiye (469-team-access.jsx). */}
     <TeamAccessPanel sync={sync} data={data}/>
+    {/* Senkron S4: silinen kayıtlar 30 gün, geri al / kalıcı sil (469-team-access.jsx). */}
+    <TrashPanel sync={sync}/>
     <div className="panel su-panel"><h2>{L('Gizlilik ve KVKK','Privacy')}</h2>
       <p className="su-lead">{L('Hangi verilerin işlendiği, nereye aktarıldığı ve haklarınla ilgili bilgi.','What data is processed, where it is transferred, and your rights.')}</p>
       <PrivacyLink className="btn sec"/>

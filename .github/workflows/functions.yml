@@ -169,6 +169,24 @@ jobs:
         run: |
           echo "::warning::billingStatus / deleteAccount deploy edilemedi. Uygulamada 'Hesabımı sil' çalışmaz; abonelik belgesi açılmaz (erişim yine tam kalır)."
 
+      # Çöp kutusu (senkron analizi S4): günde bir kez 30 günü geçen çöp kayıtlarını siler. Zamanlanmış
+      # fonksiyon Cloud Scheduler ister; deploy edilemezse çöp yalnızca birikir, uygulama etkilenmez.
+      - name: Deploy trash function
+        id: deploy_trash
+        if: env.HAS_CREDENTIALS == 'true'
+        continue-on-error: true
+        run: >
+          npx --yes firebase-tools@15 deploy
+          --only functions:purgeTrash
+          --project periodization-planner
+          --non-interactive
+          --force
+
+      - name: Trash deploy uyarısı
+        if: env.HAS_CREDENTIALS == 'true' && steps.deploy_trash.outcome == 'failure'
+        run: |
+          echo "::warning::purgeTrash deploy edilemedi (Cloud Scheduler / faturalandırma). Çöpteki kayıtlar 30 gün sonra silinmez, birikir; uygulama etkilenmez."
+
       - name: Deploy atlandı
         if: env.HAS_CREDENTIALS != 'true'
         run: |

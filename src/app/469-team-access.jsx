@@ -7,6 +7,7 @@
      kendi üyeliği davetteki rol ve takımlarla açılır, davet aynı batch'te kullanıldı olarak işaretlenir
      ve users/{uid}/memberships/{kulüp} yazılır; uygulama o kulübe geçer.
    • ClubSwitcher — birden fazla kulübe üye olan için menünün altındaki seçici.
+   • TrashPanel — Ayarlar'da çöp kutusu (senkron S4: yumuşak silme, geri al, kalıcı sil).
    Hepsi yalnızca yeni yapıda (taşınmış hesap / kulüp) çalışır. */
 
 /* Başka birinin kulübünü açan üye mi (App her çizimde ayarlar). Sahibe bağlı özellikler (check-in,
@@ -101,6 +102,60 @@ function TeamAccessPanel({sync,data}){
       })}
     </div>
     {err&&<div role="alert" style={{marginTop:8,color:'var(--red)',fontSize:13}}>{err}</div>}
+  </div>);
+}
+
+/* ÇÖP KUTUSU (senkron analizi S4 §5.4) — Ayarlar'da, yazabilen üyeye (sahip, yönetici, antrenör), yalnızca yeni yapıda.
+   softDel açıkken silinen kayıtlar buraya düşer: birlikte silinenler tek satır (grup). Geri al → kayıt, çöpteyken başka
+   cihazdan aldığı düzenlemelerle döner. Kalıcı sil → hemen. 30 günü geçenleri sunucu siler (functions/trash.js). */
+const TRASH_KIND=()=>({team:L('Takım','Team'),athletes:L('Sporcu','Athlete'),seasons:L('Sezon','Season'),sessions:L('Antrenman','Session'),
+  tests:L('Test','Test'),injuries:L('Sakatlık','Injury'),measurements:L('Ölçüm','Measurement'),athleteSessions:L('Sporcu antrenmanı','Athlete session'),
+  athleteDays:L('Sporcu günü','Athlete day'),logs:L('Kayıt','Log'),days:L('Takvim günü','Calendar day'),exercises:L('Egzersiz','Exercise'),
+  templates:L('Şablon','Template'),customTests:L('Özel test','Custom test'),tryouts:L('Seçme','Tryout'),researches:L('Araştırma','Research')});
+function TrashPanel({sync}){
+  const v2=sync&&sync.v2;
+  const user=sync&&sync.user;
+  const canWrite=!!(v2&&v2.active&&['owner','admin','coach'].includes(v2.role));
+  const[busy,setBusy]=useState('');
+  const[msg,setMsg]=useState('');
+  const groups=useMemo(()=>canWrite&&v2.trash?v2.trash():[],[canWrite,v2&&v2.trashV,v2&&v2.ws]);
+  if(!canWrite||!v2.trash||(!groups.length&&!syncFlag('softDel')))return null;
+  const K=TRASH_KIND();
+  const left=at=>at==null?null:Math.max(0,SM_TRASH_DAYS-Math.floor((Date.now()-at)/864e5));
+  const run=async(g,fn)=>{
+    setBusy(g.g);setMsg('');
+    try{
+      const r=await fn(g.g);
+      if(r&&r.blocked)setMsg(r.blocked==='team'?L('Önce "'+r.label+'" takımını geri al.','Restore the team "'+r.label+'" first.')
+        :L('Önce "'+r.label+'" sporcusunu geri al.','Restore the athlete "'+r.label+'" first.'));
+      else if(r&&r.failed)setMsg(L(r.failed+' kayıt bulunamadı (başka cihazda kalıcı silinmiş olabilir).',r.failed+' record(s) not found (may have been permanently deleted on another device).'));
+    }catch(e){setMsg(String((e&&(e.code||e.message))||e));}
+    finally{setBusy('');}
+  };
+  const purge=g=>{if(confirm(L('Bu kayıtlar kalıcı olarak silinsin mi? Geri alınamaz.','Delete these records permanently? This cannot be undone.')))run(g,v2.purge);};
+  return(<div className="panel su-panel" data-panel="trash"><h2>{L('Çöp kutusu','Trash')}</h2>
+    <p className="su-lead">{L('Silinen kayıtlar '+SM_TRASH_DAYS+' gün burada durur, sonra kendiliğinden silinir. Birlikte silinenler birlikte geri gelir.',
+      'Deleted records stay here for '+SM_TRASH_DAYS+' days, then are removed automatically. Records deleted together are restored together.')}</p>
+    {!groups.length&&<div style={{fontSize:13,color:'var(--muted)'}}>{L('Çöp kutusu boş.','Trash is empty.')}</div>}
+    <div role="list">
+      {groups.map(g=>{
+        const top=g.items[0],d=left(g.at);
+        const title=top?(K[top.kind]||top.kind)+': '+top.label:L('Boş kayıt','Empty record');
+        return(<div role="listitem" key={g.g} className="trash-row" style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center',padding:'8px 0',borderBottom:'1px solid var(--border)'}}>
+          <div style={{flex:'1 1 200px',minWidth:0}}>
+            <div style={{fontWeight:600,overflow:'hidden',textOverflow:'ellipsis'}}>{title}{g.n>1?' '+L('+'+(g.n-1)+' kayıt','+'+(g.n-1)+' more'):''}</div>
+            <div style={{fontSize:12,color:'var(--muted)'}}>
+              {g.at==null?L('gönderiliyor…','sending…'):new Date(g.at).toLocaleString()}
+              {' · '}{g.by&&user&&g.by===user.uid?L('sen sildin','deleted by you'):L('başka bir üye sildi','deleted by another member')}
+              {d!=null?' · '+L(d+' gün kaldı',d+' days left'):''}
+            </div>
+          </div>
+          <button type="button" className="btn sec sm" disabled={!!busy} onClick={()=>run(g,v2.restore)}>{L('Geri al','Restore')}</button>
+          <button type="button" className="btn sec sm" disabled={!!busy} onClick={()=>purge(g)}>{L('Kalıcı sil','Delete forever')}</button>
+        </div>);
+      })}
+    </div>
+    {msg&&<div role="alert" style={{marginTop:8,color:'var(--red)',fontSize:13}}>{msg}</div>}
   </div>);
 }
 
