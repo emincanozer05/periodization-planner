@@ -111,11 +111,25 @@ function diffOf(a, b) {
 }
 
 /* Model: hangi kayıtlar var, hangi alana kim ne yazdı. Yazım yalnızca güncelleyici gerçekten uygulandığında sayılır
-   (sıradaki güncelleme işlendiğinde kayıt artık ekranda yoksa düzenleme düşer, uygulamadaki gibi). */
+   (sıradaki güncelleme işlendiğinde kayıt artık ekranda yoksa düzenleme düşer, uygulamadaki gibi).
+   born: eklemenin yapıldığı cihaz ve gönderim kuşağı (gen). Aynı cihazda aynı gönderime düşen ekle + sil (gecikmeli cihazda
+   tek habere toplanan düzenlemeler) hiç yazılmaz: kayıt / girdi "hayalet" sayılır, çöpte ve sonda aranmaz. */
 function model() {
   const recs = new Map(), cells = new Map(), adds = [];
-  const rec = (kind, id, dk) => { const k = kind + ':' + id; if (!recs.has(k)) recs.set(k, { kind, id, dk, del: 0 }); return k; };
-  const cell = (key, rk, get, init) => { if (!cells.has(key)) cells.set(key, { rk, get, init, writes: [] }); return cells.get(key); };
+  let born = null;
+  const at = b => { born = b; };
+  const rec = (kind, id, dk) => { const k = kind + ':' + id; if (!recs.has(k)) recs.set(k, { kind, id, dk, del: 0, born }); return k; };
+  const cell = (key, rk, get, init) => { if (!cells.has(key)) cells.set(key, { rk, get, init, writes: [], born }); return cells.get(key); };
+  const add = a => adds.push(Object.assign(a, { born }));
+  const same = b => !!(b && born && b.dv === born.dv && b.gen === born.dv.gen);
+  /* Kayıt silindi (adım s). Aynı gönderimde eklenmişse ya da sporcunun aynı gönderimde eklenen testi / girdisi: hayalet. */
+  const drop = (rk, s) => {
+    const r = recs.get(rk); r.del = s;
+    if (same(r.born)) r.ghost = true;
+    for (const c of cells.values()) if (c.rk === rk && same(c.born)) c.ghost = true;
+    if (r.kind === 'ath') adds.forEach(a => { if (a.aid === r.id && same(a.born)) a.ghost = true; });
+  };
+  const ghost = x => !!(x.ghost || (x.rk && recs.get(x.rk).ghost) || (x.aid && recs.get('ath:' + x.aid) && recs.get('ath:' + x.aid).ghost));
   const athCells = (aid, a) => {
     const rk = rec('ath', aid);
     ['name', 'position'].forEach(f => cell(`ath:${aid}:${f}`, rk, d => { const x = athOf(d, aid); return x && x[f]; }, a && a[f]));
@@ -128,7 +142,7 @@ function model() {
     return rk;
   };
   const exCells = e => { const rk = rec('ex', e.id); cell(`ex:${e.id}:name`, rk, d => { const x = exOf(d, e.id); return x && x.name; }, e.name); return rk; };
-  return { recs, cells, adds, rec, athCells, testCell, sesCells, exCells };
+  return { recs, cells, adds, rec, athCells, testCell, sesCells, exCells, at, add, drop, ghost };
 }
 
 async function scenario(seedN) {
@@ -150,10 +164,12 @@ async function scenario(seedN) {
     traceWrites(dv, traceLog, () => curStep);
     /* Düzenleme veriyi hemen değiştirir (depo). Haber: gecikmeli cihazda bir kare sonra, birkaç düzenleme tek habere
        toplanır (çizim + efekt gibi); öbüründe hemen. */
+    dv.gen = 0;
+    const run = g => { M.at({ dv, gen: dv.gen }); try { return g(); } finally { M.at(null); } };
     dv.push = f => {
-      if (!dv.lazy) return dv.editS(f);
-      dv.screen.data = f(dv.screen.data);
-      if (!dv.tick) dv.tick = setTimeout(() => { dv.tick = null; dv.ctl.changed(); }, 16);
+      if (!dv.lazy) { const r = run(() => dv.editS(f)); dv.gen++; return r; }
+      dv.screen.data = run(() => f(dv.screen.data));
+      if (!dv.tick) dv.tick = setTimeout(() => { dv.tick = null; dv.gen++; dv.ctl.changed(); }, 16);
     };
     devs.push(dv);
   }
@@ -208,20 +224,20 @@ async function scenario(seedN) {
     }],
     [8, 'wellness ekle', (dv, d, s) => {
       const a = pick(T(d).athletes); if (!a) return; const w = { id: 'w' + s, date: D(-(s % 4)), sleep: 1 + (s % 5) };
-      dv.push(x => upAth(x, a.id, y => { M.adds.push({ aid: a.id, f: 'wellness', id: w.id }); return { wellness: (y.wellness || []).concat([w]) }; }));
+      dv.push(x => upAth(x, a.id, y => { M.add({ aid: a.id, f: 'wellness', id: w.id }); return { wellness: (y.wellness || []).concat([w]) }; }));
     }],
     [3, 'sporcu sil', (dv, d, s) => {
       const a = pick(T(d).athletes); if (!a) return;
-      dv.push(x => athOf(x, a.id) ? upTeam(x, t => { M.recs.get('ath:' + a.id).del = s; return { athletes: t.athletes.filter(q => q.id !== a.id) }; }) : x);
+      dv.push(x => athOf(x, a.id) ? upTeam(x, t => { M.drop('ath:' + a.id, s); return { athletes: t.athletes.filter(q => q.id !== a.id) }; }) : x);
     }],
     [3, 'egzersiz sil', (dv, d, s) => {
       const e = pick(d.exercises || []); if (!e) return;
-      dv.push(x => exOf(x, e.id) ? (M.recs.get('ex:' + e.id).del = s, { ...x, exercises: x.exercises.filter(q => q.id !== e.id) }) : x);
+      dv.push(x => exOf(x, e.id) ? (M.drop('ex:' + e.id, s), { ...x, exercises: x.exercises.filter(q => q.id !== e.id) }) : x);
     }],
     [4, 'seans sil', (dv, d, s) => {
       const all2 = []; Object.entries(T(d).days).forEach(([dk, day]) => (day.sessions || []).forEach(z => all2.push([dk, z])));
       const p = pick(all2); if (!p) return; const [dk, z] = p;
-      dv.push(x => sesOf(x, dk, z.id) ? upDay(x, dk, day => { M.recs.get('ses:' + z.id).del = s; return { sessions: day.sessions.filter(q => q.id !== z.id) }; }) : x);
+      dv.push(x => sesOf(x, dk, z.id) ? upDay(x, dk, day => { M.drop('ses:' + z.id, s); return { sessions: day.sessions.filter(q => q.id !== z.id) }; }) : x);
     }],
     [4, 'çöpten geri al', dv => {
       const g = pick(dv.ctl.trash()); if (!g) return;
@@ -275,7 +291,7 @@ async function scenario(seedN) {
   await devs[0].until(() => devs[0].ctl.trash().every(g => g.at != null), 10000).catch(() => {});
   const trashPaths = new Set(); devs[0].ctl.trash().forEach(g => g.paths.forEach(p => trashPaths.add(p)));
   for (const [rk, r] of M.recs) {
-    if (recLive(final, r)) continue;
+    if (r.ghost || recLive(final, r)) continue;
     if (!r.del) fail(`G5: ${rk} hiç silinmedi ama ekranda yok`);
     if (!trashPaths.has(REC_PATH[r.kind](r.id))) fail(`G5: silinen ${rk} çöp kutusunda değil`, [...trashPaths].join(' '));
   }
@@ -294,7 +310,7 @@ async function scenario(seedN) {
   if (devs[0].ctl.trash().length) fail('G5: çöp boşalmadı', JSON.stringify(devs[0].ctl.trash().map(g => g.paths)));
   await settle('geri alma sonrası');
   const end = devs[0].screen.data;
-  for (const [rk, r] of M.recs) if (!recLive(end, r)) fail(`G5: ${rk} geri alındıktan sonra yok`);
+  for (const [rk, r] of M.recs) if (!r.ghost && !recLive(end, r)) fail(`G5: ${rk} geri alındıktan sonra yok`);
 
   /* G2: sunucu (yeni açılan cihaz, bayraksız) ekranlarla aynı. */
   const fresh = await deviceCtl(); open.push(fresh);
@@ -305,6 +321,7 @@ async function scenario(seedN) {
   /* G1: her alan ya hiç yazılmadı (ilk değer) ya da son değeri, onu yazan cihazın o alana son yazdığı değer. */
   let written = 0;
   for (const [key, c] of M.cells) {
+    if (M.ghost(c)) continue;
     const fv = c.get(end);
     if (!c.writes.length) { if (fv !== c.init) fail(`G1: ${key} hiç yazılmadı ama ${JSON.stringify(c.init)} → ${JSON.stringify(fv)}`); continue; }
     written++;
@@ -317,6 +334,7 @@ async function scenario(seedN) {
     if (lastOfWriter !== w) fail(`G1: ${key}: ${w.c}'nin eski yazımı (${w.step}) sonrakini (${lastOfWriter.step}) ezdi`, JSON.stringify(c.writes));
   }
   for (const a of M.adds) {
+    if (M.ghost(a)) continue;
     const n = (athOf(end, a.aid)[a.f] || []).filter(x => x.id === a.id).length;
     if (n !== 1) {
       const db = await device(), base = WS + '/teams/T1/';

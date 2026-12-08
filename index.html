@@ -47290,6 +47290,10 @@ function smController(o){
       var t2=smNow(),pc=o.prep(cur),m=null;
       try{m=rd.read(pc,V,trig);}catch(e){m=null;if(o.shadow)try{o.shadow('incRead','okuma hatası: '+String((e&&e.message)||e));}catch(x){}}
       if(m!==null){
+        /* Denetleyicinin belgeleri ekranın okunduğu hâldir: bekleyen yazımın belgesi gönderilmiş hâliyle kalır. Gelen hâl
+           (başka cihazın aynı belgeye yazdığı) onay gelince okunur. Gelen hâl alınsaydı bu arada yapılan yerel düzenleme,
+           birimi yeniden eşlerken ekranda olmayan o değişikliği silme diye gönderirdi (senkron S6, N istemci testi). */
+        if(V!==merged){docs=V;cdocs=null;}
         var rdt=smNow()-t2;st.rdN++;st.rdMs+=rdt;if(rdt>st.rdMax)st.rdMax=rdt;
         var nv=m===pc?cur:o.view(m);
         if(nv!==cur){handled=nv;o.apply(nv,{cur:cur,base:base,merged:merged});st.applyN++;}
@@ -47308,7 +47312,13 @@ function smController(o){
     var remote=o.fromDocs(merged);
     var cr=smCanon(o.prep(remote));
     var applied=!base||cr!==smCanon(o.prep(cur));
-    if(applied){handled=remote;o.apply(remote,{cur:cur,base:base,merged:merged});st.applyN++;}
+    if(applied){
+      handled=remote;o.apply(remote,{cur:cur,base:base,merged:merged});st.applyN++;
+      /* Ekran artık gelen belgeleri gösteriyor. Bir belgenin en son gönderilen sürümü ekranda değilse (tam yol, sıradaki
+         yazımın yankısı gelmeden onu geri aldı) gönderim geçmişi silinir: staleEcho'nun dayandığı "daha yeni sürüm zaten
+         ekranda" varsayımı o belge için artık tutmaz; yankısı atlansaydı ekran eski sürümde kalırdı (senkron S6). */
+      for(var sp in sent){var sh=sent[sp];if(sh[sh.length-1]!==(merged[sp]===undefined?'∅':smCanon(merged[sp])))delete sent[sp];}
+    }
     else handled=cur;
     if(pc0){   // gölge: artımlı okuma aynı ekranı kurar mıydı
       var t3=smNow(),mm=null,why='';
