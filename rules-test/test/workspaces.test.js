@@ -196,6 +196,16 @@ test('davet: ikinci kez kullanılamaz, süresi geçmişse olmaz, rol yükseltile
   await assertFails(b.commit());
 });
 
+test('taşıma işaretleri (migrated, schemaVersion, rollbackAt) yalnızca sahibin; yönetici adı değiştirebilir', async () => {
+  await seedWs();
+  const dave = db(await as('dave'));
+  await assertSucceeds(updateDoc(doc(dave, 'workspaces/alice'), { name: 'Yeni ad' }));
+  await assertFails(updateDoc(doc(dave, 'workspaces/alice'), { migrated: false }));
+  await assertFails(updateDoc(doc(dave, 'workspaces/alice'), { rollbackAt: Timestamp.now() }));
+  await assertFails(updateDoc(doc(dave, 'workspaces/alice'), { schemaVersion: 1 }));
+  await assertSucceeds(updateDoc(doc(db(await as('alice')), 'workspaces/alice'), { migrated: false }));
+});
+
 // ── eski senkronun kilidi (taşınmış hesap) ─────────────────────────────────
 test('eski senkron: taşınmış hesapta manifest ve yeni parça yazılamaz, okuma sürer', async () => {
   await seed(s => setDoc(doc(s, 'kullanici_verileri/alice'), { userId: 'alice', rev: 5, migratedTo: 'workspaces/alice' }));

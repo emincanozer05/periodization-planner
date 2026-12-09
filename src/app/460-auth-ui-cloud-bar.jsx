@@ -272,6 +272,7 @@ function SyncDiag({sync,onClose}){
   const[mgBusy,setMgBusy]=useState(false);
   /* Taşıma düğmesi yalnızca pilot için: adres ?v2pilot=1 ile açılınca görünür. */
   const pilot=(()=>{try{return /[?&]v2pilot=1\b/.test(location.search);}catch(e){return false;}})();
+  const ownV2=!!(sync.v2&&sync.v2.active&&sync.user&&sync.v2.ws===sync.user.uid&&sync.v2.role==='owner');
   const[stProbe,setStProbe]=useState('');
   useEffect(()=>slogSub(()=>bump(n=>n+1)),[]);
   useEffect(()=>{const iv=setInterval(()=>bump(n=>n+1),1000);return()=>clearInterval(iv);},[]);
@@ -364,7 +365,7 @@ function SyncDiag({sync,onClose}){
       {pfRep&&<pre style={{marginTop:8,maxHeight:260,overflow:'auto',padding:8,borderRadius:6,background:'rgba(0,0,0,.3)',
         border:'1px solid var(--border)',fontSize:10.5,lineHeight:1.45,whiteSpace:'pre-wrap',wordBreak:'break-word',color:'var(--text2)'}}>{pfRep}</pre>}
       {/* Senkron Faz 3/4 — pilot: bu hesabı yeni yapıya taşı. Önce cihaza tam yedek iner. */}
-      {pilot&&<button className="btn sm" style={{width:'100%',marginTop:8}} disabled={mgBusy} onClick={async()=>{
+      {pilot&&!ownV2&&<button className="btn sm" style={{width:'100%',marginTop:8}} disabled={mgBusy} onClick={async()=>{
         if(!confirm(L('Bu hesap yeni senkron yapısına taşınacak. Önce bütün verinin bir yedeği bu cihaza inecek. Taşıma sırasında başka cihazda düzenleme yapma. Devam edilsin mi?',
           'This account will be moved to the new sync structure. A full backup will download to this device first. Do not edit on other devices meanwhile. Continue?')))return;
         setMgBusy(true);const lines=[];const add=(a,b)=>{lines.push(a+(b?': '+b:''));setMgLog(lines.join('\n'));};
@@ -377,6 +378,25 @@ function SyncDiag({sync,onClose}){
         }catch(e){add(L('hata','error'),String((e&&(e.code||e.message))||e));}
         setMgBusy(false);
       }}>{mgBusy?L('Taşınıyor…','Migrating…'):L('Yeni senkrona geç (pilot)','Switch to new sync (pilot)')}</button>}
+      {/* Senkron S7 — pilot geri dönüşü (geçiş planı §7.5): yeni yapıdaki güncel veri eski yapıya yazılır, hesap eski
+          senkrona döner. Yalnızca kendi kulübünün sahibi. Önce cihaza tam yedek iner; bitince sayfa yenilenir. */}
+      {pilot&&ownV2&&<button className="btn sec sm" style={{width:'100%',marginTop:8}} disabled={mgBusy} onClick={async()=>{
+        if(!confirm(L('Bu hesap eski senkron yapısına geri döndürülecek; yeni yapıda yaptığın düzenlemeler eski yapıya yazılır. Önce bütün verinin bir yedeği bu cihaza inecek. Öbür cihazları kapat ya da onlarda düzenleme yapma. Devam edilsin mi?',
+          'This account will be moved back to the old sync structure; edits made in the new structure are written to the old one. A full backup will download to this device first. Close other devices or do not edit on them. Continue?')))return;
+        setMgBusy(true);const lines=[];const add=(a,b)=>{lines.push(a+(b?': '+b:''));setMgLog(lines.join('\n'));};
+        let ok=false;
+        try{
+          downloadMyData(sync.dataNow?sync.dataNow():null);add(L('yedek','backup'),L('indirildi','downloaded'));
+          const r=await sync.rollbackV2(add);ok=r.ok;
+          add(r.ok?L('TAMAMLANDI — sayfa eski senkronla yeniden açılıyor','DONE — reopening the page with the old sync')
+                  :L('tamamlanmadı','not completed')+' ('+r.step+(r.error?': '+r.error:'')+')'
+                  +(r.step==='busy'?L(' — senkron bitmedi; gösterge yeşil olunca yeniden dene',' — sync is busy; retry when the indicator is green')
+                    :r.step==='changed'?L(' — bu arada başka bir cihazdan düzenleme geldi; yeni yapı açık kaldı, yeniden dene',' — an edit arrived from another device meanwhile; the new sync stays on, retry')
+                    :r.step==='not-v2'?'':L(' — yeni yapı açık kaldı, verin orada; yeniden dene (inen yedek de duruyor)',' — the new sync stays on with your data; retry (the downloaded backup is kept)')));
+        }catch(e){add(L('hata','error'),String((e&&(e.code||e.message))||e));}
+        setMgBusy(false);
+        if(ok)setTimeout(()=>{try{location.reload();}catch(e){}},1500);
+      }}>{mgBusy?L('Geri dönülüyor…','Rolling back…'):L('Eski senkrona dön (pilot)','Back to old sync (pilot)')}</button>}
       {mgLog&&<pre style={{marginTop:8,maxHeight:200,overflow:'auto',padding:8,borderRadius:6,background:'rgba(0,0,0,.3)',
         border:'1px solid var(--border)',fontSize:10.5,lineHeight:1.45,whiteSpace:'pre-wrap',color:'var(--text2)'}}>{mgLog}</pre>}
       {stProbe&&<div style={{marginTop:8,padding:'8px 10px',borderRadius:6,fontSize:11.5,lineHeight:1.5,

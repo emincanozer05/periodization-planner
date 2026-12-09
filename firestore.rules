@@ -19,13 +19,21 @@ service cloud.firestore {
        (bugün hepsi) bu koşul hiçbir şeyi değiştirmez. */
     function legacyOpen() {
       let head = /databases/$(database)/documents/kullanici_verileri/$(request.auth.uid);
-      return !exists(head) || !('migratedTo' in get(head).data);
+      return !exists(head) || !('migratedTo' in get(head).data) || legacyRollback();
+    }
+    /* GERİ DÖNÜŞ (geçiş planı §7.5, senkron S7; 468 → smRollback): sahip yeni yapıdan eski yapıya dönerken kendi
+       çalışma alanına `rollbackAt` koyar, güncel veriyi eski yapıya yazar (manifest yazılırken `migratedTo` kalkar),
+       sonra tek güncellemeyle `migrated: false` yapıp işareti kaldırır. İşaret dururken kilitli eski yapıya yalnızca
+       sahip yazabilir (manifest yine base == rev ile); işareti yalnızca sahip koyar (çalışma alanı kuralı). */
+    function legacyRollback() {
+      let w = /databases/$(database)/documents/workspaces/$(request.auth.uid);
+      return exists(w) && get(w).data.get('rollbackAt', null) != null;
     }
     match /kullanici_verileri/{docId} {
       allow read:   if request.auth != null && resource.data.userId == request.auth.uid;
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid && legacyOpen();
       allow update: if request.auth != null && resource.data.userId == request.auth.uid && syncHeadOk(docId)
-                    && (!('migratedTo' in resource.data));
+                    && (!('migratedTo' in resource.data) || legacyRollback());
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid && legacyOpen();
     }
     match /users/{uid}/{doc=**} {
@@ -69,7 +77,10 @@ service cloud.firestore {
         && request.resource.data.ownerUid == ws
         && existsAfter(wsMemberPath(ws))
         && getAfter(wsMemberPath(ws)).data.role == 'owner';
-      allow update: if canManage(ws) && request.resource.data.ownerUid == resource.data.ownerUid;
+      // Taşıma işaretleri (migrated, schemaVersion, rollbackAt) yalnızca sahibin: yeni yapıyı açıp kapatırlar.
+      allow update: if canManage(ws) && request.resource.data.ownerUid == resource.data.ownerUid
+        && (request.auth.uid == ws
+          || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['migrated', 'schemaVersion', 'rollbackAt', 'migratedAt']));
       allow delete: if false;   // hesap silme (sunucu) dışında silinmez
 
       match /members/{memberUid} {

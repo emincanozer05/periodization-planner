@@ -42093,6 +42093,42 @@ const lsSave=(uid,json)=>{
     :setTimeout(_lsWrite,300);
 };
 const lsFlush=()=>{if(_lsPend)_lsWrite();};
+/* GERİ DÖNÜŞ İÇİN ESKİ YAPIYA TAM YAZIM (geçiş planı §7.5, senkron S7 → 468 smRollback). Yeni yapıdan eski
+   yapıya dönülürken güncel veri eski senkronun kendi biçiminde yazılır: içerik adresli parçalar, sonra manifest
+   (base = buluttaki rev; `migratedTo` alanı manifest baştan yazıldığı için kalkar). Kurallar bunu yalnızca sahibin
+   çalışma alanı "geri dönüş sürüyor" diye işaretliyken kabul eder. Eski parçalar silinmez (eski senkron sonraki
+   yazımlarında kendisi toplar). fs: firebase.firestore(). Döner: { rev, n }. */
+const legacyWriteAll=async(fs,uid,json,base)=>{
+  const col=fs.collection('kullanici_verileri');
+  const parts=await splitChunksAsync(json),n=parts.length,ids=parts.map(x=>x.h);
+  let rev=Date.now();if(typeof base==='number'&&rev<=base)rev=base+1;
+  const seen=new Set(),groups=[];let cur=[],bytes=0;
+  parts.forEach(x=>{
+    const id=chunkDocId(uid,x.h);if(seen.has(id))return;seen.add(id);
+    const sz=x.b+CHUNK_OVERHEAD;
+    if(cur.length&&(cur.length>=BATCH_OPS||bytes+sz>BATCH_BYTES)){groups.push(cur);cur=[];bytes=0;}
+    cur.push({id,data:{userId:uid,c:x.c,h:x.h,rev}});bytes+=sz;
+  });
+  if(cur.length)groups.push(cur);
+  for(const g of groups){const b=fs.batch();g.forEach(o=>b.set(col.doc(o.id),o.data));await b.commit();}
+  const m={userId:uid,v:2,n,rev,ids,st:srvStamp()};if(typeof base==='number')m.base=base;
+  await col.doc(uid).set(m);
+  return{rev,n};
+};
+/* Eski yapının sunucudaki hâli: { rev, migratedTo, json } (json: manifestin parçalarından birleştirilmiş; eksikse
+   null). Manifest yoksa null. */
+const legacyReadBack=async(fs,uid)=>{
+  const col=fs.collection('kullanici_verileri');
+  const md=await col.doc(uid).get({source:'server'});
+  if(!md.exists)return null;
+  const m=md.data(),ids=Array.isArray(m.ids)?m.ids:null;
+  let json=null;
+  if(ids){
+    const docs=await Promise.all(ids.map(h=>col.doc(chunkDocId(uid,h)).get({source:'server'})));
+    if(docs.every(d=>d.exists&&typeof d.data().c==='string'))json=docs.map(d=>d.data().c).join('');
+  }
+  return{rev:m.rev,migratedTo:m.migratedTo||null,json};
+};
 const lsLoad=uid=>{try{return localStorage.getItem(LS_KEY(uid))||null;}catch(e){return null;}};
 
 // Gerçek veri var mı? (boş/varsayılan veri buluttaki dolu veriyi silmesin diye)
@@ -42728,7 +42764,10 @@ function useCloudSync(data,setData,getData){
   const legacyLockRef=useRef(false);
   const ownSrvRef=useRef(null);ownSrvRef.current=v2.ownSrv;
   const legacyHold=legacyLock&&v2.ownSrv!==false;
-  const legacyOff=v2On||legacyHold;     // eski dinleyici, yazıcı, boşaltma ve gözcü bu true iken durur
+  /* Geri dönüş sürüyor (rollbackV2): yeni yapı kapandığı an eski senkron uyanıp kilitli eski yapının donmuş hâlini
+     ekrana koyar, belki yazardı; geri dönüş kendi yazımını yapıp sayfayı yenileyene kadar eski senkron da durur. */
+  const[rolling,setRolling]=useState(false);
+  const legacyOff=v2On||legacyHold||rolling;     // eski dinleyici, yazıcı, boşaltma ve gözcü bu true iken durur
   const offRef=useRef(false);offRef.current=legacyOff;
   const v2OwnerRef=useRef(false);v2OwnerRef.current=v2On&&v2.role==='owner';
   const lockUid=user&&user.uid;
@@ -44369,6 +44408,31 @@ function useCloudSync(data,setData,getData){
       });
       slog('taşıma: '+(r.ok?'tamamlandı':'tamamlanmadı'),'adım='+r.step);
       return r;
+    },
+    /* Senkron S7 — geri dönüş (geçiş planı §7.5; 468 → smRollback): yeni yapıdaki güncel veri eski yapıya yazılır,
+       hesap eski senkrona döner. Yalnızca kendi çalışma alanının sahibi, yeni yapı boştayken (gönderilmemiş ya da
+       onaylanmamış yazım yok). Önce buluttaki günlük yedek alınır (cihaza inen yedek: 460). Başarılıysa çağıran
+       sayfayı yeniler (yeni yapı kapandığı an uyanan eski senkron o ana kadar durur); düşerse yeni yapı açık kalır,
+       yeniden denenebilir. Ekran arada değiştiyse (başka cihazdan gelen düzenleme) son adım yapılmaz. */
+    rollbackV2:async(log)=>{
+      const fb=FB();const u=fb&&fb.auth().currentUser;
+      if(!u)return{ok:false,step:'auth'};
+      if(!v2Ref.current||v2.ws!==u.uid||v2.role!=='owner')return{ok:false,step:'not-v2'};
+      if(status!=='synced'||v2.held||v2.loading)return{ok:false,step:'busy'};
+      const state=dataRef.current,json=ser(state);
+      try{await cloudSnapshotDaily(fb,u.uid,state);}catch(e){/* buluttaki günlük yedek en iyi çaba */}
+      offRef.current=true;setRolling(true);
+      const fs=fb.firestore();
+      let r;
+      try{
+        r=await smRollback({fs,uid:u.uid,json,log,
+          K:{FieldPath:firebase.firestore.FieldPath,FieldValue:firebase.firestore.FieldValue,uid:u.uid},
+          readLegacy:()=>legacyReadBack(fs,u.uid),writeLegacy:(j,b)=>legacyWriteAll(fs,u.uid,j,b),
+          still:()=>dataRef.current===state});
+      }catch(e){r={ok:false,step:'error',error:String((e&&(e.code||e.message))||e)};}
+      if(r.ok)lsSave(u.uid,json);else setRolling(false);   // düştüyse yeni yapı açık: eski senkron yine onun ardında durur
+      slog('geri dönüş: '+(r.ok?'tamamlandı':'tamamlanmadı'),'adım='+r.step);
+      return r;
     },authErr,clearAuthErr:()=>setAuthErr(''),forcePull,diag,probe,
     signIn:(e,p)=>FB().auth().signInWithEmailAndPassword(String(e||'').trim(),String(p||'')),
     signUp:(e,p)=>FB().auth().createUserWithEmailAndPassword(String(e||'').trim(),String(p||'')),
@@ -44849,6 +44913,7 @@ function SyncDiag({sync,onClose}){
   const[mgBusy,setMgBusy]=useState(false);
   /* Taşıma düğmesi yalnızca pilot için: adres ?v2pilot=1 ile açılınca görünür. */
   const pilot=(()=>{try{return /[?&]v2pilot=1\b/.test(location.search);}catch(e){return false;}})();
+  const ownV2=!!(sync.v2&&sync.v2.active&&sync.user&&sync.v2.ws===sync.user.uid&&sync.v2.role==='owner');
   const[stProbe,setStProbe]=useState('');
   useEffect(()=>slogSub(()=>bump(n=>n+1)),[]);
   useEffect(()=>{const iv=setInterval(()=>bump(n=>n+1),1000);return()=>clearInterval(iv);},[]);
@@ -44941,7 +45006,7 @@ function SyncDiag({sync,onClose}){
       {pfRep&&<pre style={{marginTop:8,maxHeight:260,overflow:'auto',padding:8,borderRadius:6,background:'rgba(0,0,0,.3)',
         border:'1px solid var(--border)',fontSize:10.5,lineHeight:1.45,whiteSpace:'pre-wrap',wordBreak:'break-word',color:'var(--text2)'}}>{pfRep}</pre>}
       {/* Senkron Faz 3/4 — pilot: bu hesabı yeni yapıya taşı. Önce cihaza tam yedek iner. */}
-      {pilot&&<button className="btn sm" style={{width:'100%',marginTop:8}} disabled={mgBusy} onClick={async()=>{
+      {pilot&&!ownV2&&<button className="btn sm" style={{width:'100%',marginTop:8}} disabled={mgBusy} onClick={async()=>{
         if(!confirm(L('Bu hesap yeni senkron yapısına taşınacak. Önce bütün verinin bir yedeği bu cihaza inecek. Taşıma sırasında başka cihazda düzenleme yapma. Devam edilsin mi?',
           'This account will be moved to the new sync structure. A full backup will download to this device first. Do not edit on other devices meanwhile. Continue?')))return;
         setMgBusy(true);const lines=[];const add=(a,b)=>{lines.push(a+(b?': '+b:''));setMgLog(lines.join('\n'));};
@@ -44954,6 +45019,25 @@ function SyncDiag({sync,onClose}){
         }catch(e){add(L('hata','error'),String((e&&(e.code||e.message))||e));}
         setMgBusy(false);
       }}>{mgBusy?L('Taşınıyor…','Migrating…'):L('Yeni senkrona geç (pilot)','Switch to new sync (pilot)')}</button>}
+      {/* Senkron S7 — pilot geri dönüşü (geçiş planı §7.5): yeni yapıdaki güncel veri eski yapıya yazılır, hesap eski
+          senkrona döner. Yalnızca kendi kulübünün sahibi. Önce cihaza tam yedek iner; bitince sayfa yenilenir. */}
+      {pilot&&ownV2&&<button className="btn sec sm" style={{width:'100%',marginTop:8}} disabled={mgBusy} onClick={async()=>{
+        if(!confirm(L('Bu hesap eski senkron yapısına geri döndürülecek; yeni yapıda yaptığın düzenlemeler eski yapıya yazılır. Önce bütün verinin bir yedeği bu cihaza inecek. Öbür cihazları kapat ya da onlarda düzenleme yapma. Devam edilsin mi?',
+          'This account will be moved back to the old sync structure; edits made in the new structure are written to the old one. A full backup will download to this device first. Close other devices or do not edit on them. Continue?')))return;
+        setMgBusy(true);const lines=[];const add=(a,b)=>{lines.push(a+(b?': '+b:''));setMgLog(lines.join('\n'));};
+        let ok=false;
+        try{
+          downloadMyData(sync.dataNow?sync.dataNow():null);add(L('yedek','backup'),L('indirildi','downloaded'));
+          const r=await sync.rollbackV2(add);ok=r.ok;
+          add(r.ok?L('TAMAMLANDI — sayfa eski senkronla yeniden açılıyor','DONE — reopening the page with the old sync')
+                  :L('tamamlanmadı','not completed')+' ('+r.step+(r.error?': '+r.error:'')+')'
+                  +(r.step==='busy'?L(' — senkron bitmedi; gösterge yeşil olunca yeniden dene',' — sync is busy; retry when the indicator is green')
+                    :r.step==='changed'?L(' — bu arada başka bir cihazdan düzenleme geldi; yeni yapı açık kaldı, yeniden dene',' — an edit arrived from another device meanwhile; the new sync stays on, retry')
+                    :r.step==='not-v2'?'':L(' — yeni yapı açık kaldı, verin orada; yeniden dene (inen yedek de duruyor)',' — the new sync stays on with your data; retry (the downloaded backup is kept)')));
+        }catch(e){add(L('hata','error'),String((e&&(e.code||e.message))||e));}
+        setMgBusy(false);
+        if(ok)setTimeout(()=>{try{location.reload();}catch(e){}},1500);
+      }}>{mgBusy?L('Geri dönülüyor…','Rolling back…'):L('Eski senkrona dön (pilot)','Back to old sync (pilot)')}</button>}
       {mgLog&&<pre style={{marginTop:8,maxHeight:200,overflow:'auto',padding:8,borderRadius:6,background:'rgba(0,0,0,.3)',
         border:'1px solid var(--border)',fontSize:10.5,lineHeight:1.45,whiteSpace:'pre-wrap',color:'var(--text2)'}}>{mgLog}</pre>}
       {stProbe&&<div style={{marginTop:8,padding:'8px 10px',borderRadius:6,fontSize:11.5,lineHeight:1.5,
@@ -47472,6 +47556,9 @@ async function smMigrate(o){
   // 2) çalışma alanı + sahip üyeliği
   var wsRef=o.fs.doc(wsPath),ws=await wsRef.get();
   if(ws.exists&&ws.data().migrated===true)return{ok:true,step:'done',already:true};
+  /* Kalmış bir geri dönüş işareti kilitten ÖNCE kalkar: işaret dururken kurallar kilitli eski yapıya yazıma izin verir
+     (bkz. smRollback). */
+  if(ws.exists&&ws.data().rollbackAt!=null){await wsRef.update({rollbackAt:o.K.FieldValue.delete()});log('geri dönüş işareti','kaldırıldı');}
   if(!ws.exists){
     var b=o.fs.batch();
     b.set(wsRef,{name:'',ownerUid:o.uid,schemaVersion:SM_VERSION,migrated:false,createdAt:o.K.FieldValue.serverTimestamp()});
@@ -47496,6 +47583,39 @@ async function smMigrate(o){
   await wsRef.update({migrated:true,migratedAt:o.K.FieldValue.serverTimestamp()});
   log('işaret','migrated=true');
   return{ok:true,step:'done',docs:chk.count,written:w.written};
+}
+/* ── GERİ DÖNÜŞ (geçiş planı §7.5, senkron S7) ────────────────────────────────
+   Taşınmış hesabı yeni yapıdan eski yapıya döndürür; yeni yapıda yapılan düzenlemeler eski yapıya taşınır. o: {
+     fs, uid, K, json            json: eski senkronun yazacağı biçimde güncel veri (450 → ser)
+     readLegacy()                → { rev, migratedTo, json } | null (sunucudan; 440 → legacyReadBack)
+     writeLegacy(json, base)     → { rev } (440 → legacyWriteAll)
+     still()                     isteğe bağlı: veri json alındığından beri değişmedi mi (değiştiyse son adım yapılmaz)
+     log(adım, ayrıntı)
+   }
+   Adımlar: çalışma alanına `rollbackAt` (kurallar bu işaret dururken sahibin kilitli eski yapıya yazmasına izin verir;
+   yeni yapı AÇIK kalır) → eski manifest okunur → veri eski yapıya yazılır, manifest `migratedTo`'suz → SUNUCUDAN geri
+   okunup birebir karşılaştırılır → tek güncellemeyle `migrated: false` + işaret `rolledBackAt` olur: yeni yapı bütün
+   cihazlarda kapanır, eski senkron yazılan veriyle açılır. Son adımdan önce düşerse yeni yapı açık ve veri orada kalır;
+   geri dönüş yeniden çalıştırılabilir. Yeni yapının belgeleri silinmez: yeniden taşıma yalnızca farkı yazar. */
+async function smRollback(o){
+  var wsRef=o.fs.doc('workspaces/'+o.uid),log=o.log||function(){};
+  var ws=await wsRef.get();
+  if(!ws.exists||ws.data().migrated!==true)return{ok:false,step:'not-migrated'};
+  await wsRef.update({rollbackAt:o.K.FieldValue.serverTimestamp()});
+  var head=await o.readLegacy();
+  if(!head)return{ok:false,step:'no-legacy'};
+  log('eski yapı','rev '+head.rev+(head.migratedTo?' (kilitli)':''));
+  var w;
+  try{w=await o.writeLegacy(o.json,head.rev);}
+  catch(e){return{ok:false,step:'write',error:String((e&&(e.code||e.message))||e)};}
+  log('yazım','rev '+w.rev);
+  var back=await o.readLegacy();
+  if(!back||back.migratedTo||back.rev!==w.rev||back.json!==o.json)return{ok:false,step:'verify'};
+  log('doğrulama','birebir');
+  if(o.still&&!o.still())return{ok:false,step:'changed'};
+  await wsRef.update({migrated:false,rollbackAt:o.K.FieldValue.delete(),rolledBackAt:o.K.FieldValue.serverTimestamp()});
+  log('işaret','yeni yapı kapandı, eski yapı açık');
+  return{ok:true,step:'done',rev:w.rev};
 }
 /* </store-io> */
 

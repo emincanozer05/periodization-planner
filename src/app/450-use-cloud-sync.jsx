@@ -119,7 +119,10 @@ function useCloudSync(data,setData,getData){
   const legacyLockRef=useRef(false);
   const ownSrvRef=useRef(null);ownSrvRef.current=v2.ownSrv;
   const legacyHold=legacyLock&&v2.ownSrv!==false;
-  const legacyOff=v2On||legacyHold;     // eski dinleyici, yazıcı, boşaltma ve gözcü bu true iken durur
+  /* Geri dönüş sürüyor (rollbackV2): yeni yapı kapandığı an eski senkron uyanıp kilitli eski yapının donmuş hâlini
+     ekrana koyar, belki yazardı; geri dönüş kendi yazımını yapıp sayfayı yenileyene kadar eski senkron da durur. */
+  const[rolling,setRolling]=useState(false);
+  const legacyOff=v2On||legacyHold||rolling;     // eski dinleyici, yazıcı, boşaltma ve gözcü bu true iken durur
   const offRef=useRef(false);offRef.current=legacyOff;
   const v2OwnerRef=useRef(false);v2OwnerRef.current=v2On&&v2.role==='owner';
   const lockUid=user&&user.uid;
@@ -1759,6 +1762,31 @@ function useCloudSync(data,setData,getData){
         lockLegacy:()=>fb.firestore().collection('kullanici_verileri').doc(u.uid).update({migratedTo:'workspaces/'+u.uid,base:rev}),
       });
       slog('taşıma: '+(r.ok?'tamamlandı':'tamamlanmadı'),'adım='+r.step);
+      return r;
+    },
+    /* Senkron S7 — geri dönüş (geçiş planı §7.5; 468 → smRollback): yeni yapıdaki güncel veri eski yapıya yazılır,
+       hesap eski senkrona döner. Yalnızca kendi çalışma alanının sahibi, yeni yapı boştayken (gönderilmemiş ya da
+       onaylanmamış yazım yok). Önce buluttaki günlük yedek alınır (cihaza inen yedek: 460). Başarılıysa çağıran
+       sayfayı yeniler (yeni yapı kapandığı an uyanan eski senkron o ana kadar durur); düşerse yeni yapı açık kalır,
+       yeniden denenebilir. Ekran arada değiştiyse (başka cihazdan gelen düzenleme) son adım yapılmaz. */
+    rollbackV2:async(log)=>{
+      const fb=FB();const u=fb&&fb.auth().currentUser;
+      if(!u)return{ok:false,step:'auth'};
+      if(!v2Ref.current||v2.ws!==u.uid||v2.role!=='owner')return{ok:false,step:'not-v2'};
+      if(status!=='synced'||v2.held||v2.loading)return{ok:false,step:'busy'};
+      const state=dataRef.current,json=ser(state);
+      try{await cloudSnapshotDaily(fb,u.uid,state);}catch(e){/* buluttaki günlük yedek en iyi çaba */}
+      offRef.current=true;setRolling(true);
+      const fs=fb.firestore();
+      let r;
+      try{
+        r=await smRollback({fs,uid:u.uid,json,log,
+          K:{FieldPath:firebase.firestore.FieldPath,FieldValue:firebase.firestore.FieldValue,uid:u.uid},
+          readLegacy:()=>legacyReadBack(fs,u.uid),writeLegacy:(j,b)=>legacyWriteAll(fs,u.uid,j,b),
+          still:()=>dataRef.current===state});
+      }catch(e){r={ok:false,step:'error',error:String((e&&(e.code||e.message))||e)};}
+      if(r.ok)lsSave(u.uid,json);else setRolling(false);   // düştüyse yeni yapı açık: eski senkron yine onun ardında durur
+      slog('geri dönüş: '+(r.ok?'tamamlandı':'tamamlanmadı'),'adım='+r.step);
       return r;
     },authErr,clearAuthErr:()=>setAuthErr(''),forcePull,diag,probe,
     signIn:(e,p)=>FB().auth().signInWithEmailAndPassword(String(e||'').trim(),String(p||'')),

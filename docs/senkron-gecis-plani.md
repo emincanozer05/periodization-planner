@@ -275,10 +275,11 @@ yeni testler yeşil; CI yeşil olmadan merge yok. Bir faz bitmeden sonrakine ge�
 - [x] Emulator testleri (`rules-test/test/migrate.test.js`, 6): tam taşıma, ikinci çalıştırma, yarım deneme, kilit çakışması, ön kontrol düşmesi, başkasının taşıyamaması.
 - [x] Uygulamada pilot düğmesi: adres `?v2pilot=1` ile açılınca senkron tanı penceresinde "Yeni senkrona geç (pilot)". Başka kimse göremez.
 - [ ] Gömülü medya (`data:` görseller) belgede 900 KB'yi aşarsa ön kontrol durdurur; medyayı Storage'a taşıyan adım gerekirse pilot raporuna göre eklenecek.
-- [ ] Geri dönüş (yeni yapıdan eski yapıya): şimdilik yönetici işi (Firebase Console: `workspaces/{uid}.migrated=false`, manifestten `migratedTo` silinir). Yeni yapıda yapılan düzenlemeler eski JSON'a taşınmaz; pilotta bu yüzden önce test hesabı.
+- [x] Geri dönüş (yeni yapıdan eski yapıya, §7.5): tanı penceresinde "Eski senkrona dön (pilot)" (yalnızca sahip). Yeni yapıdaki güncel veri eski JSON'a yazılır, doğrulanır, sonra hesap eski senkrona döner; yarıda kalırsa yeni yapı açık kalır (`smRollback`, 468). Console yolu: [`pilot-yonergesi.md`](pilot-yonergesi.md) §6.2.
 **Çıkış ölçütü:** ✅ Emulator ve uçtan uca testlerde kayıpsız taşıma ve iki cihaz.
 
 ### Faz 4 — Pilot
+Adım adım yönerge (Console ayarları, bayraklar, izleme, geri dönüş): [`pilot-yonergesi.md`](pilot-yonergesi.md).
 - [ ] Önce boş bir test hesabı → sonra test verisi yüklenmiş hesap → sonra **senin hesabın**
       (yedek alındıktan sonra, senin onayınla).
 - [ ] Senin elle deneme listen (bölüm 8.3) iki cihazla.
@@ -346,9 +347,14 @@ Service worker'ın önbellekteki eski sürüm bir süre eski senkronla yazmaya �
   eski veriyi ekrana koymaz, yazmaz, kurtarma yollarıyla geri dönmez; yeni yapı devralır (`450` → `legacyLock`).
 
 ### 7.5 Geri dönüş
-Eski veri silinmeden 90 gün durur. Bir hesapta sorun çıkarsa `schemaVersion` 1'e çekilir, `migratedTo`
-kaldırılır; uygulama eski senkrona döner. (Geri dönüşte yeni yapıda yapılan düzenlemeler, ters
-dönüştürücüyle eski JSON'a aktarılır — Faz 3'te ters dönüştürücü de yazılır.)
+Eski veri silinmeden 90 gün durur. ✅ 2026-12-09 (S7 hazırlığı): sahip, tanı penceresinde "Eski senkrona dön
+(pilot)" ile döner (`450 → rollbackV2`, `468 → smRollback`). Ters dönüştürücüye gerek yok: ekrandaki veri zaten
+eski senkronun JSON'udur. Sıra: cihaza yedek → çalışma alanına `rollbackAt` (kurallar kilitli eski yapıya yazmaya
+yalnızca bu işaret varken, yalnızca sahibe izin verir) → eski yapıya tam yazım (`base == rev`, `migratedTo` olmadan)
+→ sunucudan geri okuyup birebir doğrulama → bu arada ekran değişmediyse tek yazımla `migrated: false`,
+`rollbackAt` silinir, `rolledBackAt` konur → sayfa yenilenir. Son adımdan önce bir şey tutmazsa yeni yapı açık
+kalır ve yeniden denenir. Yeniden taşıma, kalmış bir `rollbackAt`'ı temizler. Çalışma alanının `migrated`,
+`schemaVersion`, `rollbackAt`, `migratedAt` alanlarını yalnızca sahip değiştirir (yönetici değiştiremez).
 
 ---
 
@@ -452,3 +458,4 @@ Cevaplanınca buraya **tarih + karar** yazılır.
 | 2026-11-12 | 3 | Taşıma aracı (smMigrate, iyimser kilit), pilot düğmesi, emulator testleri, uygulamanın emulator kancası ve uçtan uca tarayıcı testi | #755 |
 | 2026-11-12 | 5a | Üyelik temeli: takım kapsamlı dinleme, kulüp seçimi, izleyici salt okunur, abonelik kulüpten | #756 |
 | 2026-11-12 | 5b | Ekip ve erişim paneli, davetle katılma, kulüp seçici, üyede sahip özellikleri gizli; uçtan uca 28/28 | bu PR |
+| 2026-12-09 | 3/4 | Uygulama içi geri dönüş ("Eski senkrona dön", `rollbackAt` kuralı, sahibe özel çalışma alanı işaretleri), emulator +5, uçtan uca bölüm 19; pilot yönergesi | bu PR |

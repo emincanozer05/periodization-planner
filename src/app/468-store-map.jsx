@@ -2056,6 +2056,9 @@ async function smMigrate(o){
   // 2) çalışma alanı + sahip üyeliği
   var wsRef=o.fs.doc(wsPath),ws=await wsRef.get();
   if(ws.exists&&ws.data().migrated===true)return{ok:true,step:'done',already:true};
+  /* Kalmış bir geri dönüş işareti kilitten ÖNCE kalkar: işaret dururken kurallar kilitli eski yapıya yazıma izin verir
+     (bkz. smRollback). */
+  if(ws.exists&&ws.data().rollbackAt!=null){await wsRef.update({rollbackAt:o.K.FieldValue.delete()});log('geri dönüş işareti','kaldırıldı');}
   if(!ws.exists){
     var b=o.fs.batch();
     b.set(wsRef,{name:'',ownerUid:o.uid,schemaVersion:SM_VERSION,migrated:false,createdAt:o.K.FieldValue.serverTimestamp()});
@@ -2080,6 +2083,39 @@ async function smMigrate(o){
   await wsRef.update({migrated:true,migratedAt:o.K.FieldValue.serverTimestamp()});
   log('işaret','migrated=true');
   return{ok:true,step:'done',docs:chk.count,written:w.written};
+}
+/* ── GERİ DÖNÜŞ (geçiş planı §7.5, senkron S7) ────────────────────────────────
+   Taşınmış hesabı yeni yapıdan eski yapıya döndürür; yeni yapıda yapılan düzenlemeler eski yapıya taşınır. o: {
+     fs, uid, K, json            json: eski senkronun yazacağı biçimde güncel veri (450 → ser)
+     readLegacy()                → { rev, migratedTo, json } | null (sunucudan; 440 → legacyReadBack)
+     writeLegacy(json, base)     → { rev } (440 → legacyWriteAll)
+     still()                     isteğe bağlı: veri json alındığından beri değişmedi mi (değiştiyse son adım yapılmaz)
+     log(adım, ayrıntı)
+   }
+   Adımlar: çalışma alanına `rollbackAt` (kurallar bu işaret dururken sahibin kilitli eski yapıya yazmasına izin verir;
+   yeni yapı AÇIK kalır) → eski manifest okunur → veri eski yapıya yazılır, manifest `migratedTo`'suz → SUNUCUDAN geri
+   okunup birebir karşılaştırılır → tek güncellemeyle `migrated: false` + işaret `rolledBackAt` olur: yeni yapı bütün
+   cihazlarda kapanır, eski senkron yazılan veriyle açılır. Son adımdan önce düşerse yeni yapı açık ve veri orada kalır;
+   geri dönüş yeniden çalıştırılabilir. Yeni yapının belgeleri silinmez: yeniden taşıma yalnızca farkı yazar. */
+async function smRollback(o){
+  var wsRef=o.fs.doc('workspaces/'+o.uid),log=o.log||function(){};
+  var ws=await wsRef.get();
+  if(!ws.exists||ws.data().migrated!==true)return{ok:false,step:'not-migrated'};
+  await wsRef.update({rollbackAt:o.K.FieldValue.serverTimestamp()});
+  var head=await o.readLegacy();
+  if(!head)return{ok:false,step:'no-legacy'};
+  log('eski yapı','rev '+head.rev+(head.migratedTo?' (kilitli)':''));
+  var w;
+  try{w=await o.writeLegacy(o.json,head.rev);}
+  catch(e){return{ok:false,step:'write',error:String((e&&(e.code||e.message))||e)};}
+  log('yazım','rev '+w.rev);
+  var back=await o.readLegacy();
+  if(!back||back.migratedTo||back.rev!==w.rev||back.json!==o.json)return{ok:false,step:'verify'};
+  log('doğrulama','birebir');
+  if(o.still&&!o.still())return{ok:false,step:'changed'};
+  await wsRef.update({migrated:false,rollbackAt:o.K.FieldValue.delete(),rolledBackAt:o.K.FieldValue.serverTimestamp()});
+  log('işaret','yeni yapı kapandı, eski yapı açık');
+  return{ok:true,step:'done',rev:w.rev};
 }
 /* </store-io> */
 
