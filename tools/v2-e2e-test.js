@@ -14,6 +14,9 @@
      4. Cihaz B açılır, A'nın düzenlemesini görür; B düzenler, A görür; ikisi AYNI ANDA farklı
         alanları düzenler → iki ekranda da ikisi.
      5. Taşınmış hesapta bütün sekmeler hatasız açılır.
+     …
+    19. Geri dönüş: "Eski senkrona dön" yeni yapıdaki veriyi eski yapıya yazar; hesap eski senkronla
+        sürer ve yeniden taşınabilir.
 
    Çalıştırma (emulator'ü kendisi açıp kapatır):
      node build.js && cd rules-test && npx firebase emulators:exec --config ../firebase.json \
@@ -538,6 +541,61 @@ const SEED = () => {
     const bad18 = await Promise.all([D, L].map(pg => pg.evaluate(() => (slogText().match(/[^\n]*(gölge uyuşmazlığı|bayrak kendiliğinden kapandı|v2: hata)[^\n]*(\n[^\n]*)?/g) || []).join(' ¦ ').slice(0, 400))));
     check('18. bölümde uyuşmazlık, kapanma ya da senkron hatası yok', !bad18.some(Boolean), JSON.stringify(bad18));
     check('18. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+    /* Senkron S7 — pilot geri dönüşü (geçiş planı §7.5). Ayrı bir hesapta (öbür bölümlerin açık cihazları
+       etkilenmesin): taşı → yeni yapıda düzenle → "Eski senkrona dön" → sayfa eski senkronla açılır, düzenleme
+       eski yapıda; yeni bir cihaz da onu görür; eski senkron yeniden yazar; hesap yeniden taşınabilir. */
+    console.log('\n== 19. geri dönüş: yeni yapıdan eski senkrona');
+    const RB = 'rb-user';
+    const R1 = await open('R1', RB);
+    await R1.evaluate(`(${SEED.toString()})()`);
+    check('R1 eski manifesti yazdı', !!(await until(async () => { const m = await get('kullanici_verileri/' + RB); return m && m.rev >= 1; }, 30000)));
+    const synced = pg => until(() => pg.evaluate(() => /Synced|Senkronize/.test(document.querySelector('.sync-txt b')?.innerText || '')), 20000);
+    const mgOut = (pg, re) => pg.evaluate(s => [...document.querySelectorAll('pre')].map(p => p.innerText).find(t => new RegExp(s).test(t)) || null, re.source);
+    await synced(R1);
+    await R1.locator('.sync-chip').first().click();
+    await R1.getByRole('button', { name: /Switch to new sync|Yeni senkrona geç/ }).click();
+    const mg19 = await until(() => mgOut(R1, /DONE|TAMAMLANDI|not completed|tamamlanmadı/), 30000);
+    check('R1 taşındı', !!mg19 && /DONE|TAMAMLANDI/.test(mg19), mg19 || 'sonuç yok');
+    check('R1 yeni yapıda', !!(await until(() => logHas(R1, /v2: yeni yapı etkin/), 15000)));
+    await R1.keyboard.press('Escape').catch(() => {});
+    await synced(R1);
+    await edit(R1, "d.teams[0].athletes.find(a=>a.id==='a1').position='RB'; d.exercises[0].name='Squat v2';");
+    check('yeni yapıdaki düzenleme yazıldı', !!(await until(async () => ((await get(`workspaces/${RB}/teams/T1/athletes/a1`)) || {}).position === 'RB')));
+    await sleep(1000); await synced(R1);
+    await R1.locator('.sync-chip').first().click();
+    const loaded = R1.waitForEvent('load', { timeout: 40000 });
+    await R1.getByRole('button', { name: /Back to old sync|Eski senkrona dön/ }).click();
+    const rb19 = await until(() => mgOut(R1, /reopening|sayfa eski senkronla|not completed|tamamlanmadı/), 30000, 100);
+    check('geri dönüş tamamlandı', !rb19 || /reopening|sayfa eski senkronla/.test(rb19), rb19);
+    const ws19 = await until(async () => { const w = await get('workspaces/' + RB); return w && w.migrated === false && w; }, 20000);
+    check('çalışma alanı: migrated=false, rollbackAt yok, rolledBackAt var', !!ws19 && !('rollbackAt' in ws19) && !!ws19.rolledBackAt, JSON.stringify(ws19));
+    const mRb = await get('kullanici_verileri/' + RB);
+    check('eski manifest açık (migratedTo yok)', mRb && !('migratedTo' in mRb), JSON.stringify(mRb && { rev: mRb.rev, migratedTo: mRb.migratedTo }));
+    await loaded; await R1.waitForSelector('.nav-item', { timeout: 45000 }); await R1.waitForTimeout(800); await R1.evaluate(HOOKS);
+    const keep = d => ath(d, 'a1').position === 'RB' && d.exercises[0].name === 'Squat v2';
+    check('R1 yenilendi, yeni yapıdaki düzenleme ekranda', !!(await until(async () => keep(await data(R1)))));
+    const R2 = await open('R2', RB);
+    check('yeni cihaz (R2) eski senkronla düzenlemeyi görüyor', !!(await until(async () => keep(await data(R2)))));
+    check('R2 yeni yapıda DEĞİL', !(await logHas(R2, /v2: yeni yapı etkin/)));
+    await synced(R2);
+    const rev19 = (await get('kullanici_verileri/' + RB)).rev;
+    await edit(R2, "d.teams[0].athletes.find(a=>a.id==='a2').name='R2 eski senkron';");
+    check('eski senkron yeniden yazıyor (manifest rev ilerledi)', !!(await until(async () => (await get('kullanici_verileri/' + RB)).rev > rev19, 20000)));
+    check('R1 eski senkronla R2\'nin düzenlemesini aldı', !!(await until(async () => ath(await data(R1), 'a2').name === 'R2 eski senkron')));
+    await edit(R1, "d.teams[0].athletes.find(a=>a.id==='a0').name='R1 eski senkron';");
+    check('R2 eski senkronla R1\'in düzenlemesini aldı', !!(await until(async () => ath(await data(R2), 'a0').name === 'R1 eski senkron')));
+    await synced(R1); await synced(R2); await sleep(1500);
+    await R1.locator('.sync-chip').first().click();
+    await R1.getByRole('button', { name: /Switch to new sync|Yeni senkrona geç/ }).click();
+    const mg19b = await until(() => mgOut(R1, /DONE|TAMAMLANDI|not completed|tamamlanmadı/), 30000);
+    check('hesap yeniden taşındı', !!mg19b && /DONE|TAMAMLANDI/.test(mg19b), mg19b || 'sonuç yok');
+    const ws19b = await get('workspaces/' + RB);
+    check('çalışma alanı yeniden etkin', ws19b && ws19b.migrated === true && !('rollbackAt' in ws19b), JSON.stringify(ws19b));
+    check('eski senkronda yapılan düzenlemeler yeni yapıda', !!(await until(async () => ((await get(`workspaces/${RB}/teams/T1/athletes/a2`)) || {}).name === 'R2 eski senkron'
+      && ((await get(`workspaces/${RB}/teams/T1/athletes/a0`)) || {}).name === 'R1 eski senkron')));
+    check('R2 de kendiliğinden yeni yapıya geçti', !!(await until(() => logHas(R2, /v2: yeni yapı etkin/), 20000)));
+    check('19. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
   } catch (e) {
     fail++; console.log('  FAIL beklenmeyen hata: ' + (e && e.stack || e));
   } finally {

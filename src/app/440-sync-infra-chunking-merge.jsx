@@ -425,6 +425,42 @@ const lsSave=(uid,json)=>{
     :setTimeout(_lsWrite,300);
 };
 const lsFlush=()=>{if(_lsPend)_lsWrite();};
+/* GERİ DÖNÜŞ İÇİN ESKİ YAPIYA TAM YAZIM (geçiş planı §7.5, senkron S7 → 468 smRollback). Yeni yapıdan eski
+   yapıya dönülürken güncel veri eski senkronun kendi biçiminde yazılır: içerik adresli parçalar, sonra manifest
+   (base = buluttaki rev; `migratedTo` alanı manifest baştan yazıldığı için kalkar). Kurallar bunu yalnızca sahibin
+   çalışma alanı "geri dönüş sürüyor" diye işaretliyken kabul eder. Eski parçalar silinmez (eski senkron sonraki
+   yazımlarında kendisi toplar). fs: firebase.firestore(). Döner: { rev, n }. */
+const legacyWriteAll=async(fs,uid,json,base)=>{
+  const col=fs.collection('kullanici_verileri');
+  const parts=await splitChunksAsync(json),n=parts.length,ids=parts.map(x=>x.h);
+  let rev=Date.now();if(typeof base==='number'&&rev<=base)rev=base+1;
+  const seen=new Set(),groups=[];let cur=[],bytes=0;
+  parts.forEach(x=>{
+    const id=chunkDocId(uid,x.h);if(seen.has(id))return;seen.add(id);
+    const sz=x.b+CHUNK_OVERHEAD;
+    if(cur.length&&(cur.length>=BATCH_OPS||bytes+sz>BATCH_BYTES)){groups.push(cur);cur=[];bytes=0;}
+    cur.push({id,data:{userId:uid,c:x.c,h:x.h,rev}});bytes+=sz;
+  });
+  if(cur.length)groups.push(cur);
+  for(const g of groups){const b=fs.batch();g.forEach(o=>b.set(col.doc(o.id),o.data));await b.commit();}
+  const m={userId:uid,v:2,n,rev,ids,st:srvStamp()};if(typeof base==='number')m.base=base;
+  await col.doc(uid).set(m);
+  return{rev,n};
+};
+/* Eski yapının sunucudaki hâli: { rev, migratedTo, json } (json: manifestin parçalarından birleştirilmiş; eksikse
+   null). Manifest yoksa null. */
+const legacyReadBack=async(fs,uid)=>{
+  const col=fs.collection('kullanici_verileri');
+  const md=await col.doc(uid).get({source:'server'});
+  if(!md.exists)return null;
+  const m=md.data(),ids=Array.isArray(m.ids)?m.ids:null;
+  let json=null;
+  if(ids){
+    const docs=await Promise.all(ids.map(h=>col.doc(chunkDocId(uid,h)).get({source:'server'})));
+    if(docs.every(d=>d.exists&&typeof d.data().c==='string'))json=docs.map(d=>d.data().c).join('');
+  }
+  return{rev:m.rev,migratedTo:m.migratedTo||null,json};
+};
 const lsLoad=uid=>{try{return localStorage.getItem(LS_KEY(uid))||null;}catch(e){return null;}};
 
 // Gerçek veri var mı? (boş/varsayılan veri buluttaki dolu veriyi silmesin diye)

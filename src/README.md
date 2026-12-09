@@ -30,7 +30,7 @@ yazdığı döngüleri sekme adıyla yakalar (#701'in faz bankası döngüsü gi
 senkrondaki sigorta (`450-use-cloud-sync.jsx`, `AUTO_*`) yazımı seyreltir ve değişen yolu senkron günlüğüne yazar.
 Senkronun yeni yapısına (`455-store-v2.jsx`, `468-store-map.jsx`) dokunan işlerde ayrıca uçtan uca test:
 `node build.js && cd rules-test && npx firebase emulators:exec --config ../firebase.json --only firestore --project periodization-planner "node ../tools/v2-e2e-test.js"`
-— gerçek uygulama emulator'e bağlanır, bir hesabı eski düzenden taşır ve iki cihazı yeni yapıda aynı anda çalıştırır.
+— gerçek uygulama emulator'e bağlanır, bir hesabı eski düzenden taşır, iki cihazı yeni yapıda aynı anda çalıştırır ve geri dönüşü (yeni yapıdan eski senkrona, bölüm 19) sınar.
 N istemcili rastgele senaryo testi (`rules-test/test/nclient.test.js`, CI'da `npm test` içinde 3 tohum × 80 adım): 4 koç
 cihazı + izleyici rastgele düzenler, ekler, siler, çöpten geri alır, ağı keser; sonunda G1, G2, G5, G6 sınanır. Uzun koşu:
 `NCLIENT_SEEDS=1,2,…,20 NCLIENT_STEPS=150`; kalan hatayı izlemek için `NCLIENT_TRACE=<yol parçası>` (o yola yapılan
