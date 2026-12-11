@@ -36,6 +36,9 @@ jobs:
       - run: node validator-test.js
       # Sporcu İzleme (revizyon talimatı v1.4 §12): hesap motoru, fikstürler, statik taramalar.
       - run: node monitor-test.js
+      # S&C Asistanı: MD (maça göre gün), planlanan yük, program uygunluk puanı, günlük rapor ve yapay zekâya
+      # giden gerçeklerde sporcu adının bulunmaması — sayılar koddan gelir, yapay zekâ yalnızca yorumlar.
+      - run: node assistant-test.js
       - run: node store-map-test.js
       # Senkron hız planı R0: gerçekçi hesapta rastgele düzenleme zincirleri; gönderilen fark Firestore'da
       # birebir hedef belgeleri üretir, aday eşleme (R3'ün artımlı eşlemesi) tam eşlemeyle aynıdır.

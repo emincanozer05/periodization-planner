@@ -535,7 +535,7 @@ function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printC
 /* =========================================================
    PLANNER (week view + day detail; reusable for team/athlete)
    ========================================================= */
-function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,saveAthletes}){
+function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,saveAthletes,asTeam}){
   // When `athletes` is provided, this Planner is in TEAM mode: it shows the
   // participant picker on each session and propagates changes to the
   // athletes' personal calendars via `saveAthletes`.
@@ -652,6 +652,8 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
             <ShareIcon/> {L('Paylaş','Share')}</button>
         </div>
       </div>
+      {/* S&C Asistanı açıksa: bu günün programının takvime uygunluğu, yazarken canlı (685). */}
+      {asTeam&&<AsPlannerCheck team={asTeam} dateKey={selDay}/>}
       <BlockAddBar variant="planner" onAdd={addS} onPaste={pasteS}/>
       {day.sessions.length===0&&<div className="empty-st">{L('Planlanmış seans yok — yukarıdan bir antrenman bloğu ekle','No sessions planned — add a training block above')}</div>}
       {day.sessions.map((s,i)=>sesKind(s)

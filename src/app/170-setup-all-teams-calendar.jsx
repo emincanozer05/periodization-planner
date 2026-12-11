@@ -446,6 +446,9 @@ function Setup({team,updateTeam,data,setData,sync}){
         one control that decides whether a coach hears about a hurt athlete at all sat
         behind a tab most of them never opened. It belongs with the rest of the things
         you switch on once and forget. */}
+    {/* Kişisel S&C asistanı: aç/kapat, hesapla yeniden doğrulayarak (685). */}
+    <AssistantSettingsCard sync={sync}/>
+
     <div className="panel su-panel"><h2>{L('Bildirimler','Notifications')}</h2>
       {CLUB_MEMBER?<p className="su-lead">{L('Wellness bildirimleri kulüp sahibinin hesabına bağlı.','Wellness notifications are tied to the club owner\'s account.')}</p>:<PushCard/>}
     </div>
