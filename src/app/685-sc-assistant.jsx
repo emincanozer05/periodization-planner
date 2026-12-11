@@ -390,6 +390,113 @@ function asDailyReport(team,dk){
     today:todayS,tomorrow:tomorrowS,squad,risks,fit,fitTomorrow,items};
 }
 
+/* ---- HAFTALIK PROGRAM ------------------------------------------------------------
+   Bir günün değil, o günün haftasının (Pzt–Paz) bütün programına bakar. Her günün
+   kendi uygunluğu (asEvaluateDay) zaten hesaplanıyor; hafta düzeyi, tek tek günlerde
+   görünmeyen şeyleri ekler: dinlenme günü var mı, kaç zor gün var ve art arda mı,
+   haftanın yükü bir önceki haftaya göre ne kadar sıçradı, kuvvet çalışması var mı,
+   taper haftasında yük düşüyor mu.
+   Haftanın puanı = programlı günlerin uygunluk ortalaması − hafta bulgularının cezası
+   (high 15 · watch 6). ACWR ve monotoni her günün puanında zaten var: burada yeniden
+   cezalandırılmaz, yalnızca rakam olarak gösterilir. */
+const AS_WPEN={high:15,watch:6,good:0,info:0};
+function asEvaluateWeek(team,dk,opts){
+  const o=opts||{};
+  const days=(team&&team.days)||{};
+  const todayKey=o.todayKey||fmt(today);
+  const ws=fmt(sow(parseD(dk))),we=asShift(ws,6);
+  const f=asLoader(days);
+  const matches=asMatches(team);
+  const phase=asPhaseAt(team,ws);
+  const loads=asLoadStats(days,we,f);
+  const list=[];
+  for(let i=0;i<7;i++){
+    const k=asShift(ws,i);
+    const ev=asEvaluateDay(team,k,{todayKey});
+    const ss=asDaySessions(days,k);
+    list.push({date:k,wd:i,md:ev.md,mdN:ev.mdN,load:f(k),hard:asDayHardness(days,k),
+      match:ss.some(s=>sesKind(s)==='match'),sessions:ev.sessions,status:ev.status,score:ev.score,
+      verdict:ev.verdict,checks:ev.checks,
+      strength:ss.filter(s=>sesKind(s)!=='match'&&sesKind(s)!=='test'&&sessionType(s)==='strength').length});
+  }
+  const base={weekStart:ws,weekEnd:we,phase,loads,days:list,
+    nextMatch:matches.find(m=>m.date>we)||null,matchesInWeek:list.filter(d=>d.match).map(d=>d.date)};
+  const any=list.some(d=>d.sessions.length);
+  const scored=list.filter(d=>d.status==='ok');
+  const total=list.reduce((t,d)=>t+d.load,0);
+  const trainDays=list.filter(d=>d.sessions.length).length;
+  const rest=7-trainDays;
+  const hardDays=list.filter(d=>d.hard>=7);
+  let run=0,maxRun=0;list.forEach(d=>{run=d.hard>=7?run+1:0;maxRun=Math.max(maxRun,run);});
+  const strN=list.reduce((t,d)=>t+d.strength,0);
+  const stats={total,trainDays,rest,hard:hardDays.length,maxRun,strength:strN,sessions:list.reduce((t,d)=>t+d.sessions.length,0),
+    matches:base.matchesInWeek.length,prevWeek:loads.prev7,change:loads.change,
+    avgFit:scored.length?Math.round(asMean(scored.map(d=>d.score))):null};
+  if(!any)return{...base,status:'empty',score:null,verdict:null,checks:[],stats};
+
+  const checks=[];
+  const add=(level,id,title,detail,extra)=>checks.push({level,id,title,detail:detail||'',...(extra||{})});
+  const dn=k=>dnL((parseD(k).getDay()+6)%7);
+
+  /* 1) Gözden geçirilmesi gereken günler (cezası günün kendi puanında: burada yalnızca özet) */
+  const bad=scored.filter(d=>d.score<60),care=scored.filter(d=>d.score>=60&&d.score<80);
+  if(bad.length)add('high','days-review',L(`${bad.length} günün programı gözden geçirilmeli`,`${bad.length} day(s) need a review`),
+    bad.map(d=>`${dn(d.date)}${d.md?` (${d.md})`:''}: ${d.checks.find(c=>c.level==='high')?.title||d.verdict.label}`).join(' · '),
+    {dates:bad.map(d=>d.date),noPen:true});
+  if(care.length)add('watch','days-care',L(`${care.length} gün dikkatle uygun`,`${care.length} day(s) fit with care`),
+    care.map(d=>`${dn(d.date)}${d.md?` (${d.md})`:''}: ${d.checks.find(c=>c.level==='watch'||c.level==='high')?.title||d.verdict.label}`).join(' · '),
+    {dates:care.map(d=>d.date),noPen:true});
+
+  /* 2) Dinlenme */
+  if(rest===0)add('watch','rest0',L('Haftada dinlenme günü yok','No rest day this week'),
+    L('Yedi günün hepsinde seans var. Haftada en az bir tam dinlenme ya da aktif toparlanma günü uyum için gerekli.',
+      'Every day has a session. At least one full rest or active-recovery day a week is needed for adaptation.'));
+
+  /* 3) Zor günler: sayısı ve sırası (maç da zor gündür) */
+  if(maxRun>=3)add('watch','hardrun',L(`Art arda ${maxRun} zor gün`,`${maxRun} hard days in a row`),
+    L('Yüksek yoğunluklu günler (RPE ≥7) arka arkaya. Aralarına hafif bir gün koymak toparlanmayı korur.',
+      'High-intensity days (RPE ≥7) run back to back. An easy day between them protects recovery.'));
+  if(hardDays.length>=4)add('watch','hardn',L(`Haftada ${hardDays.length} zor gün`,`${hardDays.length} hard days this week`),
+    L('Haftada 2–3 zor gün çoğu takım için yeterli; fazlası toparlanmayı zorlar.','2–3 hard days a week is enough for most squads; more strains recovery.'));
+  else if(hardDays.length>=1&&hardDays.length<=3&&maxRun<3&&rest>0)add('good','pattern',L('Zor–hafif dağılımı dengeli','A balanced hard–easy pattern'),
+    L(`${hardDays.length} zor gün, ${rest} dinlenme günü; zor günler art arda yığılmamış.`,`${hardDays.length} hard day(s), ${rest} rest day(s); hard days are not stacked.`));
+
+  /* 4) Haftanın yükü bir önceki haftaya göre */
+  if(loads.prev7>0&&loads.change!=null){
+    const pc=Math.round(loads.change*100);
+    if(loads.change>0.5)add('high','wjump',L(`Haftalık yük %${pc} arttı`,`Weekly load up ${pc}%`),
+      L(`Bu hafta ~${Math.round(total)} AU, geçen hafta ~${Math.round(loads.prev7)} AU. Haftalık artışı %10–30 aralığında tutmak daha güvenli.`,
+        `~${Math.round(total)} AU this week against ~${Math.round(loads.prev7)} AU last week. Keeping weekly increases within 10–30% is safer.`));
+    else if(loads.change>0.3)add('watch','wjump',L(`Haftalık yük %${pc} arttı`,`Weekly load up ${pc}%`),
+      L(`~${Math.round(total)} AU (geçen hafta ~${Math.round(loads.prev7)} AU). Bilinçli bir yüklenme haftası değilse artışı yumuşat.`,
+        `~${Math.round(total)} AU (last week ~${Math.round(loads.prev7)} AU). Soften the rise unless this is a deliberate loading week.`));
+    else if(loads.change<-0.4&&!(phase.week&&phase.week.taper))add('info','wdrop',L(`Haftalık yük %${-pc} düştü`,`Weekly load down ${-pc}%`),
+      L('Planlı bir boşaltma haftası değilse kapasite korunmayabilir.','Unless this is a planned deload, capacity may not be maintained.'));
+    else if(loads.change>=-0.4)add('good','wload',L('Haftalık yük artışı kontrollü','Weekly load progression is controlled'),
+      L(`~${Math.round(total)} AU (geçen hafta ~${Math.round(loads.prev7)} AU).`,`~${Math.round(total)} AU (last week ~${Math.round(loads.prev7)} AU).`));
+  }
+
+  /* 5) Taper */
+  if(phase.week&&phase.week.taper&&loads.prev7>0&&total>loads.prev7)add('watch','wtaper',L('Taper haftasında yük artıyor','Load rises in a taper week'),
+    L('Plan bu haftayı taper olarak görüyor ama toplam yük geçen haftadan fazla. Hacmi %30–50 düşür, yoğunluğu koru.',
+      'The plan marks this as a taper week but the total is above last week. Cut volume by 30–50% and keep intensity.'));
+
+  /* 6) Kuvvet çalışması */
+  if(trainDays>=3&&strN===0&&phase.id!=='trans')add('info','nostr',L('Haftada kuvvet seansı yok','No strength session this week'),
+    L('Müsabaka döneminde bile haftada 1–2 kısa kuvvet seansı kuvveti korur.','Even in season, 1–2 short strength sessions a week maintain strength.'));
+  else if(strN>=1&&base.matchesInWeek.length){
+    const late=list.filter(d=>d.strength&&d.mdN!=null&&d.mdN<0&&d.mdN>=-2);
+    if(!late.length)add('good','strtime',L('Kuvvet maçtan uzak günlerde','Strength sits away from the match'),
+      L('Kuvvet seansları maça 2 günden yakın değil.','No strength session falls within 2 days of the match.'));
+  }
+
+  const pen=checks.reduce((t,c)=>t+(c.noPen?0:(AS_WPEN[c.level]||0)),0);
+  const avg=stats.avgFit==null?100:stats.avgFit;
+  const score=Math.max(5,Math.min(100,avg-pen));
+  checks.sort((a,b)=>AS_LV_ORDER[a.level]-AS_LV_ORDER[b.level]);
+  return{...base,status:'ok',score,verdict:asVerdict(score),checks,stats};
+}
+
 /* ---- Yapay zekâya giden gerçekler (sporcular kodlu) --------------------------- */
 function asCodebook(athletes){
   const byId=new Map(),byCode=new Map();
@@ -435,6 +542,27 @@ function asEvalFacts(ev,team,cb){
     fit_score:ev.score,verdict:ev.verdict&&ev.verdict.label,
     findings:ev.checks.map(c=>({level:c.level,title:c.title,detail:c.detail,athletes:(c.athletes||[]).map(cb.code).filter(Boolean)}))};
 }
+/* Haftanın bütün programı: her gün seansları (egzersiz listesiyle), maça göre yeri, yükü,
+   günün uygunluğu ve bulguları; hafta düzeyinin sayıları ve bulguları. */
+function asWeekFacts(wk,team,cb){
+  const days=(team&&team.days)||{};
+  let exBudget=60;
+  const sesOf=k=>asDaySessions(days,k).map(s=>{const b=asSesBrief(s);
+    const exs=[];((s.blocks)||[]).forEach(bl=>((bl&&bl.exercises)||[]).forEach(e=>{const n=String((e&&e.name)||'').trim();
+      if(n&&exs.length<10&&exBudget>0){exBudget--;exs.push([n,e.sets&&`${e.sets}x${e.reps||''}`,e.rpe&&`RPE ${e.rpe}`].filter(Boolean).join(' '));}}));
+    return{...asSesFact(b),exercise_list:exs.length?exs:undefined,athletes:Array.isArray(s.athletes)&&s.athletes.length?s.athletes.map(x=>cb.code(typeof x==='object'&&x?x.id:x)).filter(Boolean):undefined};});
+  return{week:`${wk.weekStart} – ${wk.weekEnd}`,season_phase:wk.phase.name,week_plan:wk.phase.week,
+    next_match_after_week:wk.nextMatch?{date:wk.nextMatch.date,name:wk.nextMatch.name||undefined}:null,
+    days:wk.days.map(d=>({date:d.date,weekday:dnL(d.wd),match_day:d.md,load_au:Math.round(d.load),hardest_rpe:d.hard||undefined,
+      sessions:sesOf(d.date),fit_score:d.score==null?undefined:d.score,
+      findings:d.status==='ok'?d.checks.filter(c=>c.level==='high'||c.level==='watch').map(c=>`${c.level}: ${c.title}`):undefined})),
+    load:{week_total_au:Math.round(wk.stats.total),previous_week_au:Math.round(wk.stats.prevWeek),
+      change_pct:wk.stats.change==null?null:Math.round(wk.stats.change*100),acwr_end_of_week:asR2(wk.loads.acwr),week_monotony:asR2(wk.loads.mono)},
+    summary:{training_days:wk.stats.trainDays,rest_days:wk.stats.rest,hard_days:wk.stats.hard,longest_hard_run:wk.stats.maxRun,
+      strength_sessions:wk.stats.strength,matches:wk.stats.matches,average_day_fit:wk.stats.avgFit},
+    week_fit_score:wk.score,verdict:wk.verdict&&wk.verdict.label,
+    week_findings:wk.checks.map(c=>({level:c.level,title:c.title,detail:c.detail}))};
+}
 const asLangName=()=>L('Türkçe','English');
 function asSystemDaily(){
   return`You are the personal assistant of a strength & conditioning coach, inside the CoachOS app. You receive a JSON of facts the app computed for TODAY. Write the coach's daily briefing:
@@ -450,6 +578,15 @@ Write:
 - 2 to 4 bullet points of concrete adjustments (volume, intensity, exercise choice, moving the session to another day), each tied to a finding or a fact,
 - if the program already fits well, say what makes it fit and keep adjustments optional.
 Rules: use ONLY the facts given; never invent numbers or change the score. Athletes appear as codes like [A3]: keep them exactly as written. Do not diagnose. At most 170 words. Write in ${asLangName()}. Plain markdown only (bullets and **bold**), no headings, no tables.`;
+}
+function asSystemWeek(){
+  return`You are the personal assistant of a strength & conditioning coach, inside the CoachOS app. The coach asks you to review the WHOLE WEEK's training program. You receive the app's facts: every day of the week (Mon–Sun) with its sessions and exercises, where it sits relative to matches (MD-1 = day before a match, MD+1 = day after), its load and the app's fit score for that day; plus the week totals, the season phase, the week plan and the app's weekly fit score with its findings.
+Write, in this order:
+- one or two sentences on how well the week is built around the match(es) and the season phase, consistent with the app's weekly score,
+- **${L('Güçlü yanlar','What works')}**: 1–2 bullets,
+- **${L('Öneriler','Adjustments')}**: 3–5 bullets, each naming the day (weekday and MD label) and a concrete change: move a session, cut volume, lower intensity, swap or add an exercise, add a rest/recovery day. Tie each to a fact or finding,
+- end with one line starting with "${L('Haftanın odağı:','Focus of the week:')}".
+Rules: use ONLY the facts given; never invent numbers, sessions or results, and never change the scores. Judge the distribution across the week (hard–easy pattern, match-day structure, strength placement, rest), not each day in isolation. Athletes appear as codes like [A3]: keep them exactly as written. Do not diagnose. At most 230 words. Write in ${asLangName()}. Plain markdown only (bullets and **bold**), no headings, no tables.`;
 }
 
 /* ---- Yapay zekâ çağrısı -----------------------------------------------------------
@@ -630,7 +767,7 @@ function AsRing({score,tone,size}){
     <svg width={sz} height={sz} viewBox={`0 0 ${sz} ${sz}`} aria-hidden="true">
       <circle cx={sz/2} cy={sz/2} r={r} className="as-ring-bg" strokeWidth={sw} fill="none"/>
       <circle cx={sz/2} cy={sz/2} r={r} className="as-ring-fg" strokeWidth={sw} fill="none"
-        strokeDasharray={c} strokeDashoffset={c*(1-v/100)} transform={`rotate(-90 ${sz/2} ${sz/2})`} strokeLinecap="round"/>
+        strokeDasharray={c} strokeDashoffset={c*(1-v/100)} transform={`rotate(-90 ${sz/2} ${sz/2})`} strokeLinecap="butt"/>
     </svg>
     <span className="as-ring-v">{score==null?'—':score}</span>
   </div>);
@@ -650,23 +787,27 @@ function AsSessionRow({s}){
     <span className="as-ses-m">{s.duration?L(`${s.duration} dk`,`${s.duration} min`):'—'}{s.au?` · ~${Math.round(s.au)} AU`:''}</span>
   </div>);
 }
-/* Yapay zekâ yorumu kartı: yükleniyor / hata / metin / "veri değişti". */
-function AsAiCard({ai,restore,title,emptyCta,auto}){
+/* Yapay zekâ yorumu kartı: yükleniyor / hata / metin / "veri değişti". `noCta`: kart boşken
+   hiçbir şey çizmez (düğmeyi çağıran kendisi koyar — haftanın "Değerlendir"i gibi). */
+function AsAiCard({ai,restore,title,emptyCta,auto,noCta}){
   const txt=ai.text?restore(ai.text):'';
-  return(<div className="as-ai" aria-live="polite">
-    <div className="as-ai-h"><span className="as-ai-mark"><AsIcon k="spark" size={13}/></span>
+  const idle=!ai.busy&&!ai.err&&!txt;
+  if(idle&&!auto&&noCta)return null;
+  return(<div className={`as-ai${ai.busy?' busy':''}`} aria-live="polite">
+    <div className="as-ai-h"><span className="as-ai-mark"><AsIcon k="spark" size={12}/></span>
       <b>{title}</b>
       {ai.text&&!ai.busy&&<button type="button" className="as-ib as-ib-sm" onClick={()=>ai.run()} title={L('Yeniden yaz','Rewrite')} aria-label={L('Yeniden yaz','Rewrite')}><AsIcon k="refresh" size={13}/></button>}
     </div>
-    {ai.busy&&<div className="as-ai-load" role="status"><span/><span/><span/><em>{L('Asistan yazıyor…','The assistant is writing…')}</em></div>}
+    {ai.busy&&<div className="as-ai-load" role="status"><span/><span/><span/><em>{L('Asistan inceliyor…','The assistant is reviewing…')}</em></div>}
+    {ai.busy&&<div className="as-skel" aria-hidden="true"><i/><i/><i/></div>}
     {!ai.busy&&ai.err&&<div className="as-ai-err" role="alert">{ai.err}
       <button type="button" className="btn sec sm" onClick={()=>ai.run()}>{L('Tekrar dene','Try again')}</button></div>}
     {!ai.busy&&!ai.err&&txt&&<>
-      {ai.stale&&<button type="button" className="as-stale" onClick={()=>ai.run()}><AsIcon k="refresh" size={12}/> {L('Veriler değişti — yorumu güncelle','The data changed — update the commentary')}</button>}
+      {ai.stale&&<button type="button" className="as-stale" onClick={()=>ai.run()}><AsIcon k="refresh" size={12}/> {L('Program değişti — yeniden değerlendir','The program changed — review again')}</button>}
       <div className="as-ai-txt" dangerouslySetInnerHTML={{__html:recMd(txt)}}/>
-      <div className="as-ai-f">{L('Sayılar CoachOS\'tan; yorum yapay zekâdan','Numbers from CoachOS; commentary by AI')}{ai.model?` · ${ai.model}`:''}</div>
+      <div className="as-ai-f">{L('Sayılar CoachOS\'tan; yorum yapay zekâdan','Numbers from CoachOS; commentary by AI')}{ai.model?` · ${ai.model}`:''}{ai.at?` · ${new Date(ai.at).toLocaleTimeString(REPORT_LANG==='tr'?'tr-TR':'en-GB',{hour:'2-digit',minute:'2-digit'})}`:''}</div>
     </>}
-    {!ai.busy&&!ai.err&&!txt&&!auto&&<button type="button" className="btn as-cta" onClick={()=>ai.run()}><AsIcon k="spark" size={14}/> {emptyCta}</button>}
+    {idle&&!auto&&<button type="button" className="btn as-cta" onClick={()=>ai.run()}><AsIcon k="spark" size={14}/> {emptyCta}</button>}
   </div>);
 }
 
@@ -699,18 +840,6 @@ function AsDaily({team,user,ai,todayKey,goEval}){
       </div>
     </div>
 
-    <section className="as-sec">
-      <h4>{L('Öncelikler','Priorities')}</h4>
-      <ul className="as-items">{r.items.map((it,i)=><li key={it.id+i} className={`as-item as-t-${it.level}`}>
-        <span className="as-dot" title={LV[it.level]}/>
-        <div className="as-item-b">
-          <div className="as-item-t">{it.text}</div>
-          <AsAthleteChips ids={it.athletes} athletes={athletes}/>
-          {it.goEval&&<button type="button" className="as-link" onClick={()=>goEval(it.goEval)}>{L('Programı değerlendir','Check the program')} →</button>}
-        </div>
-      </li>)}</ul>
-    </section>
-
     <div className="as-stats">
       <div className="as-stat"><span>{L('Son 7 gün yük','Last 7 days load')}</span><b>{Math.round(r.loads.acute)} <small>AU</small></b>
         <em className={r.loads.change!=null&&r.loads.change>0.3?'as-c-watch':''}>{L('önceki haftaya','vs previous week')} {asPct(r.loads.change)}</em></div>
@@ -723,67 +852,161 @@ function AsDaily({team,user,ai,todayKey,goEval}){
     </div>
 
     <section className="as-sec">
+      <h4>{L('Öncelikler','Priorities')}</h4>
+      <ul className="as-checks">{r.items.map((it,i)=><li key={it.id+i} className={`as-check as-t-${it.level}`}>
+        <span className="as-lv">{LV[it.level]}</span>
+        <div className="as-check-b">
+          <div className="as-check-t">{it.text}</div>
+          <AsAthleteChips ids={it.athletes} athletes={athletes}/>
+          {it.goEval&&<button type="button" className="as-link" onClick={()=>goEval(it.goEval)}>{L('Programı değerlendir','Check the program')} →</button>}
+        </div>
+      </li>)}</ul>
+    </section>
+
+    <AsAiCard ai={comment} restore={cb.restore} title={L('Asistanın yorumu','The assistant\'s take')} auto/>
+
+    <section className="as-sec">
       <h4>{L('Bugün','Today')}{r.fit.status==='ok'&&<button type="button" className={`as-pill as-t-${r.fit.verdict.tone}`} onClick={()=>goEval(todayKey)}>{L('Uygunluk','Fit')} {r.fit.score}</button>}</h4>
       {r.today.length?r.today.map((s,i)=><AsSessionRow key={i} s={s}/>):<div className="as-empty">{L('Takvimde seans yok.','No sessions on the calendar.')}</div>}
       <h4 className="as-h-sub">{L('Yarın','Tomorrow')}{r.fitTomorrow.status==='ok'&&<button type="button" className={`as-pill as-t-${r.fitTomorrow.verdict.tone}`} onClick={()=>goEval(asShift(todayKey,1))}>{L('Uygunluk','Fit')} {r.fitTomorrow.score}</button>}</h4>
       {r.tomorrow.length?r.tomorrow.map((s,i)=><AsSessionRow key={i} s={s}/>):<div className="as-empty">{L('Takvimde seans yok.','No sessions on the calendar.')}</div>}
+      <button type="button" className="as-link" onClick={()=>goEval(todayKey)}>{L('Haftanın programını değerlendir','Evaluate the week\'s program')} →</button>
     </section>
 
-    <AsAiCard ai={comment} restore={cb.restore} title={L('Asistanın yorumu','The assistant\'s take')} auto/>
   </div>);
 }
 
-function AsWeekStrip({ev,matches,onPick}){
-  const max=Math.max(1,...ev.loads.week.map(x=>x.load));
-  const ms=new Set(matches.map(m=>m.date));
-  return(<div className="as-week" role="group" aria-label={L('Haftanın yükü','The week\'s load')}>
-    {ev.loads.week.map((d,i)=>{const sel=d.date===ev.date;const m=ms.has(d.date);
-      return<button type="button" key={d.date} className={`as-wd${sel?' sel':''}${m?' match':''}`} onClick={()=>onPick(d.date)}
-        title={`${fdL(d.date)} · ${Math.round(d.load)} AU${m?' · '+L('Maç','Match'):''}`}>
+const AS_MN_S={tr:['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'],en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']};
+function asRange(a,b){
+  const M=AS_MN_S[REPORT_LANG==='tr'?'tr':'en'];const x=parseD(a),y=parseD(b);
+  return x.getMonth()===y.getMonth()?`${x.getDate()}–${y.getDate()} ${M[y.getMonth()]} ${y.getFullYear()}`
+    :`${x.getDate()} ${M[x.getMonth()]} – ${y.getDate()} ${M[y.getMonth()]} ${y.getFullYear()}`;
+}
+const asTone=s=>s==null?'info':s>=80?'good':s>=60?'watch':'high';
+
+/* Haftanın yedi günü: gün, tarih, maça göre yer, yük çubuğu ve günün uygunluk puanı. */
+function AsWeekStrip({wk,sel,todayKey,onPick}){
+  const max=Math.max(1,...wk.days.map(x=>x.load));
+  return(<div className="as-week" role="group" aria-label={L('Haftanın günleri','Days of the week')}>
+    {wk.days.map(d=>{const s=d.date===sel;
+      return<button type="button" key={d.date} className={`as-wd${s?' sel':''}${d.match?' match':''}${d.date===todayKey?' today':''}`}
+        onClick={()=>onPick(d.date)} aria-pressed={s}
+        title={`${fdL(d.date)} · ${Math.round(d.load)} AU${d.match?' · '+L('Maç','Match'):''}${d.score!=null?' · '+L('uygunluk','fit')+' '+d.score:''}`}>
+        <span className="as-wd-n">{dnL(d.wd)}</span>
+        <span className="as-wd-d">{parseD(d.date).getDate()}</span>
         <span className="as-wd-bar"><i style={{height:`${Math.max(d.load>0?8:0,Math.round(d.load/max*100))}%`}}/></span>
-        <span className="as-wd-n">{dnL(i)}</span>
+        <span className={`as-wd-md${d.mdN===0?' as-t-high':''}`}>{d.match?L('MAÇ','MATCH'):(d.md||'·')}</span>
+        <span className={`as-wd-s as-t-${d.score==null?'none':asTone(d.score)}`}>{d.score==null?(d.sessions.length?'—':''):d.score}</span>
       </button>;})}
   </div>);
 }
 
+/* Haftanın büyük "Değerlendir" düğmesi: yorum yokken birincil, varken yeniden değerlendir. */
+function AsEvalButton({ai,label,hint}){
+  const has=!!ai.text;
+  return(<button type="button" className={`as-go${has?' done':''}${ai.stale?' stale':''}`} onClick={()=>ai.run()} disabled={ai.busy}>
+    <span className="as-go-i">{ai.busy?<span className="as-spin" aria-hidden="true"/>:<AsIcon k={has?'refresh':'spark'} size={18}/>}</span>
+    <span className="as-go-t"><b>{ai.busy?L('Değerlendiriliyor…','Reviewing…'):has?(ai.stale?L('Program değişti — yeniden değerlendir','Program changed — review again'):L('Yeniden değerlendir','Review again')):label}</b>
+      <em>{hint}</em></span>
+  </button>);
+}
+
+function AsCheckList({checks,athletes,onDate}){
+  const LV=AS_LV_LABEL();
+  return(<ul className="as-checks">{checks.map((c,i)=><li key={c.id+i} className={`as-check as-t-${c.level}`}>
+    <span className="as-lv">{LV[c.level]}</span>
+    <div className="as-check-b"><div className="as-check-t">{c.title}</div>{c.detail&&<div className="as-check-d">{c.detail}</div>}
+      <AsAthleteChips ids={c.athletes} athletes={athletes}/>
+      {onDate&&c.dates&&c.dates.length>0&&<div className="as-chips">{c.dates.map(k=><button type="button" key={k} className="as-chip as-chip-b" onClick={()=>onDate(k)}>{dnL((parseD(k).getDay()+6)%7)} {parseD(k).getDate()}</button>)}</div>}
+    </div>
+  </li>)}</ul>);
+}
+
 function AsEval({team,user,ai,dateKey,setDate,openDay,todayKey}){
-  const ev=useMemo(()=>asEvaluateDay(team,dateKey,{todayKey}),[team,dateKey,todayKey]);
-  const matches=useMemo(()=>asMatches(team),[team]);
+  const wk=useMemo(()=>asEvaluateWeek(team,dateKey,{todayKey}),[team,dateKey,todayKey]);
+  const ev=wk.days.find(d=>d.date===dateKey)||null;
+  const dayEv=useMemo(()=>asEvaluateDay(team,dateKey,{todayKey}),[team,dateKey,todayKey]);
   const athletes=team.athletes||[];
   const cb=useMemo(()=>asCodebook(athletes),[athletes]);
-  const facts=useMemo(()=>ev.status==='ok'?asEvalFacts(ev,team,cb):null,[ev,team,cb]);
-  const comment=useAsAi({cacheKey:`eval|${user.uid}|${team.id}|${dateKey}|${REPORT_LANG}`,facts,system:asSystemEval(),ai,auto:false});
-  const LV=AS_LV_LABEL();
+  const wFacts=useMemo(()=>wk.status==='ok'?asWeekFacts(wk,team,cb):null,[wk,team,cb]);
+  const dFacts=useMemo(()=>dayEv.status==='ok'?asEvalFacts(dayEv,team,cb):null,[dayEv,team,cb]);
+  const weekAi=useAsAi({cacheKey:`week|${user.uid}|${team.id}|${wk.weekStart}|${REPORT_LANG}`,facts:wFacts,system:asSystemWeek(),ai,auto:false});
+  const dayAi=useAsAi({cacheKey:`eval|${user.uid}|${team.id}|${dateKey}|${REPORT_LANG}`,facts:dFacts,system:asSystemEval(),ai,auto:false});
+  const thisWeek=wk.weekStart===fmt(sow(parseD(todayKey)));
+  const st=wk.stats;
   return(<div className="as-body">
     <div className="as-dnav">
-      <button type="button" className="as-ib" onClick={()=>setDate(asShift(dateKey,-1))} aria-label={L('Önceki gün','Previous day')}><AsIcon k="left"/></button>
-      <div className="as-dnav-d"><b>{fdL(dateKey)}</b><span>{dnL((parseD(dateKey).getDay()+6)%7)}{dateKey===todayKey?' · '+L('bugün','today'):''}</span></div>
-      <button type="button" className="as-ib" onClick={()=>setDate(asShift(dateKey,1))} aria-label={L('Sonraki gün','Next day')}><AsIcon k="right"/></button>
+      <button type="button" className="as-ib" onClick={()=>setDate(asShift(dateKey,-7))} aria-label={L('Önceki hafta','Previous week')}><AsIcon k="left"/></button>
+      <div className="as-dnav-d"><span>{thisWeek?L('Bu hafta','This week'):L('Hafta','Week')}</span><b>{asRange(wk.weekStart,wk.weekEnd)}</b></div>
+      <button type="button" className="as-ib" onClick={()=>setDate(asShift(dateKey,7))} aria-label={L('Sonraki hafta','Next week')}><AsIcon k="right"/></button>
     </div>
-    <AsWeekStrip ev={ev} matches={matches} onPick={setDate}/>
-    {ev.status==='empty'?<div className="as-blank">
+    {(wk.phase.name||st.matches>0||(wk.phase.week&&wk.phase.week.taper))&&<div className="as-tags as-tags-c">
+      {wk.phase.name&&<span className="as-tag">{wk.phase.name}</span>}
+      {wk.phase.week&&wk.phase.week.taper&&<span className="as-tag as-t-info">Taper</span>}
+      {st.matches>0&&<span className="as-tag as-t-high">{L(`${st.matches} maç`,`${st.matches} match${st.matches>1?'es':''}`)}</span>}
+      {!st.matches&&wk.nextMatch&&<span className="as-tag">{L('Sonraki maç','Next match')} · {fdL(wk.nextMatch.date)}</span>}
+    </div>}
+    <AsWeekStrip wk={wk} sel={dateKey} todayKey={todayKey} onPick={setDate}/>
+
+    {wk.status==='empty'?<div className="as-blank">
       <AsIcon k="cal" size={28}/>
-      <b>{L('Bu gün için değerlendirilecek program yok','No program to check on this day')}</b>
-      <span>{L('Takvimde bu güne bir antrenman yaz; asistan maça yakınlığa, yüke ve haftanın akışına göre anında değerlendirir.',
-        'Write a session on this day; the assistant checks it at once against the match, the load and the flow of the week.')}</span>
+      <b>{L('Bu hafta için program yok','No program this week')}</b>
+      <span>{L('Takvime antrenman yaz; asistan haftanın akışını maça, yüke ve dinlenmeye göre değerlendirir.',
+        'Write sessions on the calendar; the assistant reviews the week against the match, the load and rest.')}</span>
       {openDay&&<button type="button" className="btn sec sm" onClick={()=>openDay(dateKey)}>{L('Bu günü takvimde aç','Open this day in the planner')}</button>}
     </div>:<>
-      <div className={`as-score as-t-${ev.verdict.tone}`}>
-        <AsRing score={ev.score} tone={ev.verdict.tone}/>
-        <div className="as-score-b">
-          <div className="as-score-v">{ev.verdict.label}</div>
-          <div className="as-score-s">{[ev.md,ev.phase.name,ev.target&&L(`${Math.round(ev.target.load)} AU · ${ev.target.duration} dk`,`${Math.round(ev.target.load)} AU · ${ev.target.duration} min`)].filter(Boolean).join(' · ')}</div>
-          <div className="as-score-n" title={ev.target&&ev.target.names}>{ev.target&&ev.target.names}</div>
+      <section className="as-sec">
+        <h4>{L('Haftalık uygunluk','Weekly fit')}</h4>
+        <div className={`as-score as-t-${wk.verdict.tone}`}>
+          <AsRing score={wk.score} tone={wk.verdict.tone}/>
+          <div className="as-score-b">
+            <div className="as-score-v">{wk.verdict.label}</div>
+            <div className="as-score-s">{L(`Günlerin ortalaması ${st.avgFit==null?'—':st.avgFit}`,`Day average ${st.avgFit==null?'—':st.avgFit}`)}{wk.checks.some(c=>!c.noPen&&(c.level==='high'||c.level==='watch'))?L(' · hafta bulguları düşüldü',' · weekly findings deducted'):''}</div>
+          </div>
         </div>
-      </div>
-      <ul className="as-checks">{ev.checks.map((c,i)=><li key={c.id+i} className={`as-check as-t-${c.level}`}>
-        <span className="as-dot" title={LV[c.level]}/>
-        <div><div className="as-check-t">{c.title}</div>{c.detail&&<div className="as-check-d">{c.detail}</div>}
-          <AsAthleteChips ids={c.athletes} athletes={athletes}/></div>
-      </li>)}</ul>
-      {openDay&&<button type="button" className="as-link as-link-c" onClick={()=>openDay(dateKey)}>{L('Programı takvimde düzenle','Edit the program in the planner')} →</button>}
-      <AsAiCard ai={comment} restore={cb.restore} title={L('Ayrıntılı değerlendirme','Detailed review')}
-        emptyCta={L('Asistandan öneri iste','Ask the assistant for suggestions')}/>
+        <div className="as-stats as-stats-4">
+          <div className="as-stat"><span>{L('Haftalık yük','Week load')}</span><b>{Math.round(st.total)}<small>AU</small></b>
+            <em className={st.change!=null&&st.change>0.3?'as-c-watch':''}>{st.prevWeek>0?`${L('geçen hf.','vs last')} ${asPct(st.change)}`:L('geçen hafta yok','no last week')}</em></div>
+          <div className="as-stat"><span>{L('Antrenman','Training')}</span><b>{st.trainDays}<small>/7</small></b>
+            <em className={st.rest===0?'as-c-watch':''}>{L(`${st.rest} dinlenme`,`${st.rest} rest`)}</em></div>
+          <div className={`as-stat${st.maxRun>=3||st.hard>=4?' as-t-watch':''}`}><span>{L('Zor gün','Hard days')}</span><b>{st.hard}</b>
+            <em>{L(`${st.strength} kuvvet seansı`,`${st.strength} strength`)}</em></div>
+          <div className={`as-stat as-t-${asAcwrTone(wk.loads.acwr)}`}><span>ACWR</span><b>{wk.loads.acwr==null?'—':asR2(wk.loads.acwr).toFixed(2)}</b>
+            <em>{wk.loads.mono!=null?L(`monotoni ${asR2(wk.loads.mono)}`,`monotony ${asR2(wk.loads.mono)}`):L('hafta sonu','end of week')}</em></div>
+        </div>
+      </section>
+
+      <AsEvalButton ai={weekAi} label={L('Değerlendir','Evaluate')}
+        hint={L('Yapay zekâ haftanın bütün programını inceler ve gün gün öneri yazar','AI reviews the whole week\'s program and suggests changes day by day')}/>
+      <AsAiCard ai={weekAi} restore={cb.restore} title={L('Haftalık değerlendirme','Weekly review')} noCta/>
+
+      {wk.checks.length>0&&<section className="as-sec">
+        <h4>{L('Haftanın bulguları','Weekly findings')}</h4>
+        <AsCheckList checks={wk.checks} athletes={athletes} onDate={setDate}/>
+      </section>}
+
+      <section className="as-sec as-day">
+        <h4>{L('Seçili gün','Selected day')}<span className="as-h-note">{dnL((parseD(dateKey).getDay()+6)%7)} {fdL(dateKey)}{ev&&ev.md?` · ${ev.md}`:''}{dateKey===todayKey?' · '+L('bugün','today'):''}</span></h4>
+        {dayEv.status==='empty'?<div className="as-empty as-empty-row">
+          <span>{ev&&ev.match?L('Maç günü — değerlendirilecek S&C programı yok.','Match day — no S&C program to check.'):L('Bu gün için S&C programı yok.','No S&C program on this day.')}</span>
+          {openDay&&<button type="button" className="as-link" onClick={()=>openDay(dateKey)}>{L('Takvimde aç','Open in planner')} →</button>}
+        </div>:<>
+          <div className={`as-dayhead as-t-${dayEv.verdict.tone}`}>
+            <AsRing score={dayEv.score} tone={dayEv.verdict.tone} size={48}/>
+            <div className="as-score-b">
+              <div className="as-score-v as-score-v-sm">{dayEv.verdict.label}</div>
+              <div className="as-score-n" title={dayEv.target&&dayEv.target.names}>{dayEv.target&&dayEv.target.names}</div>
+              <div className="as-score-s">{dayEv.target&&L(`${Math.round(dayEv.target.load)} AU · ${dayEv.target.duration} dk`,`${Math.round(dayEv.target.load)} AU · ${dayEv.target.duration} min`)}</div>
+            </div>
+          </div>
+          <AsCheckList checks={dayEv.checks} athletes={athletes}/>
+          <div className="as-row-act">
+            {openDay&&<button type="button" className="as-link" onClick={()=>openDay(dateKey)}>{L('Programı takvimde düzenle','Edit the program in the planner')} →</button>}
+          </div>
+          <AsAiCard ai={dayAi} restore={cb.restore} title={L('Günün değerlendirmesi','Day review')}
+            emptyCta={L('Bu günü değerlendir','Evaluate this day')}/>
+        </>}
+      </section>
     </>}
   </div>);
 }
@@ -815,7 +1038,7 @@ function AsPanel({team,user,ai,ctxDate,openDay,onClose}){
   return(<aside className="as-panel" role="dialog" aria-modal="false" aria-label={L('S&C Asistanı','S&C Assistant')} tabIndex={-1} ref={ref}>
     <div className="as-head">
       <span className="as-mark"><AsIcon k="spark" size={18}/></span>
-      <div className="as-head-t"><b>{L('Asistan','Assistant')}</b><span>{L('Kişisel S&C asistanın','Your personal S&C assistant')} · {team.setup.teamName}</span></div>
+      <div className="as-head-t"><b>{L('S&C Asistanı','S&C Assistant')}</b><span>{team.setup.teamName}</span></div>
       <button type="button" className="as-ib" onClick={turnOff} title={L('Asistanı kapat','Turn the assistant off')} aria-label={L('Asistanı kapat','Turn the assistant off')}><AsIcon k="power"/></button>
       <button type="button" className="as-ib" onClick={onClose} title={L('Küçült','Minimize')} aria-label={L('Küçült','Minimize')}><AsIcon k="close"/></button>
     </div>

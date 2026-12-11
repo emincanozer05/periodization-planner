@@ -13,7 +13,7 @@
 const { loadApp } = require('./tools/load-app.js');
 
 const A = loadApp(['asEvaluateDay', 'asDailyReport', 'asSesLoad', 'asMdOf', 'asMatches', 'asLoadStats', 'asCodebook',
-  'asDailyFacts', 'asEvalFacts', 'asVerdict', 'asLoader', 'asSquadState']);
+  'asDailyFacts', 'asEvalFacts', 'asVerdict', 'asLoader', 'asSquadState', 'asEvaluateWeek', 'asWeekFacts']);
 A.setLang('tr');
 
 let pass = 0, fail = 0;
@@ -202,6 +202,52 @@ group('Günlük rapor');
   check('program gerçeklerinde egzersizler var', ef.includes('Back Squat'));
   check('[A2] yanıtta ada çevrilir', cb.restore('**[A2]** bugün hafif çalışsın; A1 kadro dışı.') === '**Can Demir** bugün hafif çalışsın; Ali Kaya kadro dışı.');
   check('bilinmeyen kod olduğu gibi kalır', cb.restore('[A9]') === '[A9]');
+}
+
+/* ─── haftalık program ──────────────────────────────────────────────────── */
+group('Haftalık program: günler, hafta bulguları, puan');
+{
+  const ws = '2026-12-07';   // Pazartesi; maç Cumartesi (M)
+  const good = team({
+    [ws]: day(recovery()), [add(ws, 1)]: day(speed()), [add(ws, 2)]: day(strength()),
+    [add(ws, 3)]: day(speed({ name: 'Taktik', focus: ['Practice'] })), [add(ws, 4)]: day(speed()), [M]: day(match()) });
+  const w = A.asEvaluateWeek(good, add(ws, 3), { todayKey: '2026-12-01' });
+  check('hafta Pzt–Paz', w.weekStart === ws && w.weekEnd === add(ws, 6) && w.days.length === 7);
+  check('her güne MD yazılır (Cuma MD-1, Cmt maç)', w.days[4].md === 'MD-1' && w.days[5].match === true, w.days.map(d => d.md).join());
+  check('günlerin puanı hesaplanır, maç günü puansız', w.days[2].score != null && w.days[5].score == null);
+  check('antrenman 6 gün, 1 dinlenme', w.stats.trainDays === 6 && w.stats.rest === 1, JSON.stringify(w.stats));
+  check('kuvvet sayısı ve maç sayısı', w.stats.strength === 1 && w.stats.matches === 1);
+  check('dengeli hafta → uygun', w.verdict.id === 'ok', `${w.score} ${JSON.stringify(w.checks.map(c => c.id))}`);
+  check('kuvvet maçtan uzak → olumlu bulgu', w.checks.some(c => c.id === 'strtime' && c.level === 'good'));
+
+  /* her gün zor, dinlenme yok, MD-1'de ağır kuvvet */
+  const bad = {};
+  for (let i = 0; i < 5; i++) bad[add(ws, i)] = day(strength({ sRPE: '8' }));
+  bad[M] = day(match()); bad[add(ws, 6)] = day(ses({ sRPE: '7', focus: ['Endurance'] }));
+  const b = A.asEvaluateWeek(team(bad), ws, { todayKey: '2026-12-01' });
+  check('dinlenme yok → dikkat', b.checks.some(c => c.id === 'rest0' && c.level === 'watch'));
+  check('art arda zor günler → dikkat', b.checks.some(c => c.id === 'hardrun' && /7/.test(c.title)), JSON.stringify(b.stats));
+  check('gözden geçirilecek günler listelenir (MD-1)', b.checks.some(c => c.id === 'days-review' && c.dates.includes(add(ws, 4))));
+  check('kötü hafta puanı iyi haftadan düşük ve "gözden geçir"', b.score < w.score && b.verdict.id === 'review', String(b.score));
+  check('hafta bulguları sıralı', b.checks.every((c, i, a) => !i || ['high', 'watch', 'good', 'info'].indexOf(a[i - 1].level) <= ['high', 'watch', 'good', 'info'].indexOf(c.level)));
+
+  /* geçen haftaya göre sıçrama */
+  const jump = { [add(ws, -5)]: day(speed()), [add(ws, -3)]: day(speed()) };
+  [0, 2, 4].forEach(i => { jump[add(ws, i)] = day(strength()); });
+  const j = A.asEvaluateWeek(team(jump), ws, { todayKey: '2026-12-01' });
+  check('haftalık yük %50+ arttı → öncelikli', j.checks.some(c => c.id === 'wjump' && c.level === 'high'), JSON.stringify(j.stats));
+
+  const e = A.asEvaluateWeek(team({}), ws, { todayKey: '2026-12-01' });
+  check('boş hafta: değerlendirilecek program yok', e.status === 'empty' && e.score == null);
+
+  /* yapay zekâya giden haftalık gerçekler */
+  const ath = [{ id: 'a1', name: 'Ali Kaya', injuries: [] }];
+  const tw = team({ [add(ws, 2)]: day(strength({ athletes: ['a1'] })), [M]: day(match()) }, { athletes: ath });
+  const wf = A.asWeekFacts(A.asEvaluateWeek(tw, ws, { todayKey: '2026-12-01' }), tw, A.asCodebook(ath));
+  const wfs = JSON.stringify(wf);
+  check('haftalık gerçekler 7 gün taşır', wf.days.length === 7);
+  check('haftalık gerçeklerde egzersizler var', wfs.includes('Back Squat'));
+  check('haftalık gerçeklerde sporcu adı yok, kod var', !/Ali|Kaya/.test(wfs) && wfs.includes('[A1]'), wfs.slice(0, 200));
 }
 
 console.log(`\n${pass} geçti, ${fail} kaldı`);
