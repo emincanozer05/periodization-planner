@@ -282,3 +282,28 @@ h2 .as-mark-sm{width:22px;height:22px;vertical-align:-3px;margin-right:6px}
   .as-ai-load span,.as-skel i,.as-spin{animation-duration:2.4s}
 }
 @media print{.as-fab,.as-panel{display:none!important}}
+
+/* ── Asistan 2: simetrik sekmeler, yoğunluk renkleri, sporcu ayrıntısı ─────── */
+.as-tabs{padding:0}
+.as-tabs button{flex:1 1 0;min-width:0;padding:12px 8px 10px}
+.as-wd-bar i.lv-low,.as-legend i.lv-low{background:var(--k-green)}
+.as-wd-bar i.lv-mod,.as-legend i.lv-mod{background:var(--yellow)}
+.as-wd-bar i.lv-high,.as-legend i.lv-high{background:var(--k-red)}
+.as-wd.match .as-wd-bar i{background:var(--k-red)}
+.as-wd.past:not(.sel){opacity:.72}
+.as-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:-6px;font-size:10.5px;color:var(--muted)}
+.as-legend span{display:inline-flex;align-items:center;gap:5px}
+.as-legend i{width:8px;height:8px;border-radius:1px}
+.as-legend-n{margin-left:auto;color:var(--dim)}
+.as-ses-test .as-ses-m{max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.as-sub{list-style:none;margin:7px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.as-sub li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:6px 8px;background:var(--k-chip);border:1px solid var(--k-card-line);border-radius:var(--r-sm);font-size:12px}
+.as-sub b{font-size:12.5px}
+.as-sub-r{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--as-c,var(--muted))}
+.as-sub-h{color:var(--text2);flex:1 1 100%}
+.as-sub em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--k-blue)}
+.as-grp{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.as-grp>div{display:flex;align-items:flex-start;gap:8px}
+.as-grp>div>span{flex:none;width:72px;margin-top:8px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.as-grp .as-chips{margin-top:4px}
+.as-past{font-size:11.5px;color:var(--muted);padding:7px 10px;background:var(--k-empty);border:1px dashed var(--k-empty-line)}
