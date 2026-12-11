@@ -1,6 +1,97 @@
-/* ÜRETİLMİŞ DOSYA — elle düzenleme. Kaynak: src/app (app/080-periods-weeks-load-monotony.jsx, app/090-rhr-team-sync-picker.jsx, app/350-athlete-detail-snapshot.jsx, app/430-staff-roster-backup.jsx, app/468-store-map.jsx, app/520-exercise-library-export.jsx, app/670-checkin-wellness-alerts-client.jsx, app/675-lift-log.jsx).
+/* ÜRETİLMİŞ DOSYA — elle düzenleme. Kaynak: src/app (app/030-dates-language-factories.jsx, app/080-periods-weeks-load-monotony.jsx, app/090-rhr-team-sync-picker.jsx, app/350-athlete-detail-snapshot.jsx, app/430-staff-roster-backup.jsx, app/468-store-map.jsx, app/520-exercise-library-export.jsx, app/670-checkin-wellness-alerts-client.jsx, app/675-lift-log.jsx).
    Yeniden üret: node tools/applib.js (bkz. orada). CI: node tools/applib.js --check. */
 /* eslint-disable */
+
+// app/030-dates-language-factories.jsx
+const pad=n=>String(n).padStart(2,'0');
+
+// app/030-dates-language-factories.jsx
+const fmt=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+// app/030-dates-language-factories.jsx
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+
+// app/030-dates-language-factories.jsx
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+
+// app/030-dates-language-factories.jsx
+const today=new Date();
+
+// app/080-periods-weeks-load-monotony.jsx
+function weekMono(loads){const a=loads.map(l=>l.load);const m=a.reduce((s,v)=>s+v,0)/a.length;if(m===0)return{mean:0,sd:0,monotony:0,strain:0,total:0};
+  const sd=Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length);const mono=sd===0?0:m/sd;const total=a.reduce((s,v)=>s+v,0);
+  /* Strain = toplam × monotoni, monotoni ekranda yazıldığı gibi (iki ondalık): takvimin
+     "3595 AU × 1.46 = 5249" kartı, Yük Takibi'nin Zorlanma kutusu, raporlar hep aynı sayı. */
+  return{mean:m,sd,monotony:mono,strain:total*(Math.round(mono*100)/100),total};}
+
+// app/080-periods-weeks-load-monotony.jsx
+function loadWindows(loadAt,ref,first){const r=parseD(ref);let ac=0,ch=0,inWin=0;
+  for(let i=0;i<28;i++){const v=loadAt(fmt(addD(r,-i)))||0;ch+=v;if(v>0)inWin=i+1;if(i<7)ac+=v;}
+  /* Days of record up to ref, capped at the window. Without a known first day, the
+     oldest load inside the window stands in for it. */
+  const since=first&&first<=ref?Math.round((r-parseD(first))/864e5)+1:inWin;
+  const hist=Math.min(28,Math.max(since,inWin));
+  return{ac,ch,hist,weeks:Math.min(4,Math.max(1,hist/7))};}
+
+// app/080-periods-weeks-load-monotony.jsx
+function acwrFrom(loadAt,ref,first){const w=loadWindows(loadAt,ref,first);const c=w.ch/w.weeks;return c===0?0:w.ac/c;}
+
+// app/080-periods-weeks-load-monotony.jsx
+const _slotLoad=(e,k)=>Number(e[k+'Load'])||((Number(e[k+'RPE'])||0)*(Number(e[k+'Duration'])||0));
+
+// app/080-periods-weeks-load-monotony.jsx
+function athDayLoad(a,dk){let v=0;(a.srpeLog||[]).forEach(e=>{if(e.date!==dk)return;
+  v+=Number(e.totalLoad)||(_slotLoad(e,'tp')+_slotLoad(e,'sc')+_slotLoad(e,'game'));});
+  if(v===0){const ss=(((a.days||{})[dk]||{}).sessions)||[];
+    ss.forEach(s=>{v+=Number(s.au)||((s.sRPE!==''&&s.sRPE!=null)?Number(s.sRPE)*Number(s.duration||0):0);});}
+  return Math.round(v);}
+
+// app/080-periods-weeks-load-monotony.jsx
+function athLoadSum(a,from,to){let s=0,c=parseD(from);const e=parseD(to);while(c<=e){s+=athDayLoad(a,fmt(c));c=addD(c,1);}return s;}
+
+// app/080-periods-weeks-load-monotony.jsx
+function athTrend(a,ref,n){const r=parseD(ref),out=[];for(let i=n-1;i>=0;i--)out.push(athDayLoad(a,fmt(addD(r,-i))));return out;}
+
+// app/080-periods-weeks-load-monotony.jsx
+function athFirstLoad(a){let m=null;const see=k=>{if(k&&(m==null||k<m))m=k;};
+  (a.srpeLog||[]).forEach(e=>{if(e.date&&(Number(e.totalLoad)||(_slotLoad(e,'tp')+_slotLoad(e,'sc')+_slotLoad(e,'game')))>0)see(e.date);});
+  Object.entries(a.days||{}).forEach(([k,d])=>{if(((d&&d.sessions)||[]).some(s=>(Number(s.au)||((s.sRPE!==''&&s.sRPE!=null)?Number(s.sRPE)*Number(s.duration||0):0))>0))see(k);});
+  return m;}
+
+// app/080-periods-weeks-load-monotony.jsx
+function athLoadWindows(a,ref){return loadWindows(k=>athDayLoad(a,k),ref,athFirstLoad(a));}
+
+// app/080-periods-weeks-load-monotony.jsx
+function athACWR(a,ref){return acwrFrom(k=>athDayLoad(a,k),ref,athFirstLoad(a));}
+
+// app/080-periods-weeks-load-monotony.jsx
+function athWellnessVal(a,field,ref){const ws=(a.wellness||[]).filter(w=>w.date&&w[field]!==''&&w[field]!=null&&(!ref||w.date<=ref))
+  .sort((x,y)=>x.date.localeCompare(y.date));return ws.length?Number(ws[ws.length-1][field]):null;}
+
+// app/080-periods-weeks-load-monotony.jsx
+function acwrZoneOf(v,has=v!==0){return !has?{t:'No data',c:'var(--dim)',dot:'#5c626c'}
+  :v>1.5?{t:'High risk',c:'#f43f5e',dot:'#f43f5e'}
+  :(v>=0.8&&v<=1.3)?{t:'Optimal',c:'#2dd4a7',dot:'#2dd4a7'}
+  :v<0.8?{t:'Low',c:'#f59e0b',dot:'#f59e0b'}
+  :{t:'Caution',c:'#f59e0b',dot:'#f59e0b'};}
+
+// app/080-periods-weeks-load-monotony.jsx
+function getAthleteRisks(team,ref=fmt(today)){
+  const out=[];
+  (team.athletes||[]).forEach(a=>{
+    const acwr=athACWR(a,ref);
+    const mono=weekMono(athTrend(a,ref,7).map(v=>({load:v}))).monotony;
+    const rd=athWellnessVal(a,'readiness',ref);
+    const cand=[];
+    if(acwr>1.5)cand.push({reason:'Yüksek ACWR',value:acwr,metric:'acwr',severity:acwr>1.8?'high':'medium'});
+    if(mono>2)cand.push({reason:'Yüksek monotoni',value:mono,metric:'mono',severity:mono>2.5?'high':'medium'});
+    if(rd!=null&&rd<=2)cand.push({reason:'Düşük readiness',value:rd,metric:'readiness',severity:'medium'});
+    if(!cand.length)return;
+    cand.sort((x,y)=>(x.severity==='high'?0:1)-(y.severity==='high'?0:1));
+    out.push({athleteId:a.id,name:a.name||'—',...cand[0]});
+  });
+  return out.sort((x,y)=>(x.severity==='high'?0:1)-(y.severity==='high'?0:1));
+}
 
 // app/080-periods-weeks-load-monotony.jsx
 function painEntries(map){
@@ -52,6 +143,15 @@ const NORM=s=>(s||'').toString()
   .trim().replace(/\s+/g,' ').toUpperCase();
 
 // app/468-store-map.jsx
+var SM_WS_COLS=['exercises','templates','customTests','tryouts','researches'];
+
+// app/468-store-map.jsx
+var SM_ATH_SUBS=['tests','injuries','measurements'];
+
+// app/468-store-map.jsx
+var SM_ATH_LOGS={srpeLog:'srpe',wellness:'wellness',nightLog:'night',liftLog:'lift'};
+
+// app/468-store-map.jsx
 var SM_GAP=1024;
 
 // app/468-store-map.jsx
@@ -62,6 +162,12 @@ function smValidId(id){
 
 // app/468-store-map.jsx
 function smIsObj(x){return !!x&&typeof x==='object'&&!Array.isArray(x);}
+
+// app/468-store-map.jsx
+function smOmit(o,keys){
+  var r={};for(var k in o){if(Object.prototype.hasOwnProperty.call(o,k)&&keys.indexOf(k)<0)r[k]=o[k];}
+  return r;
+}
 
 // app/468-store-map.jsx
 function smListKeys(arr){
@@ -190,6 +296,100 @@ function smLogKeys(arr){
 
 // app/468-store-map.jsx
 function smByOrder(a,b){return (a.o-b.o)||(a.k<b.k?-1:a.k>b.k?1:0);}
+
+// app/468-store-map.jsx
+function smFromDocs(docs){
+  var D={};for(var p in docs)D[p]=smDec(docs[p]);
+  // koleksiyon → [ {id, doc} ] (doğrudan çocuklar)
+  var cols={};
+  for(var path in D){
+    if(path==='')continue;
+    var i=path.lastIndexOf('/');
+    (cols[path.slice(0,i)]||(cols[path.slice(0,i)]=[])).push({id:path.slice(i+1),doc:D[path]});
+  }
+  var col=function(c){return cols[c]||[];};
+  var sorted=function(list){return list.map(function(e){return{o:e.doc._o||0,k:e.id,e:e};}).sort(smByOrder).map(function(x){return x.e;});};
+  var ws=D['']||{};
+  var data=smOmit(ws,['schemaVersion','_fmt','_split','_hasTeams']);
+  (ws._split||[]).forEach(function(c){data[c]=sorted(col(c)).map(function(e){return smOmit(e.doc,['_o']);});});
+  if(ws._hasTeams)data.teams=sorted(col('teams')).map(function(e){return smTeamFromDocs(e.id,'teams/'+e.id,e.doc,col,sorted);});
+  return data;
+}
+
+// app/468-store-map.jsx
+function smDaysFromDocs(col,sorted,base,season,owner){
+  var dayCol=owner==null?'days':'athleteDays',sesCol=owner==null?'sessions':'athleteSessions';
+  var match=function(d){return owner==null?d._season===season:d._a===owner;};
+  return smDaysBuild(col(base+'/'+dayCol).filter(function(e){return match(e.doc);}),
+    sorted(col(base+'/'+sesCol).filter(function(e){return match(e.doc);})));
+}
+
+// app/468-store-map.jsx
+function smDaysBuild(dayDocs,sesSorted){
+  var days={},bySes={};
+  sesSorted.forEach(function(e){(bySes[e.doc._date]||(bySes[e.doc._date]=[])).push(e.doc);});
+  dayDocs.forEach(function(e){var d=e.doc;days[d._key]=smDayBuild(d,bySes[d._key]||[]);});
+  return days;
+}
+
+// app/468-store-map.jsx
+function smDayBuild(d,ses){
+  var day=smOmit(d,['_key','_season','_sessions','_a']);
+  if(d._sessions)day.sessions=ses.map(function(x){return smOmit(x,['_date','_season','_o','_a']);});
+  return day;
+}
+
+// app/468-store-map.jsx
+function smTeamFromDocs(id,base,td,col,sorted){
+  return smTeamBuild(td,col(base+'/seasons'),function(sid){return smDaysFromDocs(col,sorted,base,sid,null);},function(){
+    var subs={};
+    SM_ATH_SUBS.forEach(function(c){
+      sorted(col(base+'/'+c)).forEach(function(e){(subs[c+'|'+e.doc._a]||(subs[c+'|'+e.doc._a]=[])).push(e);});
+    });
+    var logs={};col(base+'/logs').forEach(function(e){(logs[e.doc._a]||(logs[e.doc._a]=[])).push(e);});
+    return sorted(col(base+'/athletes')).map(function(e){
+      var aid=e.id;
+      return smAthBuild(e.doc,function(c){return subs[c+'|'+aid]||[];},logs[aid]||[],function(){return smDaysFromDocs(col,sorted,base,null,aid);});
+    });
+  });
+}
+
+// app/468-store-map.jsx
+function smTeamBuild(td,seasons,daysOf,aths){
+  var t=smOmit(td,['_o','_hasSeasonData','_seasonDataRaw','_hasAthletes']);
+  var restore=function(s,sid){
+    var o=smOmit(s,['_active','_hasDays']);
+    if(s._hasDays)o.days=daysOf(sid);
+    return o;
+  };
+  seasons.forEach(function(e){if(e.doc._active){var o=restore(e.doc,e.id);for(var k in o)t[k]=o[k];}});
+  if(td._hasSeasonData){
+    t.seasonData={};
+    seasons.forEach(function(e){if(!e.doc._active)t.seasonData[e.id]=restore(e.doc,e.id);});
+    if(td._seasonDataRaw)for(var k in td._seasonDataRaw)t.seasonData[k]=td._seasonDataRaw[k];
+  }
+  if(td._hasAthletes)t.athletes=aths();
+  return t;
+}
+
+// app/468-store-map.jsx
+function smAthBuild(ad,subs,logs,days){
+  var a=smOmit(ad,['_o','_split','_logs','_hasDays']);
+  (ad._split||[]).forEach(function(c){a[c]=subs(c).map(function(e){return smOmit(e.doc,['_a','_o']);});});
+  if((ad._logs||[]).length){
+    var bs=logs.slice().sort(function(x,y){return x.id<y.id?-1:x.id>y.id?1:0;});
+    ad._logs.forEach(function(c){
+      var f=SM_ATH_LOGS[c],rows=[];
+      bs.forEach(function(e){var m=e.doc[f];if(m)for(var k in m)if(smLogEntryOk(k,m[k]))rows.push({o:m[k]._o,k:k,v:m[k].v});});
+      a[c]=rows.sort(smByOrder).map(function(r){return r.v;});
+    });
+  }
+  if(ad._hasDays)a.days=days();
+  return a;
+}
+
+// app/468-store-map.jsx
+function smIsDel(d){return !!(d&&d._delG!=null);}
 
 // app/520-exercise-library-export.jsx
 const CONSTRAINT_TAGS=[
@@ -392,4 +592,4 @@ function liftMerge(team,docs){
   return touched?{athletes,touched}:null;
 }
 
-module.exports = { CONSTRAINT_TAGS, NORM, SM_GAP, checkinAt, checkinSrcId, checkinWins, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, mergeCheckins, painEntries, painTagsFromMap, recNum, smByOrder, smCanon, smDec, smEnc, smEncArr, smHash, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOrder, smValidId, wellFatigue, wellReadiness };
+module.exports = { CONSTRAINT_TAGS, NORM, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinSrcId, checkinWins, fmt, getAthleteRisks, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, pad, painEntries, painTagsFromMap, parseD, recNum, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, today, weekMono, wellFatigue, wellReadiness };

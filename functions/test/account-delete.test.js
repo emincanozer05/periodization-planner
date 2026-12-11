@@ -166,8 +166,9 @@ t('kurallardaki her koleksiyon ya silinir ya da bilerek hesap dışıdır', () =
      (members, invites, teams…) workspaces/{uid} ile birlikte silinir. */
   const cols = new Set([...rules.matchAll(/^    match \/([a-z_]+)\//gm)].map(m => m[1]));
   assert.ok(cols.has('kullanici_verileri') && cols.has('workspaces'), 'kural dosyası okunamadı');
-  /* Hesaba bağlı olmayanlar: genel ayar ve silme izi. */
-  const NOT_ACCOUNT = new Set(['config', A.AUDIT_COL]);
+  /* Hesaba bağlı olmayanlar: genel ayar, silme izi ve Claude bağlantısının istemci kayıtları
+     (mcp_clients: Claude'un uygulama kaydı, kimseye ait değil; içinde kişisel veri yok). */
+  const NOT_ACCOUNT = new Set(['config', A.AUDIT_COL, 'mcp_clients']);
   const covered = new Set([...A.BY_FIELD.map(x => x[0]), ...A.BY_ID, ...A.RECURSIVE]);
   const missing = [...cols].filter(c => !covered.has(c) && !NOT_ACCOUNT.has(c));
   assert.deepStrictEqual(missing, [], 'hesap silmede unutulan koleksiyon');

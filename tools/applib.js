@@ -21,7 +21,11 @@ const trav = traverse.default || traverse;
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'functions', 'import', 'applib.js');
 const WANT = ['mergeCheckins', 'liftMerge', 'checkinSrcId', 'NORM',
-  'smEnc', 'smDec', 'smLogEntryOk', 'smByOrder', 'smMonth', 'smOrder', 'smLogKeys', 'smCanon', 'smIsObj', 'SM_GAP'];
+  'smEnc', 'smDec', 'smLogEntryOk', 'smByOrder', 'smMonth', 'smOrder', 'smLogKeys', 'smCanon', 'smIsObj', 'SM_GAP',
+  /* Claude Duet bağlantısı (functions/mcp): belgelerden veriyi kurmak ve Yük Panosu'nun hesabı uygulamanınkiyle aynı olsun. */
+  'smFromDocs', 'SM_WS_COLS', 'SM_ATH_SUBS', 'SM_ATH_LOGS', 'smIsDel',
+  'athDayLoad', 'athLoadSum', 'athTrend', 'athLoadWindows', 'athACWR', 'weekMono', 'acwrZoneOf', 'getAthleteRisks', 'athWellnessVal',
+  'wellReadiness', 'wellFatigue', 'painEntries'];
 
 function build() {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8')).filter(p => p.startsWith('app/'));

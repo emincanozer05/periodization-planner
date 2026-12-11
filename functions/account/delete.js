@@ -48,6 +48,9 @@ const BY_FIELD = [
   ['polar_activity', 'coachUid'],
   ['polar_cardio_load', 'coachUid'],
   ['polar_hr_daily', 'coachUid'],
+  /* Claude Duet bağlantısı (functions/mcp): kodlar ve erişim anahtarları. */
+  ['mcp_codes', 'uid'],
+  ['mcp_tokens', 'uid'],
 ];
 /* Belge adı doğrudan uid olanlar. */
 const BY_ID = ['ai_usage', 'billing'];

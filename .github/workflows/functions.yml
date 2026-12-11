@@ -149,6 +149,24 @@ jobs:
         run: |
           echo "::warning::polarApi deploy edilemedi. POLAR_CLIENT_SECRET ve POLAR_TOKEN_KEY secret'ları tanımlı mı? (firebase functions:secrets:set …) — POLAR_SETUP.md."
 
+      # Claude Duet bağlantısı (functions/mcp, docs/claude-duet-baglantisi.md). Sır kullanmaz;
+      # düşerse öbür adımları sürüklemez.
+      - name: Deploy MCP function
+        id: deploy_mcp
+        if: env.HAS_CREDENTIALS == 'true'
+        continue-on-error: true
+        run: >
+          npx --yes firebase-tools@15 deploy
+          --only functions:mcpApi
+          --project periodization-planner
+          --non-interactive
+          --force
+
+      - name: MCP deploy uyarısı
+        if: env.HAS_CREDENTIALS == 'true' && steps.deploy_mcp.outcome == 'failure'
+        run: |
+          echo "::warning::mcpApi deploy edilemedi; Claude Duet bağlantısı çalışmaz. Logu kontrol et — docs/claude-duet-baglantisi.md."
+
       # Hesap ve abonelik (docs/yayina-hazirlik-plani.md): billingStatus (deneme/abonelik
       # belgesi) ve deleteAccount (KVKK: hesabı ve bütün veriyi sil). deleteAccount Polar
       # sırlarını kullanır (sporcunun Polar kaydını da kaldırmak için); sırlar yoksa bu adım

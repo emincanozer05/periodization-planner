@@ -612,6 +612,34 @@ exports.polarApi = functions
   }));
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   CLAUDE DUET BAĞLANTISI (MCP) — functions/mcp/
+
+   Claude'un (Duet, claude.ai) koçun kendi verisini SALT OKUNUR görmesi için uzak
+   MCP sunucusu. Giriş OAuth 2.1 (PKCE + dinamik istemci kaydı); onay ekranında koç
+   CoachOS hesabıyla giriş yapar. Yalnızca Firestore'daki config/mcp → allowedUids
+   listesindeki hesaplar bağlanabilir; liste boşsa kimse bağlanamaz. Sır gerekmiyor.
+   Vercel aynı alan adından yönlendiriyor (vercel.json): adres
+   https://periodization-planner-rust.vercel.app/api/mcp
+   ═══════════════════════════════════════════════════════════════════════════ */
+const mcpServer = require('./mcp/server');
+const polarTeamData = require('./polar/teamdata');
+const MCP_BASE = (process.env.MCP_BASE_URL || 'https://periodization-planner-rust.vercel.app').replace(/\/+$/, '');
+
+exports.mcpApi = functions
+  .region(POLAR_REGION)
+  .runWith({ timeoutSeconds: 120, memory: '512MB' })
+  .https.onRequest((req, res) => mcpServer.handle(req, res, {
+    db: db(),
+    verifyIdToken: t => admin.auth().verifyIdToken(t),
+    issuer: MCP_BASE,
+    now: () => Date.now(),
+    log: (level, event, fields) => (functions.logger[level] || functions.logger.info)('mcp: ' + event, fields || {}),
+    loadPolar: opts => polarTeamData.loadTeamData({
+      db: db(), docIdField: admin.firestore.FieldPath.documentId(), now: () => Date.now(),
+    }, opts),
+  }));
+
+/* ═══════════════════════════════════════════════════════════════════════════
    HESABI SİL (KVKK) — functions/account/delete.js
 
    Ayarlar → Gizlilik ve KVKK → "Hesabımı sil". Son 15 dakikada giriş ve hesabın
