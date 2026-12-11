@@ -11786,198 +11786,265 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 @media (prefers-reduced-motion:reduce){.pg-tdd-m,.pg-pr-m{animation:none}.pg-tdd-b>svg{transition:none}}
 /* ═══════════════════════════════════════════════════════════════════════════
    S&C ASİSTANI (app/685-sc-assistant.jsx) — köşe düğmesi, sağ panel, Planner kartı,
-   Ayarlar kartı ve açma penceresi. Yalnızca tema değişkenleri: açık ve koyu temada aynı.
-   Ton: --as-c (öncelikli kırmızı · dikkat sarı · olumlu yeşil · bilgi mavi).
+   Ayarlar kartı ve açma penceresi.
+
+   KINEXON DİLİNDE (19z-kinexon.css): köşesiz yüzeyler (--r-sm / --r-md), gradyan ve parlama
+   yok, panel başlıkları mavi büyük harf (--k-title), alt çizgili sekmeler, düz mavi ana düğme,
+   kartlar --k-card tonunda. Panelin başlığı uygulamanın kabuğu gibi iki temada da koyu.
+   Yalnızca tema değişkenleri: açık ve koyu temada aynı yapı.
+   Ton: --as-c (öncelikli kırmızı · dikkat sarı · olumlu yeşil · bilgi mavi). Ton yalnızca
+   sol şeritte, etikette ve rakamda görünür; yüzeyler düz kalır.
    ═══════════════════════════════════════════════════════════════════════════ */
 .as-t-high{--as-c:var(--red)}
 .as-t-watch{--as-c:var(--yellow)}
 .as-t-good{--as-c:var(--green)}
 .as-t-info{--as-c:var(--accent)}
+.as-t-none{--as-c:var(--dim)}
 
-/* Marka işareti: asistanın simgesi */
-.as-mark{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#fff;
-  background:linear-gradient(135deg,var(--accent) 0%,var(--purple) 100%);
-  box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent)}
-.as-mark-sm{width:20px;height:20px;border-radius:6px;box-shadow:none;vertical-align:-4px;margin-right:4px}
+/* Marka işareti: düz mavi kare (Kinexon'da gradyan yok) */
+.as-mark{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:var(--r-sm);color:#fff;background:var(--k-blue)}
+.as-mark-sm{width:20px;height:20px;vertical-align:-4px;margin-right:4px}
 h2 .as-mark-sm{width:22px;height:22px;vertical-align:-3px;margin-right:6px}
 
-/* ── Köşe düğmesi ───────────────────────────────────────────────────────── */
-.as-fab{position:fixed;right:20px;bottom:20px;z-index:235;display:inline-flex;align-items:center;gap:9px;
-  padding:9px 16px 9px 9px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border2));border-radius:999px;cursor:pointer;
-  background:var(--panel);color:var(--text);font:inherit;font-size:13px;font-weight:700;letter-spacing:.01em;
-  box-shadow:0 10px 30px rgba(0,0,0,.28),0 0 0 4px color-mix(in srgb,var(--accent) 8%,transparent);
-  transition:transform .18s cubic-bezier(.2,.7,.3,1),box-shadow .18s;animation:asFabIn .35s cubic-bezier(.2,.7,.3,1)}
-.as-fab:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.32),0 0 0 5px color-mix(in srgb,var(--accent) 14%,transparent)}
-.as-fab-i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;
-  background:linear-gradient(135deg,var(--accent),var(--purple))}
-.as-fab-c{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;
-  background:var(--red);color:#fff;font-size:11px;font-weight:800;border:2px solid var(--panel)}
-@keyframes asFabIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+/* ── Köşe düğmesi: kabuk tonunda, mavi simge karesi ─────────────────────── */
+.as-fab{position:fixed;right:20px;bottom:20px;z-index:235;display:inline-flex;align-items:center;gap:10px;
+  padding:6px 16px 6px 6px;border:1px solid var(--k-line);border-radius:var(--r-sm);cursor:pointer;
+  background:var(--k-chrome);color:#f2f2f2;font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);transition:background .15s,border-color .15s;animation:asFabIn .3s cubic-bezier(.2,.7,.3,1)}
+.as-fab:hover{border-color:var(--k-blue);background:#181818}
+.as-fab:focus-visible{outline:2px solid var(--k-blue);outline-offset:2px}
+.as-fab-i{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r-sm);color:#fff;background:var(--k-blue)}
+.as-fab-c{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:var(--r-sm);display:grid;place-items:center;
+  background:var(--k-red);color:#fff;font-size:11px;font-weight:800;letter-spacing:0;border:2px solid var(--k-chrome);font-variant-numeric:tabular-nums}
+@keyframes asFabIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* ── Panel ──────────────────────────────────────────────────────────────── */
-.as-panel{position:fixed;top:0;right:0;bottom:0;width:min(430px,100vw);z-index:240;display:flex;flex-direction:column;
-  background:var(--panel);border-left:1px solid var(--border2);box-shadow:-18px 0 50px rgba(0,0,0,.35);outline:none;
-  animation:asSlide .32s cubic-bezier(.2,.7,.3,1)}
-@keyframes asSlide{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
-.as-head{display:flex;align-items:center;gap:10px;padding:14px 14px 12px 16px;border-bottom:1px solid var(--border);
-  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent)}
-.as-head-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
-.as-head-t b{font-size:15px}
-.as-head-t span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.as-ib{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;border:1px solid transparent;
-  background:transparent;color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+.as-panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:240;display:flex;flex-direction:column;
+  background:var(--bg);border-left:1px solid var(--k-line);box-shadow:-16px 0 40px rgba(0,0,0,.35);outline:none;
+  animation:asSlide .26s cubic-bezier(.2,.7,.3,1)}
+@keyframes asSlide{from{transform:translateX(32px);opacity:0}to{transform:none;opacity:1}}
+/* Başlık: kabuk gibi iki temada koyu */
+.as-head{display:flex;align-items:center;gap:10px;padding:12px 10px 12px 14px;background:var(--k-chrome);border-bottom:1px solid var(--k-line);color:var(--text)}
+:root[data-theme="light"] .as-head{--text:#eef0f2;--text2:#c9ced4;--muted:#a3a9b1;--dim:#8e959e;--hover:#30353c;--border:#3a3f46;color-scheme:dark}
+.as-head-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.as-head-t b{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.as-head-t span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-ib{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:var(--r-sm);border:1px solid transparent;
+  background:transparent;color:var(--muted);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
 .as-ib:hover{background:var(--hover);color:var(--text);border-color:var(--border)}
-.as-ib-sm{width:24px;height:24px;border-radius:6px;margin-left:auto}
-.as-tabs{display:flex;gap:4px;margin:12px 16px 0;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--elevated)}
-.as-tabs button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;color:var(--muted);
-  font:inherit;font-size:12.5px;font-weight:700;padding:8px 6px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}
-.as-tabs button.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
-.as-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain}
-.as-body{display:flex;flex-direction:column;gap:16px;padding:16px 16px 28px;animation:fadeIn .2s ease-out}
+.as-ib:focus-visible{outline:2px solid var(--k-blue);outline-offset:1px}
+.as-ib-sm{width:26px;height:26px;margin-left:auto}
+/* Sekmeler: Kinexon'un alt çizgili üst sekmeleri */
+.as-tabs{display:flex;gap:2px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--border)}
+.as-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;
+  background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  padding:12px 10px 10px;cursor:pointer;transition:color .15s,border-color .15s}
+.as-tabs button:hover{color:var(--text)}
+.as-tabs button.on{color:var(--k-tab-on);border-bottom-color:var(--k-blue)}
+.as-tabs button.on svg{color:var(--k-blue)}
+.as-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--border2) transparent}
+.as-body{display:flex;flex-direction:column;gap:14px;padding:14px 14px 28px;animation:fadeIn .2s ease-out}
 
-.as-hello-g{font-size:21px;font-weight:700;letter-spacing:-.01em}
-.as-hello-d{font-size:12.5px;color:var(--muted);margin-top:2px}
-.as-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.as-tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;
-  border:1px solid var(--border2);background:var(--elevated);color:var(--text2)}
+/* Selam bandı */
+.as-hello{padding:14px;background:var(--panel);border:1px solid var(--k-panel-line);border-left:3px solid var(--k-blue)}
+.as-hello-g{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.as-hello-d{font-size:12px;color:var(--muted);margin-top:2px}
+.as-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.as-tags-c{margin-top:-4px;justify-content:center}
+.as-tag{display:inline-flex;align-items:center;padding:3px 8px;border-radius:var(--r-sm);font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  border:1px solid var(--k-card-line);background:var(--k-chip);color:var(--text2)}
 .as-tag[class*="as-t-"]{color:var(--as-c);border-color:color-mix(in srgb,var(--as-c) 45%,transparent);background:color-mix(in srgb,var(--as-c) 10%,transparent)}
-.as-pc-t .as-tag{margin-left:8px;padding:1px 7px;font-size:10.5px}
+.as-pc-t .as-tag{margin-left:8px;padding:1px 6px;font-size:10px}
 
-.as-sec h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.as-sec .as-h-sub{margin-top:14px}
-.as-items,.as-checks{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
-.as-item,.as-check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:10px;
-  background:color-mix(in srgb,var(--as-c,var(--accent)) 5%,var(--elevated));border-left:3px solid var(--as-c,var(--accent))}
-.as-dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--as-c,var(--accent));
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--as-c,var(--accent)) 22%,transparent)}
-.as-item-b{min-width:0;flex:1}
-.as-item-t,.as-check-t{font-size:13.5px;font-weight:600;line-height:1.4}
+/* Bölüm başlıkları: mavi büyük harf + ince çizgi (Kinexon panel başlığı) */
+.as-sec{display:flex;flex-direction:column;gap:8px}
+.as-sec h4{display:flex;align-items:center;gap:8px;margin:0;padding-bottom:7px;border-bottom:1px solid var(--border);
+  font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--k-title)}
+.as-sec .as-h-sub{margin-top:8px}
+.as-h-note{margin-left:auto;font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Bulgular: düz satır, solda tonlu şerit ve düzey etiketi */
+.as-checks{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px}
+.as-check{display:grid;grid-template-columns:68px 1fr;gap:10px;align-items:start;padding:9px 12px 9px 10px;
+  background:var(--k-card);border:1px solid var(--k-card-line);border-left:3px solid var(--as-c,var(--accent));border-radius:var(--r-sm)}
+.as-lv{justify-self:start;margin-top:1px;padding:2px 6px;border-radius:var(--r-sm);font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--as-c);background:color-mix(in srgb,var(--as-c) 12%,transparent);white-space:nowrap}
+.as-check-b{min-width:0}
+.as-check-t{font-size:13px;font-weight:600;line-height:1.45}
 .as-check-d{font-size:12.5px;color:var(--text2);line-height:1.5;margin-top:3px}
 .as-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.as-chip{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--border2);color:var(--text2)}
+.as-chip{font-size:11.5px;padding:2px 7px;border-radius:var(--r-sm);background:var(--k-chip);border:1px solid var(--k-card-line);color:var(--text2)}
 .as-chip-more{color:var(--muted)}
-.as-link{border:0;background:none;padding:0;margin-top:6px;color:var(--accent2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.as-chip-b{font:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:border-color .15s,color .15s}
+.as-chip-b:hover{border-color:var(--k-blue);color:var(--text)}
+.as-link{align-self:flex-start;border:0;background:none;padding:0;margin-top:6px;color:var(--accent2);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 :root[data-theme="light"] .as-link{color:var(--accent)}
 .as-link:hover{text-decoration:underline}
-.as-link-c{align-self:flex-start;margin-top:-6px}
+.as-row-act{display:flex;align-items:center;gap:10px}
+.as-row-act .as-link{margin-top:0}
 
-.as-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.as-stat{display:flex;flex-direction:column;gap:2px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--elevated)}
-.as-stat[class*="as-t-"]{border-color:color-mix(in srgb,var(--as-c) 40%,var(--border))}
-.as-stat span{font-size:11px;color:var(--muted);font-weight:600}
-.as-stat b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+/* Sayı kutuları: Kinexon KPI kutusu */
+.as-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.as-stats-4{grid-template-columns:repeat(4,1fr)}
+.as-stat{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 11px;background:var(--panel);border:1px solid var(--k-panel-line);border-radius:var(--r-sm)}
+.as-stat[class*="as-t-"]{box-shadow:inset 0 2px 0 var(--as-c)}
+.as-stat span{font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-stat b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;letter-spacing:-.01em}
+.as-stats-4 .as-stat b{font-size:19px}
 .as-stat[class*="as-t-"] b{color:var(--as-c)}
-.as-stat small{font-size:12px;color:var(--muted);font-weight:600;margin-left:2px}
-.as-stat em{font-size:11.5px;color:var(--muted)}
+.as-stat small{font-size:11px;color:var(--muted);font-weight:600;margin-left:3px}
+.as-stat em{font-size:11px;font-style:normal;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .as-stat em.as-c-watch{color:var(--yellow)}
 
-.as-ses{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px dashed var(--border)}
-.as-ses:last-of-type{border-bottom:0}
-.as-ses i{flex:none;width:9px;height:9px;border-radius:3px}
-.as-ses-n{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.as-ses-m{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.as-empty{font-size:12.5px;color:var(--dim);padding:4px 2px}
+/* Seans satırları */
+.as-ses{display:flex;align-items:center;gap:9px;padding:8px 10px;background:var(--k-card);border:1px solid var(--k-card-line);border-radius:var(--r-sm)}
+.as-ses i{flex:none;width:4px;height:18px;border-radius:1px}
+.as-ses-n{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-ses-m{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.as-empty{font-size:12.5px;color:var(--dim);padding:6px 2px}
+.as-empty-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;background:var(--k-empty);border:1px dashed var(--k-empty-line)}
+.as-empty-row .as-link{margin-top:0}
 .as-pill{margin-left:auto;border:1px solid color-mix(in srgb,var(--as-c) 45%,transparent);background:color-mix(in srgb,var(--as-c) 12%,transparent);
-  color:var(--as-c);font:inherit;font-size:11px;font-weight:800;letter-spacing:.02em;text-transform:none;padding:2px 9px;border-radius:999px;cursor:pointer}
+  color:var(--as-c);font:inherit;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:var(--r-sm);cursor:pointer;
+  font-variant-numeric:tabular-nums}
+.as-pill:hover{border-color:var(--as-c)}
 
-/* Yapay zekâ yorumu */
-.as-ai{position:relative;padding:14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--purple) 30%,var(--border));
-  background:linear-gradient(160deg,color-mix(in srgb,var(--purple) 8%,var(--elevated)),var(--elevated) 60%)}
-.as-ai-h{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
-.as-ai-mark{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--purple))}
+/* Yapay zekâ yorumu: düz kart, üstte mavi çizgi */
+.as-ai{position:relative;padding:12px 14px 12px;background:var(--panel);border:1px solid var(--k-panel-line);border-top:2px solid var(--k-blue);border-radius:var(--r-sm)}
+.as-ai-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.as-ai-h b{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--k-title)}
+.as-ai-mark{display:grid;place-items:center;width:20px;height:20px;border-radius:var(--r-sm);color:#fff;background:var(--k-blue)}
 .as-ai-txt{font-size:13.5px;line-height:1.6;color:var(--text)}
 .as-ai-txt p{margin:0 0 8px}
+.as-ai-txt p:last-child{margin-bottom:0}
 .as-ai-txt ul,.as-ai-txt ol{margin:6px 0 8px;padding-left:18px}
-.as-ai-txt li{margin:3px 0}
-.as-ai-txt strong{color:var(--text)}
-.as-ai-txt h3,.as-ai-txt h4{font-size:13.5px;margin:8px 0 4px}
-.as-ai-f{margin-top:10px;font-size:11px;color:var(--dim)}
-.as-ai-load{display:flex;align-items:center;gap:5px;padding:6px 0;color:var(--muted)}
-.as-ai-load span{width:7px;height:7px;border-radius:50%;background:var(--purple);animation:asDot 1.1s infinite ease-in-out}
+.as-ai-txt li{margin:4px 0}
+.as-ai-txt li::marker{color:var(--k-blue)}
+.as-ai-txt strong{color:var(--text);font-weight:700}
+.as-ai-txt h3,.as-ai-txt h4{font-size:13px;margin:10px 0 4px}
+.as-ai-f{margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:10.5px;color:var(--dim)}
+.as-ai-load{display:flex;align-items:center;gap:5px;padding:2px 0 8px;color:var(--muted)}
+.as-ai-load span{width:6px;height:6px;border-radius:50%;background:var(--k-blue);animation:asDot 1.1s infinite ease-in-out}
 .as-ai-load span:nth-child(2){animation-delay:.15s}
 .as-ai-load span:nth-child(3){animation-delay:.3s}
-.as-ai-load em{font-size:12.5px;margin-left:6px}
+.as-ai-load em{font-size:12px;font-style:normal;margin-left:6px}
 @keyframes asDot{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+.as-skel{display:flex;flex-direction:column;gap:7px}
+.as-skel i{display:block;height:10px;border-radius:1px;background:var(--k-chip);animation:asPulse 1.4s infinite ease-in-out}
+.as-skel i:nth-child(2){width:86%;animation-delay:.12s}
+.as-skel i:nth-child(3){width:62%;animation-delay:.24s}
+@keyframes asPulse{0%,100%{opacity:.55}50%{opacity:1}}
 .as-ai-err{display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--red);line-height:1.5}
 .as-stale{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;border:1px dashed color-mix(in srgb,var(--yellow) 60%,transparent);
-  background:color-mix(in srgb,var(--yellow) 10%,transparent);color:var(--yellow);font:inherit;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:7px;cursor:pointer}
-.as-cta{width:100%;justify-content:center}
+  background:color-mix(in srgb,var(--yellow) 10%,transparent);color:var(--yellow);font:inherit;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:var(--r-sm);cursor:pointer}
+.as-cta{width:100%;justify-content:center;margin-top:2px}
 
-/* Program uygunluğu */
+/* "Değerlendir": haftanın birincil düğmesi (düz mavi, Kinexon "Start new session") */
+.as-go{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:1px solid var(--k-btn);border-radius:var(--r-sm);
+  background:var(--k-btn);color:#fff;font:inherit;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+.as-go:hover:not(:disabled){background:var(--k-btn-h);border-color:var(--k-btn-h)}
+.as-go:focus-visible{outline:2px solid var(--k-blue);outline-offset:2px}
+.as-go:disabled{cursor:progress;opacity:.85}
+.as-go-i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:var(--r-sm);background:rgba(255,255,255,.16)}
+.as-go-t{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.as-go-t b{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.as-go-t em{font-size:11.5px;font-style:normal;opacity:.85;margin-top:1px}
+.as-go.done{background:var(--k-btn2);border-color:var(--k-btn2-line);color:var(--k-btn2-t)}
+.as-go.done:hover:not(:disabled){background:var(--k-btn2-h);border-color:var(--k-btn2-hl)}
+.as-go.done .as-go-i{background:var(--k-blue);color:#fff}
+.as-go.done .as-go-t em{color:var(--muted);opacity:1}
+.as-go.stale{border-color:color-mix(in srgb,var(--yellow) 60%,var(--k-btn2-line))}
+.as-go.stale .as-go-i{background:var(--yellow);color:#111}
+.as-spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:asSpin .8s linear infinite}
+@keyframes asSpin{to{transform:rotate(360deg)}}
+
+/* Program uygunluğu: hafta gezgini ve şerit */
 .as-dnav{display:flex;align-items:center;gap:8px}
 .as-dnav-d{flex:1;text-align:center;display:flex;flex-direction:column;line-height:1.3}
-.as-dnav-d b{font-size:15px}
-.as-dnav-d span{font-size:12px;color:var(--muted)}
-.as-dnav .as-ib{border-color:var(--border);background:var(--elevated)}
-.as-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.as-wd{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 0 5px;border:1px solid var(--border);border-radius:8px;
-  background:var(--elevated);color:var(--muted);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.as-dnav-d span{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+.as-dnav-d b{font-size:15px;font-variant-numeric:tabular-nums}
+.as-dnav .as-ib{border-color:var(--k-card-line);background:var(--k-card)}
+.as-week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.as-wd{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 6px;border:1px solid var(--k-card-line);border-radius:var(--r-sm);
+  background:var(--k-card);color:var(--muted);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
 .as-wd:hover{border-color:var(--border2)}
-.as-wd.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--elevated));color:var(--text)}
-.as-wd-bar{display:flex;align-items:flex-end;width:12px;height:38px;border-radius:3px;background:color-mix(in srgb,var(--text) 6%,transparent);overflow:hidden}
-.as-wd-bar i{display:block;width:100%;border-radius:3px;background:var(--accent);transition:height .3s}
-.as-wd.match .as-wd-bar i{background:var(--red)}
-.as-wd.match .as-wd-n{color:var(--red)}
-.as-wd-n{font-size:10.5px;font-weight:700}
-.as-blank{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:26px 14px;border:1px dashed var(--border2);
-  border-radius:12px;color:var(--muted)}
+.as-wd.sel{border-color:var(--k-blue);background:color-mix(in srgb,var(--k-blue) 10%,var(--k-card));color:var(--text);box-shadow:inset 0 -2px 0 var(--k-blue)}
+.as-wd:focus-visible{outline:2px solid var(--k-blue);outline-offset:1px}
+.as-wd-n{font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.as-wd-d{font-size:14px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;line-height:1}
+.as-wd.today .as-wd-d{color:var(--k-blue)}
+.as-wd-bar{display:flex;align-items:flex-end;width:10px;height:34px;margin:2px 0;border-radius:1px;background:color-mix(in srgb,var(--text) 7%,transparent);overflow:hidden}
+.as-wd-bar i{display:block;width:100%;background:var(--k-blue);transition:height .3s}
+.as-wd.match .as-wd-bar i{background:var(--k-red)}
+.as-wd-md{font-size:9px;font-weight:800;letter-spacing:.04em;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.as-wd.match .as-wd-md{color:var(--k-red)}
+.as-wd-s{min-width:24px;height:17px;display:grid;place-items:center;padding:0 3px;border-radius:var(--r-sm);font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums;
+  color:var(--as-c);background:color-mix(in srgb,var(--as-c) 14%,transparent)}
+.as-wd-s.as-t-none{background:transparent}
+.as-blank{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:26px 14px;border:1px dashed var(--k-empty-line);
+  background:var(--k-empty);color:var(--muted)}
 .as-blank b{color:var(--text);font-size:14px}
 .as-blank span{font-size:12.5px;line-height:1.5;max-width:320px}
-.as-score{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid color-mix(in srgb,var(--as-c) 35%,var(--border));border-radius:12px;
-  background:linear-gradient(135deg,color-mix(in srgb,var(--as-c) 10%,var(--elevated)),var(--elevated) 70%)}
+
+/* Uygunluk kartı ve halka */
+.as-score,.as-dayhead{display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--panel);border:1px solid var(--k-panel-line);
+  border-left:3px solid var(--as-c);border-radius:var(--r-sm)}
+.as-dayhead{padding:10px 12px;gap:12px}
 .as-score-b{min-width:0;flex:1}
-.as-score-v{font-size:19px;font-weight:800;color:var(--as-c)}
-.as-score-s{font-size:12px;color:var(--text2);margin-top:2px}
-.as-score-n{font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-score-v{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--as-c)}
+.as-score-v-sm{font-size:12px}
+.as-score-s{font-size:12px;color:var(--text2);margin-top:3px}
+.as-score-n{font-size:13px;font-weight:600;color:var(--text);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .as-ring{position:relative;flex:none;display:grid;place-items:center}
 .as-ring svg{position:absolute;inset:0}
-.as-ring-bg{stroke:color-mix(in srgb,var(--text) 9%,transparent)}
+.as-ring-bg{stroke:color-mix(in srgb,var(--text) 10%,transparent)}
 .as-ring-fg{stroke:var(--as-c);transition:stroke-dashoffset .7s cubic-bezier(.2,.7,.3,1)}
-.as-ring-v{position:relative;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.as-ring-v{position:relative;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.as-dayhead .as-ring-v{font-size:15px}
 .as-pc .as-ring-v{font-size:14px}
+.as-day{padding-top:4px}
 
 /* Planner: günün programının uygunluğu */
-.as-pc{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--as-c) 35%,var(--border));
-  border-left:3px solid var(--as-c);border-radius:10px;background:color-mix(in srgb,var(--as-c) 6%,var(--elevated));animation:fadeIn .2s ease-out}
+.as-pc{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:9px 12px;background:var(--panel);border:1px solid var(--k-panel-line);
+  border-left:3px solid var(--as-c);border-radius:var(--r-sm);animation:fadeIn .2s ease-out}
 .as-pc-b{flex:1;min-width:0}
-.as-pc-t{font-size:13px;color:var(--text2);display:flex;align-items:center;flex-wrap:wrap}
+.as-pc-t{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--k-title);display:flex;align-items:center;flex-wrap:wrap}
 .as-pc-t b{color:var(--as-c);margin-left:4px}
-.as-pc-d{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-pc-d{font-size:12.5px;color:var(--text2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Ayarlar kartı */
-.as-feat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.as-feat>div{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--elevated)}
-.as-feat svg{color:var(--accent)}
-.as-feat b{font-size:13.5px}
+.as-feat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}
+.as-feat>div{display:flex;flex-direction:column;gap:5px;padding:12px;background:var(--k-card);border:1px solid var(--k-card-line);border-top:2px solid var(--k-blue);border-radius:var(--r-sm)}
+.as-feat svg{color:var(--k-blue)}
+.as-feat b{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
 .as-feat span{font-size:12.5px;line-height:1.5;color:var(--muted)}
-.as-set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--border);border-radius:10px}
+.as-set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;background:var(--k-card);border:1px solid var(--k-card-line);border-radius:var(--r-sm)}
 .as-set-st{display:flex;align-items:center;gap:12px;min-width:0}
-.as-set-st b{display:block;font-size:14px}
+.as-set-st b{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .as-set-st span{font-size:12.5px;color:var(--muted)}
 .as-set-act{display:flex;gap:8px;flex-wrap:wrap}
 .as-sw{flex:none;position:relative;width:38px;height:22px;border-radius:11px;background:var(--border2);transition:background .2s}
 .as-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
-.as-sw.on{background:var(--green)}
+.as-sw.on{background:var(--k-green)}
 .as-sw.on i{transform:translateX(16px)}
 .as-chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;font-weight:400;text-transform:none;letter-spacing:normal;color:var(--text2);cursor:pointer}
-.as-chk input{width:16px;height:16px;accent-color:var(--accent)}
+.as-chk input{width:16px;height:16px;accent-color:var(--k-blue)}
 .as-err{margin-top:10px;color:var(--red);font-size:13px;line-height:1.5}
 
 /* Açma penceresi */
 .as-modal{max-width:460px}
 .as-modal-b{padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
 .as-modal-lead{margin:0;font-size:13.5px;line-height:1.6;color:var(--text2)}
-.as-modal-lead svg{vertical-align:-2px;color:var(--accent)}
+.as-modal-lead svg{vertical-align:-2px;color:var(--k-blue)}
 .as-modal-hint{margin:2px 0 0;font-size:12.5px;line-height:1.55;color:var(--text2)}
-.as-alt{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.as-alt{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--k-card-line);border-left:3px solid var(--k-blue);border-radius:var(--r-sm);background:var(--k-card)}
 .as-alt p{margin:0;font-size:13px;line-height:1.55;color:var(--text2)}
 .as-alt .btn{align-self:flex-start}
-.as-acct{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--elevated)}
+.as-acct{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--k-card-line);border-radius:var(--r-sm);background:var(--k-card)}
 .as-acct div{display:flex;flex-direction:column;min-width:0}
 .as-acct b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .as-acct span{font-size:12px;color:var(--muted)}
-.as-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;
-  background:linear-gradient(135deg,var(--accent),var(--purple))}
+.as-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:var(--k-blue)}
 .as-pwf{display:flex;flex-direction:column;gap:8px}
 .as-pwf .btn{justify-content:center}
 .as-gbtn{justify-content:center}
@@ -11988,10 +12055,17 @@ h2 .as-mark-sm{width:22px;height:22px;vertical-align:-3px;margin-right:6px}
   .as-fab{right:14px;bottom:14px}
 }
 @media (max-width:520px){
-  .as-fab{padding:9px}
+  .as-fab{padding:6px}
   .as-fab-l{display:none}
   .as-pc{flex-wrap:wrap}
   .as-pc .btn{margin-left:auto}
+  .as-stats-4{grid-template-columns:1fr 1fr}
+  .as-check{grid-template-columns:1fr;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  .as-fab,.as-panel,.as-body,.as-pc{animation:none}
+  .as-ring-fg,.as-wd-bar i{transition:none}
+  .as-ai-load span,.as-skel i,.as-spin{animation-duration:2.4s}
 }
 @media print{.as-fab,.as-panel{display:none!important}}
 </style>
@@ -59243,6 +59317,113 @@ function asDailyReport(team,dk){
     today:todayS,tomorrow:tomorrowS,squad,risks,fit,fitTomorrow,items};
 }
 
+/* ---- HAFTALIK PROGRAM ------------------------------------------------------------
+   Bir günün değil, o günün haftasının (Pzt–Paz) bütün programına bakar. Her günün
+   kendi uygunluğu (asEvaluateDay) zaten hesaplanıyor; hafta düzeyi, tek tek günlerde
+   görünmeyen şeyleri ekler: dinlenme günü var mı, kaç zor gün var ve art arda mı,
+   haftanın yükü bir önceki haftaya göre ne kadar sıçradı, kuvvet çalışması var mı,
+   taper haftasında yük düşüyor mu.
+   Haftanın puanı = programlı günlerin uygunluk ortalaması − hafta bulgularının cezası
+   (high 15 · watch 6). ACWR ve monotoni her günün puanında zaten var: burada yeniden
+   cezalandırılmaz, yalnızca rakam olarak gösterilir. */
+const AS_WPEN={high:15,watch:6,good:0,info:0};
+function asEvaluateWeek(team,dk,opts){
+  const o=opts||{};
+  const days=(team&&team.days)||{};
+  const todayKey=o.todayKey||fmt(today);
+  const ws=fmt(sow(parseD(dk))),we=asShift(ws,6);
+  const f=asLoader(days);
+  const matches=asMatches(team);
+  const phase=asPhaseAt(team,ws);
+  const loads=asLoadStats(days,we,f);
+  const list=[];
+  for(let i=0;i<7;i++){
+    const k=asShift(ws,i);
+    const ev=asEvaluateDay(team,k,{todayKey});
+    const ss=asDaySessions(days,k);
+    list.push({date:k,wd:i,md:ev.md,mdN:ev.mdN,load:f(k),hard:asDayHardness(days,k),
+      match:ss.some(s=>sesKind(s)==='match'),sessions:ev.sessions,status:ev.status,score:ev.score,
+      verdict:ev.verdict,checks:ev.checks,
+      strength:ss.filter(s=>sesKind(s)!=='match'&&sesKind(s)!=='test'&&sessionType(s)==='strength').length});
+  }
+  const base={weekStart:ws,weekEnd:we,phase,loads,days:list,
+    nextMatch:matches.find(m=>m.date>we)||null,matchesInWeek:list.filter(d=>d.match).map(d=>d.date)};
+  const any=list.some(d=>d.sessions.length);
+  const scored=list.filter(d=>d.status==='ok');
+  const total=list.reduce((t,d)=>t+d.load,0);
+  const trainDays=list.filter(d=>d.sessions.length).length;
+  const rest=7-trainDays;
+  const hardDays=list.filter(d=>d.hard>=7);
+  let run=0,maxRun=0;list.forEach(d=>{run=d.hard>=7?run+1:0;maxRun=Math.max(maxRun,run);});
+  const strN=list.reduce((t,d)=>t+d.strength,0);
+  const stats={total,trainDays,rest,hard:hardDays.length,maxRun,strength:strN,sessions:list.reduce((t,d)=>t+d.sessions.length,0),
+    matches:base.matchesInWeek.length,prevWeek:loads.prev7,change:loads.change,
+    avgFit:scored.length?Math.round(asMean(scored.map(d=>d.score))):null};
+  if(!any)return{...base,status:'empty',score:null,verdict:null,checks:[],stats};
+
+  const checks=[];
+  const add=(level,id,title,detail,extra)=>checks.push({level,id,title,detail:detail||'',...(extra||{})});
+  const dn=k=>dnL((parseD(k).getDay()+6)%7);
+
+  /* 1) Gözden geçirilmesi gereken günler (cezası günün kendi puanında: burada yalnızca özet) */
+  const bad=scored.filter(d=>d.score<60),care=scored.filter(d=>d.score>=60&&d.score<80);
+  if(bad.length)add('high','days-review',L(`${bad.length} günün programı gözden geçirilmeli`,`${bad.length} day(s) need a review`),
+    bad.map(d=>`${dn(d.date)}${d.md?` (${d.md})`:''}: ${d.checks.find(c=>c.level==='high')?.title||d.verdict.label}`).join(' · '),
+    {dates:bad.map(d=>d.date),noPen:true});
+  if(care.length)add('watch','days-care',L(`${care.length} gün dikkatle uygun`,`${care.length} day(s) fit with care`),
+    care.map(d=>`${dn(d.date)}${d.md?` (${d.md})`:''}: ${d.checks.find(c=>c.level==='watch'||c.level==='high')?.title||d.verdict.label}`).join(' · '),
+    {dates:care.map(d=>d.date),noPen:true});
+
+  /* 2) Dinlenme */
+  if(rest===0)add('watch','rest0',L('Haftada dinlenme günü yok','No rest day this week'),
+    L('Yedi günün hepsinde seans var. Haftada en az bir tam dinlenme ya da aktif toparlanma günü uyum için gerekli.',
+      'Every day has a session. At least one full rest or active-recovery day a week is needed for adaptation.'));
+
+  /* 3) Zor günler: sayısı ve sırası (maç da zor gündür) */
+  if(maxRun>=3)add('watch','hardrun',L(`Art arda ${maxRun} zor gün`,`${maxRun} hard days in a row`),
+    L('Yüksek yoğunluklu günler (RPE ≥7) arka arkaya. Aralarına hafif bir gün koymak toparlanmayı korur.',
+      'High-intensity days (RPE ≥7) run back to back. An easy day between them protects recovery.'));
+  if(hardDays.length>=4)add('watch','hardn',L(`Haftada ${hardDays.length} zor gün`,`${hardDays.length} hard days this week`),
+    L('Haftada 2–3 zor gün çoğu takım için yeterli; fazlası toparlanmayı zorlar.','2–3 hard days a week is enough for most squads; more strains recovery.'));
+  else if(hardDays.length>=1&&hardDays.length<=3&&maxRun<3&&rest>0)add('good','pattern',L('Zor–hafif dağılımı dengeli','A balanced hard–easy pattern'),
+    L(`${hardDays.length} zor gün, ${rest} dinlenme günü; zor günler art arda yığılmamış.`,`${hardDays.length} hard day(s), ${rest} rest day(s); hard days are not stacked.`));
+
+  /* 4) Haftanın yükü bir önceki haftaya göre */
+  if(loads.prev7>0&&loads.change!=null){
+    const pc=Math.round(loads.change*100);
+    if(loads.change>0.5)add('high','wjump',L(`Haftalık yük %${pc} arttı`,`Weekly load up ${pc}%`),
+      L(`Bu hafta ~${Math.round(total)} AU, geçen hafta ~${Math.round(loads.prev7)} AU. Haftalık artışı %10–30 aralığında tutmak daha güvenli.`,
+        `~${Math.round(total)} AU this week against ~${Math.round(loads.prev7)} AU last week. Keeping weekly increases within 10–30% is safer.`));
+    else if(loads.change>0.3)add('watch','wjump',L(`Haftalık yük %${pc} arttı`,`Weekly load up ${pc}%`),
+      L(`~${Math.round(total)} AU (geçen hafta ~${Math.round(loads.prev7)} AU). Bilinçli bir yüklenme haftası değilse artışı yumuşat.`,
+        `~${Math.round(total)} AU (last week ~${Math.round(loads.prev7)} AU). Soften the rise unless this is a deliberate loading week.`));
+    else if(loads.change<-0.4&&!(phase.week&&phase.week.taper))add('info','wdrop',L(`Haftalık yük %${-pc} düştü`,`Weekly load down ${-pc}%`),
+      L('Planlı bir boşaltma haftası değilse kapasite korunmayabilir.','Unless this is a planned deload, capacity may not be maintained.'));
+    else if(loads.change>=-0.4)add('good','wload',L('Haftalık yük artışı kontrollü','Weekly load progression is controlled'),
+      L(`~${Math.round(total)} AU (geçen hafta ~${Math.round(loads.prev7)} AU).`,`~${Math.round(total)} AU (last week ~${Math.round(loads.prev7)} AU).`));
+  }
+
+  /* 5) Taper */
+  if(phase.week&&phase.week.taper&&loads.prev7>0&&total>loads.prev7)add('watch','wtaper',L('Taper haftasında yük artıyor','Load rises in a taper week'),
+    L('Plan bu haftayı taper olarak görüyor ama toplam yük geçen haftadan fazla. Hacmi %30–50 düşür, yoğunluğu koru.',
+      'The plan marks this as a taper week but the total is above last week. Cut volume by 30–50% and keep intensity.'));
+
+  /* 6) Kuvvet çalışması */
+  if(trainDays>=3&&strN===0&&phase.id!=='trans')add('info','nostr',L('Haftada kuvvet seansı yok','No strength session this week'),
+    L('Müsabaka döneminde bile haftada 1–2 kısa kuvvet seansı kuvveti korur.','Even in season, 1–2 short strength sessions a week maintain strength.'));
+  else if(strN>=1&&base.matchesInWeek.length){
+    const late=list.filter(d=>d.strength&&d.mdN!=null&&d.mdN<0&&d.mdN>=-2);
+    if(!late.length)add('good','strtime',L('Kuvvet maçtan uzak günlerde','Strength sits away from the match'),
+      L('Kuvvet seansları maça 2 günden yakın değil.','No strength session falls within 2 days of the match.'));
+  }
+
+  const pen=checks.reduce((t,c)=>t+(c.noPen?0:(AS_WPEN[c.level]||0)),0);
+  const avg=stats.avgFit==null?100:stats.avgFit;
+  const score=Math.max(5,Math.min(100,avg-pen));
+  checks.sort((a,b)=>AS_LV_ORDER[a.level]-AS_LV_ORDER[b.level]);
+  return{...base,status:'ok',score,verdict:asVerdict(score),checks,stats};
+}
+
 /* ---- Yapay zekâya giden gerçekler (sporcular kodlu) --------------------------- */
 function asCodebook(athletes){
   const byId=new Map(),byCode=new Map();
@@ -59288,6 +59469,27 @@ function asEvalFacts(ev,team,cb){
     fit_score:ev.score,verdict:ev.verdict&&ev.verdict.label,
     findings:ev.checks.map(c=>({level:c.level,title:c.title,detail:c.detail,athletes:(c.athletes||[]).map(cb.code).filter(Boolean)}))};
 }
+/* Haftanın bütün programı: her gün seansları (egzersiz listesiyle), maça göre yeri, yükü,
+   günün uygunluğu ve bulguları; hafta düzeyinin sayıları ve bulguları. */
+function asWeekFacts(wk,team,cb){
+  const days=(team&&team.days)||{};
+  let exBudget=60;
+  const sesOf=k=>asDaySessions(days,k).map(s=>{const b=asSesBrief(s);
+    const exs=[];((s.blocks)||[]).forEach(bl=>((bl&&bl.exercises)||[]).forEach(e=>{const n=String((e&&e.name)||'').trim();
+      if(n&&exs.length<10&&exBudget>0){exBudget--;exs.push([n,e.sets&&`${e.sets}x${e.reps||''}`,e.rpe&&`RPE ${e.rpe}`].filter(Boolean).join(' '));}}));
+    return{...asSesFact(b),exercise_list:exs.length?exs:undefined,athletes:Array.isArray(s.athletes)&&s.athletes.length?s.athletes.map(x=>cb.code(typeof x==='object'&&x?x.id:x)).filter(Boolean):undefined};});
+  return{week:`${wk.weekStart} – ${wk.weekEnd}`,season_phase:wk.phase.name,week_plan:wk.phase.week,
+    next_match_after_week:wk.nextMatch?{date:wk.nextMatch.date,name:wk.nextMatch.name||undefined}:null,
+    days:wk.days.map(d=>({date:d.date,weekday:dnL(d.wd),match_day:d.md,load_au:Math.round(d.load),hardest_rpe:d.hard||undefined,
+      sessions:sesOf(d.date),fit_score:d.score==null?undefined:d.score,
+      findings:d.status==='ok'?d.checks.filter(c=>c.level==='high'||c.level==='watch').map(c=>`${c.level}: ${c.title}`):undefined})),
+    load:{week_total_au:Math.round(wk.stats.total),previous_week_au:Math.round(wk.stats.prevWeek),
+      change_pct:wk.stats.change==null?null:Math.round(wk.stats.change*100),acwr_end_of_week:asR2(wk.loads.acwr),week_monotony:asR2(wk.loads.mono)},
+    summary:{training_days:wk.stats.trainDays,rest_days:wk.stats.rest,hard_days:wk.stats.hard,longest_hard_run:wk.stats.maxRun,
+      strength_sessions:wk.stats.strength,matches:wk.stats.matches,average_day_fit:wk.stats.avgFit},
+    week_fit_score:wk.score,verdict:wk.verdict&&wk.verdict.label,
+    week_findings:wk.checks.map(c=>({level:c.level,title:c.title,detail:c.detail}))};
+}
 const asLangName=()=>L('Türkçe','English');
 function asSystemDaily(){
   return`You are the personal assistant of a strength & conditioning coach, inside the CoachOS app. You receive a JSON of facts the app computed for TODAY. Write the coach's daily briefing:
@@ -59303,6 +59505,15 @@ Write:
 - 2 to 4 bullet points of concrete adjustments (volume, intensity, exercise choice, moving the session to another day), each tied to a finding or a fact,
 - if the program already fits well, say what makes it fit and keep adjustments optional.
 Rules: use ONLY the facts given; never invent numbers or change the score. Athletes appear as codes like [A3]: keep them exactly as written. Do not diagnose. At most 170 words. Write in ${asLangName()}. Plain markdown only (bullets and **bold**), no headings, no tables.`;
+}
+function asSystemWeek(){
+  return`You are the personal assistant of a strength & conditioning coach, inside the CoachOS app. The coach asks you to review the WHOLE WEEK's training program. You receive the app's facts: every day of the week (Mon–Sun) with its sessions and exercises, where it sits relative to matches (MD-1 = day before a match, MD+1 = day after), its load and the app's fit score for that day; plus the week totals, the season phase, the week plan and the app's weekly fit score with its findings.
+Write, in this order:
+- one or two sentences on how well the week is built around the match(es) and the season phase, consistent with the app's weekly score,
+- **${L('Güçlü yanlar','What works')}**: 1–2 bullets,
+- **${L('Öneriler','Adjustments')}**: 3–5 bullets, each naming the day (weekday and MD label) and a concrete change: move a session, cut volume, lower intensity, swap or add an exercise, add a rest/recovery day. Tie each to a fact or finding,
+- end with one line starting with "${L('Haftanın odağı:','Focus of the week:')}".
+Rules: use ONLY the facts given; never invent numbers, sessions or results, and never change the scores. Judge the distribution across the week (hard–easy pattern, match-day structure, strength placement, rest), not each day in isolation. Athletes appear as codes like [A3]: keep them exactly as written. Do not diagnose. At most 230 words. Write in ${asLangName()}. Plain markdown only (bullets and **bold**), no headings, no tables.`;
 }
 
 /* ---- Yapay zekâ çağrısı -----------------------------------------------------------
@@ -59483,7 +59694,7 @@ function AsRing({score,tone,size}){
     <svg width={sz} height={sz} viewBox={`0 0 ${sz} ${sz}`} aria-hidden="true">
       <circle cx={sz/2} cy={sz/2} r={r} className="as-ring-bg" strokeWidth={sw} fill="none"/>
       <circle cx={sz/2} cy={sz/2} r={r} className="as-ring-fg" strokeWidth={sw} fill="none"
-        strokeDasharray={c} strokeDashoffset={c*(1-v/100)} transform={`rotate(-90 ${sz/2} ${sz/2})`} strokeLinecap="round"/>
+        strokeDasharray={c} strokeDashoffset={c*(1-v/100)} transform={`rotate(-90 ${sz/2} ${sz/2})`} strokeLinecap="butt"/>
     </svg>
     <span className="as-ring-v">{score==null?'—':score}</span>
   </div>);
@@ -59503,23 +59714,27 @@ function AsSessionRow({s}){
     <span className="as-ses-m">{s.duration?L(`${s.duration} dk`,`${s.duration} min`):'—'}{s.au?` · ~${Math.round(s.au)} AU`:''}</span>
   </div>);
 }
-/* Yapay zekâ yorumu kartı: yükleniyor / hata / metin / "veri değişti". */
-function AsAiCard({ai,restore,title,emptyCta,auto}){
+/* Yapay zekâ yorumu kartı: yükleniyor / hata / metin / "veri değişti". `noCta`: kart boşken
+   hiçbir şey çizmez (düğmeyi çağıran kendisi koyar — haftanın "Değerlendir"i gibi). */
+function AsAiCard({ai,restore,title,emptyCta,auto,noCta}){
   const txt=ai.text?restore(ai.text):'';
-  return(<div className="as-ai" aria-live="polite">
-    <div className="as-ai-h"><span className="as-ai-mark"><AsIcon k="spark" size={13}/></span>
+  const idle=!ai.busy&&!ai.err&&!txt;
+  if(idle&&!auto&&noCta)return null;
+  return(<div className={`as-ai${ai.busy?' busy':''}`} aria-live="polite">
+    <div className="as-ai-h"><span className="as-ai-mark"><AsIcon k="spark" size={12}/></span>
       <b>{title}</b>
       {ai.text&&!ai.busy&&<button type="button" className="as-ib as-ib-sm" onClick={()=>ai.run()} title={L('Yeniden yaz','Rewrite')} aria-label={L('Yeniden yaz','Rewrite')}><AsIcon k="refresh" size={13}/></button>}
     </div>
-    {ai.busy&&<div className="as-ai-load" role="status"><span/><span/><span/><em>{L('Asistan yazıyor…','The assistant is writing…')}</em></div>}
+    {ai.busy&&<div className="as-ai-load" role="status"><span/><span/><span/><em>{L('Asistan inceliyor…','The assistant is reviewing…')}</em></div>}
+    {ai.busy&&<div className="as-skel" aria-hidden="true"><i/><i/><i/></div>}
     {!ai.busy&&ai.err&&<div className="as-ai-err" role="alert">{ai.err}
       <button type="button" className="btn sec sm" onClick={()=>ai.run()}>{L('Tekrar dene','Try again')}</button></div>}
     {!ai.busy&&!ai.err&&txt&&<>
-      {ai.stale&&<button type="button" className="as-stale" onClick={()=>ai.run()}><AsIcon k="refresh" size={12}/> {L('Veriler değişti — yorumu güncelle','The data changed — update the commentary')}</button>}
+      {ai.stale&&<button type="button" className="as-stale" onClick={()=>ai.run()}><AsIcon k="refresh" size={12}/> {L('Program değişti — yeniden değerlendir','The program changed — review again')}</button>}
       <div className="as-ai-txt" dangerouslySetInnerHTML={{__html:recMd(txt)}}/>
-      <div className="as-ai-f">{L('Sayılar CoachOS\'tan; yorum yapay zekâdan','Numbers from CoachOS; commentary by AI')}{ai.model?` · ${ai.model}`:''}</div>
+      <div className="as-ai-f">{L('Sayılar CoachOS\'tan; yorum yapay zekâdan','Numbers from CoachOS; commentary by AI')}{ai.model?` · ${ai.model}`:''}{ai.at?` · ${new Date(ai.at).toLocaleTimeString(REPORT_LANG==='tr'?'tr-TR':'en-GB',{hour:'2-digit',minute:'2-digit'})}`:''}</div>
     </>}
-    {!ai.busy&&!ai.err&&!txt&&!auto&&<button type="button" className="btn as-cta" onClick={()=>ai.run()}><AsIcon k="spark" size={14}/> {emptyCta}</button>}
+    {idle&&!auto&&<button type="button" className="btn as-cta" onClick={()=>ai.run()}><AsIcon k="spark" size={14}/> {emptyCta}</button>}
   </div>);
 }
 
@@ -59552,18 +59767,6 @@ function AsDaily({team,user,ai,todayKey,goEval}){
       </div>
     </div>
 
-    <section className="as-sec">
-      <h4>{L('Öncelikler','Priorities')}</h4>
-      <ul className="as-items">{r.items.map((it,i)=><li key={it.id+i} className={`as-item as-t-${it.level}`}>
-        <span className="as-dot" title={LV[it.level]}/>
-        <div className="as-item-b">
-          <div className="as-item-t">{it.text}</div>
-          <AsAthleteChips ids={it.athletes} athletes={athletes}/>
-          {it.goEval&&<button type="button" className="as-link" onClick={()=>goEval(it.goEval)}>{L('Programı değerlendir','Check the program')} →</button>}
-        </div>
-      </li>)}</ul>
-    </section>
-
     <div className="as-stats">
       <div className="as-stat"><span>{L('Son 7 gün yük','Last 7 days load')}</span><b>{Math.round(r.loads.acute)} <small>AU</small></b>
         <em className={r.loads.change!=null&&r.loads.change>0.3?'as-c-watch':''}>{L('önceki haftaya','vs previous week')} {asPct(r.loads.change)}</em></div>
@@ -59576,67 +59779,161 @@ function AsDaily({team,user,ai,todayKey,goEval}){
     </div>
 
     <section className="as-sec">
+      <h4>{L('Öncelikler','Priorities')}</h4>
+      <ul className="as-checks">{r.items.map((it,i)=><li key={it.id+i} className={`as-check as-t-${it.level}`}>
+        <span className="as-lv">{LV[it.level]}</span>
+        <div className="as-check-b">
+          <div className="as-check-t">{it.text}</div>
+          <AsAthleteChips ids={it.athletes} athletes={athletes}/>
+          {it.goEval&&<button type="button" className="as-link" onClick={()=>goEval(it.goEval)}>{L('Programı değerlendir','Check the program')} →</button>}
+        </div>
+      </li>)}</ul>
+    </section>
+
+    <AsAiCard ai={comment} restore={cb.restore} title={L('Asistanın yorumu','The assistant\'s take')} auto/>
+
+    <section className="as-sec">
       <h4>{L('Bugün','Today')}{r.fit.status==='ok'&&<button type="button" className={`as-pill as-t-${r.fit.verdict.tone}`} onClick={()=>goEval(todayKey)}>{L('Uygunluk','Fit')} {r.fit.score}</button>}</h4>
       {r.today.length?r.today.map((s,i)=><AsSessionRow key={i} s={s}/>):<div className="as-empty">{L('Takvimde seans yok.','No sessions on the calendar.')}</div>}
       <h4 className="as-h-sub">{L('Yarın','Tomorrow')}{r.fitTomorrow.status==='ok'&&<button type="button" className={`as-pill as-t-${r.fitTomorrow.verdict.tone}`} onClick={()=>goEval(asShift(todayKey,1))}>{L('Uygunluk','Fit')} {r.fitTomorrow.score}</button>}</h4>
       {r.tomorrow.length?r.tomorrow.map((s,i)=><AsSessionRow key={i} s={s}/>):<div className="as-empty">{L('Takvimde seans yok.','No sessions on the calendar.')}</div>}
+      <button type="button" className="as-link" onClick={()=>goEval(todayKey)}>{L('Haftanın programını değerlendir','Evaluate the week\'s program')} →</button>
     </section>
 
-    <AsAiCard ai={comment} restore={cb.restore} title={L('Asistanın yorumu','The assistant\'s take')} auto/>
   </div>);
 }
 
-function AsWeekStrip({ev,matches,onPick}){
-  const max=Math.max(1,...ev.loads.week.map(x=>x.load));
-  const ms=new Set(matches.map(m=>m.date));
-  return(<div className="as-week" role="group" aria-label={L('Haftanın yükü','The week\'s load')}>
-    {ev.loads.week.map((d,i)=>{const sel=d.date===ev.date;const m=ms.has(d.date);
-      return<button type="button" key={d.date} className={`as-wd${sel?' sel':''}${m?' match':''}`} onClick={()=>onPick(d.date)}
-        title={`${fdL(d.date)} · ${Math.round(d.load)} AU${m?' · '+L('Maç','Match'):''}`}>
+const AS_MN_S={tr:['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'],en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']};
+function asRange(a,b){
+  const M=AS_MN_S[REPORT_LANG==='tr'?'tr':'en'];const x=parseD(a),y=parseD(b);
+  return x.getMonth()===y.getMonth()?`${x.getDate()}–${y.getDate()} ${M[y.getMonth()]} ${y.getFullYear()}`
+    :`${x.getDate()} ${M[x.getMonth()]} – ${y.getDate()} ${M[y.getMonth()]} ${y.getFullYear()}`;
+}
+const asTone=s=>s==null?'info':s>=80?'good':s>=60?'watch':'high';
+
+/* Haftanın yedi günü: gün, tarih, maça göre yer, yük çubuğu ve günün uygunluk puanı. */
+function AsWeekStrip({wk,sel,todayKey,onPick}){
+  const max=Math.max(1,...wk.days.map(x=>x.load));
+  return(<div className="as-week" role="group" aria-label={L('Haftanın günleri','Days of the week')}>
+    {wk.days.map(d=>{const s=d.date===sel;
+      return<button type="button" key={d.date} className={`as-wd${s?' sel':''}${d.match?' match':''}${d.date===todayKey?' today':''}`}
+        onClick={()=>onPick(d.date)} aria-pressed={s}
+        title={`${fdL(d.date)} · ${Math.round(d.load)} AU${d.match?' · '+L('Maç','Match'):''}${d.score!=null?' · '+L('uygunluk','fit')+' '+d.score:''}`}>
+        <span className="as-wd-n">{dnL(d.wd)}</span>
+        <span className="as-wd-d">{parseD(d.date).getDate()}</span>
         <span className="as-wd-bar"><i style={{height:`${Math.max(d.load>0?8:0,Math.round(d.load/max*100))}%`}}/></span>
-        <span className="as-wd-n">{dnL(i)}</span>
+        <span className={`as-wd-md${d.mdN===0?' as-t-high':''}`}>{d.match?L('MAÇ','MATCH'):(d.md||'·')}</span>
+        <span className={`as-wd-s as-t-${d.score==null?'none':asTone(d.score)}`}>{d.score==null?(d.sessions.length?'—':''):d.score}</span>
       </button>;})}
   </div>);
 }
 
+/* Haftanın büyük "Değerlendir" düğmesi: yorum yokken birincil, varken yeniden değerlendir. */
+function AsEvalButton({ai,label,hint}){
+  const has=!!ai.text;
+  return(<button type="button" className={`as-go${has?' done':''}${ai.stale?' stale':''}`} onClick={()=>ai.run()} disabled={ai.busy}>
+    <span className="as-go-i">{ai.busy?<span className="as-spin" aria-hidden="true"/>:<AsIcon k={has?'refresh':'spark'} size={18}/>}</span>
+    <span className="as-go-t"><b>{ai.busy?L('Değerlendiriliyor…','Reviewing…'):has?(ai.stale?L('Program değişti — yeniden değerlendir','Program changed — review again'):L('Yeniden değerlendir','Review again')):label}</b>
+      <em>{hint}</em></span>
+  </button>);
+}
+
+function AsCheckList({checks,athletes,onDate}){
+  const LV=AS_LV_LABEL();
+  return(<ul className="as-checks">{checks.map((c,i)=><li key={c.id+i} className={`as-check as-t-${c.level}`}>
+    <span className="as-lv">{LV[c.level]}</span>
+    <div className="as-check-b"><div className="as-check-t">{c.title}</div>{c.detail&&<div className="as-check-d">{c.detail}</div>}
+      <AsAthleteChips ids={c.athletes} athletes={athletes}/>
+      {onDate&&c.dates&&c.dates.length>0&&<div className="as-chips">{c.dates.map(k=><button type="button" key={k} className="as-chip as-chip-b" onClick={()=>onDate(k)}>{dnL((parseD(k).getDay()+6)%7)} {parseD(k).getDate()}</button>)}</div>}
+    </div>
+  </li>)}</ul>);
+}
+
 function AsEval({team,user,ai,dateKey,setDate,openDay,todayKey}){
-  const ev=useMemo(()=>asEvaluateDay(team,dateKey,{todayKey}),[team,dateKey,todayKey]);
-  const matches=useMemo(()=>asMatches(team),[team]);
+  const wk=useMemo(()=>asEvaluateWeek(team,dateKey,{todayKey}),[team,dateKey,todayKey]);
+  const ev=wk.days.find(d=>d.date===dateKey)||null;
+  const dayEv=useMemo(()=>asEvaluateDay(team,dateKey,{todayKey}),[team,dateKey,todayKey]);
   const athletes=team.athletes||[];
   const cb=useMemo(()=>asCodebook(athletes),[athletes]);
-  const facts=useMemo(()=>ev.status==='ok'?asEvalFacts(ev,team,cb):null,[ev,team,cb]);
-  const comment=useAsAi({cacheKey:`eval|${user.uid}|${team.id}|${dateKey}|${REPORT_LANG}`,facts,system:asSystemEval(),ai,auto:false});
-  const LV=AS_LV_LABEL();
+  const wFacts=useMemo(()=>wk.status==='ok'?asWeekFacts(wk,team,cb):null,[wk,team,cb]);
+  const dFacts=useMemo(()=>dayEv.status==='ok'?asEvalFacts(dayEv,team,cb):null,[dayEv,team,cb]);
+  const weekAi=useAsAi({cacheKey:`week|${user.uid}|${team.id}|${wk.weekStart}|${REPORT_LANG}`,facts:wFacts,system:asSystemWeek(),ai,auto:false});
+  const dayAi=useAsAi({cacheKey:`eval|${user.uid}|${team.id}|${dateKey}|${REPORT_LANG}`,facts:dFacts,system:asSystemEval(),ai,auto:false});
+  const thisWeek=wk.weekStart===fmt(sow(parseD(todayKey)));
+  const st=wk.stats;
   return(<div className="as-body">
     <div className="as-dnav">
-      <button type="button" className="as-ib" onClick={()=>setDate(asShift(dateKey,-1))} aria-label={L('Önceki gün','Previous day')}><AsIcon k="left"/></button>
-      <div className="as-dnav-d"><b>{fdL(dateKey)}</b><span>{dnL((parseD(dateKey).getDay()+6)%7)}{dateKey===todayKey?' · '+L('bugün','today'):''}</span></div>
-      <button type="button" className="as-ib" onClick={()=>setDate(asShift(dateKey,1))} aria-label={L('Sonraki gün','Next day')}><AsIcon k="right"/></button>
+      <button type="button" className="as-ib" onClick={()=>setDate(asShift(dateKey,-7))} aria-label={L('Önceki hafta','Previous week')}><AsIcon k="left"/></button>
+      <div className="as-dnav-d"><span>{thisWeek?L('Bu hafta','This week'):L('Hafta','Week')}</span><b>{asRange(wk.weekStart,wk.weekEnd)}</b></div>
+      <button type="button" className="as-ib" onClick={()=>setDate(asShift(dateKey,7))} aria-label={L('Sonraki hafta','Next week')}><AsIcon k="right"/></button>
     </div>
-    <AsWeekStrip ev={ev} matches={matches} onPick={setDate}/>
-    {ev.status==='empty'?<div className="as-blank">
+    {(wk.phase.name||st.matches>0||(wk.phase.week&&wk.phase.week.taper))&&<div className="as-tags as-tags-c">
+      {wk.phase.name&&<span className="as-tag">{wk.phase.name}</span>}
+      {wk.phase.week&&wk.phase.week.taper&&<span className="as-tag as-t-info">Taper</span>}
+      {st.matches>0&&<span className="as-tag as-t-high">{L(`${st.matches} maç`,`${st.matches} match${st.matches>1?'es':''}`)}</span>}
+      {!st.matches&&wk.nextMatch&&<span className="as-tag">{L('Sonraki maç','Next match')} · {fdL(wk.nextMatch.date)}</span>}
+    </div>}
+    <AsWeekStrip wk={wk} sel={dateKey} todayKey={todayKey} onPick={setDate}/>
+
+    {wk.status==='empty'?<div className="as-blank">
       <AsIcon k="cal" size={28}/>
-      <b>{L('Bu gün için değerlendirilecek program yok','No program to check on this day')}</b>
-      <span>{L('Takvimde bu güne bir antrenman yaz; asistan maça yakınlığa, yüke ve haftanın akışına göre anında değerlendirir.',
-        'Write a session on this day; the assistant checks it at once against the match, the load and the flow of the week.')}</span>
+      <b>{L('Bu hafta için program yok','No program this week')}</b>
+      <span>{L('Takvime antrenman yaz; asistan haftanın akışını maça, yüke ve dinlenmeye göre değerlendirir.',
+        'Write sessions on the calendar; the assistant reviews the week against the match, the load and rest.')}</span>
       {openDay&&<button type="button" className="btn sec sm" onClick={()=>openDay(dateKey)}>{L('Bu günü takvimde aç','Open this day in the planner')}</button>}
     </div>:<>
-      <div className={`as-score as-t-${ev.verdict.tone}`}>
-        <AsRing score={ev.score} tone={ev.verdict.tone}/>
-        <div className="as-score-b">
-          <div className="as-score-v">{ev.verdict.label}</div>
-          <div className="as-score-s">{[ev.md,ev.phase.name,ev.target&&L(`${Math.round(ev.target.load)} AU · ${ev.target.duration} dk`,`${Math.round(ev.target.load)} AU · ${ev.target.duration} min`)].filter(Boolean).join(' · ')}</div>
-          <div className="as-score-n" title={ev.target&&ev.target.names}>{ev.target&&ev.target.names}</div>
+      <section className="as-sec">
+        <h4>{L('Haftalık uygunluk','Weekly fit')}</h4>
+        <div className={`as-score as-t-${wk.verdict.tone}`}>
+          <AsRing score={wk.score} tone={wk.verdict.tone}/>
+          <div className="as-score-b">
+            <div className="as-score-v">{wk.verdict.label}</div>
+            <div className="as-score-s">{L(`Günlerin ortalaması ${st.avgFit==null?'—':st.avgFit}`,`Day average ${st.avgFit==null?'—':st.avgFit}`)}{wk.checks.some(c=>!c.noPen&&(c.level==='high'||c.level==='watch'))?L(' · hafta bulguları düşüldü',' · weekly findings deducted'):''}</div>
+          </div>
         </div>
-      </div>
-      <ul className="as-checks">{ev.checks.map((c,i)=><li key={c.id+i} className={`as-check as-t-${c.level}`}>
-        <span className="as-dot" title={LV[c.level]}/>
-        <div><div className="as-check-t">{c.title}</div>{c.detail&&<div className="as-check-d">{c.detail}</div>}
-          <AsAthleteChips ids={c.athletes} athletes={athletes}/></div>
-      </li>)}</ul>
-      {openDay&&<button type="button" className="as-link as-link-c" onClick={()=>openDay(dateKey)}>{L('Programı takvimde düzenle','Edit the program in the planner')} →</button>}
-      <AsAiCard ai={comment} restore={cb.restore} title={L('Ayrıntılı değerlendirme','Detailed review')}
-        emptyCta={L('Asistandan öneri iste','Ask the assistant for suggestions')}/>
+        <div className="as-stats as-stats-4">
+          <div className="as-stat"><span>{L('Haftalık yük','Week load')}</span><b>{Math.round(st.total)}<small>AU</small></b>
+            <em className={st.change!=null&&st.change>0.3?'as-c-watch':''}>{st.prevWeek>0?`${L('geçen hf.','vs last')} ${asPct(st.change)}`:L('geçen hafta yok','no last week')}</em></div>
+          <div className="as-stat"><span>{L('Antrenman','Training')}</span><b>{st.trainDays}<small>/7</small></b>
+            <em className={st.rest===0?'as-c-watch':''}>{L(`${st.rest} dinlenme`,`${st.rest} rest`)}</em></div>
+          <div className={`as-stat${st.maxRun>=3||st.hard>=4?' as-t-watch':''}`}><span>{L('Zor gün','Hard days')}</span><b>{st.hard}</b>
+            <em>{L(`${st.strength} kuvvet seansı`,`${st.strength} strength`)}</em></div>
+          <div className={`as-stat as-t-${asAcwrTone(wk.loads.acwr)}`}><span>ACWR</span><b>{wk.loads.acwr==null?'—':asR2(wk.loads.acwr).toFixed(2)}</b>
+            <em>{wk.loads.mono!=null?L(`monotoni ${asR2(wk.loads.mono)}`,`monotony ${asR2(wk.loads.mono)}`):L('hafta sonu','end of week')}</em></div>
+        </div>
+      </section>
+
+      <AsEvalButton ai={weekAi} label={L('Değerlendir','Evaluate')}
+        hint={L('Yapay zekâ haftanın bütün programını inceler ve gün gün öneri yazar','AI reviews the whole week\'s program and suggests changes day by day')}/>
+      <AsAiCard ai={weekAi} restore={cb.restore} title={L('Haftalık değerlendirme','Weekly review')} noCta/>
+
+      {wk.checks.length>0&&<section className="as-sec">
+        <h4>{L('Haftanın bulguları','Weekly findings')}</h4>
+        <AsCheckList checks={wk.checks} athletes={athletes} onDate={setDate}/>
+      </section>}
+
+      <section className="as-sec as-day">
+        <h4>{L('Seçili gün','Selected day')}<span className="as-h-note">{dnL((parseD(dateKey).getDay()+6)%7)} {fdL(dateKey)}{ev&&ev.md?` · ${ev.md}`:''}{dateKey===todayKey?' · '+L('bugün','today'):''}</span></h4>
+        {dayEv.status==='empty'?<div className="as-empty as-empty-row">
+          <span>{ev&&ev.match?L('Maç günü — değerlendirilecek S&C programı yok.','Match day — no S&C program to check.'):L('Bu gün için S&C programı yok.','No S&C program on this day.')}</span>
+          {openDay&&<button type="button" className="as-link" onClick={()=>openDay(dateKey)}>{L('Takvimde aç','Open in planner')} →</button>}
+        </div>:<>
+          <div className={`as-dayhead as-t-${dayEv.verdict.tone}`}>
+            <AsRing score={dayEv.score} tone={dayEv.verdict.tone} size={48}/>
+            <div className="as-score-b">
+              <div className="as-score-v as-score-v-sm">{dayEv.verdict.label}</div>
+              <div className="as-score-n" title={dayEv.target&&dayEv.target.names}>{dayEv.target&&dayEv.target.names}</div>
+              <div className="as-score-s">{dayEv.target&&L(`${Math.round(dayEv.target.load)} AU · ${dayEv.target.duration} dk`,`${Math.round(dayEv.target.load)} AU · ${dayEv.target.duration} min`)}</div>
+            </div>
+          </div>
+          <AsCheckList checks={dayEv.checks} athletes={athletes}/>
+          <div className="as-row-act">
+            {openDay&&<button type="button" className="as-link" onClick={()=>openDay(dateKey)}>{L('Programı takvimde düzenle','Edit the program in the planner')} →</button>}
+          </div>
+          <AsAiCard ai={dayAi} restore={cb.restore} title={L('Günün değerlendirmesi','Day review')}
+            emptyCta={L('Bu günü değerlendir','Evaluate this day')}/>
+        </>}
+      </section>
     </>}
   </div>);
 }
@@ -59668,7 +59965,7 @@ function AsPanel({team,user,ai,ctxDate,openDay,onClose}){
   return(<aside className="as-panel" role="dialog" aria-modal="false" aria-label={L('S&C Asistanı','S&C Assistant')} tabIndex={-1} ref={ref}>
     <div className="as-head">
       <span className="as-mark"><AsIcon k="spark" size={18}/></span>
-      <div className="as-head-t"><b>{L('Asistan','Assistant')}</b><span>{L('Kişisel S&C asistanın','Your personal S&C assistant')} · {team.setup.teamName}</span></div>
+      <div className="as-head-t"><b>{L('S&C Asistanı','S&C Assistant')}</b><span>{team.setup.teamName}</span></div>
       <button type="button" className="as-ib" onClick={turnOff} title={L('Asistanı kapat','Turn the assistant off')} aria-label={L('Asistanı kapat','Turn the assistant off')}><AsIcon k="power"/></button>
       <button type="button" className="as-ib" onClick={onClose} title={L('Küçült','Minimize')} aria-label={L('Küçült','Minimize')}><AsIcon k="close"/></button>
     </div>
