@@ -386,7 +386,7 @@ function App(){
         saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}/>
         <TeamInsights days={team.days} athletes={team.athletes||[]} refDate={selected.date} setup={team.setup}/></>}
       {view==='program'&&<Planner days={team.days} setup={team.setup} dateKey={dayKey} setDateKey={setDayKey} labelOwner={team.setup.teamName}
-        athletes={team.athletes||[]}
+        athletes={team.athletes||[]} asTeam={team}
         saveDays={d=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,days:d}:t)}))}
         saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}/>}
       {view==='athletes'&&<Athletes team={team} updateTeam={updateTeam} weeks={weeks} ai={data.ai} exercises={data.exercises||[]} customTests={data.customTests||[]} focus={athFocus}/>}
@@ -409,6 +409,8 @@ function App(){
     {/* Every drill the coach has filed, offered as completions on any ball-practice row.
         One list for the whole app, so no two blocks can claim the same id. */}
     <datalist id="bp-lib-names">{ballNameOptions}</datalist>
+    {/* S&C Asistanı (685): kapalıysa yalnızca hesabın ayarını dinler, hiçbir şey çizmez. */}
+    <AssistantRoot sync={sync} data={data} team={team} view={view} dayKey={dayKey} calDate={selected.date} openDay={goDayView}/>
     {/* Aynı sebeple burada: sporcuların check-in gönderimleri, koç hangi ekranda olursa
         olsun dinlenir ve günlüğe işlenir. */}
     {!clubMember&&<CheckinInbox sync={sync} setData={setData}/>}

@@ -20,6 +20,7 @@
   "19m-session-kinds.css",
   "19n-season-planning.css",
   "19o-programs.css",
+  "19p-assistant.css",
   "20-app-open.html",
   "app/010-prelude.jsx",
   "app/020-constants-session-focus.jsx",
@@ -119,6 +120,7 @@
   "app/670-checkin-wellness-alerts-client.jsx",
   "app/675-lift-log.jsx",
   "app/680-wellness-alerts-coach.jsx",
+  "app/685-sc-assistant.jsx",
   "app/690-app.jsx",
   "app/700-boot.jsx",
   "99-app-close.html"
