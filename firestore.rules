@@ -184,6 +184,16 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if false;
     }
+    /* Claude Duet bağlantısı (functions/mcp): { enabled, allowedUids[], revokedBefore }.
+       İzinli hesap listesi olduğu için tarayıcıya tamamen kapalı; Firebase Console'dan elle değişir. */
+    match /config/mcp {
+      allow read, write: if false;
+    }
+    /* Claude Duet bağlantısının istemci kayıtları, tek kullanımlık kodları ve erişim anahtarları
+       (yalnızca özetleri). Yalnızca sunucu (mcpApi, Admin SDK) okur ve yazar. */
+    match /mcp_clients/{id} { allow read, write: if false; }
+    match /mcp_codes/{id}   { allow read, write: if false; }
+    match /mcp_tokens/{id}  { allow read, write: if false; }
 
     // Check-in linkleri: adresi (token) bilen okur, listeleyemez.
     match /checkin_links/{token} {

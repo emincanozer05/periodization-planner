@@ -6,6 +6,22 @@
     {
       "source": "/api/polar/:path*",
       "destination": "https://europe-west1-periodization-planner.cloudfunctions.net/polarApi/:path*"
+    },
+    {
+      "source": "/api/mcp",
+      "destination": "https://europe-west1-periodization-planner.cloudfunctions.net/mcpApi/mcp"
+    },
+    {
+      "source": "/api/mcp/:path*",
+      "destination": "https://europe-west1-periodization-planner.cloudfunctions.net/mcpApi/:path*"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/:path*",
+      "destination": "https://europe-west1-periodization-planner.cloudfunctions.net/mcpApi/.well-known/oauth-protected-resource"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server/:path*",
+      "destination": "https://europe-west1-periodization-planner.cloudfunctions.net/mcpApi/.well-known/oauth-authorization-server"
     }
   ],
   "headers": [
