@@ -182,6 +182,10 @@ h2 .as-mark-sm{width:22px;height:22px;vertical-align:-3px;margin-right:6px}
 .as-modal-b{padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
 .as-modal-lead{margin:0;font-size:13.5px;line-height:1.6;color:var(--text2)}
 .as-modal-lead svg{vertical-align:-2px;color:var(--accent)}
+.as-modal-hint{margin:2px 0 0;font-size:12.5px;line-height:1.55;color:var(--text2)}
+.as-alt{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.as-alt p{margin:0;font-size:13px;line-height:1.55;color:var(--text2)}
+.as-alt .btn{align-self:flex-start}
 .as-acct{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--elevated)}
 .as-acct div{display:flex;flex-direction:column;min-width:0}
 .as-acct b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
