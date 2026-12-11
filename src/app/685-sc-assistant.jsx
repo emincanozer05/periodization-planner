@@ -45,8 +45,16 @@ const asR2=v=>v==null?null:Math.round(v*100)/100;
    bildirimiyle dolar; planlanan bir seansta boştur. Planlanan yük bu yüzden sırayla:
      AU yazılmışsa o · seansın RPE'si yazılmışsa RPE × süre · egzersizlerin RPE'lerinin
      ortalaması × süre · hiçbiri yoksa seans türünün tipik RPE'si × süre (TAHMİNİ).
-   Hangisinin kullanıldığı (`src`) sonuçla birlikte taşınır: ekran tahmini olanı söyler. */
-const AS_TYPE_RPE={match:8,strength:6.5,speed:6,endurance:7,practice:6,recovery:3};
+   Hangisinin kullanıldığı (`src`) sonuçla birlikte taşınır: ekran tahmini olanı söyler.
+
+   MAÇ VE TEST BUNUN DIŞINDA. Maçta kimin kaç dakika oynadığı ve eforu nasıl algıladığı
+   sporcuya özgüdür; takvimdeki "90 dk" maçın kendisinin süresidir, bir sporcunun yükü
+   değil. Test gününde de süre ve RPE anlamsızdır: önemli olan hangi testlerin alındığıdır.
+   Bu yüzden maç ve test için planlanan yük TAHMİN EDİLMEZ: yalnızca sonradan girilen
+   gerçek yük (seansın AU'su, sporcuların bildiriminden) sayılır, süre hiçbir yerde
+   kullanılmaz (dur 0). Maçın sporcu sporcu süresi ve sRPE'si asMatchPlay'de okunur. */
+const AS_TYPE_RPE={strength:6.5,speed:6,endurance:7,practice:6,recovery:3};
+const asIsEvent=s=>{const k=sesKind(s);return k==='match'||k==='test';};
 function asSesIntensity(s){
   const r=asNum(s&&s.sRPE);
   if(r!=null&&r>0&&r<=10)return{v:r,src:'rpe'};
@@ -54,9 +62,6 @@ function asSesIntensity(s){
   ((s&&s.blocks)||[]).forEach(b=>((b&&b.exercises)||[]).forEach(e=>{
     const v=asNum(e&&e.rpe);if(v!=null&&v>0&&v<=10)ex.push(v);}));
   if(ex.length)return{v:asR1(asMean(ex)),src:'ex'};
-  const k=sesKind(s);
-  if(k==='match')return{v:8,src:'est'};
-  if(k==='test')return{v:5,src:'est'};
   return{v:AS_TYPE_RPE[sessionType(s)]||6,src:'est'};
 }
 function asSesVolume(s){
@@ -67,9 +72,10 @@ function asSesVolume(s){
   return{ex,sets};
 }
 function asSesLoad(s){
+  const au=asNum(s&&s.au);
+  if(asIsEvent(s))return{au:au!=null&&au>0?au:0,dur:0,rpe:null,src:au!=null&&au>0?'au':'none'};
   const dur=Math.max(0,asNum(s&&s.duration)||0);
   const it=asSesIntensity(s);
-  const au=asNum(s&&s.au);
   if(au!=null&&au>0)return{au,dur,rpe:it.v,src:'au'};
   return{au:Math.round(it.v*dur),dur,rpe:it.v,src:it.src};
 }
@@ -81,10 +87,83 @@ function asLoader(days){
   f.first=()=>{let m=null;Object.keys(days||{}).forEach(k=>{if(AS_KEY_RE.test(k)&&f(k)>0&&(m==null||k<m))m=k;});return m;};
   return f;
 }
-/* Bir günün en zor seansının yoğunluğu — "zor gün" sorusu bununla sorulur. Maç da sayılır. */
-function asDayHardness(days,dk){
-  return asDaySessions(days,dk).reduce((m,s)=>{const l=asSesLoad(s);return l.dur>0?Math.max(m,l.rpe):m;},0);
+
+/* ---- Hareket kalıpları: egzersizler ve testler ------------------------------------
+   Sakatlık ya da ağrı bildiren bir sporcunun programında o bölgeyi yükleyen iş var mı,
+   sorusu bununla sorulur. Kalıp adları Bireyselleştirme'nin (520, IV_PATTERNS) adları;
+   egzersiz kütüphaneden bir kalıp taşıyorsa (exPatternOf) o, yoksa adından okunur. */
+const AS_EX_KW=[
+  ['Jump / Plyo',/jump|sıçra|sicra|\bhop|bound|plyo|pogo|depth|\bcmj\b|zıpla|ziplam/],
+  ['Sprint / Locomotion',/sprint|\bfly\b|accel|ivmelen|koşu|kosu|\brun\b|shuttle|agility|çeviklik|ceviklik|\bcod\b|5-10-5|505|yön değiş|change of dir|sled|ladder|merdiven|defans kay|slide/],
+  ['Groin',/copenhagen|adduct|addukt|kasık/],
+  ['Hinge',/deadlift|\brdl\b|hinge|clean|snatch|swing|hip thrust|good ?morning|nordic|leg curl|glute bridge|kalça köprü|hamstring/],
+  ['Lunge / Unilateral',/lunge|split|step[- ]?up|bulgarian|single[- ]leg|tek bacak|pistol|skater|y balance/],
+  ['Squat',/squat|skuat|çömel|leg press|wall sit|goblet|leg ext|calf raise|baldır/],
+  ['Push',/bench|press|push|şınav|sinav|\bdips?\b|dumbbell fly|chest/],
+  ['Pull',/pull|\brow\b|chin|barfiks|çekiş|cekis|\blat\b|face pull/],
+  ['Carry',/carry|farmer|taşı|suitcase/],
+  ['Rotation',/rotat|med ?ball|sağlık topu|throw|fırlat|chop|woodchop/],
+  ['Core / Brace',/plank|dead ?bug|pallof|bird ?dog|\bcore\b|ab wheel|hollow|crunch|mekik/],
+];
+function asExPattern(e){
+  const p=(typeof exPatternOf==='function'&&e)?exPatternOf(e):'';
+  if(p)return p;
+  const n=String((e&&e.name)||'').toLowerCase();
+  const hit=AS_EX_KW.find(([,re])=>re.test(n));
+  return hit?hit[0]:'';
 }
+/* Test kataloğundaki (030) her testin kalıbı ve maksimal efor isteyip istemediği. */
+const AS_TEST_PAT={verticalJump:'Jump / Plyo',cmj:'Jump / Plyo',lateralCmj:'Jump / Plyo',squatJump:'Jump / Plyo',horizontalJump:'Jump / Plyo',
+  dropJump:'Jump / Plyo',sprint:'Sprint / Locomotion',accel:'Sprint / Locomotion',tTest:'Sprint / Locomotion',fiveZeroFive:'Sprint / Locomotion',
+  laneAgility:'Sprint / Locomotion',curvedRun:'Sprint / Locomotion',ift3015:'Sprint / Locomotion',shuttleRun:'Sprint / Locomotion',
+  benchPress:'Push',pullUp:'Pull',trapBarDL:'Hinge',backSquat:'Squat',copenhagen:'Groin',sidePlank:'Core / Brace',yBalance:'Lunge / Unilateral'};
+/* Testlerin sınıfı: tarama (FMS, mobilite, ölçüm) · sıçrama · sprint/çeviklik · kuvvet · kondisyon.
+   Önerilen sıra bu sınıfların sırasıdır (yorgunluk bir sonrakini bozmasın diye). */
+const AS_TEST_CLASS=id=>/^(anthro|circ|posture|fms|ohs|ankleDF|aslr|hipRot|thomas|tSpine|yBalance)/.test(id)?'screen'
+  :['ift3015','shuttleRun'].includes(id)?'cond'
+  :AS_TEST_PAT[id]==='Jump / Plyo'?'jump'
+  :AS_TEST_PAT[id]==='Sprint / Locomotion'?'speed'
+  :['benchPress','pullUp','trapBarDL','backSquat'].includes(id)?'strength':'other';
+const AS_TEST_ORDER=['screen','jump','speed','strength','other','cond'];
+const AS_TEST_CLASS_L=()=>({screen:L('tarama/mobilite','screening/mobility'),jump:L('sıçrama','jumps'),speed:L('sprint/çeviklik','sprint/COD'),
+  strength:L('kuvvet','strength'),other:L('diğer','other'),cond:L('kondisyon','conditioning')});
+function asTestName(id){
+  const c=(typeof TEST_CATALOG!=='undefined'?TEST_CATALOG:[]).find(x=>x.id===id);
+  const en=c?c.name:String(id);
+  const tr=(typeof TRYOUT_TR!=='undefined'&&TRYOUT_TR[id])||en;
+  return L(tr,en);
+}
+/* Bir test seansının testleri: kataloğdan seçilenler ve "diğer testler" kutusu. */
+function asSesTests(s){
+  const ids=Array.isArray(s&&s.tests)?s.tests.filter(Boolean):[];
+  const other=String((s&&s.testsOther)||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);
+  const list=ids.map(id=>({id,name:asTestName(id),pattern:AS_TEST_PAT[id]||asExPattern({name:id}),cls:AS_TEST_CLASS(id)}))
+    .concat(other.map(n=>({id:null,name:n,pattern:asExPattern({name:n}),cls:'other'})));
+  return list;
+}
+/* Testler maksimal efor istiyorsa (sıçrama, sprint, kuvvet, kondisyon) gün "zor" sayılır. */
+const asTestsMaximal=list=>list.some(t=>t.cls==='jump'||t.cls==='speed'||t.cls==='strength'||t.cls==='cond');
+/* Bir seansın içindeki iş: egzersizler ya da testler, kalıplarıyla. */
+function asSesWork(s){
+  if(sesKind(s)==='test')return asSesTests(s).map(t=>({name:t.name,pattern:t.pattern,test:true}));
+  const out=[];
+  ((s&&s.blocks)||[]).forEach(b=>((b&&b.exercises)||[]).forEach(e=>{
+    const n=String((e&&e.name)||'').trim();if(n)out.push({name:n,pattern:asExPattern(e)});}));
+  return out;
+}
+
+/* Bir günün en zor seansının yoğunluğu — "zor gün" sorusu bununla sorulur. Maç zor gündür
+   (yoğunluğu sporcuya göre değişir ama gün, maç günüdür); maksimal testler de. Bu sayı
+   yalnızca günün sınıfı için kullanılır, ekranda ya da yapay zekâya yük diye gitmez. */
+function asDayHardness(days,dk){
+  return asDaySessions(days,dk).reduce((m,s)=>{
+    const k=sesKind(s);
+    if(k==='match')return Math.max(m,8);
+    if(k==='test')return Math.max(m,asTestsMaximal(asSesTests(s))?7:2);
+    const l=asSesLoad(s);return l.dur>0?Math.max(m,l.rpe):m;},0);
+}
+/* Günün yoğunluk sınıfı (hafta şeridinin rengi). */
+const asIntensityLevel=h=>h>=7?'high':h>=5?'mod':h>0?'low':'none';
 
 /* ---- Takvimin iskeleti: maçlar ve sezon evresi -------------------------------- */
 function asMatches(team){
@@ -159,6 +238,32 @@ function asLoadStats(days,dk,loader){
 function asActiveInjuries(a,dk){
   return((a&&a.injuries)||[]).filter(i=>i&&i.sidelinedDate&&i.sidelinedDate<=dk&&(!i.actualReturn||i.actualReturn>dk));
 }
+/* Serbest metinden vücut bölgesi (Bireyselleştirme'nin bölge listesi, 520 CONSTRAINT_TAGS):
+   "Sağ diz", "ankle sprain", "arka bacak" → knee / ankle / hamstring. Tanınmazsa null. */
+function asRegionOf(text){
+  const t=' '+String(text==null?'':text).toLowerCase()+' ';
+  if(!t.trim())return null;
+  if(/uyluk arka|posterior thigh|arka uyluk/.test(t))return'hamstring';
+  if(/ön uyluk|anterior thigh|quadri/.test(t))return'knee';
+  const tags=typeof CONSTRAINT_TAGS!=='undefined'?CONSTRAINT_TAGS:[];
+  const tg=tags.find(x=>x.kw.some(k=>t.includes(k)));
+  return tg?tg.id:null;
+}
+const asRegionName=id=>id?(typeof ctLabelIn==='function'?ctLabelIn(id,REPORT_LANG==='tr'):id):'';
+/* Bir bölge hangi hareket kalıplarını kaldıramaz. Bireyselleştirme'nin PAIN_RULES.hit'i
+   esas; diz ve kalça/kasık için sprint ve yön değiştirme de eklenir (basketbolda en çok
+   yükleyen iş), kalça/kasığa Copenhagen/adduktör işi (Groin). */
+const AS_HIT={knee:['Squat','Lunge / Unilateral','Jump / Plyo','Sprint / Locomotion'],
+  ankle:['Jump / Plyo','Sprint / Locomotion','Squat','Lunge / Unilateral'],
+  hamstring:['Hinge','Sprint / Locomotion','Jump / Plyo'],
+  hip:['Hinge','Lunge / Unilateral','Rotation','Squat','Groin','Sprint / Locomotion'],
+  back:['Hinge','Carry','Rotation','Squat'],shoulder:['Push','Pull','Rotation'],
+  wrist:['Push','Pull','Carry'],trunk:['Rotation','Core / Brace','Carry'],neck:['Carry','Jump / Plyo']};
+const asConflicts=(region,work)=>{
+  const hit=AS_HIT[region]||[];
+  const seen=new Set();
+  return(work||[]).filter(w=>w.pattern&&hit.includes(w.pattern)&&!seen.has(w.name)&&seen.add(w.name)).map(w=>w.name);
+};
 function asSquadState(athletes,dk){
   const out={total:(athletes||[]).length,n:0,avg:null,low:[],pain:[],injured:[]};
   const rs=[];
@@ -168,10 +273,15 @@ function asSquadState(athletes,dk){
     if(d){
       out.n++;
       if(d.readiness!=null){rs.push(d.readiness);if(d.readiness<=2)out.low.push({id:a.id,v:asR1(d.readiness)});}
-      if(d.pain&&d.pain.max>=2)out.pain.push({id:a.id,where:(d.pain.list||[]).slice(0,2).map(p=>p.region).filter(Boolean).join(', ')});
+      if(d.pain&&d.pain.max>=2){
+        const regs=(d.pain.list||[]).map(p=>p&&p.region).filter(Boolean);
+        out.pain.push({id:a.id,where:regs.slice(0,2).join(', '),regions:[...new Set(regs.map(asRegionOf).filter(Boolean))],max:d.pain.max});
+      }
     }
     const inj=asActiveInjuries(a,dk);
-    if(inj.length){const i=inj[0];out.injured.push({id:a.id,where:String(i.location||i.area||i.diagnosis||'').trim()});}
+    if(inj.length){const i=inj[0];const where=String(i.location||i.area||i.diagnosis||'').trim();
+      out.injured.push({id:a.id,where,region:asRegionOf([i.location,i.area,i.diagnosis,i.type].filter(Boolean).join(' ')),
+        since:i.sidelinedDate,ret:i.estimatedReturn||''});}
   });
   out.avg=rs.length?asR1(asMean(rs)):null;
   return out;
@@ -180,6 +290,62 @@ function asSquadState(athletes,dk){
 function asParticipants(s,athletes){
   const ids=Array.isArray(s&&s.athletes)?s.athletes.map(x=>typeof x==='object'&&x?x.id:x).filter(Boolean):[];
   return ids.length?(athletes||[]).filter(a=>a&&ids.includes(a.id)):(athletes||[]).filter(Boolean);
+}
+
+/* ---- Sporcunun O GÜNKÜ programı ---------------------------------------------------
+   Koç her sporcuya aynı programı yazmıyor: sporcunun kendi takviminde (a.days) takım
+   seansının kopyası (sourceId), Bireyselleştirme'nin o sporcu için yazdığı sürüm (`indiv`,
+   kaynağı srcKey "team:<gün>:<seans>") ya da yalnızca ona yazılmış bir seans olabilir.
+   Sporcunun programı: kendi takvimindekiler + ona dokunan ama kendi takviminde karşılığı
+   olmayan takım seansları. `individual`: bireyselleştirilmiş ya da kendine ait seansı var. */
+function asAthDay(team,a,dk){
+  const own=asDaySessions((a&&a.days)||{},dk);
+  const covered=new Set();
+  own.forEach(s=>{
+    if(s.sourceId!=null)covered.add(String(s.sourceId));
+    const m=/^team:[^:]+:(.+)$/.exec(String((s.indiv&&s.indiv.srcKey)||''));
+    if(m)covered.add(m[1]);
+  });
+  const fromTeam=asDaySessions((team&&team.days)||{},dk).filter(s=>teamSessionCovers(s,a.id)&&!covered.has(String(s.id)));
+  const indiv=own.filter(s=>s.indiv),extra=own.filter(s=>!s.indiv&&s.sourceId==null);
+  return{sessions:[...own,...fromTeam],indiv,extra,individual:indiv.length+extra.length>0};
+}
+const asAthWork=prog=>prog.sessions.filter(s=>sesKind(s)!=='match').flatMap(asSesWork);
+
+/* ---- Maçta kim ne kadar oynadı ----------------------------------------------------
+   Süre: maç penceresine koçun yazdığı dakika (match.minutes), yoksa sporcunun check-in'de
+   bildirdiği maç süresi. Efor: sporcunun kendi RPE'si (srpeLog: maça bağlı kayıt ya da o
+   günün "game" puanı). Gruplar maçın en uzun süresine göre: ≥%60 çok süre alan, <%30 (0
+   dahil) az süre alan. Kadroya yazılmayan sporcu oynamadı sayılmaz — kadro dışıdır. */
+function asMatchPlay(team,dk){
+  const s=asDaySessions((team&&team.days)||{},dk).find(x=>sesKind(x)==='match');
+  if(!s)return null;
+  const m=s.match||{};const mins=m.minutes||{};
+  const squad=asParticipants(s,(team.athletes||[]).filter(Boolean));
+  const players=[];
+  squad.forEach(a=>{
+    const log=(a.srpeLog||[]);
+    const own=log.find(e=>e&&e.sessionId===s.id)||log.find(e=>e&&!e.sessionId&&e.date===dk&&
+      ((e.gameRPE!==''&&e.gameRPE!=null)||(e.gameDuration!==''&&e.gameDuration!=null)));
+    let min=asNum(mins[a.id]);
+    if(min==null&&own)min=asNum(own.gameDuration);
+    const rpe=own?[own.gameRPE,own.scRPE,own.tpRPE].map(asNum).find(x=>x!=null):null;
+    const load=own?(asNum(own.gameLoad)||asNum(own.totalLoad)||(rpe!=null&&min!=null?Math.round(rpe*min):null)):null;
+    if(min!=null||rpe!=null)players.push({id:a.id,min,rpe,load});
+  });
+  const withMin=players.filter(p=>p.min!=null);
+  const max=withMin.reduce((x,p)=>Math.max(x,p.min),0);
+  const high=max>0?withMin.filter(p=>p.min>=max*0.6):[];
+  const low=max>0?withMin.filter(p=>p.min<max*0.3):[];
+  const hard=players.filter(p=>p.rpe!=null&&p.rpe>=9);
+  return{date:dk,sessionId:s.id,opponent:String(m.opponent||'').trim(),venue:m.venue||'',
+    score:(m.scoreFor!==''&&m.scoreFor!=null&&m.scoreAgainst!==''&&m.scoreAgainst!=null)?`${m.scoreFor}-${m.scoreAgainst}`:'',
+    squad:squad.length,players,maxMin:max,high,low,hard,hasData:players.length>0};
+}
+/* Bir günden geriye en yakın maç (en fazla `back` gün önce) — MD+1 / MD+2 planı ona göre. */
+function asRecentMatch(team,dk,back){
+  for(let i=1;i<=(back||2);i++){const k=asShift(dk,-i);if(asDaySessions(team.days,k).some(s=>sesKind(s)==='match'))return asMatchPlay(team,k);}
+  return null;
 }
 
 /* ---- PROGRAM UYGUNLUĞU ---------------------------------------------------------
@@ -195,10 +361,21 @@ function asVerdict(score){
   if(score>=60)return{id:'care',label:L('Dikkatle uygun','Fits with care'),tone:'watch'};
   return{id:'review',label:L('Gözden geçir','Review it'),tone:'high'};
 }
+/* Seansın kısa özeti. Maçın süresi/RPE'si, testin süresi/RPE'si yoktur (yukarıya bak):
+   maç rakibiyle ve sonucuyla, test seçilen testleriyle anlatılır. */
 function asSesBrief(s){
-  const l=asSesLoad(s),v=asSesVolume(s);
-  return{name:String((s&&s.name)||'').trim()||L('Adsız seans','Untitled session'),kind:sesKind(s)||'sc',type:sessionType(s),
-    region:sesRegion(s)||'',duration:l.dur,rpe:l.rpe,rpeSrc:l.src,au:l.au,ex:v.ex,sets:v.sets};
+  const k=sesKind(s)||'sc';
+  const name=String((s&&s.name)||'').trim()||L('Adsız seans','Untitled session');
+  const l=asSesLoad(s);
+  if(k==='match'){const m=(s&&s.match)||{};
+    return{name,kind:'match',type:'match',region:'',line:sesKindLine(s),opponent:String(m.opponent||'').trim(),venue:m.venue||'',
+      score:(m.scoreFor!==''&&m.scoreFor!=null&&m.scoreAgainst!==''&&m.scoreAgainst!=null)?`${m.scoreFor}-${m.scoreAgainst}`:'',
+      duration:0,rpe:null,rpeSrc:l.src,au:l.au,ex:0,sets:0};}
+  if(k==='test'){const t=asSesTests(s);
+    return{name,kind:'test',type:'test',region:'',line:sesKindLine(s),tests:t.map(x=>x.name),testClasses:[...new Set(t.map(x=>x.cls))],
+      duration:0,rpe:null,rpeSrc:l.src,au:l.au,ex:0,sets:0};}
+  const v=asSesVolume(s);
+  return{name,kind:k,type:sessionType(s),region:sesRegion(s)||'',duration:l.dur,rpe:l.rpe,rpeSrc:l.src,au:l.au,ex:v.ex,sets:v.sets};
 }
 function asEvaluateDay(team,dk,opts){
   const o=opts||{};
@@ -206,27 +383,34 @@ function asEvaluateDay(team,dk,opts){
   const athletes=((team&&team.athletes)||[]).filter(Boolean);
   const todayKey=o.todayKey||fmt(today);
   const all=asDaySessions(days,dk);
-  const targets=all.filter(s=>{const k=sesKind(s);return k!=='match'&&k!=='test';});
+  /* Değerlendirilen: S&C ve takım antrenmanları (yükleriyle) ve test seansları (testleriyle).
+     Maç değerlendirilmez: maç günü, programın değil takvimin kendisidir. */
+  const targets=all.filter(s=>!asIsEvent(s));
+  const testSes=all.filter(s=>sesKind(s)==='test');
   const f=asLoader(days);
   const matches=asMatches(team);
   const mdx=asMdOf(matches,dk);
   const phase=asPhaseAt(team,dk);
   const loads=asLoadStats(days,dk,f);
-  const base={date:dk,md:mdx.md,mdN:mdx.mdN,next:mdx.next,toNext:mdx.toNext,phase,loads,
+  const timing=dk<todayKey?'past':dk===todayKey?'today':'upcoming';
+  const base={date:dk,timing,md:mdx.md,mdN:mdx.mdN,next:mdx.next,toNext:mdx.toNext,phase,loads,
     sessions:all.map(asSesBrief)};
-  if(!targets.length)return{...base,status:'empty',score:null,verdict:null,checks:[]};
+  if(!targets.length&&!testSes.length)return{...base,status:'empty',score:null,verdict:null,checks:[]};
 
   const checks=[];
-  const add=(level,id,title,detail)=>checks.push({level,id,title,detail:detail||''});
+  const add=(level,id,title,detail,extra)=>{checks.push({level,id,title,detail:detail||'',...(extra||{})});};
   const tl=targets.map(s=>({s,l:asSesLoad(s),b:asSesBrief(s)}));
   const tLoad=tl.reduce((t,x)=>t+x.l.au,0);
   const tMaxRpe=tl.reduce((m,x)=>x.l.dur>0?Math.max(m,x.l.rpe):m,0);
   const tDur=tl.reduce((t,x)=>t+x.l.dur,0);
   const heavyStr=tl.some(x=>x.b.type==='strength'&&x.l.dur>30&&x.l.rpe>=6);
-  const isRecovery=tl.every(x=>x.b.type==='recovery'||x.l.rpe<=4);
+  const isRecovery=tl.length>0&&tl.every(x=>x.b.type==='recovery'||x.l.rpe<=4);
   const typ=loads.typical;
-  const nm=tl.map(x=>x.b.name).join(', ');
+  const tests=testSes.flatMap(asSesTests);
+  const nm=[...tl.map(x=>x.b.name),...testSes.map(s=>String(s.name||'').trim()||L('Test','Test'))].join(', ');
+  const dayLoad=loads.day;
 
+  if(tl.length){
   /* 1) Maça yakınlık */
   if(mdx.mdN===0){
     if(heavyStr||tMaxRpe>=6||tDur>45)add('high','md0',L('Maç günü ağır yüklenme','Heavy work on match day'),
@@ -262,7 +446,6 @@ function asEvaluateDay(team,dk,opts){
   }
 
   /* 2) Günün yükü, olağan bir güne göre */
-  const dayLoad=loads.day;
   if(typ&&dayLoad>0){
     const r=dayLoad/typ;
     if(r>1.6)add('high','dayload',L(`Gün yükü olağanın ${asR1(r)} katı`,`Day load is ${asR1(r)}× a typical day`),
@@ -320,24 +503,114 @@ function asEvaluateDay(team,dk,opts){
   if(phase.id==='trans'&&tMaxRpe>=7)add('watch','trans',L('Geçiş döneminde yüksek yoğunluk','High intensity in the transition phase'),
     L('Geçiş dönemi aktif dinlenme içindir.','The transition phase is for active rest.'));
 
-  /* 8) Sporcular (bugün ve yarın için: hazır oluş verisi yalnızca o kadar taze) */
-  const parts=new Map();tl.forEach(x=>asParticipants(x.s,athletes).forEach(a=>parts.set(a.id,a)));
-  const injured=[...parts.values()].filter(a=>asActiveInjuries(a,dk).length);
-  if(injured.length)add('high','injured',L(`${injured.length} sakat sporcu programa atanmış`,`${injured.length} injured athlete(s) assigned`),
-    L('Kadro dışı kaydı açık sporcular bu seansta görünüyor. Bireysel/rehabilitasyon programına al.',
-      'Athletes with an open time-loss injury are on this session. Move them to an individual / rehab program.'));
-  if(injured.length)checks[checks.length-1].athletes=injured.map(a=>a.id);
-  if(dk===todayKey||dk===asShift(todayKey,1)){
-    const sq=asSquadState([...parts.values()],todayKey);
-    const lowIds=[...new Set([...sq.low.map(x=>x.id),...sq.pain.map(x=>x.id)])].filter(id=>!injured.some(a=>a.id===id));
-    if(lowIds.length){
-      add('watch','ready',L(`${lowIds.length} sporcunun hazır oluşu düşük / ağrı bildirdi`,`${lowIds.length} athlete(s) with low readiness / pain`),
-        L('Bugünkü check-in\'e göre bu sporcular için yükü bireyselleştir.','Individualize the load for these athletes based on today\'s check-in.'));
-      checks[checks.length-1].athletes=lowIds;
-    }
   }
 
-  /* 9) Veri eksikleri — puanı düşürmez, güveni söyler */
+  /* 8) TEST GÜNÜ: hangi testler, maça göre zamanı, sırası */
+  if(testSes.length){
+    const maximal=asTestsMaximal(tests);
+    const CL=AS_TEST_CLASS_L();
+    if(!tests.length)add('info','notests',L('Test seansında test seçilmemiş','No tests picked on the test session'),
+      L('Hangi testlerin alınacağı seçilince test günü maça ve sporcuların durumuna göre değerlendirilir.',
+        'Once the tests are picked, the day is checked against the match and the athletes\' status.'));
+    if(maximal&&mdx.mdN===1)add('high','test-md',L('Maç ertesi maksimal test','Maximal testing the day after a match'),
+      L('Maçın yorgunluğu sıçrama, sprint ve kuvvet sonuçlarını düşürür; sonuç gerçek kapasiteyi göstermez. Maksimal testleri maçtan en az 72 saat sonraya (MD+3 ya da sonrası) al.',
+        'Match fatigue lowers jump, sprint and strength results, so they will not show true capacity. Move maximal tests at least 72 h after the match (MD+3 or later).'));
+    else if(maximal&&mdx.mdN===2)add('watch','test-md',L('Maçtan 48 saat sonra maksimal test','Maximal testing 48 h after a match'),
+      L('Maçta çok oynayanların sonuçları hâlâ düşük olabilir; onları az süre alanlarla aynı ölçekte yorumlama.',
+        'Results of those who played a lot may still be down; do not read them on the same scale as those who played little.'));
+    if(maximal&&(mdx.mdN===-1||mdx.mdN===0))add('high','test-pre',L('Maça çok yakın maksimal test','Maximal testing too close to a match'),
+      L('Maksimal sıçrama/sprint/kuvvet/kondisyon testleri maç öncesi tazeliği bozar. Testleri MD-3 / MD-4\'e al.',
+        'Maximal jump/sprint/strength/conditioning tests cost freshness before the game. Move them to MD-3 / MD-4.'));
+    else if(maximal&&mdx.mdN===-2&&tests.some(t=>t.cls==='cond'||t.cls==='strength'))add('watch','test-pre',L('Maça 2 gün kala kondisyon/kuvvet testi','Conditioning/strength test two days out'),
+      L('Sıçrama ve sprint testleri MD-2\'de yapılabilir; kondisyon ve maksimal kuvvet testleri daha erken bir güne daha uygun.',
+        'Jump and sprint tests can go on MD-2; conditioning and maximal strength tests fit an earlier day.'));
+    const cls=[...new Set(tests.map(t=>t.cls))];
+    const ordered=AS_TEST_ORDER.filter(c=>cls.includes(c));
+    if(ordered.length>=2)add('info','test-order',L('Test sırası','Test order'),
+      L(`Yorgunluk bir sonraki testi bozmasın diye: ${ordered.map(c=>CL[c]).join(' → ')}.${cls.includes('cond')?' Kondisyon testi her zaman en sonda.':''}`,
+        `So fatigue does not spoil the next test: ${ordered.map(c=>CL[c]).join(' → ')}.${cls.includes('cond')?' The conditioning test always goes last.':''}`));
+    if(maximal&&tl.some(x=>x.b.type==='strength'&&x.l.rpe>=7))add('watch','test-str',L('Test günü ağır kuvvet','Heavy strength on a test day'),
+      L('Aynı gün ağır kuvvet çalışması test sonuçlarını etkiler; kuvveti testlerden sonra ve hafif tut ya da başka güne al.',
+        'Heavy strength work on the same day affects the results; keep it light and after the tests, or move it.'));
+  }
+
+  /* 9) SPORCULAR — her sporcu KENDİ programıyla (bireysel program varsa o, yoksa takımınki).
+     Sakatlık kaydı açık olmak antrenmandan çıkmak demek değil: çoğu sporcu bireysel /
+     rehabilitasyon programıyla çalışır. Uyarı yalnızca sakat (ya da ağrılı) bölgeyi doğrudan
+     yükleyen bir egzersiz/test o sporcunun programında görünüyorsa çıkar ve hangisi olduğunu
+     söyler. "Programdan çıkar" denmez. */
+  const parts=new Map();
+  [...targets,...testSes].forEach(s=>asParticipants(s,athletes).forEach(a=>parts.set(a.id,a)));
+  athletes.forEach(a=>{if(!parts.has(a.id)&&asDaySessions(a.days||{},dk).some(s=>!asIsEvent(s)||sesKind(s)==='test'))parts.set(a.id,a);});
+  const progs=new Map();
+  const progOf=a=>{if(!progs.has(a.id))progs.set(a.id,asAthDay(team,a,dk));return progs.get(a.id);};
+  const injItems=[],injOk=[];
+  [...parts.values()].forEach(a=>{
+    const inj=asActiveInjuries(a,dk);if(!inj.length)return;
+    const i=inj[0];const where=String(i.location||i.area||i.diagnosis||'').trim();
+    const region=asRegionOf([i.location,i.area,i.diagnosis,i.type].filter(Boolean).join(' '));
+    const pr=progOf(a);const hits=region?asConflicts(region,asAthWork(pr)):[];
+    if(hits.length)injItems.push({id:a.id,region,where,hits:hits.slice(0,4),individual:pr.individual,kind:'injury'});
+    else if(pr.individual)injOk.push(a.id);
+  });
+  if(injItems.length)add('watch','inj-conflict',
+    L(`${injItems.length} sakat sporcunun programında sakat bölgeyi yükleyen iş var`,`${injItems.length} injured athlete(s) have work that loads the injured area`),
+    L('Sporcu antrenmana devam eder; bireysel programında yalnızca bu hareketleri bölgeyi yüklemeyen bir alternatifle değiştir ya da sağlık ekibiyle doğrula.',
+      'The athlete keeps training; in their individual program swap only these movements for an alternative that spares the area, or confirm with the medical staff.'),
+    {athletes:injItems.map(x=>x.id),items:injItems});
+  if(injOk.length)add('good','inj-ok',L(`${injOk.length} sakat sporcu bireysel programla çalışıyor`,`${injOk.length} injured athlete(s) on an individual program`),
+    L('Bireysel programlarında sakat bölgeyi doğrudan yükleyen bir hareket görünmüyor.','Their individual programs show no movement that directly loads the injured area.'),{athletes:injOk});
+
+  /* Ağrı ve hazır oluş: yalnızca bugün ve yarın (check-in o kadar taze). */
+  if(dk===todayKey||dk===asShift(todayKey,1)){
+    const sq=asSquadState([...parts.values()],todayKey);
+    const injIds=new Set(injItems.map(x=>x.id));
+    const painItems=[];
+    sq.pain.forEach(p=>{
+      if(injIds.has(p.id))return;
+      const a=parts.get(p.id);const work=asAthWork(progOf(a));
+      const hits=[...new Set(p.regions.flatMap(r=>asConflicts(r,work)))];
+      if(hits.length)painItems.push({id:p.id,region:p.regions[0],where:p.where,hits:hits.slice(0,4),individual:progOf(a).individual,kind:'pain'});
+    });
+    if(painItems.length)add('watch','pain-conflict',
+      L(`${painItems.length} sporcu ağrı bildirdiği bölgeyi yükleyen işe yazılmış`,`${painItems.length} athlete(s) loaded where they reported pain`),
+      L('Bugünkü check-in\'de bildirilen ağrı bölgesi programdaki bu hareketlerle yükleniyor. Bu sporcular için hareketi değiştir ya da yükü düşür.',
+        'The pain area reported in today\'s check-in is loaded by these movements. Swap the movement or lower the load for them.'),
+      {athletes:painItems.map(x=>x.id),items:painItems});
+    const lowIds=sq.low.map(x=>x.id).filter(id=>!injIds.has(id)&&!painItems.some(p=>p.id===id)&&!progOf(parts.get(id)).individual);
+    if(lowIds.length)add('watch','ready',L(`${lowIds.length} sporcunun hazır oluşu düşük, programı takımla aynı`,`${lowIds.length} athlete(s) with low readiness on the team program`),
+      L('Bugünkü check-in\'e göre hazır oluşları ≤2/5 ve bireysel bir programları yok. Hacmi ya da yoğunluğu onlar için düşür.',
+        'Their readiness is ≤2/5 in today\'s check-in and they have no individual program. Lower volume or intensity for them.'),{athletes:lowIds});
+  }
+
+  /* 10) MAÇTAN SONRA: kim ne kadar oynadı. MD+1'de çok oynayan toparlanır, az oynayan
+     telafi (top-up) yapar; ikisi aynı programdaysa söylenir. */
+  if((mdx.mdN===1||mdx.mdN===2)&&mdx.prev){
+    const mp=asMatchPlay(team,mdx.prev.date);
+    if(mp&&!mp.hasData&&mdx.prev.date<=todayKey)add('info','play-none',L('Maçta oynanan süreler girilmemiş','Match minutes are not entered'),
+      L('Sporcuların maçta oynadığı süre ve RPE girilince (maç penceresi ya da check-in) MD+1 / MD+2 planı oyuncu oyuncu değerlendirilir.',
+        'Once players\' minutes and RPE are in (match window or check-in), MD+1 / MD+2 is checked player by player.'));
+    else if(mp&&mp.hasData&&mdx.mdN===1&&tl.length&&mp.high.length&&mp.low.length){
+      const byId=new Map(athletes.map(a=>[a.id,a]));
+      const sig=id=>{const a=byId.get(id);if(!a)return'';const pr=progOf(a);
+        return pr.sessions.filter(x=>!asIsEvent(x)).map(x=>String(x.id)).sort().join(',')+(pr.individual?'*':'');};
+      const hs=new Set(mp.high.map(p=>sig(p.id))),ls=new Set(mp.low.map(p=>sig(p.id)));
+      const same=[...hs].some(x=>ls.has(x));
+      const grp={high:mp.high.map(p=>p.id),low:mp.low.map(p=>p.id)};
+      if(same)add('watch','play-split',L('Çok ve az süre alanlar aynı programda','High- and low-minute players share one program'),
+        isRecovery?L(`Maçta az süre alan ${mp.low.length} sporcu maç yükünü almadı; onlara kısa bir telafi (top-up) bloğu ekle: hız/kondisyon ya da kuvvet. Çok oynayan ${mp.high.length} sporcu toparlanmada kalsın.`,
+            `${mp.low.length} low-minute player(s) missed the match load; add a short top-up block for them (speed/conditioning or strength). The ${mp.high.length} high-minute player(s) stay on recovery.`)
+          :L(`Maçta çok oynayan ${mp.high.length} sporcu bugün toparlanmalı; yoğun iş yalnızca az süre alan ${mp.low.length} sporcuya (telafi). Programı iki gruba ayır.`,
+            `The ${mp.high.length} high-minute player(s) should recover today; keep the hard work for the ${mp.low.length} low-minute player(s) as a top-up. Split the program in two.`),
+        {groups:grp,maxMin:mp.maxMin});
+      else add('good','play-split',L('Program maçtaki süreye göre ayrılmış','The program is split by minutes played'),
+        L('Çok oynayanlarla az oynayanların programı farklı.','High- and low-minute players have different programs.'),{groups:grp,maxMin:mp.maxMin});
+    }
+    if(mp&&mp.hasData&&mp.hard.length&&mdx.mdN<=2)add('info','play-hard',L(`${mp.hard.length} sporcu maçı çok zor algıladı (RPE ≥9)`,`${mp.hard.length} player(s) rated the match very hard (RPE ≥9)`),
+      L('Bu sporcuların MD+1 / MD+2 yükünü takımdan bir adım hafif tut.','Keep their MD+1 / MD+2 load a step below the squad.'),{athletes:mp.hard.map(p=>p.id)});
+  }
+
+  /* 11) Veri eksikleri — puanı düşürmez, güveni söyler */
   if(tl.some(x=>!x.l.dur))add('info','nodur',L('Süre girilmemiş seans var','A session has no duration'),
     L('Süre olmadan yük hesaplanamaz; değerlendirme eksik kalır.','Without a duration its load cannot be computed, so the check is partial.'));
   if(tl.some(x=>x.l.src==='est'&&x.l.dur>0))add('info','estrpe',L('Yoğunluk tahmini','Intensity is estimated'),
@@ -347,7 +620,8 @@ function asEvaluateDay(team,dk,opts){
   const pen=checks.reduce((t,c)=>t+(AS_PEN[c.level]||0),0);
   const score=Math.max(5,Math.min(100,100-pen));
   checks.sort((a,b)=>AS_LV_ORDER[a.level]-AS_LV_ORDER[b.level]);
-  return{...base,status:'ok',score,verdict:asVerdict(score),checks,target:{names:nm,load:tLoad,maxRpe:tMaxRpe,duration:tDur}};
+  return{...base,status:'ok',score,verdict:asVerdict(score),checks,
+    target:{names:nm,load:tLoad,maxRpe:tMaxRpe,duration:tDur,sc:tl.length>0,tests:tests.map(t=>t.name)}};
 }
 
 /* ---- GÜNLÜK RAPOR -------------------------------------------------------------- */
@@ -368,10 +642,16 @@ function asDailyReport(team,dk){
 
   const items=[];
   const add=(level,id,text,extra)=>items.push({level,id,text,...(extra||{})});
-  if(squad.injured.length)add('high','injured',L(`${squad.injured.length} sporcu sakatlık nedeniyle kadro dışı`,`${squad.injured.length} athlete(s) out injured`),{athletes:squad.injured.map(x=>x.id)});
+  /* Sakatlık kaydı açık olmak kadro dışı demek değil (bireysel programla çalışıyor olabilir):
+     bilgi olarak söylenir; uyarı ancak programla çakışma varsa (aşağıda, programdan) gelir. */
+  if(squad.injured.length)add('info','injured',L(`${squad.injured.length} sporcunun açık sakatlık kaydı var`,`${squad.injured.length} athlete(s) with an open injury`),{athletes:squad.injured.map(x=>x.id)});
+  const lift=(ev,when)=>{if(ev.status!=='ok')return;
+    ev.checks.filter(c=>c.id==='inj-conflict'||c.id==='pain-conflict'||c.id==='play-split'&&c.level==='watch'||c.id==='test-md'||c.id==='test-pre').forEach(c=>
+      add(c.level==='high'?'high':'watch',c.id+'-'+when,`${when==='t'?L('Bugün','Today'):L('Yarın','Tomorrow')}: ${c.title}`,{athletes:c.athletes,items:c.items,goEval:ev.date}));};
+  lift(fit,'t');lift(fitTomorrow,'n');
   const hiRisk=risks.filter(r=>r.severity==='high');
   if(hiRisk.length)add('high','risk',L(`${hiRisk.length} sporcuda yüksek yük uyarısı (ACWR / monotoni)`,`${hiRisk.length} athlete(s) with a high load warning (ACWR / monotony)`),{athletes:hiRisk.map(r=>r.athleteId)});
-  if(squad.pain.length)add('high','pain',L(`${squad.pain.length} sporcu orta/şiddetli ağrı bildirdi`,`${squad.pain.length} athlete(s) reported moderate/severe pain`),{athletes:squad.pain.map(x=>x.id)});
+  if(squad.pain.length)add('watch','pain',L(`${squad.pain.length} sporcu orta/şiddetli ağrı bildirdi`,`${squad.pain.length} athlete(s) reported moderate/severe pain`),{athletes:squad.pain.map(x=>x.id)});
   if(squad.low.length)add('watch','low',L(`${squad.low.length} sporcunun hazır oluşu düşük (≤2/5)`,`${squad.low.length} athlete(s) with low readiness (≤2/5)`),{athletes:squad.low.map(x=>x.id)});
   const midRisk=risks.filter(r=>r.severity!=='high');
   if(midRisk.length)add('watch','risk2',L(`${midRisk.length} sporcuda yük takibi önerisi`,`${midRisk.length} athlete(s) to watch on load`),{athletes:midRisk.map(r=>r.athleteId)});
@@ -384,10 +664,18 @@ function asDailyReport(team,dk){
   if(!todayS.length)add('info','empty',mdx.md==='MD+1'?L('Bugün takvimde seans yok — maç ertesi dinlenme günü.','Nothing on the calendar today — the rest day after the match.')
     :L('Bugün takvimde seans yok.','Nothing on the calendar today.'));
   if(mdx.toNext!=null&&mdx.toNext>0&&mdx.toNext<=2)add('info','match',L(`Maça ${mdx.toNext} gün: hacmi düşük tut, tazeliği koru.`,`${mdx.toNext} day(s) to the match: keep volume low, protect freshness.`));
+  /* Maç: bugün maç varsa; dün/önceki gün maç olduysa kimin ne kadar oynadığı. */
+  const todayMatch=asDaySessions(days,dk).find(s=>sesKind(s)==='match');
+  if(todayMatch)add('info','matchday',L(`Bugün maç günü${sesKindLine(todayMatch)?' ('+sesKindLine(todayMatch)+')':''}`,`Match day today${sesKindLine(todayMatch)?' ('+sesKindLine(todayMatch)+')':''}`));
+  const play=(mdx.mdN===1||mdx.mdN===2)&&mdx.prev?asMatchPlay(team,mdx.prev.date):null;
+  if(play&&play.hasData&&play.high.length)add('info','play',L(`Maçta ${play.high.length} sporcu çok, ${play.low.length} sporcu az süre aldı (en uzun ${play.maxMin} dk)`,
+    `${play.high.length} player(s) played a lot, ${play.low.length} little in the match (longest ${play.maxMin} min)`),{goEval:dk});
+  else if(play&&!play.hasData)add('info','play',L('Son maçın oyuncu süreleri girilmemiş','Minutes from the last match are not entered'));
+  const indivToday=athletes.filter(a=>asAthDay(team,a,dk).individual).map(a=>a.id);
   if(!items.some(x=>x.level==='high'||x.level==='watch'))add('good','clear',L('Kritik bir uyarı yok — plan yolunda.','No critical flags — the plan is on track.'));
   items.sort((a,b)=>AS_LV_ORDER[a.level]-AS_LV_ORDER[b.level]);
   return{date:dk,md:mdx.md,mdN:mdx.mdN,next:mdx.next,toNext:mdx.toNext,prev:mdx.prev,phase,loads,
-    today:todayS,tomorrow:tomorrowS,squad,risks,fit,fitTomorrow,items};
+    today:todayS,tomorrow:tomorrowS,squad,risks,fit,fitTomorrow,items,play,indivToday};
 }
 
 /* ---- HAFTALIK PROGRAM ------------------------------------------------------------
@@ -414,7 +702,8 @@ function asEvaluateWeek(team,dk,opts){
     const k=asShift(ws,i);
     const ev=asEvaluateDay(team,k,{todayKey});
     const ss=asDaySessions(days,k);
-    list.push({date:k,wd:i,md:ev.md,mdN:ev.mdN,load:f(k),hard:asDayHardness(days,k),
+    const hard=asDayHardness(days,k);
+    list.push({date:k,wd:i,md:ev.md,mdN:ev.mdN,timing:ev.timing,load:f(k),hard,level:asIntensityLevel(hard),
       match:ss.some(s=>sesKind(s)==='match'),sessions:ev.sessions,status:ev.status,score:ev.score,
       verdict:ev.verdict,checks:ev.checks,
       strength:ss.filter(s=>sesKind(s)!=='match'&&sesKind(s)!=='test'&&sessionType(s)==='strength').length});
@@ -439,7 +728,9 @@ function asEvaluateWeek(team,dk,opts){
   const dn=k=>dnL((parseD(k).getDay()+6)%7);
 
   /* 1) Gözden geçirilmesi gereken günler (cezası günün kendi puanında: burada yalnızca özet) */
-  const bad=scored.filter(d=>d.score<60),care=scored.filter(d=>d.score>=60&&d.score<80);
+  /* Geçmiş gün düzeltilemez: "gözden geçir" yalnızca bugün ve sonrası için söylenir. */
+  const ahead=scored.filter(d=>d.timing!=='past');
+  const bad=ahead.filter(d=>d.score<60),care=ahead.filter(d=>d.score>=60&&d.score<80);
   if(bad.length)add('high','days-review',L(`${bad.length} günün programı gözden geçirilmeli`,`${bad.length} day(s) need a review`),
     bad.map(d=>`${dn(d.date)}${d.md?` (${d.md})`:''}: ${d.checks.find(c=>c.level==='high')?.title||d.verdict.label}`).join(' · '),
     {dates:bad.map(d=>d.date),noPen:true});
@@ -497,7 +788,7 @@ function asEvaluateWeek(team,dk,opts){
   return{...base,status:'ok',score,verdict:asVerdict(score),checks,stats};
 }
 
-/* ---- Yapay zekâya giden gerçekler (sporcular kodlu) --------------------------- */
+/* ---- Sporcu kodları: yapay zekâya ad gitmez ------------------------------------ */
 function asCodebook(athletes){
   const byId=new Map(),byCode=new Map();
   (athletes||[]).filter(Boolean).forEach((a,i)=>{const c=`A${i+1}`;byId.set(a.id,c);byCode.set(c,String(a.name||'').trim()||c);});
@@ -506,87 +797,202 @@ function asCodebook(athletes){
     restore:txt=>String(txt||'').replace(/\[A(\d{1,4})\]/g,(m,n)=>byCode.get('A'+n)||m)
       .replace(/\bA(\d{1,4})\b/g,(m,n)=>byCode.get('A'+n)||m)};
 }
-const asSesFact=s=>({name:s.name,kind:s.kind,type:s.type,region:s.region||undefined,minutes:s.duration,
-  rpe:s.rpe,rpe_source:s.rpeSrc==='est'?'estimated':s.rpeSrc==='ex'?'exercise RPEs':s.rpeSrc==='au'?'logged AU':'planned RPE',
-  load_au:s.au,exercises:s.ex||undefined,sets:s.sets||undefined});
-function asDailyFacts(r,cb){
+/* ---- Yapay zekâya giden gerçekler -------------------------------------------------
+   Kurallar (asRules) kadar önemli olan, gerçeklerin DOĞRU biçimde gitmesi:
+   · Maç: rakip, iç/dış saha, sonuç — süre, RPE, yük YOK (takımın değil sporcunun sayısı).
+     Oyuncuların süresi ve RPE'si varsa ayrıca gider (match_play).
+   · Test: seçilen testlerin adları — süre, RPE, yük YOK.
+   · S&C / takım antrenmanı: süre, RPE (kaynağıyla), yük, egzersizler.
+   · Her gün için: geçmiş mi, bugün mü, ileride mi (timing). Geçmiş güne öneri yazılmaz.
+   · Bireysel programlar: sporcunun kendi takvimindeki bireyselleştirilmiş / kendine ait seanslar.
+   · Sporcular kodludur ([A3]); bulgulardaki sporcu ayrıntıları da kodla gider. */
+function asExList(s,cap){
+  const out=[];
+  ((s&&s.blocks)||[]).forEach(b=>((b&&b.exercises)||[]).forEach(e=>{const n=String((e&&e.name)||'').trim();
+    if(n&&out.length<cap)out.push([n,e.sets&&`${e.sets}x${e.reps||''}`,e.rpe&&`RPE ${e.rpe}`,e.load&&`@${e.load}`].filter(Boolean).join(' '));}));
+  return out;
+}
+const asRpeSrc=src=>src==='est'?'estimated from session type':src==='ex'?'from exercise RPEs':src==='au'?'logged':src==='rpe'?'planned session RPE':undefined;
+function asSesFact(b){
+  if(b.kind==='match')return{session:b.name,kind:'match',opponent:b.opponent||undefined,venue:b.venue||undefined,result:b.score||undefined};
+  if(b.kind==='test')return{session:b.name,kind:'test',tests:b.tests&&b.tests.length?b.tests:'no tests picked yet'};
+  return{session:b.name,kind:b.kind==='tp'?'team practice':'S&C',type:b.type,region:b.region||undefined,minutes:b.duration||undefined,
+    rpe:b.rpe,rpe_source:asRpeSrc(b.rpeSrc),load_au:b.au||undefined,exercises:b.ex||undefined,sets:b.sets||undefined};
+}
+function asSesFactFull(s,cap){
+  const b=asSesBrief(s);const f=asSesFact(b);
+  if(b.kind!=='match'&&b.kind!=='test'){const ex=asExList(s,cap==null?12:cap);if(ex.length)f.exercise_list=ex;}
+  return f;
+}
+/* Kısa tek satır (komşu günler için). */
+function asSesLine(s){
+  const b=asSesBrief(s);
+  if(b.kind==='match')return`MATCH${b.opponent?` ${b.venue==='away'?'@':'vs'} ${b.opponent}`:''}${b.score?` (${b.score})`:''}`;
+  if(b.kind==='test')return`TEST: ${(b.tests||[]).join(', ')||'tests not picked'}`;
+  return`${b.name} (${b.kind==='tp'?'team practice':b.type}${b.duration?`, ${b.duration} min`:''}${b.rpe!=null?`, RPE ${b.rpe}${b.rpeSrc==='est'?' est.':''}`:''})`;
+}
+/* O gün bireysel programı olan sporcular ve programları. */
+function asIndivFacts(team,dk,cb,cap){
+  const list=[];let n=0;
+  ((team&&team.athletes)||[]).filter(Boolean).forEach(a=>{
+    const pr=asAthDay(team,a,dk);if(!pr.individual)return;n++;
+    if(list.length>=(cap==null?8:cap))return;
+    list.push({athlete:cb.code(a.id),
+      program:[...pr.indiv.map(s=>({...asSesFactFull(s,6),individualized_version_of_team_session:true})),...pr.extra.map(s=>({...asSesFactFull(s,6),own_session:true}))]});
+  });
+  return n?{athletes_with_individual_program:n,shown:list}:undefined;
+}
+function asCheckFact(c,cb){
+  const out={level:c.level,finding:c.title,detail:c.detail||undefined};
+  if(c.athletes&&c.athletes.length)out.athletes=c.athletes.map(cb.code).filter(Boolean);
+  if(c.items&&c.items.length)out.per_athlete=c.items.map(x=>({athlete:cb.code(x.id),
+    [x.kind==='pain'?'pain_area':'injury_area']:x.where||asRegionName(x.region),region:x.region||undefined,
+    conflicting_work:x.hits,has_individual_program:!!x.individual}));
+  if(c.groups)out.groups={high_minute_players:c.groups.high.map(cb.code),low_minute_players:c.groups.low.map(cb.code),longest_minutes:c.maxMin};
+  if(c.dates)out.days=c.dates;
+  return out;
+}
+function asPlayFacts(mp,cb){
+  if(!mp)return undefined;
+  if(!mp.hasData)return{match_date:mp.date,opponent:mp.opponent||undefined,minutes_entered:false};
+  return{match_date:mp.date,opponent:mp.opponent||undefined,result:mp.score||undefined,longest_minutes:mp.maxMin,
+    players:mp.players.slice(0,20).map(p=>({athlete:cb.code(p.id),minutes:p.min==null?undefined:p.min,rpe:p.rpe==null?undefined:p.rpe,srpe_au:p.load==null?undefined:p.load})),
+    high_minute_players:mp.high.map(p=>cb.code(p.id)),low_minute_players:mp.low.map(p=>cb.code(p.id)),
+    rated_very_hard_rpe9plus:mp.hard.map(p=>cb.code(p.id))};
+}
+function asSquadFacts(sq,cb,team,dk){
+  return{checkins:`${sq.n}/${sq.total}`,avg_readiness_1to5:sq.avg,
+    low_readiness:sq.low.map(x=>cb.code(x.id)).filter(Boolean),
+    pain:sq.pain.map(x=>({athlete:cb.code(x.id),where:x.where||undefined,severity_0to3:x.max})),
+    open_injuries:sq.injured.map(x=>({athlete:cb.code(x.id),area:x.where||asRegionName(x.region)||undefined,
+      on_individual_program_today:team?asAthDay(team,(team.athletes||[]).find(a=>a&&a.id===x.id)||{id:x.id},dk).individual:undefined}))};
+}
+function asDayFacts(team,dk,cb,todayKey){
+  const ss=asDaySessions(team.days,dk);
+  return{date:dk,weekday:dnL((parseD(dk).getDay()+6)%7),timing:dk<todayKey?'past':dk===todayKey?'today':'upcoming',
+    sessions:ss.map(s=>asSesFactFull(s,10)),individual_programs:asIndivFacts(team,dk,cb,6)};
+}
+function asDailyFacts(r,cb,team){
   const ids=a=>(a||[]).map(cb.code).filter(Boolean);
+  const t=team||{days:{},athletes:[]};
+  const fitF=ev=>ev&&ev.status==='ok'?{score:ev.score,verdict:ev.verdict.label,findings:ev.checks.filter(c=>c.level!=='info'||/^test|^play/.test(c.id)).map(c=>asCheckFact(c,cb))}:undefined;
   return{date:r.date,weekday:dnL((parseD(r.date).getDay()+6)%7),
-    season_phase:r.phase.name,week_plan:r.phase.week,
-    match_day:r.md,next_match:r.next?{date:r.next.date,in_days:r.toNext,name:r.next.name||undefined}:null,
-    today:r.today.map(asSesFact),tomorrow:r.tomorrow.map(asSesFact),
-    load:{last7_au:Math.round(r.loads.acute),prev7_au:Math.round(r.loads.prev7),change_pct:r.loads.change==null?null:Math.round(r.loads.change*100),
-      acwr:asR2(r.loads.acwr),week_monotony:asR2(r.loads.mono)},
-    squad:{checkins:`${r.squad.n}/${r.squad.total}`,avg_readiness_1to5:r.squad.avg,
-      low_readiness:ids(r.squad.low.map(x=>x.id)),
-      pain:r.squad.pain.map(x=>({athlete:cb.code(x.id),where:x.where||undefined})),
-      injured_out:r.squad.injured.map(x=>({athlete:cb.code(x.id),where:x.where||undefined}))},
+    season_phase:r.phase.name,week_plan:r.phase.week,match_day_label:r.md,
+    next_match:r.next?{date:r.next.date,in_days:r.toNext,name:r.next.name||undefined}:null,
+    today:{...asDayFacts(t,r.date,cb,r.date),program_fit:fitF(r.fit)},
+    tomorrow:{...asDayFacts(t,asShift(r.date,1),cb,r.date),program_fit:fitF(r.fitTomorrow)},
+    last_match_play:asPlayFacts(r.play,cb),
+    team_load:{last7_au:Math.round(r.loads.acute),prev7_au:Math.round(r.loads.prev7),change_pct:r.loads.change==null?null:Math.round(r.loads.change*100),
+      acwr:asR2(r.loads.acwr),week_monotony:asR2(r.loads.mono),
+      note:'S&C and practice loads; a match or test counts only when its load was logged'},
+    squad:asSquadFacts(r.squad,cb,t,r.date),
     load_alerts:(r.risks||[]).map(x=>({athlete:cb.code(x.athleteId),reason:x.metric,value:asR2(x.value),severity:x.severity})),
-    today_program_fit:r.fit.status==='ok'?{score:r.fit.score,verdict:r.fit.verdict.label,findings:r.fit.checks.filter(c=>c.level!=='info').map(c=>`${c.level}: ${c.title}`)}:null,
     flags:r.items.map(x=>`${x.level}: ${x.text}`)};
 }
-function asEvalFacts(ev,team,cb){
-  const days=(team&&team.days)||{};
+function asEvalFacts(ev,team,cb,todayKey){
+  const tk=todayKey||fmt(today);
   const around=[];
   for(let i=-2;i<=2;i++){if(!i)continue;const k=asShift(ev.date,i);
-    around.push({day_offset:i,date:k,sessions:asDaySessions(days,k).map(s=>{const b=asSesBrief(s);return`${b.name} (${b.kind==='sc'?b.type:b.kind}, ${b.duration} min, RPE ${b.rpe})`;})});}
-  return{date:ev.date,weekday:dnL((parseD(ev.date).getDay()+6)%7),match_day:ev.md,
+    around.push({day_offset:i,date:k,timing:k<tk?'past':k===tk?'today':'upcoming',sessions:asDaySessions(team.days,k).map(asSesLine)});}
+  const sq=asSquadState(asParticipantsOfDay(team,ev.date),tk);
+  const mp=(ev.mdN===1||ev.mdN===2)?asRecentMatch(team,ev.date,2):null;
+  return{...asDayFacts(team,ev.date,cb,tk),match_day_label:ev.md,
     next_match:ev.next?{date:ev.next.date,in_days:ev.toNext}:null,season_phase:ev.phase.name,week_plan:ev.phase.week,
-    program:asDaySessions(days,ev.date).map(s=>{const b=asSesBrief(s);
-      const exs=[];((s.blocks)||[]).forEach(bl=>((bl&&bl.exercises)||[]).forEach(e=>{const n=String((e&&e.name)||'').trim();
-        if(n&&exs.length<24)exs.push([n,e.sets&&`${e.sets}x${e.reps||''}`,e.rpe&&`RPE ${e.rpe}`,e.load].filter(Boolean).join(' '));}));
-      return{...asSesFact(b),exercise_list:exs.length?exs:undefined};}),
-    neighbouring_days:around,
+    neighbouring_days:around,previous_match_play:asPlayFacts(mp,cb),
+    athletes_status:asSquadFacts(sq,cb,team,ev.date),
     load:{day_au:Math.round(ev.loads.day),typical_day_au:ev.loads.typical==null?null:Math.round(ev.loads.typical),
       acute7_au:Math.round(ev.loads.acute),chronic_weekly_au:Math.round(ev.loads.chronic),acwr:asR2(ev.loads.acwr),week_monotony:asR2(ev.loads.mono)},
-    fit_score:ev.score,verdict:ev.verdict&&ev.verdict.label,
-    findings:ev.checks.map(c=>({level:c.level,title:c.title,detail:c.detail,athletes:(c.athletes||[]).map(cb.code).filter(Boolean)}))};
+    fit_score:ev.score,verdict:ev.verdict&&ev.verdict.label,findings:ev.checks.map(c=>asCheckFact(c,cb))};
 }
-/* Haftanın bütün programı: her gün seansları (egzersiz listesiyle), maça göre yeri, yükü,
-   günün uygunluğu ve bulguları; hafta düzeyinin sayıları ve bulguları. */
-function asWeekFacts(wk,team,cb){
-  const days=(team&&team.days)||{};
-  let exBudget=60;
-  const sesOf=k=>asDaySessions(days,k).map(s=>{const b=asSesBrief(s);
-    const exs=[];((s.blocks)||[]).forEach(bl=>((bl&&bl.exercises)||[]).forEach(e=>{const n=String((e&&e.name)||'').trim();
-      if(n&&exs.length<10&&exBudget>0){exBudget--;exs.push([n,e.sets&&`${e.sets}x${e.reps||''}`,e.rpe&&`RPE ${e.rpe}`].filter(Boolean).join(' '));}}));
-    return{...asSesFact(b),exercise_list:exs.length?exs:undefined,athletes:Array.isArray(s.athletes)&&s.athletes.length?s.athletes.map(x=>cb.code(typeof x==='object'&&x?x.id:x)).filter(Boolean):undefined};});
-  return{week:`${wk.weekStart} – ${wk.weekEnd}`,season_phase:wk.phase.name,week_plan:wk.phase.week,
+/* Bir güne katılan sporcular (seanslara atanmış ya da o gün kendi programı olan). */
+function asParticipantsOfDay(team,dk){
+  const ath=((team&&team.athletes)||[]).filter(Boolean);
+  const m=new Map();
+  asDaySessions(team.days,dk).filter(s=>sesKind(s)!=='match').forEach(s=>asParticipants(s,ath).forEach(a=>m.set(a.id,a)));
+  ath.forEach(a=>{if(asDaySessions(a.days||{},dk).length)m.set(a.id,a);});
+  return[...m.values()];
+}
+/* Haftanın bütün programı. */
+function asWeekFacts(wk,team,cb,todayKey){
+  const tk=todayKey||fmt(today);
+  const sqToday=asSquadState(((team&&team.athletes)||[]).filter(Boolean),tk);
+  return{week:`${wk.weekStart} – ${wk.weekEnd}`,today:tk,season_phase:wk.phase.name,week_plan:wk.phase.week,
     next_match_after_week:wk.nextMatch?{date:wk.nextMatch.date,name:wk.nextMatch.name||undefined}:null,
-    days:wk.days.map(d=>({date:d.date,weekday:dnL(d.wd),match_day:d.md,load_au:Math.round(d.load),hardest_rpe:d.hard||undefined,
-      sessions:sesOf(d.date),fit_score:d.score==null?undefined:d.score,
-      findings:d.status==='ok'?d.checks.filter(c=>c.level==='high'||c.level==='watch').map(c=>`${c.level}: ${c.title}`):undefined})),
+    days:wk.days.map(d=>({...asDayFacts(team,d.date,cb,tk),match_day_label:d.md,intensity:d.level,
+      load_au:Math.round(d.load)||undefined,fit_score:d.score==null?undefined:d.score,
+      findings:d.status==='ok'?d.checks.filter(c=>c.level!=='good'&&!(c.level==='info'&&/nodur|estrpe/.test(c.id))).map(c=>asCheckFact(c,cb)):undefined,
+      match_play:d.match&&d.date<=tk?asPlayFacts(asMatchPlay(team,d.date),cb):undefined})),
     load:{week_total_au:Math.round(wk.stats.total),previous_week_au:Math.round(wk.stats.prevWeek),
-      change_pct:wk.stats.change==null?null:Math.round(wk.stats.change*100),acwr_end_of_week:asR2(wk.loads.acwr),week_monotony:asR2(wk.loads.mono)},
+      change_pct:wk.stats.change==null?null:Math.round(wk.stats.change*100),acwr_end_of_week:asR2(wk.loads.acwr),week_monotony:asR2(wk.loads.mono),
+      note:'S&C and practice loads; a match or test counts only when its load was logged'},
     summary:{training_days:wk.stats.trainDays,rest_days:wk.stats.rest,hard_days:wk.stats.hard,longest_hard_run:wk.stats.maxRun,
       strength_sessions:wk.stats.strength,matches:wk.stats.matches,average_day_fit:wk.stats.avgFit},
+    squad_now:{open_injuries:sqToday.injured.map(x=>({athlete:cb.code(x.id),area:x.where||asRegionName(x.region)||undefined})),
+      pain_today:sqToday.pain.map(x=>({athlete:cb.code(x.id),where:x.where||undefined}))},
     week_fit_score:wk.score,verdict:wk.verdict&&wk.verdict.label,
-    week_findings:wk.checks.map(c=>({level:c.level,title:c.title,detail:c.detail}))};
+    week_findings:wk.checks.map(c=>asCheckFact(c,cb))};
+}
+
+/* ---- ASİSTANIN ANTRENÖRLÜK KURALLARI ----------------------------------------------
+   Üç istemin (günlük, gün, hafta) ortak gövdesi. Koçun geri bildirimiyle yazıldı; her
+   madde gerçek bir hatayı önler (tahmini maç yükü, sakat sporcuyu programdan çıkarma,
+   geçmiş günü değiştirme, testi uydurma...). Bir kural değişirse üç yer birden değişir. */
+function asRules(){
+  return`HOW TO THINK — you are an experienced S&C coach for a team sport (basketball by default), talking to a colleague.
+FACTS
+- Every number, session, exercise, test and result comes from the FACTS JSON. Never invent, estimate or recompute them. If something you would need is missing, do not guess; say it in a few words only if it blocks a decision.
+- Do not restate the calendar ("there is a session at…", "60 minutes, RPE 5"). The coach wrote it. Interpret it: what it means and what to do.
+TIME
+- Every day has "timing": past, today or upcoming. A past day cannot be changed: never suggest cancelling, moving, shortening or converting a past day. Use past days only as context (load already done, minutes played) for today and upcoming days.
+MATCHES
+- A match has no team duration, RPE or load. Minutes and effort are individual. Never write a match's minutes, RPE or AU as if it were the team's.
+- Before a match: talk about freshness (MD-1 short and sharp, MD-2 lower volume) and players with pain or low readiness.
+- After a match use match_play: high-minute players recover on MD+1 (mobility, low intensity, flush); low-minute players and DNPs need a top-up (short conditioning/speed or strength) on MD+1 or MD+2. A player who rated the match RPE ≥9 gets a lighter next day. If minutes are not entered, say once that the MD+1 plan cannot be individualised yet.
+TEST DAYS
+- A test session has no meaningful duration or RPE: never mention them. Judge it by WHICH tests were picked (the "tests" list — use those names only, never call them anything else), the order (screening/mobility → jumps → sprint/COD → strength → conditioning last), timing (maximal tests not on MD+1 or MD-1; ≥72 h after a match), and athletes whose pain or injury area is loaded by those tests (findings with per_athlete).
+INJURIES AND PAIN
+- An open injury does NOT mean the athlete is out of training: most train on an individual or rehab program. NEVER suggest removing an injured athlete from a session or from the program, and do not tell the coach to "follow up on" an injury in general.
+- Mention an injured or sore athlete only when a finding shows conflicting_work for them, and then name the movement and give a region-appropriate swap (e.g. knee: jumps/squats → hip-dominant work such as RDL or hip thrust, upper body, isometrics; ankle: plyometrics/sprints → bike or upper body; hamstring: sprint/hinge → isometrics, squat pattern; shoulder: press/pull → lower body, core). If they already have an individual program, judge that program.
+INDIVIDUAL PROGRAMS
+- Athletes may have their own program in their personal calendar (individual_programs). Judge those athletes by their own program, not by the team session, and do not suggest individualising for someone who already has it.
+STYLE
+- Each point must be specific and actionable: name the day (weekday + MD label) and, when it is about players, their codes; say exactly what to change (volume, intensity, exercise swap, order, splitting a group). No generic advice like "monitor athletes", "ensure recovery", "communicate with the team".
+- Mention missing check-ins at most once and only if it changes a decision today.
+- If there is little to say, be brief. Fewer, better points.
+- Athletes appear as codes like [A3]: keep the codes exactly as written, never guess names. Do not diagnose and do not predict injuries.
+- Write in ${asLangName()}. Plain markdown only (bullets and **bold**), no headings, no tables.`;
 }
 const asLangName=()=>L('Türkçe','English');
 function asSystemDaily(){
-  return`You are the personal assistant of a strength & conditioning coach, inside the CoachOS app. You receive a JSON of facts the app computed for TODAY. Write the coach's daily briefing:
-- one short opening line on the state of the team,
-- then 3 to 5 bullet points: what matters today and exactly what to do about it,
-- end with one line starting with "${L('Bugünün odağı:','Today\'s focus:')}".
-Rules: use ONLY the facts given; never invent numbers, names, sessions or results, and never recompute the numbers. If something important is missing, say so in a few words. Athletes appear as codes like [A3]: keep these codes exactly as written, never guess who they are. Do not diagnose and do not predict injuries. At most 150 words. Write in ${asLangName()}. Plain markdown only (bullets and **bold**), no headings, no tables.`;
+  return`You are the personal assistant of a strength & conditioning coach inside the CoachOS app. You receive the facts the app computed for TODAY (and tomorrow).
+Write the coach's morning briefing:
+- one opening sentence: what kind of day this is (match-day label, phase) and the single most important thing,
+- 2 to 4 bullets: decisions for today, and for tomorrow only if something must be prepared today,
+- a last line starting with "${L('Bugünün odağı:','Today\'s focus:')}".
+At most 140 words.
+
+${asRules()}`;
 }
 function asSystemEval(){
-  return`You are the personal assistant of a strength & conditioning coach, inside the CoachOS app. The coach has written a training program for one day of the calendar. You receive the app's facts: where the day sits relative to matches (MD-1 = day before a match, MD+1 = day after), the season phase, the program, the neighbouring days, the loads, and the app's own fit score with its findings.
-Write:
-- one sentence on how well this program fits that day of the calendar, consistent with the app's score,
-- 2 to 4 bullet points of concrete adjustments (volume, intensity, exercise choice, moving the session to another day), each tied to a finding or a fact,
-- if the program already fits well, say what makes it fit and keep adjustments optional.
-Rules: use ONLY the facts given; never invent numbers or change the score. Athletes appear as codes like [A3]: keep them exactly as written. Do not diagnose. At most 170 words. Write in ${asLangName()}. Plain markdown only (bullets and **bold**), no headings, no tables.`;
+  return`You are the personal assistant of a strength & conditioning coach inside the CoachOS app. The coach asks you to review ONE day of the calendar. You receive the facts: the day's timing, where it sits relative to matches, its program (team sessions, individual programs, tests), the neighbouring days, the athletes' status, the loads and the app's own fit score with its findings.
+If the day is upcoming or today, write:
+- one sentence on how well the program fits this day, consistent with the app's score,
+- 2 to 4 bullets of concrete adjustments, each tied to a finding or a fact; if it already fits, say why and keep changes optional.
+If the day is in the past, write a short review instead: what the day did for the week (one sentence) and 1 to 3 bullets on what to do on TODAY and the upcoming days because of it. Never suggest changing the past day itself.
+Never change the score. At most 170 words.
+
+${asRules()}`;
 }
 function asSystemWeek(){
-  return`You are the personal assistant of a strength & conditioning coach, inside the CoachOS app. The coach asks you to review the WHOLE WEEK's training program. You receive the app's facts: every day of the week (Mon–Sun) with its sessions and exercises, where it sits relative to matches (MD-1 = day before a match, MD+1 = day after), its load and the app's fit score for that day; plus the week totals, the season phase, the week plan and the app's weekly fit score with its findings.
+  return`You are the personal assistant of a strength & conditioning coach inside the CoachOS app. The coach asks you to review the WHOLE WEEK. You receive every day (Mon–Sun) with its timing (past/today/upcoming), match-day label, sessions and exercises, tests, individual programs, intensity, load and the app's fit score and findings; plus the week totals, the season phase and the app's weekly score.
 Write, in this order:
-- one or two sentences on how well the week is built around the match(es) and the season phase, consistent with the app's weekly score,
+- one or two sentences on how the week is built around the match(es) and the phase, consistent with the app's weekly score (you may refer to past days here as what already happened),
 - **${L('Güçlü yanlar','What works')}**: 1–2 bullets,
-- **${L('Öneriler','Adjustments')}**: 3–5 bullets, each naming the day (weekday and MD label) and a concrete change: move a session, cut volume, lower intensity, swap or add an exercise, add a rest/recovery day. Tie each to a fact or finding,
-- end with one line starting with "${L('Haftanın odağı:','Focus of the week:')}".
-Rules: use ONLY the facts given; never invent numbers, sessions or results, and never change the scores. Judge the distribution across the week (hard–easy pattern, match-day structure, strength placement, rest), not each day in isolation. Athletes appear as codes like [A3]: keep them exactly as written. Do not diagnose. At most 230 words. Write in ${asLangName()}. Plain markdown only (bullets and **bold**), no headings, no tables.`;
+- **${L('Öneriler','Adjustments')}**: 2–5 bullets, ONLY for today and upcoming days, each naming the day (weekday + MD label) and a concrete change. If every remaining day already fits, say so in one bullet,
+- a last line starting with "${L('Haftanın odağı:','Focus of the week:')}".
+Judge the distribution across the week (hard–easy pattern, match-day structure, strength placement, rest, individual programs), not each day in isolation. Never change the scores. At most 230 words.
+
+${asRules()}`;
 }
 
 /* ---- Yapay zekâ çağrısı -----------------------------------------------------------
@@ -779,13 +1185,29 @@ function AsAthleteChips({ids,athletes}){
   return(<div className="as-chips">{shown.map(a=><span key={a.id} className="as-chip">{String(a.name||'—')}</span>)}
     {list.length>shown.length&&<span className="as-chip as-chip-more">+{list.length-shown.length}</span>}</div>);
 }
+/* Seans satırı. Maçın ve testin süresi/yükü gösterilmez: maç rakibiyle, test testleriyle. */
 function AsSessionRow({s}){
   const col=(SESSION_COLORS[s.kind==='match'?'match':s.type]||SESSION_COLORS.practice).c;
-  return(<div className="as-ses">
+  const meta=s.kind==='match'?(s.line||L('Maç','Match'))
+    :s.kind==='test'?((s.tests&&s.tests.length)?s.tests.join(' · '):L('test seçilmemiş','no tests picked'))
+    :`${s.duration?L(`${s.duration} dk`,`${s.duration} min`):'—'}${s.au?` · ~${Math.round(s.au)} AU`:''}`;
+  return(<div className={`as-ses${s.kind==='test'?' as-ses-test':''}`}>
     <i style={{background:col}}/>
     <span className="as-ses-n">{s.name}</span>
-    <span className="as-ses-m">{s.duration?L(`${s.duration} dk`,`${s.duration} min`):'—'}{s.au?` · ~${Math.round(s.au)} AU`:''}</span>
+    <span className="as-ses-m" title={meta}>{meta}</span>
   </div>);
+}
+/* Bulgunun sporcu sporcu ayrıntısı: kim, hangi bölge, programındaki hangi hareket. */
+function AsCheckExtra({c,athletes}){
+  const nm=id=>{const a=(athletes||[]).find(x=>x&&x.id===id);return a?String(a.name||'—'):'—';};
+  if(c.items&&c.items.length)return(<ul className="as-sub">{c.items.map(x=><li key={x.id}>
+    <b>{nm(x.id)}</b><span className="as-sub-r">{x.where||asRegionName(x.region)}</span>
+    <span className="as-sub-h">{x.hits.join(', ')}</span>
+    {x.individual&&<em>{L('bireysel program','individual program')}</em>}</li>)}</ul>);
+  if(c.groups)return(<div className="as-grp">
+    <div><span>{L('Çok süre','High minutes')}</span><AsAthleteChips ids={c.groups.high} athletes={athletes}/></div>
+    <div><span>{L('Az süre','Low minutes')}</span><AsAthleteChips ids={c.groups.low} athletes={athletes}/></div></div>);
+  return<AsAthleteChips ids={c.athletes} athletes={athletes}/>;
 }
 /* Yapay zekâ yorumu kartı: yükleniyor / hata / metin / "veri değişti". `noCta`: kart boşken
    hiçbir şey çizmez (düğmeyi çağıran kendisi koyar — haftanın "Değerlendir"i gibi). */
@@ -824,7 +1246,7 @@ function AsDaily({team,user,ai,todayKey,goEval}){
   const r=useMemo(()=>asDailyReport(team,todayKey),[team,todayKey]);
   const athletes=team.athletes||[];
   const cb=useMemo(()=>asCodebook(athletes),[athletes]);
-  const facts=useMemo(()=>asDailyFacts(r,cb),[r,cb]);
+  const facts=useMemo(()=>asDailyFacts(r,cb,team),[r,cb,team]);
   const comment=useAsAi({cacheKey:`daily|${user.uid}|${team.id}|${todayKey}|${REPORT_LANG}`,facts,system:asSystemDaily(),ai,auto:true});
   const LV=AS_LV_LABEL();
   const sq=r.squad;
@@ -857,7 +1279,7 @@ function AsDaily({team,user,ai,todayKey,goEval}){
         <span className="as-lv">{LV[it.level]}</span>
         <div className="as-check-b">
           <div className="as-check-t">{it.text}</div>
-          <AsAthleteChips ids={it.athletes} athletes={athletes}/>
+          <AsCheckExtra c={it} athletes={athletes}/>
           {it.goEval&&<button type="button" className="as-link" onClick={()=>goEval(it.goEval)}>{L('Programı değerlendir','Check the program')} →</button>}
         </div>
       </li>)}</ul>
@@ -885,20 +1307,27 @@ function asRange(a,b){
 const asTone=s=>s==null?'info':s>=80?'good':s>=60?'watch':'high';
 
 /* Haftanın yedi günü: gün, tarih, maça göre yer, yük çubuğu ve günün uygunluk puanı. */
+/* Haftanın yedi günü: gün, tarih, maça göre yer, yoğunluğa göre renkli çubuk ve günün uygunluk
+   puanı. Çubuğun rengi günün en zor işinin yoğunluğu (düşük / orta / yüksek; maç ve maksimal
+   test yüksek), boyu yük; yükü girilmemiş maç ve testte boyu yoğunluktan. */
 function AsWeekStrip({wk,sel,todayKey,onPick}){
   const max=Math.max(1,...wk.days.map(x=>x.load));
-  return(<div className="as-week" role="group" aria-label={L('Haftanın günleri','Days of the week')}>
+  const LVL={low:L('Düşük','Low'),mod:L('Orta','Moderate'),high:L('Yüksek','High'),none:L('Dinlenme','Rest')};
+  return(<><div className="as-week" role="group" aria-label={L('Haftanın günleri','Days of the week')}>
     {wk.days.map(d=>{const s=d.date===sel;
-      return<button type="button" key={d.date} className={`as-wd${s?' sel':''}${d.match?' match':''}${d.date===todayKey?' today':''}`}
+      const h=d.load>0?Math.max(10,Math.round(d.load/max*100)):d.hard>0?Math.round(d.hard*10):0;
+      return<button type="button" key={d.date} className={`as-wd${s?' sel':''}${d.match?' match':''}${d.date===todayKey?' today':''}${d.timing==='past'?' past':''}`}
         onClick={()=>onPick(d.date)} aria-pressed={s}
-        title={`${fdL(d.date)} · ${Math.round(d.load)} AU${d.match?' · '+L('Maç','Match'):''}${d.score!=null?' · '+L('uygunluk','fit')+' '+d.score:''}`}>
+        title={`${fdL(d.date)} · ${L('yoğunluk','intensity')}: ${LVL[d.level]}${d.load>0?` · ${Math.round(d.load)} AU`:''}${d.score!=null?' · '+L('uygunluk','fit')+' '+d.score:''}`}>
         <span className="as-wd-n">{dnL(d.wd)}</span>
         <span className="as-wd-d">{parseD(d.date).getDate()}</span>
-        <span className="as-wd-bar"><i style={{height:`${Math.max(d.load>0?8:0,Math.round(d.load/max*100))}%`}}/></span>
+        <span className="as-wd-bar"><i className={`lv-${d.level}`} style={{height:`${h}%`}}/></span>
         <span className={`as-wd-md${d.mdN===0?' as-t-high':''}`}>{d.match?L('MAÇ','MATCH'):(d.md||'·')}</span>
         <span className={`as-wd-s as-t-${d.score==null?'none':asTone(d.score)}`}>{d.score==null?(d.sessions.length?'—':''):d.score}</span>
       </button>;})}
-  </div>);
+  </div>
+  <div className="as-legend" aria-hidden="true"><span><i className="lv-low"/>{LVL.low}</span><span><i className="lv-mod"/>{LVL.mod}</span><span><i className="lv-high"/>{LVL.high}</span>
+    <span className="as-legend-n">{L('Rakam: günün uygunluğu','Number: day fit')}</span></div></>);
 }
 
 /* Haftanın büyük "Değerlendir" düğmesi: yorum yokken birincil, varken yeniden değerlendir. */
@@ -916,7 +1345,7 @@ function AsCheckList({checks,athletes,onDate}){
   return(<ul className="as-checks">{checks.map((c,i)=><li key={c.id+i} className={`as-check as-t-${c.level}`}>
     <span className="as-lv">{LV[c.level]}</span>
     <div className="as-check-b"><div className="as-check-t">{c.title}</div>{c.detail&&<div className="as-check-d">{c.detail}</div>}
-      <AsAthleteChips ids={c.athletes} athletes={athletes}/>
+      <AsCheckExtra c={c} athletes={athletes}/>
       {onDate&&c.dates&&c.dates.length>0&&<div className="as-chips">{c.dates.map(k=><button type="button" key={k} className="as-chip as-chip-b" onClick={()=>onDate(k)}>{dnL((parseD(k).getDay()+6)%7)} {parseD(k).getDate()}</button>)}</div>}
     </div>
   </li>)}</ul>);
@@ -928,8 +1357,8 @@ function AsEval({team,user,ai,dateKey,setDate,openDay,todayKey}){
   const dayEv=useMemo(()=>asEvaluateDay(team,dateKey,{todayKey}),[team,dateKey,todayKey]);
   const athletes=team.athletes||[];
   const cb=useMemo(()=>asCodebook(athletes),[athletes]);
-  const wFacts=useMemo(()=>wk.status==='ok'?asWeekFacts(wk,team,cb):null,[wk,team,cb]);
-  const dFacts=useMemo(()=>dayEv.status==='ok'?asEvalFacts(dayEv,team,cb):null,[dayEv,team,cb]);
+  const wFacts=useMemo(()=>wk.status==='ok'?asWeekFacts(wk,team,cb,todayKey):null,[wk,team,cb,todayKey]);
+  const dFacts=useMemo(()=>dayEv.status==='ok'?asEvalFacts(dayEv,team,cb,todayKey):null,[dayEv,team,cb,todayKey]);
   const weekAi=useAsAi({cacheKey:`week|${user.uid}|${team.id}|${wk.weekStart}|${REPORT_LANG}`,facts:wFacts,system:asSystemWeek(),ai,auto:false});
   const dayAi=useAsAi({cacheKey:`eval|${user.uid}|${team.id}|${dateKey}|${REPORT_LANG}`,facts:dFacts,system:asSystemEval(),ai,auto:false});
   const thisWeek=wk.weekStart===fmt(sow(parseD(todayKey)));
@@ -986,7 +1415,9 @@ function AsEval({team,user,ai,dateKey,setDate,openDay,todayKey}){
       </section>}
 
       <section className="as-sec as-day">
-        <h4>{L('Seçili gün','Selected day')}<span className="as-h-note">{dnL((parseD(dateKey).getDay()+6)%7)} {fdL(dateKey)}{ev&&ev.md?` · ${ev.md}`:''}{dateKey===todayKey?' · '+L('bugün','today'):''}</span></h4>
+        <h4>{L('Seçili gün','Selected day')}<span className="as-h-note">{dnL((parseD(dateKey).getDay()+6)%7)} {fdL(dateKey)}{ev&&ev.md?` · ${ev.md}`:''}{dateKey===todayKey?' · '+L('bugün','today'):dateKey<todayKey?' · '+L('geçmiş','past'):''}</span></h4>
+        {dateKey<todayKey&&dayEv.status==='ok'&&<div className="as-past">{L('Geçmiş bir gün: bulgular kayıt için; değerlendirme bugünü ve sonraki günleri nasıl etkilediğine bakar.',
+          'A past day: the findings are for the record; the review looks at what it means for today and the days ahead.')}</div>}
         {dayEv.status==='empty'?<div className="as-empty as-empty-row">
           <span>{ev&&ev.match?L('Maç günü — değerlendirilecek S&C programı yok.','Match day — no S&C program to check.'):L('Bu gün için S&C programı yok.','No S&C program on this day.')}</span>
           {openDay&&<button type="button" className="as-link" onClick={()=>openDay(dateKey)}>{L('Takvimde aç','Open in planner')} →</button>}
@@ -996,7 +1427,8 @@ function AsEval({team,user,ai,dateKey,setDate,openDay,todayKey}){
             <div className="as-score-b">
               <div className="as-score-v as-score-v-sm">{dayEv.verdict.label}</div>
               <div className="as-score-n" title={dayEv.target&&dayEv.target.names}>{dayEv.target&&dayEv.target.names}</div>
-              <div className="as-score-s">{dayEv.target&&L(`${Math.round(dayEv.target.load)} AU · ${dayEv.target.duration} dk`,`${Math.round(dayEv.target.load)} AU · ${dayEv.target.duration} min`)}</div>
+              <div className="as-score-s">{dayEv.target&&[dayEv.target.sc&&L(`${Math.round(dayEv.target.load)} AU · ${dayEv.target.duration} dk`,`${Math.round(dayEv.target.load)} AU · ${dayEv.target.duration} min`),
+                dayEv.target.tests.length&&L(`Testler: ${dayEv.target.tests.join(', ')}`,`Tests: ${dayEv.target.tests.join(', ')}`)].filter(Boolean).join(' · ')}</div>
             </div>
           </div>
           <AsCheckList checks={dayEv.checks} athletes={athletes}/>

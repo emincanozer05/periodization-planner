@@ -13,7 +13,8 @@
 const { loadApp } = require('./tools/load-app.js');
 
 const A = loadApp(['asEvaluateDay', 'asDailyReport', 'asSesLoad', 'asMdOf', 'asMatches', 'asLoadStats', 'asCodebook',
-  'asDailyFacts', 'asEvalFacts', 'asVerdict', 'asLoader', 'asSquadState', 'asEvaluateWeek', 'asWeekFacts']);
+  'asDailyFacts', 'asEvalFacts', 'asVerdict', 'asLoader', 'asSquadState', 'asEvaluateWeek', 'asWeekFacts',
+  'asSesBrief', 'asMatchPlay', 'asAthDay', 'asRegionOf', 'asSesTests', 'asDayHardness', 'asSystemDaily', 'asSystemWeek', 'asSystemEval']);
 A.setLang('tr');
 
 let pass = 0, fail = 0;
@@ -138,8 +139,7 @@ group('Program uygunluğu: sporcular ve boş gün');
     { id: 'a3', name: 'Ece Yıldız', injuries: [], wellness: [{ date: d0, readiness: 4 }] }];
   const t = team({ [d0]: day(strength()) }, { athletes: ath });
   const ev = A.asEvaluateDay(t, d0, { todayKey: d0 });
-  const inj = ev.checks.find(x => x.id === 'injured');
-  check('sakat sporcu seansta (liste boş = herkes) → öncelikli', inj && inj.level === 'high' && inj.athletes.join() === 'a1', JSON.stringify(inj));
+  check('sakatlık kaydı tek başına uyarı/ceza doğurmaz (bölgesi bilinmiyor)', !ev.checks.some(x => /^inj/.test(x.id) || x.level === 'high'), JSON.stringify(ev.checks.map(x => x.id + ':' + x.level)));
   const rd = ev.checks.find(x => x.id === 'ready');
   check('düşük hazır oluş → dikkat, sakat olan iki kez sayılmaz', rd && rd.level === 'watch' && rd.athletes.join() === 'a2', JSON.stringify(rd));
   const t2 = team({ [d0]: day(strength({ athletes: ['a3'] })) }, { athletes: ath });
@@ -182,7 +182,7 @@ group('Günlük rapor');
   check('maça 2 gün: MD-2', r.md === 'MD-2' && r.toNext === 2);
   check('bugünün ve yarının seansları', r.today.length === 1 && r.tomorrow.length === 1);
   check('check-in 2/3, ortalama hazır oluş 2,8', r.squad.n === 2 && r.squad.total === 3 && r.squad.avg === 2.8, JSON.stringify(r.squad));
-  check('sakat sporcu → öncelikli madde', r.items.some(x => x.id === 'injured' && x.level === 'high' && x.athletes.join() === 'a1'));
+  check('açık sakatlık → bilgi maddesi (kadro dışı denmez)', r.items.some(x => x.id === 'injured' && x.level === 'info' && x.athletes.join() === 'a1' && !/kadro dışı/.test(x.text)));
   check('düşük hazır oluş → dikkat maddesi', r.items.some(x => x.id === 'low' && x.level === 'watch' && x.athletes.join() === 'a2'));
   check('yarının programı (MD-1 ağır kuvvet) gözden geçirilmeli', r.items.some(x => x.id === 'fitT' && x.goEval === add(d0, 1)), JSON.stringify(r.items.map(x => x.id)));
   check('öncelikler sıralı', r.items.every((c, i, a) => !i || ['high', 'watch', 'good', 'info'].indexOf(a[i - 1].level) <= ['high', 'watch', 'good', 'info'].indexOf(c.level)));
@@ -241,13 +241,136 @@ group('Haftalık program: günler, hafta bulguları, puan');
   check('boş hafta: değerlendirilecek program yok', e.status === 'empty' && e.score == null);
 
   /* yapay zekâya giden haftalık gerçekler */
-  const ath = [{ id: 'a1', name: 'Ali Kaya', injuries: [] }];
+  const ath = [{ id: 'a1', name: 'Ali Kaya', injuries: [{ sidelinedDate: '2026-12-01', location: 'Sol diz' }] }];
   const tw = team({ [add(ws, 2)]: day(strength({ athletes: ['a1'] })), [M]: day(match()) }, { athletes: ath });
-  const wf = A.asWeekFacts(A.asEvaluateWeek(tw, ws, { todayKey: '2026-12-01' }), tw, A.asCodebook(ath));
+  const wf = A.asWeekFacts(A.asEvaluateWeek(tw, ws, { todayKey: '2026-12-01' }), tw, A.asCodebook(ath), '2026-12-01');
   const wfs = JSON.stringify(wf);
   check('haftalık gerçekler 7 gün taşır', wf.days.length === 7);
   check('haftalık gerçeklerde egzersizler var', wfs.includes('Back Squat'));
   check('haftalık gerçeklerde sporcu adı yok, kod var', !/Ali|Kaya/.test(wfs) && wfs.includes('[A1]'), wfs.slice(0, 200));
+}
+
+/* ─── maç ve test: planlanan süre / RPE / yük yok ───────────────────────── */
+group('Maç ve test: süre, RPE ve yük tahmin edilmez');
+{
+  const m = A.asSesLoad(match());
+  check('planlanmış maçın yükü 0, süresi kullanılmaz', m.au === 0 && m.dur === 0 && m.rpe === null, JSON.stringify(m));
+  check('girilmiş maç yükü (AU) sayılır', A.asSesLoad(match({ au: '640' })).au === 640);
+  const tst = ses({ name: 'Test', kind: 'test', focus: ['Testing'], duration: 60, tests: ['cmj', 'sprint', 'ift3015'] });
+  check('test seansının yükü yok', A.asSesLoad(tst).au === 0 && A.asSesLoad(tst).dur === 0);
+  const b = A.asSesBrief(tst);
+  check('test özeti: seçilen testlerin adları, süre yok', b.kind === 'test' && b.tests.includes('CMJ') && b.tests.length === 3 && !b.duration, JSON.stringify(b));
+  check('maç zor gün sayılır, test maksimalse zor', A.asDayHardness({ [M]: day(match()) }, M) >= 7 && A.asDayHardness({ [M]: day(tst) }, M) >= 7);
+  check('yalnızca tarama testi zor gün değil', A.asDayHardness({ [M]: day(ses({ kind: 'test', tests: ['fms_deepSquat', 'ankleDF'] })) }, M) < 5);
+
+  /* yapay zekâya: maçın dakika/RPE/yükü, testin süresi gitmez */
+  const d0 = add(M, -1);
+  const t = team({ [M]: day(match()), [d0]: day(tst) }, { athletes: [{ id: 'a1', name: 'Ali', injuries: [] }] });
+  const r = A.asDailyReport(t, M);
+  const f = A.asDailyFacts(r, A.asCodebook(t.athletes), t);
+  const ms = f.today.sessions.find(x => x.kind === 'match');
+  check('maç gerçeği: rakip var, dakika/RPE/yük yok', ms && ms.opponent === 'Rakip' && ms.minutes === undefined && ms.rpe === undefined && ms.load_au === undefined, JSON.stringify(ms));
+  const r2 = A.asDailyReport(t, add(d0, -1));
+  const f2 = A.asDailyFacts(r2, A.asCodebook(t.athletes), t);
+  const ts = f2.tomorrow.sessions.find(x => x.kind === 'test');
+  check('test gerçeği: test adları, dakika/RPE yok', ts && Array.isArray(ts.tests) && ts.tests.includes('20m Sprint') && ts.minutes === undefined && ts.rpe === undefined, JSON.stringify(ts));
+}
+
+group('Test günü: zamanlama, sıra, ağrı/sakatlık çakışması');
+{
+  const post = add(M, 1);
+  const tst = o => ses(Object.assign({ name: 'Test', kind: 'test', tests: ['cmj', 'sprint'] }, o || {}));
+  const ev = A.asEvaluateDay(team({ [M]: day(match()), [post]: day(tst()) }), post, { todayKey: '2026-12-01' });
+  check('maç ertesi maksimal test → öncelikli', (ev.checks.find(x => x.id === 'test-md') || {}).level === 'high', JSON.stringify(ev.checks.map(x => x.id)));
+  const pre = add(M, -1);
+  const ev2 = A.asEvaluateDay(team({ [M]: day(match()), [pre]: day(tst()) }), pre, { todayKey: '2026-12-01' });
+  check('maç arifesi maksimal test → öncelikli', (ev2.checks.find(x => x.id === 'test-pre') || {}).level === 'high');
+  const d = '2026-12-02';
+  const ev3 = A.asEvaluateDay(team({ [d]: day(tst({ tests: ['ift3015', 'cmj', 'fms_deepSquat'] })) }), d, { todayKey: '2026-11-01' });
+  const ord = ev3.checks.find(x => x.id === 'test-order');
+  check('test sırası: tarama → sıçrama → kondisyon en sonda', ord && /tarama.*sıçrama.*kondisyon/.test(ord.detail), ord && ord.detail);
+  const ath = [{ id: 'k1', name: 'Kaan', injuries: [], wellness: [{ date: d, painMap: { 'Sol diz': 2 }, readiness: 4 }] },
+    { id: 'k2', name: 'Kerem', injuries: [], wellness: [{ date: d, painMap: { 'Sağ omuz': 2 }, readiness: 4 }] }];
+  const ev4 = A.asEvaluateDay(team({ [d]: day(tst()) }, { athletes: ath }), d, { todayKey: d });
+  const pc = ev4.checks.find(x => x.id === 'pain-conflict');
+  check('diz ağrısı + sıçrama/sprint testi → sporcuya özel uyarı', pc && pc.items.length === 1 && pc.items[0].id === 'k1' && pc.items[0].hits.includes('CMJ'), JSON.stringify(pc));
+  check('omuz ağrısı sıçrama/sprint testiyle çakışmaz', !(pc && pc.items.some(x => x.id === 'k2')));
+}
+
+group('Sakatlık: programdan çıkar yok, bölge–hareket çakışması');
+{
+  check('bölge okunur: "Sol diz" → knee, "ayak bileği burkulması" → ankle, "arka uyluk" → hamstring',
+    A.asRegionOf('Sol diz') === 'knee' && A.asRegionOf('ayak bileği burkulması') === 'ankle' && A.asRegionOf('Arka uyluk') === 'hamstring');
+  const d = '2026-12-02';
+  const knee = { id: 'i1', name: 'Efe', injuries: [{ sidelinedDate: '2026-11-25', location: 'Diz' }] };
+  const shoulder = { id: 'i2', name: 'Arda', injuries: [{ sidelinedDate: '2026-11-25', location: 'Omuz' }] };
+  const t = team({ [d]: day(strength()) }, { athletes: [knee, shoulder] });
+  const ev = A.asEvaluateDay(t, d, { todayKey: '2026-11-01' });
+  const ic = ev.checks.find(x => x.id === 'inj-conflict');
+  check('diz sakatlığı + squat → dikkat (öncelikli değil), hareket adıyla', ic && ic.level === 'watch' && ic.items[0].id === 'i1' && ic.items[0].hits.includes('Back Squat'), JSON.stringify(ic));
+  check('omuz sakatlığı alt vücut kuvvetiyle çakışmaz', ic && !ic.items.some(x => x.id === 'i2'));
+  check('uyarıda "programdan çıkar" yok', !ev.checks.some(x => /çıkar|kadro dışı|remove/i.test(x.title + ' ' + x.detail)), JSON.stringify(ev.checks.map(x => x.detail)));
+
+  /* bireysel program: sporcunun takviminde bireyselleştirilmiş seans → o değerlendirilir */
+  const tses = strength({ id: 'TS1' });
+  const indiv = ses({ id: 'IV1', name: 'Diz Rehab + Üst Vücut', focus: ['Strength'], indiv: { srcKey: `team:${d}:TS1` },
+    blocks: [{ name: 'Ana', exercises: [{ name: 'Bench Press', sets: '4', reps: '6' }, { name: 'Hip Thrust', sets: '3', reps: '8' }] }] });
+  const knee2 = Object.assign({}, knee, { days: { [d]: { sessions: [indiv] } } });
+  const t2 = team({ [d]: day(tses) }, { athletes: [knee2] });
+  const pr = A.asAthDay(t2, knee2, d);
+  check('sporcunun günü: bireysel sürüm takım seansının yerine geçer', pr.individual && pr.sessions.length === 1 && pr.sessions[0].id === 'IV1', JSON.stringify(pr.sessions.map(s => s.id)));
+  const ev2 = A.asEvaluateDay(t2, d, { todayKey: '2026-11-01' });
+  check('bireysel programı bölgeyi yüklemiyor → olumlu, uyarı yok', ev2.checks.some(x => x.id === 'inj-ok' && x.level === 'good') && !ev2.checks.some(x => x.id === 'inj-conflict'), JSON.stringify(ev2.checks.map(x => x.id)));
+  const pr3 = A.asAthDay(team({ [d]: day(tses) }), { id: 'z', days: {} }, d);
+  check('takviminde bir şey yoksa takım seansı', !pr3.individual && pr3.sessions[0].id === 'TS1');
+  const f = JSON.stringify(A.asEvalFacts(ev2, t2, A.asCodebook([knee2]), '2026-11-01'));
+  check('gün gerçeklerinde bireysel program var, sporcu adı yok', f.includes('individual_programs') && f.includes('Hip Thrust') && !/Efe/.test(f), f.slice(0, 300));
+}
+
+group('Maçtan sonra: oynanan süreye göre MD+1');
+{
+  const post = add(M, 1);
+  const ath = ['p1', 'p2', 'p3', 'p4'].map(id => ({ id, name: id.toUpperCase(), injuries: [], srpeLog: [] }));
+  const mt = match({ id: 'MT', athletes: ['p1', 'p2', 'p3', 'p4'], match: { opponent: 'X', minutes: { p1: 34, p2: 30, p3: 4, p4: 0 } } });
+  ath[0].srpeLog = [{ sessionId: 'MT', gameRPE: 9 }];
+  const t = team({ [M]: day(mt), [post]: day(strength({ name: 'Telafi Kuvvet' })) }, { athletes: ath });
+  const mp = A.asMatchPlay(t, M);
+  check('süreler: çok oynayan p1,p2 · az oynayan p3,p4', mp.high.map(x => x.id).join() === 'p1,p2' && mp.low.map(x => x.id).join() === 'p3,p4' && mp.maxMin === 34, JSON.stringify(mp));
+  check('RPE ≥9 olan sporcu ayrı', mp.hard.map(x => x.id).join() === 'p1');
+  const ev = A.asEvaluateDay(t, post, { todayKey: '2026-12-01' });
+  const sp = ev.checks.find(x => x.id === 'play-split');
+  check('aynı program → dikkat: ikiye ayır', sp && sp.level === 'watch' && sp.groups.high.join() === 'p1,p2', JSON.stringify(ev.checks.map(x => x.id)));
+  const t2 = team({ [M]: day(mt), [post]: day(strength({ name: 'Telafi', athletes: ['p3', 'p4'] }), recovery({ athletes: ['p1', 'p2'] })) }, { athletes: ath });
+  const ev2 = A.asEvaluateDay(t2, post, { todayKey: '2026-12-01' });
+  check('gruplara ayrılmış program → olumlu', (ev2.checks.find(x => x.id === 'play-split') || {}).level === 'good', JSON.stringify(ev2.checks.map(x => x.id + ':' + x.level)));
+  const t3 = team({ [M]: day(match()), [post]: day(recovery()) }, { athletes: ath });
+  check('süre girilmemişse bilgi', A.asEvaluateDay(t3, post, { todayKey: '2026-12-31' }).checks.some(x => x.id === 'play-none'));
+  const r = A.asDailyReport(t, post);
+  const f = JSON.stringify(A.asDailyFacts(r, A.asCodebook(ath), t));
+  check('günlük gerçeklerde son maçın süreleri kodlu', f.includes('last_match_play') && f.includes('"minutes":34') && f.includes('high_minute_players'), f.slice(0, 200));
+}
+
+group('Geçmiş gün: öneri yok');
+{
+  const ws = '2026-12-07';
+  const days = { [M]: day(match()) };
+  days[add(M, -1)] = day(strength({ sRPE: '8' }));   // Cuma, MD-1, ağır
+  days[add(ws, 1)] = day(strength({ sRPE: '8' }));
+  const w = A.asEvaluateWeek(team(days), ws, { todayKey: '2026-12-12' });
+  check('geçmiş MD-1 "gözden geçir" listesine girmez', !w.checks.some(c => c.id === 'days-review' && c.dates.includes(add(M, -1))), JSON.stringify(w.checks.map(c => c.id + ':' + (c.dates || []).join('|'))));
+  check('günler zamanlamasını taşır', w.days[4].timing === 'past' && w.days[5].timing === 'today' && w.days[6].timing === 'upcoming');
+  const wf = A.asWeekFacts(w, team(days), A.asCodebook([]), '2026-12-12');
+  check('haftalık gerçeklerde her gün "timing" var', wf.days.every(d => ['past', 'today', 'upcoming'].includes(d.timing)));
+}
+
+group('Asistanın kuralları (istemler)');
+{
+  const all = A.asSystemDaily() + A.asSystemEval() + A.asSystemWeek();
+  check('üç istem de kuralları taşır', [A.asSystemDaily(), A.asSystemEval(), A.asSystemWeek()].every(x => x.includes('NEVER suggest removing an injured athlete')));
+  check('geçmiş gün kuralı', /past day cannot be changed/.test(all));
+  check('maçta takım süresi/RPE yok kuralı', /A match has no team duration, RPE or load/.test(all));
+  check('test günü kuralı', /test session has no meaningful duration or RPE/.test(all));
+  check('bireysel program kuralı', /individual_programs/.test(all));
 }
 
 console.log(`\n${pass} geçti, ${fail} kaldı`);
