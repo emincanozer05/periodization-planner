@@ -1115,6 +1115,7 @@ function JournalArrow({name,has,onClick}){
     aria-label={L(`${name}: antrenman günlüğünü aç`,`${name}: open training journal`)}
     title={has?L('Antrenman günlüğü','Training journal'):L('Bu gün günlük yazmadı — öncekileri gör','No journal this day — see earlier entries')}>
     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+    <span className="ckc-lb" aria-hidden="true">{L('Sporcu günlüğü','Athlete’s diary')}</span>
   </button>);
 }
 /* Sporcu profilinde günlüğün geçmişi: en yeni üstte, önce 6 kayıt. */

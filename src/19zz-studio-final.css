@@ -192,7 +192,7 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 
 /* ═════════════ WELLNESS · SPORCU KARTLARI ═════════════
    Check-in kartlarıyla (`ckc-*`) aynı tasarım; kart tıklanınca sporcu sayfası açılır. */
-:is(:root,:root[data-theme]) .wv-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+:is(:root,:root[data-theme]) .wv-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px}
 .wv-ckc .ckc-card{cursor:pointer;transition:background var(--dur-2)}
 .wv-ckc .ckc-card:hover{background:var(--hover)}
 .wv-ckc .ckc-card:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
@@ -209,3 +209,55 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 /* Fotoğraf her zaman avatarın dairesini tam doldursun: başka bir katmanın `img{height:auto}`
    kuralı dikey fotoğrafı 52×69 çizip daireden taşırıyordu. */
 :is(:root,:root[data-theme]) .ckc-av img{width:100%!important;height:100%!important;max-width:none;aspect-ratio:1;object-fit:cover;object-position:50% 30%;border-radius:50%}
+
+/* ── Zindelik kartı (Wellness sekmesi): koçun telefon sayfasındaki kartla aynı dil ── */
+.wv-ckc .ckc-card{gap:10px}
+.wv-ckc .ckc-id{margin-bottom:4px}
+.wx-k{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.wx-load{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 14px;border-radius:14px;background:rgba(255,255,255,.045)}
+.wx-load .ckc-pills{justify-content:flex-end}
+.wx-ws{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.045)}
+.wx-ws.none{justify-content:space-between}
+.wx-ws-l{flex:none;display:flex;flex-direction:column;gap:3px}
+.wx-ws-v{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums}
+.wx-ws-v small{font-size:13px;font-weight:700;color:var(--muted);margin-left:2px;letter-spacing:0}
+.wx-ws-r{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.wx-seg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%}
+.wx-seg i{height:6px;border-radius:3px;background:rgba(255,255,255,.08)}
+.wx-ws .wx-seg i{height:7px;border-radius:4px}
+.wx-st{display:flex;flex-wrap:wrap;gap:5px}
+.wx-st span{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;line-height:1.35}
+.wx-st .ok{background:rgba(31,223,106,.12);color:#5ee89a}
+.wx-st .w{background:rgba(255,59,79,.14);color:#ff8a96}
+.wx-pz{padding:10px 14px 12px;border-radius:16px;background:rgba(255,255,255,.045)}
+.wx-pz.s3{box-shadow:inset 3px 0 0 #ef4444}
+.wx-pz.s2{box-shadow:inset 3px 0 0 #f97316}
+.wx-pz.s1{box-shadow:inset 3px 0 0 #eab308}
+.wx-pz-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wx-pz-lg{display:flex;gap:9px;font-size:11px;color:var(--muted)}
+.wx-pz-lg span{display:inline-flex;align-items:center;gap:5px}
+.wx-pz-lg i,.wx-pzc i{flex:none;width:7px;height:7px;border-radius:50%}
+.wx-pz-l{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.wx-pzc{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--text);background:rgba(255,255,255,.06)}
+.wx-pzc.s3{background:rgba(239,68,68,.14);color:#fca5a5}
+.wx-pzc.s2{background:rgba(249,115,22,.13);color:#fdba74}
+.wx-pzc.s1{background:rgba(234,179,8,.12);color:#fde047}
+.wx-pz-none{font-size:13px;font-weight:500;color:var(--text2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wx-mxs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wx-mx{min-width:0;display:flex;flex-direction:column;gap:7px;padding:10px 10px 12px;border-radius:14px;background:rgba(255,255,255,.045)}
+.wx-mx-k{min-height:2.5em;font-size:12px;font-weight:600;line-height:1.25;color:var(--text2);overflow-wrap:normal;word-break:normal;hyphens:manual}
+.wx-mx-v{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.wx-mx-v b{font-size:24px;font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums}
+.wx-mx-v svg{flex:none;color:var(--dim)}
+.wx-mx.na b{color:var(--dim)}
+.wx-mxr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.045)}
+.wx-mxr-k{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--text2)}
+.wx-mxr-k svg{color:var(--dim)}
+.wx-mxr b{font-size:16px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.wx-mxr b small{font-size:11px;font-weight:600;color:var(--muted);margin-left:4px}
+/* Kalemin solundaki "Sporcu günlüğü" yazısı: düğmenin parçası, ona tıklamak da günlüğü açıyor. */
+.ckc-go .ckc-lb{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:14px;white-space:nowrap;
+  font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.01em;color:var(--text2);pointer-events:auto}
+.ckc-go.has .ckc-lb{color:var(--text)}
+.ckc-go:hover .ckc-lb{color:var(--text)}
+.ckc-go{font-family:inherit}
