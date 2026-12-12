@@ -189,3 +189,20 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .ckj-sec{margin-top:6px;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .ckj-list{display:flex;flex-direction:column;gap:10px}
 @media (prefers-reduced-motion:reduce){.ckc-go{transition:none}.ckc-go:hover{transform:none}}
+
+/* ═════════════ WELLNESS · SPORCU KARTLARI ═════════════
+   Check-in kartlarıyla (`ckc-*`) aynı tasarım; kart tıklanınca sporcu sayfası açılır. */
+:is(:root,:root[data-theme]) .wv-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.wv-ckc .ckc-card{cursor:pointer;transition:background var(--dur-2)}
+.wv-ckc .ckc-card:hover{background:var(--hover)}
+.wv-ckc .ckc-card:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.wv-ckc .ckc-av{position:relative;overflow:visible}
+.wv-ckc .ckc-av img{border-radius:50%}
+.wv-ckc-pain{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;
+  font-style:normal;font-size:11px;font-weight:800;color:#fff;box-shadow:0 0 0 2px var(--elevated)}
+.wv-ckc-m{display:flex;flex-wrap:wrap;gap:5px;padding-right:26px}
+.wv-ckc-m span{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid var(--border2);
+  font-size:11.5px;color:var(--muted);white-space:nowrap}
+.wv-ckc-m span b{font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
+.wv-ckc-m span em{width:6px;height:6px;border-radius:50%}
+.wv-ckc .ckc-cols{padding-right:0}

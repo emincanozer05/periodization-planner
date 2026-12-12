@@ -783,15 +783,9 @@ function CheckinPanel({data,setData,team,sync}){
   /* Satırın ⋮ menüsü: o sporcuya gidecek hatırlatma — adı ve formun linki tek mesajda,
      koç WhatsApp'ta tek tek yazmasın. Link henüz yoksa ilk kopyada yayımlanır. */
   const[menu,setMenu]=useState(null);
-  /* Kartın ↗ düğmesi: o sporcunun Antrenman Günlüğü (seçili gün + önceki 5 kayıt). */
+  /* Kartın ↗ düğmesi: o sporcunun Antrenman Günlüğü (AthJournalModal). */
   const[jr,setJr]=useState(null);
   const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
-  const jrAll=jrAth?(jrAth.srpeLog||[]).filter(srpeHasJournal)
-    .sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||String(y.submittedAt||'').localeCompare(String(x.submittedAt||''))):[];
-  const jrDay=jrAll.find(e=>e.date===date)||null;
-  const jrPrev=jrAll.filter(e=>e!==jrDay&&String(e.date||'')<date).slice(0,5);
-  useEffect(()=>{if(!jr)return;const k=e=>{if(e.key==='Escape')setJr(null);};
-    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[jr]);
   const openMenu=(e,a)=>{
     const r=e.currentTarget.getBoundingClientRect();
     const up=r.bottom+120>window.innerHeight;
@@ -968,30 +962,11 @@ function CheckinPanel({data,setData,team,sync}){
               <button type="button" className="ckc-more" aria-label={L('Seçenekler','Options')}
                 onClick={e=>openMenu(e,a)}><CkIcon n="dots" s={15}/></button>
             </div>
-            <button type="button" className={'ckc-go'+(hasJ?' has':'')} onClick={()=>setJr(a.id)}
-              aria-label={L(`${a.name}: antrenman günlüğünü aç`,`${a.name}: open training journal`)}
-              title={hasJ?L('Antrenman günlüğü','Training journal'):L('Bu gün günlük yazmadı — öncekileri gör','No journal this day — see earlier entries')}>
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
-            </button>
+            <JournalArrow name={a.name} has={hasJ} onClick={()=>setJr(a.id)}/>
           </div>;
         })}
       </div>}
-      {jrAth&&ReactDOM.createPortal(<div className="modal-bg" onClick={()=>setJr(null)}>
-        <div className="modal ckj-modal" role="dialog" aria-modal="true" aria-label={L('Antrenman Günlüğü','Training Journal')} onClick={e=>e.stopPropagation()}>
-          <div className="modal-head">
-            <div className="ckj-t"><b>{jrAth.name}</b><span>{L('Antrenman Günlüğü','Training Journal')} · {fd(date)}</span></div>
-            <button type="button" className="x-btn" onClick={()=>setJr(null)} aria-label={L('Kapat','Close')}>✕</button>
-          </div>
-          <div className="ckj-b">
-            {jrDay?<JournalCard entry={jrDay}/>
-              :<div className="ckj-empty">{L('Sporcu bu gün antrenman günlüğüne bir şey yazmadı.','The athlete didn\'t write in the training journal this day.')}</div>}
-            {jrPrev.length>0&&<>
-              <div className="ckj-sec">{L('Önceki kayıtlar','Earlier entries')}</div>
-              <div className="ckj-list">{jrPrev.map(e=><JournalCard key={e.id||e.srcId||e.date} entry={e} showDate/>)}</div>
-            </>}
-          </div>
-        </div>
-      </div>,document.body)}
+      {jrAth&&<AthJournalModal ath={jrAth} date={date} onClose={()=>setJr(null)}/>}
       {copied==='rem'&&<div className="ck-toast">{L('Hatırlatma panoya kopyalandı','Reminder copied to the clipboard')}</div>}
       {menu&&ReactDOM.createPortal(<>
         <div className="abm-bd" onClick={()=>setMenu(null)}/>
@@ -1039,6 +1014,41 @@ function JournalCard({entry,name,photo,showDate}){
       <p className="jr-a">{j[q.k]}</p>
     </div>:null)}
   </article>);
+}
+/* Bir sporcunun Antrenman Günlüğü penceresi: seçili günün yazısı ve ondan önceki 5 kayıt.
+   Check-in Formları ve Wellness sekmesindeki sporcu kartlarının ↗ düğmesi açar. */
+function AthJournalModal({ath,date,onClose}){
+  useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};
+    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[onClose]);
+  const all=(ath.srpeLog||[]).filter(srpeHasJournal)
+    .sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||String(y.submittedAt||'').localeCompare(String(x.submittedAt||'')));
+  const day=all.find(e=>e.date===date)||null;
+  const prev=all.filter(e=>e!==day&&String(e.date||'')<date).slice(0,5);
+  return ReactDOM.createPortal(<div className="modal-bg" onClick={onClose}>
+    <div className="modal ckj-modal" role="dialog" aria-modal="true" aria-label={L('Antrenman Günlüğü','Training Journal')} onClick={e=>e.stopPropagation()}>
+      <div className="modal-head">
+        <div className="ckj-t"><b>{ath.name}</b><span>{L('Antrenman Günlüğü','Training Journal')} · {fd(date)}</span></div>
+        <button type="button" className="x-btn" onClick={onClose} aria-label={L('Kapat','Close')}>✕</button>
+      </div>
+      <div className="ckj-b">
+        {day?<JournalCard entry={day}/>
+          :<div className="ckj-empty">{L('Sporcu bu gün antrenman günlüğüne bir şey yazmadı.','The athlete didn\'t write in the training journal this day.')}</div>}
+        {prev.length>0&&<>
+          <div className="ckj-sec">{L('Önceki kayıtlar','Earlier entries')}</div>
+          <div className="ckj-list">{prev.map(e=><JournalCard key={e.id||e.srcId||e.date} entry={e} showDate/>)}</div>
+        </>}
+        {!day&&!prev.length&&<div className="ckj-sec" style={{textTransform:'none',letterSpacing:0}}>{L('Sporcu, İçsel Yük ve Antrenman Günlüğü formundaki üç soruya yazınca burada görünür.','Shows here once the athlete answers the three questions on the Internal Load & Training Journal form.')}</div>}
+      </div>
+    </div>
+  </div>,document.body);
+}
+/* Kartın oyuk köşesindeki yuvarlak ↗ düğmesi (o gün günlük yazıldıysa mavi noktalı). */
+function JournalArrow({name,has,onClick}){
+  return(<button type="button" className={'ckc-go'+(has?' has':'')} onClick={e=>{e.stopPropagation();onClick();}}
+    aria-label={L(`${name}: antrenman günlüğünü aç`,`${name}: open training journal`)}
+    title={has?L('Antrenman günlüğü','Training journal'):L('Bu gün günlük yazmadı — öncekileri gör','No journal this day — see earlier entries')}>
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+  </button>);
 }
 /* Sporcu profilinde günlüğün geçmişi: en yeni üstte, önce 6 kayıt. */
 function AthJournal({ath}){
