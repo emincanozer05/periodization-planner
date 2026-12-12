@@ -41,8 +41,8 @@
     var page=u('alerts.html');
     var mf={name:'CoachOS Wellness',short_name:'CoachOS Wellness',description:'Takımının wellness uyarıları.',
       lang:'tr',dir:'ltr',id:new URL(page).pathname,start_url:page+'#k='+encodeURIComponent(k),scope:page,
-      display:'standalone',display_override:['standalone','minimal-ui'],background_color:'#161616',
-      theme_color:'#161616',orientation:'any',categories:['health','sports'],
+      display:'standalone',display_override:['standalone','minimal-ui'],background_color:'#000000',
+      theme_color:'#000000',orientation:'any',categories:['health','sports'],
       icons:[{src:u('icon-192.png'),sizes:'192x192',type:'image/png',purpose:'any'},
              {src:u('icon-512.png'),sizes:'512x512',type:'image/png',purpose:'any'},
              {src:u('icon-maskable-512.png'),sizes:'512x512',type:'image/png',purpose:'maskable'}]};
@@ -60,7 +60,7 @@
 <meta name="application-name" content="CoachOS Wellness"/>
 <!-- iOS ana ekran simgesi manifestten okunmuyor; Safari yalnızca bu etiketi görüyor. -->
 <link rel="apple-touch-icon" href="icon-192.png"/>
-<meta name="theme-color" content="#161616"/>
+<meta name="theme-color" content="#000000"/>
 <!--
   EKİP ÜYESİNİN SAYFASI.
 
@@ -103,7 +103,7 @@
 -->
 <style>
 /* ═══════════════════════════════════════════════════════════════════════════
-   KINEXON TARZI — CoachOS'un koyu Kinexon katmanıyla (src/19z-kinexon.css) aynı dil:
+   TABAN KATMAN (eski Kinexon dili; en alttaki STUDIO MOBİL katmanı bunun üstüne biner):
    kömür grisi zemin, siyaha yakın üst bant, köşesiz düz paneller (zeminden yalnız tonla
    ayrılır), mavi büyük harfli bölüm başlıkları, küçük büyük harfli gri etiketler, alt
    çizgili sekmeler, düz mavi ana düğme, gri ikincil düğme. Gradyan, parlama, ışık lekesi
@@ -377,6 +377,107 @@ code{font-family:ui-monospace,monospace;font-size:11.5px;background:var(--k-sunk
 
 .none,.load{text-align:center;color:var(--k-dim);padding:30px 12px;font-size:14px}
 .foot{margin-top:28px;text-align:center;color:#4a4a4a;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+/* ═══════════════════════════════════════════════════════════════════════════
+   STUDIO MOBİL — telefon tasarımı (son katman; yukarıdaki Kinexon kurallarının üstüne biner)
+   Siyah zemin, büyük yuvarlak köşeli koyu kartlar, ayrık yuvarlak ölçüm kutuları, hap
+   sekmeler ve düğmeler; tek vurgu rengi limon yeşili (ana düğme, seçili sayaç, bağlantılar).
+   Skor / RPE renkleri (JS) ve uyarı / hata renkleri aynı anlamda kalıyor. Yazı tipi Geist.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@font-face{font-family:'Geist';src:url('fonts/Geist-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url('fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+:root{
+  --k-chrome:#000000;--k-bg:#000000;--k-panel:#121212;--k-tile:#1b1b1b;--k-sunk:#0a0a0a;
+  --k-line:#1f1f1f;--k-line2:#2c2c2c;
+  --k-text:#ffffff;--k-text2:#d4d4d4;--k-muted:#8f8f8f;--k-dim:#6f6f6f;
+  --k-blue:#c6f432;--k-blue-d:#c6f432;--k-lime:#c6f432;--k-lime-ink:#0d1100;
+  --k-ease:cubic-bezier(.22,1,.36,1);
+}
+html,body{font-family:'Geist','Archivo','Inter','Segoe UI',system-ui,sans-serif;letter-spacing:-.005em}
+code{font-family:'Geist Mono',ui-monospace,monospace;border-radius:6px}
+@media (min-width:700px){
+  html,body{background:#0a0a0a}
+  .wrap{border-radius:36px;border-color:#1c1c1c;background:#000;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)}
+}
+
+/* Başlık */
+header{border-bottom:0;padding-bottom:14px}
+header .rule{background:var(--k-line2)}
+.who .n{font-weight:600;letter-spacing:-.01em}
+.who.pick{border-radius:999px;background:var(--k-panel);border-color:var(--k-line2);padding:7px 32px 7px 14px;transition:border-color .2s var(--k-ease)}
+.who.pick:active,.who.pick:focus-within{border-color:var(--k-lime)}
+
+/* Dil anahtarı ve sekmeler: haplar. */
+.seg{border-radius:999px;background:var(--k-panel);border-color:var(--k-line2);padding:3px}
+.seg button{border-radius:999px;transition:background-color .25s var(--k-ease),color .2s}
+.seg button.on{background:#262626;color:#fff}
+.tabs{background:var(--k-panel);border:1px solid var(--k-line);border-radius:999px;padding:4px;gap:4px;margin-top:14px}
+.tabs button{border-radius:999px;border-bottom:0;margin:0;padding:10px 12px;text-transform:none;letter-spacing:-.005em;font-size:14px;font-weight:550}
+.tabs button.on{background:#262626;color:#fff}
+.tabs button .n{border-radius:999px;background:#262626;color:var(--k-text2)}
+.tabs button.on .n{background:var(--k-lime);color:var(--k-lime-ink)}
+
+/* Gün seçici: yuvarlak oklar, hap etiket. */
+.daynav{gap:8px}
+.daynav .arr{width:42px;height:42px;border-radius:50%;background:var(--k-panel);border-color:var(--k-line2);
+  transition:transform .14s var(--k-ease),border-color .2s}
+.daynav .arr:active:not(:disabled){transform:scale(.92)}
+.daynav .day{height:42px;border-radius:999px;background:var(--k-panel);border-color:var(--k-line2)}
+.daynav .day.past{border-color:var(--k-lime);box-shadow:none}
+.go-today{color:var(--k-lime)}
+
+/* Kim doldurdu şeridi. */
+.fill{border-radius:20px;background:var(--k-panel);border-color:var(--k-line)}
+.fill .meter{height:6px;border-radius:999px;background:#262626}
+.fill .meter i{border-radius:999px;background:var(--k-lime)}
+.fill .lbl .all{color:var(--k-lime)}
+.fill .p{border-radius:999px}
+.fill .p.yes{color:var(--k-lime);border-color:rgba(198,244,50,.35);background:rgba(198,244,50,.08)}
+
+/* Kartlar. */
+.card{border-radius:22px;background:var(--k-panel);border-color:var(--k-line);box-shadow:none}
+.card.compact .bell{border-radius:50%;background:rgba(198,244,50,.12);color:var(--k-lime)}
+.card.compact .btn.on{border-color:rgba(198,244,50,.45);color:var(--k-lime)}
+.btn{border-radius:999px;background:var(--k-lime);border-color:var(--k-lime);color:var(--k-lime-ink);font-weight:600;
+  transition:transform .14s var(--k-ease),background-color .2s,box-shadow .2s}
+.btn:hover{background:#d4ff52;border-color:#d4ff52}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.fill{background:var(--k-lime);border-color:var(--k-lime);color:var(--k-lime-ink)}
+.btn.sec{background:#1f1f1f;border-color:var(--k-line2);color:var(--k-text)}
+input.paste{border-radius:14px;background:var(--k-tile);border-color:var(--k-line2)}
+input.paste:focus{border-color:var(--k-lime);box-shadow:0 0 0 3px rgba(198,244,50,.18)}
+.msg{border-radius:14px}
+.msg.ok{background:rgba(198,244,50,.08);border-color:rgba(198,244,50,.4);color:var(--k-lime)}
+
+/* Bölüm başlığı: büyük harfsiz, beyaz, ince. */
+.sec-h{border-bottom:0;padding-bottom:0;margin:24px 2px 12px}
+.sec-h .t{font-size:17px;font-weight:600;letter-spacing:-.01em;text-transform:none;color:var(--k-text)}
+
+/* Uyarı / RPE kartı: büyük yuvarlak kart; soldaki renk şeridi ince, kartın içinde. */
+.al{border-radius:22px;background:var(--k-panel);border-color:var(--k-line);padding:16px 16px 16px 20px;margin-bottom:12px;
+  animation:stRiseM .45s var(--k-ease) both}
+.al:nth-child(2){animation-delay:40ms}.al:nth-child(3){animation-delay:80ms}.al:nth-child(4){animation-delay:120ms}.al:nth-child(n+5){animation-delay:160ms}
+.al .bar{top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0}
+.al .nm{text-transform:none;letter-spacing:-.01em;font-weight:600}
+.sc i{border-radius:50%}
+.al .chev{transition:transform .25s var(--k-ease)}
+.tag{border-radius:999px}
+
+/* Ölçüm kutuları: ayrık yuvarlak kutular (görseldeki Sleep / Heart Rate kartları gibi). */
+.sub,.slp{gap:6px;background:transparent;border:0;border-radius:0;overflow:visible}
+.mt{border-radius:16px;background:var(--k-tile)}
+.mt .k{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
+.mt .v{font-weight:600;letter-spacing:-.02em}
+.mt .v.na{color:#4a4a4a}
+.slp .nd{border-radius:16px}
+.pol{border-radius:20px;background:var(--k-panel);border-color:var(--k-line)}
+.more{border-top-color:var(--k-line)}
+.ss{border-radius:16px;overflow:hidden;background:var(--k-tile)}
+.ss .s:nth-child(even){background:#202020}
+.ss .s+.s{border-top-color:#151515}
+.rpe{border-radius:999px}
+.foot{color:#3a3a3a}
+@keyframes stRiseM{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.al{animation:none}.btn:active,.daynav .arr:active{transform:none}}
 </style>
 </head>
 <body>

@@ -100,6 +100,39 @@ textarea{min-height:70px;resize:vertical}
 .done{text-align:center;padding:40px 10px}
 .tick{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:30px;background:var(--accent-bg);color:var(--accent2);border:1px solid rgba(0,148,255,.4)}
 .linkish{margin-top:18px;background:none;border:0;color:var(--accent2);font-family:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+/* ═══ STUDIO MOBİL — telefon tasarımı (checkin.html ile aynı dil): siyah zemin, büyük yuvarlak
+   köşeli kartlar, hap düğmeler, tek vurgu limon yeşili, Geist yazı tipi. ═══ */
+@font-face{font-family:'Geist';src:url('fonts/Geist-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url('fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+:root{
+  --bg:#000000;--bg2:#171717;--panel:#121212;--elevated:#232323;--hover:#1f1f1f;
+  --border:#1f1f1f;--border2:#2c2c2c;
+  --text:#ffffff;--text2:#d4d4d4;--muted:#8f8f8f;--dim:#6f6f6f;
+  --accent:#c6f432;--accent2:#d9ff6b;--accent-bg:rgba(198,244,50,.14);--grad:#c6f432;--shadow:none;
+}
+body{font-family:'Geist','Archivo','Inter','Segoe UI',system-ui,sans-serif;letter-spacing:-.005em}
+.seg button,.tagline,.team,.hint,.ex-b,.ex-t,.ex-pv,.sets .hd,.sets .no{font-family:'Geist Mono',ui-monospace,monospace}
+h1,h2{font-weight:600;letter-spacing:-.025em}
+.seg button{transition:background-color .25s cubic-bezier(.22,1,.36,1),color .2s}
+.seg button.on{background:#262626;color:#fff}
+.team{background:var(--panel);border-radius:22px}
+.team-logo{border-radius:50%}
+.card{border-radius:22px;padding:18px;animation:liftIn .45s cubic-bezier(.22,1,.36,1) both;transition:border-color .3s}
+.card.filled{border-color:rgba(198,244,50,.45)}
+.q::before{border-radius:999px}
+input[type=date],input[type=number],input[type=text],select,textarea{border-radius:14px;border-color:var(--border2);transition:border-color .2s,box-shadow .2s}
+.sets .x{border-radius:12px}
+.btn{border-radius:999px;transition:background-color .2s,transform .14s cubic-bezier(.22,1,.36,1)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--accent);color:#0d1100}
+.msg{border-radius:14px}
+.bar{background:linear-gradient(to top,#000 70%,rgba(0,0,0,0))}
+.send{border-radius:999px;height:56px;padding:0 15px;background:var(--accent);color:#0d1100;box-shadow:0 10px 30px -12px rgba(198,244,50,.55);
+  transition:transform .14s cubic-bezier(.22,1,.36,1),opacity .2s}
+.send:active:not(:disabled){transform:scale(.985)}
+.tick{border-color:rgba(198,244,50,.4)}
+@keyframes liftIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.card{animation:none}.btn:active,.send:active{transform:none}}
 </style>
 </head>
 <body>
