@@ -720,6 +720,9 @@ h1{font-weight:700;letter-spacing:-.02em}
 .cell.on{animation:wPop .38s cubic-bezier(.34,1.56,.64,1)}
 @keyframes wPop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:none}}
 .cell.on{box-shadow:0 8px 22px -10px rgba(0,147,231,.55)}
+/* Renkli ölçeklerde (1–10) rakamın altındaki çizgi yerine rakamı tamamen çevreleyen ince renkli çerçeve. */
+.meter.col .cell{box-shadow:inset 0 0 0 1.5px var(--c)}
+.meter.col .cell.on{box-shadow:inset 0 0 0 1.5px var(--c),0 8px 22px -10px var(--c)}
 
 /* Alanlar. */
 input[type=date],input[type=number],input[type=text],select,textarea.jt{border-radius:var(--r);background-color:#2b343c;border-color:transparent;color:#fff}

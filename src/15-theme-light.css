@@ -1,6 +1,6 @@
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   AÇIK TEMA — <html data-theme="light"> iken geçerli (Ayarlar → Görünüm). Koyu tema varsayılan.
+   AÇIK TEMA — artık kullanılmıyor: uygulama yalnızca koyu temada açılıyor (00-head.html), data-theme="light" hiç konmuyor.
    Bu dosyanın iki bölümü var:
      1) Elle yazılmış: tema değişkenleri ve göz kontrolüyle düzeltilen tek tük kurallar.
      2) OTOMATİK: tools/gen-light-theme.js'in 10-styles.css'teki sabit koyu renklerden ürettiği

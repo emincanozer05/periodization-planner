@@ -75,25 +75,11 @@ function setReportLang(l){
   _langSubs.forEach(fn=>{try{fn();}catch(e){}});
 }
 // Subscribe a component to language changes so the whole tree re-renders live.
-/* Tema: koyu (Studio) varsayılan, açık tema Ayarlar → Görünüm'den. Tercih bu cihazda saklanıyor ve
-   <head>'deki küçük betik onu ilk çizimden önce uyguluyor (00-head.html). */
-const THEME_KEY='coachos_theme';
-function getTheme(){return document.documentElement.getAttribute('data-theme')==='light'?'light':'dark';}
-function setTheme(t){
-  const light=t==='light';
-  /* Tema değişirken renkler bir an yumuşakça geçsin (19z-studio.css, .st-theme-swap). */
-  try{const de=document.documentElement;de.classList.add('st-theme-swap');clearTimeout(setTheme._t);
-    setTheme._t=setTimeout(()=>de.classList.remove('st-theme-swap'),420);}catch(e){}
-  if(light)document.documentElement.setAttribute('data-theme','light');else document.documentElement.removeAttribute('data-theme');
-  try{localStorage.setItem(THEME_KEY,light?'light':'dark');}catch(e){}
-  try{document.querySelector('meta[name="theme-color"]').setAttribute('content',light?'#ececec':'#0a0a0a');}catch(e){}
-  try{window.dispatchEvent(new Event('coachos-theme'));}catch(e){}
-}
-function useAppTheme(){
-  const[t,setT]=useState(getTheme);
-  useEffect(()=>{const f=()=>setT(getTheme());window.addEventListener('coachos-theme',f);return()=>window.removeEventListener('coachos-theme',f);},[]);
-  return t;
-}
+/* Tema: yalnızca koyu (Studio). Açık tema kaldırıldı; eskiden seçilmiş bir açık tema tercihi
+   <head>'deki küçük betikte siliniyor (00-head.html). `useAppTheme` grafiklerin renk seçimi için
+   duruyor ve her zaman 'dark' döner. */
+function getTheme(){return 'dark';}
+function useAppTheme(){return 'dark';}
 function useAppLang(){
   const[,force]=useState(0);
   useEffect(()=>{const fn=()=>force(x=>x+1);_langSubs.add(fn);return()=>_langSubs.delete(fn);},[]);

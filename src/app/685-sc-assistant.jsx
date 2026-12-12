@@ -1627,24 +1627,33 @@ function AssistantSettingsCard({sync}){
   const autoOpen=!st.pref||st.pref.autoOpen!==false;
   const save=async p=>{setErr('');setBusy(true);try{await asSavePref(user.uid,p);}catch(e){setErr(String((e&&e.message)||e));}finally{setBusy(false);}};
   const eng=asAiEngine(null);
-  return(<div className="panel su-panel as-set"><h2><span className="as-mark as-mark-sm"><AsIcon k="spark" size={12}/></span> {L('S&C Asistanı','S&C Assistant')}</h2>
-    <p className="su-lead">{L('Kişisel antrenör asistanın: siteye girdiğinde günün raporunu verir, takvime yazdığın programın o güne ne kadar uygun olduğunu söyler.',
-      'Your personal coaching assistant: it gives you the day\'s report when you open the site and tells you how well the program you write fits that day of the calendar.')}</p>
+  /* Durum (anahtar + hesap) ve otomatik açma seçeneği başlığın sağında. Anahtarın kendisi
+     açıp kapatır: açıkken tıklayınca kapanır, kapalıyken hesap doğrulama penceresini açar. */
+  const toggle=()=>{if(busy)return;if(on)save({on:false});else setModal(true);};
+  return(<div className="panel su-panel as-set">
+    <div className="as-set-top">
+      <div className="as-set-intro">
+        <h2><span className="as-mark as-mark-sm"><AsIcon k="spark" size={12}/></span> {L('S&C Asistanı','S&C Assistant')}</h2>
+        <p className="su-lead">{L('Kişisel antrenör asistanın: siteye girdiğinde günün raporunu verir, takvime yazdığın programın o güne ne kadar uygun olduğunu söyler.',
+          'Your personal coaching assistant: it gives you the day\'s report when you open the site and tells you how well the program you write fits that day of the calendar.')}</p>
+      </div>
+      <div className="as-set-side">
+        <div className="as-set-row">
+          <div className="as-set-st">
+            <button type="button" role="switch" aria-checked={on} className={`as-sw ${on?'on':''}`} onClick={toggle} disabled={busy}
+              aria-label={on?L('Asistanı kapat','Turn the assistant off'):L('Asistanı aç','Turn the assistant on')}
+              title={on?L('Kapatmak için tıkla','Click to turn off'):L('Açmak için tıkla','Click to turn on')}><i/></button>
+            <div><b>{on?L('Açık','On'):L('Kapalı','Off')}</b><span>{on?L(`${user.email||''} hesabına bağlı`,`Tied to ${user.email||''}`):L('Açmak için hesabınla doğrulaman gerekir','Verify with your account to turn it on')}</span></div></div>
+        </div>
+        {on&&<label className="as-chk"><input type="checkbox" checked={autoOpen} disabled={busy} onChange={e=>save({autoOpen:e.target.checked})}/>
+          {L('Siteye girdiğimde günlük raporu otomatik aç','Open the daily report automatically when I open the site')}</label>}
+      </div>
+    </div>
     <div className="as-feat">
       <div><AsIcon k="sun"/><b>{L('Günlük rapor','Daily report')}</b><span>{L('Maça kalan gün, yük, ACWR, check-in\'ler, sakat ve ağrılı sporcular, bugünün öncelikleri.','Days to the match, load, ACWR, check-ins, injured and sore athletes, today\'s priorities.')}</span></div>
       <div><AsIcon k="check"/><b>{L('Program uygunluğu','Program fit')}</b><span>{L('Programı takvime göre 0–100 puanlar: maça yakınlık, günün yükü, üst üste zor günler, taper.','Scores the program 0–100 against the calendar: match proximity, day load, hard days in a row, taper.')}</span></div>
       <div><AsIcon k="shield"/><b>{L('Gizlilik ve maliyet','Privacy and cost')}</b><span>{L(`Sayıları CoachOS hesaplar; yapay zekâ (${eng.label}, ücretsiz kota) yalnızca yorum yazar. Sporcu adları yapay zekâya gönderilmez.`,`CoachOS computes the numbers; the AI (${eng.label}, free quota) only writes the commentary. Athlete names are never sent to the AI.`)}</span></div>
     </div>
-    <div className="as-set-row">
-      <div className="as-set-st"><span className={`as-sw ${on?'on':''}`} aria-hidden="true"><i/></span>
-        <div><b>{on?L('Açık','On'):L('Kapalı','Off')}</b><span>{on?L(`${user.email||''} hesabına bağlı`,`Tied to ${user.email||''}`):L('Açmak için hesabınla doğrulaman gerekir','Verify with your account to turn it on')}</span></div></div>
-      {on?<div className="as-set-act">
-        <button type="button" className="btn sm" onClick={()=>asOpen('daily')}>{L('Asistanı göster','Show the assistant')}</button>
-        <button type="button" className="btn sec sm" onClick={()=>save({on:false})} disabled={busy}>{L('Kapat','Turn off')}</button>
-      </div>:<button type="button" className="btn" onClick={()=>setModal(true)}><AsIcon k="lock" size={14}/> {L('Hesabınla doğrula ve aç','Verify and turn on')}</button>}
-    </div>
-    {on&&<label className="as-chk"><input type="checkbox" checked={autoOpen} disabled={busy} onChange={e=>save({autoOpen:e.target.checked})}/>
-      {L('Siteye girdiğimde günlük raporu otomatik aç','Open the daily report automatically when I open the site')}</label>}
     {err&&<div className="as-err" role="alert">{err}</div>}
     {modal&&<AsEnableModal user={user} onClose={()=>setModal(false)} onDone={()=>{setModal(false);asOpen('daily');}}/>}
   </div>);

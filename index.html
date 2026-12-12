@@ -7,10 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CoachOS — Periodization Planner</title>
 <meta name="theme-color" content="#0a0a0a">
-<!-- Koyu tema (Studio) varsayılan; Ayarlar → Görünüm'de açık tema seçildiyse ilk çizimden ÖNCE uygulanıyor:
-     koyu sayfa bir an görünüp açığa dönmesin. -->
-<script>(function(){var light=false;try{light=localStorage.getItem('coachos_theme')==='light';}catch(e){}
-if(light){document.documentElement.setAttribute('data-theme','light');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ececec');}})();</script>
+<!-- Yalnızca koyu tema (Studio): eskiden Ayarlar → Görünüm'de seçilmiş açık tema tercihi siliniyor. -->
+<script>(function(){try{localStorage.removeItem('coachos_theme');}catch(e){}document.documentElement.removeAttribute('data-theme');})();</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="CoachOS — The Coaching Operating System">
 <meta property="og:description" content="Periodization, training programs and athlete monitoring in one place.">
@@ -6809,7 +6807,7 @@ html,body{overscroll-behavior-y:none}
 .ln-legal .ln-link{font-size:inherit}
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   AÇIK TEMA — <html data-theme="light"> iken geçerli (Ayarlar → Görünüm). Koyu tema varsayılan.
+   AÇIK TEMA — artık kullanılmıyor: uygulama yalnızca koyu temada açılıyor (00-head.html), data-theme="light" hiç konmuyor.
    Bu dosyanın iki bölümü var:
      1) Elle yazılmış: tema değişkenleri ve göz kontrolüyle düzeltilen tek tük kurallar.
      2) OTOMATİK: tools/gen-light-theme.js'in 10-styles.css'teki sabit koyu renklerden ürettiği
@@ -12347,6 +12345,93 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
   .ph-stat,.sidebar .nav-item .ni-ic{transition:none!important}
   :is(.btn,.nav-item,.rost-add,.calm-share,.as-fab):active{transform:none!important}
 }
+
+/* ═════════════ SAYFA BAŞLIĞI · VURGULU İSTATİSTİK ═════════════
+   `stats` içinde `hi:true` olan kart (Sezon) beyaz zeminli, koyu yazılı. */
+:is(:root,:root[data-theme]) .ph-stat.hi{background:#ffffff;border-color:#ffffff}
+:is(:root,:root[data-theme]) .ph-stat.hi:hover{border-color:#ffffff}
+:is(:root,:root[data-theme]) .ph-stat.hi .ph-stat-v{color:#0a0a0a}
+:is(:root,:root[data-theme]) .ph-stat.hi .ph-stat-l{color:#5c5c5c}
+
+/* ═════════════ AYARLAR · TAKIMLAR (Kulüp Bilgileri'nin yanında) ═════════════ */
+.su-teams .su-head{margin-bottom:14px;flex-wrap:nowrap;align-items:flex-start}
+.su-teams .su-head>div{flex:1;min-width:0}
+.su-teams .su-head>.btn{flex:none}
+.su-tms{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;max-height:360px;overflow:auto}
+.su-tm{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r-lg);background:var(--k-card,var(--elevated));
+  border:1px solid var(--border);cursor:pointer;transition:border-color var(--dur-2),background var(--dur-2)}
+.su-tm:hover{border-color:var(--border2)}
+.su-tm.on{border-color:var(--accent);cursor:default}
+.su-tm-logo{flex:none;position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;overflow:hidden;
+  background:var(--hover);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;margin:0}
+.su-tm-logo img{width:100%;height:100%;object-fit:cover;display:block}
+.su-tm-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+:is(:root,:root[data-theme]) .su-tm-id input.su-tm-name{width:100%;height:auto;padding:2px 6px;margin-left:-6px;border:1px solid transparent!important;background:transparent!important;
+  border-radius:var(--r-sm);font-size:14px;font-weight:700;color:var(--text);box-shadow:none}
+:is(:root,:root[data-theme]) .su-tm-id input.su-tm-name:hover{border-color:var(--border2)!important}
+:is(:root,:root[data-theme]) .su-tm-id input.su-tm-name:focus{border-color:var(--accent)!important;background:var(--bg2)!important}
+.su-tm-id span{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.su-tm-badge{flex:none;padding:3px 10px;border-radius:999px;background:var(--accent-bg);color:var(--accent2);font-size:11px;font-weight:700;letter-spacing:.04em}
+.su-tm-sel{flex:none;padding:4px 12px;border-radius:999px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer}
+.su-tm-sel:hover{border-color:var(--accent);color:var(--text)}
+.su-tm-del{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--dim);cursor:pointer}
+.su-tm-del:hover{background:rgba(239,68,68,.12);color:#f87171}
+
+/* ═════════════ AYARLAR · S&C ASİSTANI ═════════════
+   Başlık ve açıklama solda, durum anahtarı + otomatik açma sağ üstte; özellik kartları altta, üst çizgisiz. */
+.as-set-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:14px}
+.as-set-intro{min-width:0;flex:1}
+.as-set-intro .su-lead{margin-bottom:0}
+.as-set-side{flex:none;display:flex;flex-direction:column;align-items:stretch;max-width:380px}
+.as-set-side .as-chk{margin-top:10px}
+:is(:root,:root[data-theme]) .as-feat>div{border-top:1px solid var(--k-card-line,var(--border))}
+.as-feat{margin-bottom:0}
+button.as-sw{border:0;padding:0;cursor:pointer}
+button.as-sw:disabled{opacity:.6;cursor:default}
+button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+@media (max-width:900px){.as-set-top{flex-direction:column}.as-set-side{max-width:none;width:100%}}
+
+/* ═════════════ CHECK-IN · SPORCU KARTLARI (Günün Özeti) ═════════════
+   Büyük yuvarlak kart; sağ üst köşesi oyulmuş, oyuğun içinde yuvarlak ↗ düğmesi (o sporcunun
+   Antrenman Günlüğü). Altında iki sütun: İçsel Yük hapları ve Wellness noktaları (1–5 renkleri). */
+.ckc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px;margin-top:16px}
+.ckc{position:relative;min-width:0}
+.ckc-card{position:relative;display:flex;flex-direction:column;gap:14px;height:100%;padding:18px 18px 16px;border-radius:24px;background:var(--elevated);
+  -webkit-mask:radial-gradient(circle 31px at calc(100% - 26px) 26px,#0000 30px,#000 31px);
+          mask:radial-gradient(circle 31px at calc(100% - 26px) 26px,#0000 30px,#000 31px)}
+.ckc.none .ckc-card{background:color-mix(in srgb,var(--elevated) 70%,transparent)}
+.ckc-av{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--hover);color:var(--text2);font-size:15px;font-weight:700}
+.ckc-av img{width:100%;height:100%;object-fit:cover;display:block}
+.ckc-id{min-width:0;margin-top:6px}
+.ckc-id b{display:block;font-size:19px;font-weight:500;letter-spacing:-.01em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckc-id span{display:block;margin-top:3px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckc-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px;padding-right:22px}
+.ckc-col{min-width:0;display:flex;flex-direction:column;gap:7px}
+.ckc-k{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ckc-k em{flex:none;width:7px;height:7px;border-radius:50%}
+.ckc-pills{display:flex;flex-wrap:wrap;gap:5px}
+.ckc-pills i{font-style:normal;padding:4px 10px;border-radius:999px;background:var(--hover);color:var(--text2);font-size:12px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ckc-pills i.miss{background:transparent;border:1px dashed var(--border2);color:var(--dim)}
+.ckc-dots{display:inline-flex;align-self:flex-start;gap:4px;padding:4px 6px;border-radius:999px;border:1px solid var(--border2)}
+.ckc-dots i{width:14px;height:14px;border-radius:50%;background:var(--hover)}
+.ckc-more{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--dim);cursor:pointer}
+.ckc-more:hover{background:var(--hover);color:var(--text)}
+.ckc-go{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;
+  border:1px solid var(--border2);background:var(--elevated);color:var(--dim);cursor:pointer;
+  transition:background var(--dur-2),color var(--dur-2),border-color var(--dur-2),transform var(--dur-2) var(--ease-out)}
+.ckc-go.has{color:var(--text);border-color:var(--muted)}
+.ckc-go.has::after{content:'';position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--elevated)}
+.ckc-go:hover{background:#ffffff;border-color:#ffffff;color:#0a0a0a;transform:rotate(45deg)}
+.ckc-go:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.ckj-modal{max-width:620px}
+.ckj-t{flex:1;min-width:0}
+.ckj-t b{display:block;font-size:16px;font-weight:700;color:var(--text)}
+.ckj-t span{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
+.ckj-b{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.ckj-empty{padding:18px;border:1px dashed var(--border2);border-radius:var(--r-lg);color:var(--muted);font-size:13.5px;text-align:center}
+.ckj-sec{margin-top:6px;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.ckj-list{display:flex;flex-direction:column;gap:10px}
+@media (prefers-reduced-motion:reduce){.ckc-go{transition:none}.ckc-go:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -13093,25 +13178,11 @@ function setReportLang(l){
   _langSubs.forEach(fn=>{try{fn();}catch(e){}});
 }
 // Subscribe a component to language changes so the whole tree re-renders live.
-/* Tema: koyu (Studio) varsayılan, açık tema Ayarlar → Görünüm'den. Tercih bu cihazda saklanıyor ve
-   <head>'deki küçük betik onu ilk çizimden önce uyguluyor (00-head.html). */
-const THEME_KEY='coachos_theme';
-function getTheme(){return document.documentElement.getAttribute('data-theme')==='light'?'light':'dark';}
-function setTheme(t){
-  const light=t==='light';
-  /* Tema değişirken renkler bir an yumuşakça geçsin (19z-studio.css, .st-theme-swap). */
-  try{const de=document.documentElement;de.classList.add('st-theme-swap');clearTimeout(setTheme._t);
-    setTheme._t=setTimeout(()=>de.classList.remove('st-theme-swap'),420);}catch(e){}
-  if(light)document.documentElement.setAttribute('data-theme','light');else document.documentElement.removeAttribute('data-theme');
-  try{localStorage.setItem(THEME_KEY,light?'light':'dark');}catch(e){}
-  try{document.querySelector('meta[name="theme-color"]').setAttribute('content',light?'#ececec':'#0a0a0a');}catch(e){}
-  try{window.dispatchEvent(new Event('coachos-theme'));}catch(e){}
-}
-function useAppTheme(){
-  const[t,setT]=useState(getTheme);
-  useEffect(()=>{const f=()=>setT(getTheme());window.addEventListener('coachos-theme',f);return()=>window.removeEventListener('coachos-theme',f);},[]);
-  return t;
-}
+/* Tema: yalnızca koyu (Studio). Açık tema kaldırıldı; eskiden seçilmiş bir açık tema tercihi
+   <head>'deki küçük betikte siliniyor (00-head.html). `useAppTheme` grafiklerin renk seçimi için
+   duruyor ve her zaman 'dark' döner. */
+function getTheme(){return 'dark';}
+function useAppTheme(){return 'dark';}
 function useAppLang(){
   const[,force]=useState(0);
   useEffect(()=>{const fn=()=>force(x=>x+1);_langSubs.add(fn);return()=>_langSubs.delete(fn);},[]);
@@ -19593,7 +19664,7 @@ function PageHero({title,sub,stats,children}){
       {sub?<div className="ph-sub">{sub}</div>:null}
     </div>
     {(list.length>0||children)&&<div className="ph-hero-r">
-      {list.map((st,i)=><div className="ph-stat" key={i}>
+      {list.map((st,i)=><div className={'ph-stat'+(st.hi?' hi':'')} key={i}>
         <div className="ph-stat-v">{st.v}</div>
         <div className="ph-stat-l">{st.l}</div>
       </div>)}
@@ -19787,14 +19858,6 @@ function AllTeamsCalendar({teams,activeTeamId,openDay}){
   </div>);
 }
 
-function ThemePicker(){
-  const t=useAppTheme();
-  return(<div className="th-seg" role="radiogroup" aria-label={L('Tema','Theme')}>
-    {[['dark',L('Koyu','Dark'),'☾'],['light',L('Açık','Light'),'☀']].map(([k,lbl,ic])=>
-      <button key={k} type="button" role="radio" aria-checked={t===k} className={t===k?'on':''} onClick={()=>setTheme(k)}>
-        <span aria-hidden="true">{ic}</span>{lbl}</button>)}
-  </div>);
-}
 function Setup({team,updateTeam,data,setData,sync}){
   const s=team.setup;const u=(k,v)=>updateTeam(team.id,{setup:{...s,[k]:v}});
   /* Several setup keys in ONE write. Two `u` calls in a row would each build their
@@ -19868,7 +19931,6 @@ function Setup({team,updateTeam,data,setData,sync}){
           {activeSeason&&<span className="su-chip">{seasonName(team,activeSeason)}</span>}
           <span className="su-chip">{L(`${teamList.length} takım`,`${teamList.length} teams`)}</span>
           <span className="su-chip">{L(`${totalAthletes} sporcu`,`${totalAthletes} athletes`)}</span>
-          {String(s.trainingLocation||'').trim()&&<span className="su-chip loc">{s.trainingLocation.trim()}</span>}
         </div>
       </div>
     </div>
@@ -19878,11 +19940,9 @@ function Setup({team,updateTeam,data,setData,sync}){
         <div className="help su-lead">{L('Sitenin her yerinde kulübü temsil eden bilgiler — başlıklarda, yazdırılan programlarda ve sporcuya giden formlarda bunlar görünür.',
                                          'What represents the club everywhere on the site — in headers, on printed programs and on the forms athletes fill in.')}</div>
         <div className="su-rows">
-          <div className="su-f"><label>{L('Kulüp adı','Club name')}</label>
-            <input value={s.clubName||''} placeholder={s.teamName||''} onChange={e=>u('clubName',e.target.value)}/></div>
           <div className="grid cols-2">
-            <div className="su-f"><label>{L('Spor','Sport')}</label>
-              <select value={s.sport} onChange={e=>u('sport',e.target.value)}>{SPORTS.map(x=><option key={x}>{x}</option>)}</select></div>
+            <div className="su-f"><label>{L('Kulüp adı','Club name')}</label>
+              <input value={s.clubName||''} placeholder={s.teamName||''} onChange={e=>u('clubName',e.target.value)}/></div>
             <div className="su-f"><label>{L('Sezon','Season')}</label>
               <select value={team.activeSeasonId||''} onChange={e=>switchTeamSeason(team,updateTeam,e.target.value)}>
                 {seasons.map(sn=><option key={sn.id} value={sn.id}>{seasonName(team,sn)}</option>)}
@@ -19899,99 +19959,55 @@ function Setup({team,updateTeam,data,setData,sync}){
         </div>
       </div>
 
-      <div className="panel su-panel"><h2>{L('Antrenman Lokasyonu','Training Location')}</h2>
-        <div className="help su-lead">{L('Takımın çalıştığı tesis ve bir fotoğrafı.','The facility the team works in, and a photograph of it.')}</div>
-        <div className="su-rows">
-          <div className="su-f"><label>{L('Lokasyon','Location')}</label>
-            <input value={s.trainingLocation||''} placeholder={L('Tesis / salon adı, şehir','Facility / gym name, city')}
-              onChange={e=>u('trainingLocation',e.target.value)}/></div>
-          <SetupImage label={L('Tesis görseli','Facility photo')} value={s.facilityPhoto} onChange={v=>u('facilityPhoto',v)}
-            folder="facility" wide onZoom={setZoom}
-            hint={L('16:9 · tıklayınca tam boy açılır.','16:9 · click it to open full size.')}/>
+      {/* Teams / age groups, next to the club they belong to: one compact row per squad —
+          crest, name, a line of facts, and the switch. The bold row is the team the rest of
+          the app is looking at. */}
+      <div className="panel su-panel su-teams">
+        <div className="su-head">
+          <div>
+            <h2 style={{margin:0}}>{L('Takımlar / Yaş Grupları','Teams / Age Groups')}</h2>
+            <div className="help su-lead" style={{margin:'6px 0 0'}}>{L('Her takımın kendi sezonu, kadrosu ve planı vardır. Satıra tıklayarak takım değiştirebilirsin.',
+                                             'Each team has its own season, roster and plan. Click a row to switch team.')}</div>
+          </div>
+          <button className="btn sec sm" onClick={addTeam}>+ {L('Takım ekle','Add team')}</button>
         </div>
-      </div>
-    </div>
-
-    <div className="panel su-panel">
-      <div className="su-head">
-        <div>
-          <h2 style={{margin:0}}>{L('Takımlar / Yaş Grupları','Teams / Age Groups')}</h2>
-          <div className="help su-lead" style={{margin:'6px 0 0'}}>{L('Her takımın kendi sezonu, kadrosu ve planı vardır. Bir karta tıklayarak ya da kenar çubuğundaki seçiciden takım değiştirebilirsin.',
-                                           'Each team has its own season, roster and plan. Click a card, or use the sidebar picker, to switch team.')}</div>
-        </div>
-        <button className="btn sec sm" onClick={addTeam}>+ {L('Takım ekle','Add team')}</button>
-      </div>
-      <div className="tp-grid">
-        {teamList.map(t=>{
-          const isActive=t.id===data.activeTeamId;
-          const ts=t.setup||{};
-          const logo=hasMedia(ts.logo)?mediaSrc(ts.logo):'';
-          const nAth=(t.athletes||[]).length,nStaff=(t.staff||[]).length;
-          /* How far into its season the team is — the one thing a list of dates does not say at a glance. */
-          const a=ts.seasonStart?parseD(ts.seasonStart):null,b=ts.seasonEnd?parseD(ts.seasonEnd):null;
-          const span=a&&b?Math.max(1,(b-a)/86400000):0;
-          const done=span?Math.max(0,Math.min(1,(today-a)/86400000/span)):0;
-          const left=b?Math.ceil((b-today)/86400000/7):null;
-          const state=!span?'':today<a?L('Sezon başlamadı','Not started'):today>b?L('Sezon bitti','Season over'):
-            L(`${Math.max(0,left)} hafta kaldı`,`${Math.max(0,left)} weeks left`);
-          const nextComp=(ts.competitions||[]).filter(c=>c&&c.date&&c.date>=fmt(today)).sort((x,y)=>x.date.localeCompare(y.date))[0];
-          return(<div key={t.id} className={'tp-card2'+(isActive?' on':'')}
-            onClick={e=>{if(!isActive&&!e.target.closest('input,button,label'))setData(withTeam(data,t.id));}}>
-            <div className="tp2-top">
-              <label className="tp2-logo" title={L('Takım logosu yükle','Upload team logo')} onClick={e=>e.stopPropagation()}>
+        <div className="su-tms">
+          {teamList.map(t=>{
+            const isActive=t.id===data.activeTeamId;
+            const ts=t.setup||{};
+            const logo=hasMedia(ts.logo)?mediaSrc(ts.logo):'';
+            const nAth=(t.athletes||[]).length;
+            /* How far into its season the team is — the one thing a list of dates does not say at a glance. */
+            const a=ts.seasonStart?parseD(ts.seasonStart):null,b=ts.seasonEnd?parseD(ts.seasonEnd):null;
+            const left=b?Math.ceil((b-today)/86400000/7):null;
+            const state=!(a&&b)?'':today<a?L('Sezon başlamadı','Not started'):today>b?L('Sezon bitti','Season over'):
+              L(`${Math.max(0,left)} hafta kaldı`,`${Math.max(0,left)} weeks left`);
+            return(<div key={t.id} className={'su-tm'+(isActive?' on':'')}
+              onClick={e=>{if(!isActive&&!e.target.closest('input,button,label'))setData(withTeam(data,t.id));}}>
+              <label className="su-tm-logo" title={L('Takım logosu yükle','Upload team logo')} onClick={e=>e.stopPropagation()}>
                 {logo?<img src={logo} alt=""/>:<span>{nameInitials(ts.teamName||'T')}</span>}
-                <i>{L('Değiştir','Change')}</i>
                 <input type="file" accept="image/*" style={{display:'none'}} onChange={e=>{
                   const f=e.target.files&&e.target.files[0];e.target.value='';
                   if(f)handleImageUpload(f,'logos',v=>patchTeamSetup(t.id,{logo:v}));
                 }}/>
               </label>
-              <div className="tp2-id">
-                <input className="tp2-name" value={ts.teamName||''} onChange={e=>patchTeamSetup(t.id,{teamName:e.target.value})} placeholder={L('Takım adı','Team name')}/>
-                <div className="tp2-sub">
-                  <span className="tp-sport">{ts.sport}</span>
-                  {isActive?<span className="tp2-badge">● {L('Aktif','Active')}</span>:null}
-                </div>
+              <div className="su-tm-id">
+                <input className="su-tm-name" value={ts.teamName||''} onChange={e=>patchTeamSetup(t.id,{teamName:e.target.value})} placeholder={L('Takım adı','Team name')}/>
+                <span>{[L(`${nAth} sporcu`,`${nAth} athletes`),state].filter(Boolean).join(' · ')}</span>
               </div>
-              <button type="button" className="tp2-del" onClick={e=>{e.stopPropagation();delTeam(t.id);}} title={L('Takımı sil','Delete team')} aria-label={L('Takımı sil','Delete team')}>
+              {isActive?<span className="su-tm-badge">{L('Aktif','Active')}</span>
+                :<button type="button" className="su-tm-sel" onClick={e=>{e.stopPropagation();setData(withTeam(data,t.id));}}>{L('Geç','Switch')}</button>}
+              <button type="button" className="su-tm-del" onClick={e=>{e.stopPropagation();delTeam(t.id);}} title={L('Takımı sil','Delete team')} aria-label={L('Takımı sil','Delete team')}>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
               </button>
-            </div>
-            <div className="tp2-stats">
-              <div><b>{nAth}</b><span>{L('Sporcu','Athletes')}</span></div>
-              <div><b>{nStaff}</b><span>{L('Ekip','Staff')}</span></div>
-              <div><b>{(ts.competitions||[]).length}</b><span>{L('Maç','Games')}</span></div>
-            </div>
-            <div className="tp2-season">
-              <div className="tp2-srow"><span>{fd(ts.seasonStart)} → {fd(ts.seasonEnd)}</span><em>{state}</em></div>
-              <div className="tp2-bar"><i style={{width:(done*100).toFixed(1)+'%'}}/></div>
-              {nextComp&&<div className="tp2-next">{L('Sıradaki maç','Next game')}: <b>{nextComp.name||L('Maç','Game')}</b> · {fd(nextComp.date)}</div>}
-            </div>
-            {!isActive&&<button type="button" className="tp2-sel" onClick={e=>{e.stopPropagation();setData(withTeam(data,t.id));}}>{L('Bu takıma geç','Switch to this team')} →</button>}
-          </div>);
-        })}
-        <button type="button" className="tp-card2 tp2-add" onClick={addTeam}>
-          <span>＋</span><b>{L('Yeni takım / yaş grubu','New team / age group')}</b>
-          <em>{L('Kendi sezonu, kadrosu ve planıyla','With its own season, roster and plan')}</em>
-        </button>
+            </div>);
+          })}
+        </div>
       </div>
     </div>
 
-    {/* Wellness notifications. This used to live on a screen of its own, which meant the
-        one control that decides whether a coach hears about a hurt athlete at all sat
-        behind a tab most of them never opened. It belongs with the rest of the things
-        you switch on once and forget. */}
     {/* Kişisel S&C asistanı: aç/kapat, hesapla yeniden doğrulayarak (685). */}
     <AssistantSettingsCard sync={sync}/>
-
-    <div className="panel su-panel"><h2>{L('Bildirimler','Notifications')}</h2>
-      {CLUB_MEMBER?<p className="su-lead">{L('Wellness bildirimleri kulüp sahibinin hesabına bağlı.','Wellness notifications are tied to the club owner\'s account.')}</p>:<PushCard/>}
-    </div>
-
-    <div className="panel su-panel"><h2>{L('Görünüm','Appearance')}</h2>
-      <p className="su-lead">{L('Tema bu cihaz için saklanır.','The theme is saved for this device.')}</p>
-      <ThemePicker/>
-    </div>
 
     {/* Faz 5b: davet, üyeler, roller — yalnızca sahip ve yöneticiye (469-team-access.jsx). */}
     <TeamAccessPanel sync={sync} data={data}/>
@@ -20009,37 +20025,6 @@ function Setup({team,updateTeam,data,setData,sync}){
       <img src={zoom.src} alt={zoom.alt||''} onClick={e=>e.stopPropagation()}/>
       <button type="button" className="su-lbx" onClick={()=>setZoom(null)} aria-label={L('Kapat','Close')}>✕</button>
     </div>}
-  </div>);
-}
-
-/* One picture on the Setup tab — the club crest, the facility. An EMPTY slot is a drop
-   zone: clicking it opens the file picker. A FILLED one is the picture, and clicking it
-   opens it full size — replacing and removing move to the two buttons underneath, because
-   a coach looks at this photo far more often than they change it. Uploads run through the
-   same resize/Storage path as every other picture in the app, so a 6 MB phone photo does
-   not end up inside the synced JSON. */
-function SetupImage({label,value,onChange,folder,hint,shape,wide,onZoom}){
-  const ref=useRef(null);
-  const has=hasMedia(value);
-  const src=has?mediaSrc(value):'';
-  const pick=()=>ref.current&&ref.current.click();
-  return(<div className={'su-img'+(wide?' wide':'')}>
-    <label>{label}</label>
-    <div className={'su-img-box'+(shape==='round'?' round':'')+(wide?' wide':'')+(has?' has':'')}
-      onClick={()=>has?(onZoom&&onZoom({src,alt:label})):pick()}
-      title={has?L('Büyüt','Enlarge'):L('Görsel yükle','Upload image')}>
-      {has?<><img src={src} alt=""/><span className="su-img-zo">⤢</span></>
-          :<span className="su-img-ph">＋</span>}
-    </div>
-    <input type="file" accept="image/*" ref={ref} style={{display:'none'}} onChange={e=>{
-      const f=e.target.files&&e.target.files[0];e.target.value='';
-      if(f)handleImageUpload(f,folder,v=>onChange(v));
-    }}/>
-    <div className="su-img-act">
-      <button className="btn xs sec" onClick={pick}>{has?L('Değiştir','Replace'):L('Yükle','Upload')}</button>
-      {has&&<button className="btn xs danger" onClick={()=>onChange('')}>{L('Kaldır','Remove')}</button>}
-      {hint&&<span className="help su-img-hint">{hint}</span>}
-    </div>
   </div>);
 }
 
@@ -20944,7 +20929,7 @@ function SeasonPlan({team,updateTeam,periods,weeks}){
     <PageHero title={L('Sezon','Season')}
       sub={L(`Makrosiklüsü kur ve sezonu haftalara böl · ${team.setup.teamName}`,
              `Set the macrocycle up and cut the season into weeks · ${team.setup.teamName}`)}
-      stats={[{v:heroYears,l:L('Sezon','Season')},
+      stats={[{v:heroYears,l:L('Sezon','Season'),hi:true},
               {v:weeks.length,l:L('Hafta','Weeks')},
               {v:periods.length,l:L('Faz','Phases')},
               {v:athleteCount,l:L('Sporcu','Athletes')}]}>
@@ -34198,7 +34183,7 @@ function EvaluationView({team,updateTeam,data,setData}){
   return(<div>
     <PageHero title={Lx('Test ve Değerlendirme','Testing & Assessment')}
       sub={`${Lx('İzle. Değerlendir. Geliştir.','Monitor. Assess. Develop.')} · ${setup.teamName}`}
-      stats={[{v:seasonLabel,l:Lx('Sezon','Season')},
+      stats={[{v:seasonLabel,l:Lx('Sezon','Season'),hi:true},
               {v:athletes.length,l:Lx('Sporcu','Athletes')},
               {v:totalTests,l:Lx('Tamamlanan Test','Tests Recorded')}]}>
       {athletes.length>0&&<button className={'btn sm'+(compare?'':' white')} onClick={()=>setCompare(v=>!v)}>
@@ -58461,6 +58446,15 @@ function CheckinPanel({data,setData,team,sync}){
   /* Satırın ⋮ menüsü: o sporcuya gidecek hatırlatma — adı ve formun linki tek mesajda,
      koç WhatsApp'ta tek tek yazmasın. Link henüz yoksa ilk kopyada yayımlanır. */
   const[menu,setMenu]=useState(null);
+  /* Kartın ↗ düğmesi: o sporcunun Antrenman Günlüğü (seçili gün + önceki 5 kayıt). */
+  const[jr,setJr]=useState(null);
+  const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
+  const jrAll=jrAth?(jrAth.srpeLog||[]).filter(srpeHasJournal)
+    .sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||String(y.submittedAt||'').localeCompare(String(x.submittedAt||''))):[];
+  const jrDay=jrAll.find(e=>e.date===date)||null;
+  const jrPrev=jrAll.filter(e=>e!==jrDay&&String(e.date||'')<date).slice(0,5);
+  useEffect(()=>{if(!jr)return;const k=e=>{if(e.key==='Escape')setJr(null);};
+    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[jr]);
   const openMenu=(e,a)=>{
     const r=e.currentTarget.getBoundingClientRect();
     const up=r.bottom+120>window.innerHeight;
@@ -58601,41 +58595,66 @@ function CheckinPanel({data,setData,team,sync}){
         </div>
       </div>
 
-      {nA>0&&<div className="ck-tbl-w">
-        <table className="ck-tbl">
-          <thead><tr>
-            <th className="n">#</th>
-            <th>{L('Sporcu','Athlete')}</th>
-            <th>{L('İçsel Yük (RPE)','Internal Load (RPE)')}</th>
-            <th>Wellness</th>
-            <th>{L('Son güncelleme','Last update')}</th>
-            <th className="m"/>
-          </tr></thead>
-          <tbody>
-            {rows.map(({a,srpe,well},i)=>{
-              const last=hhmm(lastAt(srpe,well));
-              return<tr key={a.id}>
-                <td className="n"><span>{i+1}</span></td>
-                <td className="nm">{a.name}</td>
-                <td>{srpe?<span className="ck-val rpe"><b>{srpe.totalLoad?`${srpe.totalLoad} AU`:L('geldi','in')}</b>{hhmm(srpe.submittedAt)&&<i>{hhmm(srpe.submittedAt)}</i>}</span>
-                  :<span className="ck-miss">{L('Doldurulmadı','Not submitted')}</span>}</td>
-                <td>{well?<span className="ck-val well"><b>{well.readiness!=null?fmtWell(well.readiness):L('geldi','in')}</b>{hhmm(well.submittedAt)&&<i>{hhmm(well.submittedAt)}</i>}</span>
-                  :<span className="ck-miss">{L('Doldurulmadı','Not submitted')}</span>}</td>
-                <td>{last?<span className="ck-last"><CkIcon n="clock" s={17}/>{last}</span>:<span className="ck-dash">—</span>}</td>
-                <td className="m"><button type="button" className="ck-sq sm" aria-label={L('Seçenekler','Options')}
-                  onClick={e=>openMenu(e,a)}><CkIcon n="dots" s={16}/></button></td>
-              </tr>;
-            })}
-          </tbody>
-        </table>
+      {/* Sporcu kartları: kim ne doldurdu, bir bakışta. Sağ üstteki ok, sporcunun o gün
+          (ve önceki günlerde) Antrenman Günlüğü'ne yazdıklarını açar. */}
+      {nA>0&&<div className="ckc-grid">
+        {rows.map(({a,srpe,well})=>{
+          const last=hhmm(lastAt(srpe,well));
+          const hasJ=!!(srpe&&srpeHasJournal(srpe));
+          const r=well&&well.readiness!=null&&isFinite(Number(well.readiness))?Number(well.readiness):null;
+          const lit=r!=null?Math.min(5,Math.max(0,Math.round(r))):0;
+          const sub=[a.number?`#${a.number}`:'',posOf(a.position)].filter(Boolean).join(' · ');
+          const ini=(a.name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
+          return<div key={a.id} className={'ckc'+(srpe||well?'':' none')}>
+            <div className="ckc-card">
+              <span className="ckc-av">{a.photo&&hasMedia(a.photo)?<img src={mediaSrc(a.photo)} alt="" loading="lazy"/>:ini}</span>
+              <div className="ckc-id">
+                <b>{a.name}</b>
+                <span>{sub||(last?L(`Son güncelleme ${last}`,`Last update ${last}`):L('Bugün form gelmedi','No form today'))}</span>
+              </div>
+              <div className="ckc-cols">
+                <div className="ckc-col">
+                  <span className="ckc-k">{L('İçsel Yük','Internal Load')}</span>
+                  <div className="ckc-pills">{srpe?<>
+                      <i>{srpe.totalLoad?`${srpe.totalLoad} AU`:L('Geldi','In')}</i>
+                      {hhmm(srpe.submittedAt)&&<i>{hhmm(srpe.submittedAt)}</i>}
+                    </>:<i className="miss">{L('Doldurmadı','Not submitted')}</i>}</div>
+                </div>
+                <div className="ckc-col">
+                  <span className="ckc-k">{r!=null&&<em style={{background:score5Color(r)}}/>}Wellness{r!=null?` ${fmtWell(r)}`:''}</span>
+                  {well?<div className="ckc-dots" title={r!=null?`Readiness ${fmtWell(r)} / 5`:''}
+                      aria-label={r!=null?`Readiness ${fmtWell(r)} / 5`:L('Wellness geldi','Wellness in')}>
+                      {[1,2,3,4,5].map(n=><i key={n} style={n<=lit?{background:SCORE5_COLORS[n-1]}:undefined}/>)}</div>
+                    :<div className="ckc-pills"><i className="miss">{L('Doldurmadı','Not submitted')}</i></div>}
+                </div>
+              </div>
+              <button type="button" className="ckc-more" aria-label={L('Seçenekler','Options')}
+                onClick={e=>openMenu(e,a)}><CkIcon n="dots" s={15}/></button>
+            </div>
+            <button type="button" className={'ckc-go'+(hasJ?' has':'')} onClick={()=>setJr(a.id)}
+              aria-label={L(`${a.name}: antrenman günlüğünü aç`,`${a.name}: open training journal`)}
+              title={hasJ?L('Antrenman günlüğü','Training journal'):L('Bu gün günlük yazmadı — öncekileri gör','No journal this day — see earlier entries')}>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+            </button>
+          </div>;
+        })}
       </div>}
-      {/* Antrenman günlüğü: o gün formun açık uçlu sorularına yazılanlar, sporcu sporcu. */}
-      {nA>0&&(()=>{const js=rows.filter(r=>r.srpe&&srpeHasJournal(r.srpe));
-        return<div className="jr-day">
-          <div className="jr-day-h"><b>{L('Antrenman Günlüğü','Training Journal')}</b>
-            <span>{js.length?L(`${js.length} sporcu yazdı · ${fd(date)}`,`${js.length} athletes wrote · ${fd(date)}`):L('Bu gün günlük yazan yok','Nobody wrote a journal this day')}</span></div>
-          {js.length>0&&<div className="jr-grid">{js.map(({a,srpe})=><JournalCard key={a.id} entry={srpe} name={a.name} photo={a.photo}/>)}</div>}
-        </div>;})()}
+      {jrAth&&ReactDOM.createPortal(<div className="modal-bg" onClick={()=>setJr(null)}>
+        <div className="modal ckj-modal" role="dialog" aria-modal="true" aria-label={L('Antrenman Günlüğü','Training Journal')} onClick={e=>e.stopPropagation()}>
+          <div className="modal-head">
+            <div className="ckj-t"><b>{jrAth.name}</b><span>{L('Antrenman Günlüğü','Training Journal')} · {fd(date)}</span></div>
+            <button type="button" className="x-btn" onClick={()=>setJr(null)} aria-label={L('Kapat','Close')}>✕</button>
+          </div>
+          <div className="ckj-b">
+            {jrDay?<JournalCard entry={jrDay}/>
+              :<div className="ckj-empty">{L('Sporcu bu gün antrenman günlüğüne bir şey yazmadı.','The athlete didn\'t write in the training journal this day.')}</div>}
+            {jrPrev.length>0&&<>
+              <div className="ckj-sec">{L('Önceki kayıtlar','Earlier entries')}</div>
+              <div className="ckj-list">{jrPrev.map(e=><JournalCard key={e.id||e.srcId||e.date} entry={e} showDate/>)}</div>
+            </>}
+          </div>
+        </div>
+      </div>,document.body)}
       {copied==='rem'&&<div className="ck-toast">{L('Hatırlatma panoya kopyalandı','Reminder copied to the clipboard')}</div>}
       {menu&&ReactDOM.createPortal(<>
         <div className="abm-bd" onClick={()=>setMenu(null)}/>
@@ -60928,24 +60947,33 @@ function AssistantSettingsCard({sync}){
   const autoOpen=!st.pref||st.pref.autoOpen!==false;
   const save=async p=>{setErr('');setBusy(true);try{await asSavePref(user.uid,p);}catch(e){setErr(String((e&&e.message)||e));}finally{setBusy(false);}};
   const eng=asAiEngine(null);
-  return(<div className="panel su-panel as-set"><h2><span className="as-mark as-mark-sm"><AsIcon k="spark" size={12}/></span> {L('S&C Asistanı','S&C Assistant')}</h2>
-    <p className="su-lead">{L('Kişisel antrenör asistanın: siteye girdiğinde günün raporunu verir, takvime yazdığın programın o güne ne kadar uygun olduğunu söyler.',
-      'Your personal coaching assistant: it gives you the day\'s report when you open the site and tells you how well the program you write fits that day of the calendar.')}</p>
+  /* Durum (anahtar + hesap) ve otomatik açma seçeneği başlığın sağında. Anahtarın kendisi
+     açıp kapatır: açıkken tıklayınca kapanır, kapalıyken hesap doğrulama penceresini açar. */
+  const toggle=()=>{if(busy)return;if(on)save({on:false});else setModal(true);};
+  return(<div className="panel su-panel as-set">
+    <div className="as-set-top">
+      <div className="as-set-intro">
+        <h2><span className="as-mark as-mark-sm"><AsIcon k="spark" size={12}/></span> {L('S&C Asistanı','S&C Assistant')}</h2>
+        <p className="su-lead">{L('Kişisel antrenör asistanın: siteye girdiğinde günün raporunu verir, takvime yazdığın programın o güne ne kadar uygun olduğunu söyler.',
+          'Your personal coaching assistant: it gives you the day\'s report when you open the site and tells you how well the program you write fits that day of the calendar.')}</p>
+      </div>
+      <div className="as-set-side">
+        <div className="as-set-row">
+          <div className="as-set-st">
+            <button type="button" role="switch" aria-checked={on} className={`as-sw ${on?'on':''}`} onClick={toggle} disabled={busy}
+              aria-label={on?L('Asistanı kapat','Turn the assistant off'):L('Asistanı aç','Turn the assistant on')}
+              title={on?L('Kapatmak için tıkla','Click to turn off'):L('Açmak için tıkla','Click to turn on')}><i/></button>
+            <div><b>{on?L('Açık','On'):L('Kapalı','Off')}</b><span>{on?L(`${user.email||''} hesabına bağlı`,`Tied to ${user.email||''}`):L('Açmak için hesabınla doğrulaman gerekir','Verify with your account to turn it on')}</span></div></div>
+        </div>
+        {on&&<label className="as-chk"><input type="checkbox" checked={autoOpen} disabled={busy} onChange={e=>save({autoOpen:e.target.checked})}/>
+          {L('Siteye girdiğimde günlük raporu otomatik aç','Open the daily report automatically when I open the site')}</label>}
+      </div>
+    </div>
     <div className="as-feat">
       <div><AsIcon k="sun"/><b>{L('Günlük rapor','Daily report')}</b><span>{L('Maça kalan gün, yük, ACWR, check-in\'ler, sakat ve ağrılı sporcular, bugünün öncelikleri.','Days to the match, load, ACWR, check-ins, injured and sore athletes, today\'s priorities.')}</span></div>
       <div><AsIcon k="check"/><b>{L('Program uygunluğu','Program fit')}</b><span>{L('Programı takvime göre 0–100 puanlar: maça yakınlık, günün yükü, üst üste zor günler, taper.','Scores the program 0–100 against the calendar: match proximity, day load, hard days in a row, taper.')}</span></div>
       <div><AsIcon k="shield"/><b>{L('Gizlilik ve maliyet','Privacy and cost')}</b><span>{L(`Sayıları CoachOS hesaplar; yapay zekâ (${eng.label}, ücretsiz kota) yalnızca yorum yazar. Sporcu adları yapay zekâya gönderilmez.`,`CoachOS computes the numbers; the AI (${eng.label}, free quota) only writes the commentary. Athlete names are never sent to the AI.`)}</span></div>
     </div>
-    <div className="as-set-row">
-      <div className="as-set-st"><span className={`as-sw ${on?'on':''}`} aria-hidden="true"><i/></span>
-        <div><b>{on?L('Açık','On'):L('Kapalı','Off')}</b><span>{on?L(`${user.email||''} hesabına bağlı`,`Tied to ${user.email||''}`):L('Açmak için hesabınla doğrulaman gerekir','Verify with your account to turn it on')}</span></div></div>
-      {on?<div className="as-set-act">
-        <button type="button" className="btn sm" onClick={()=>asOpen('daily')}>{L('Asistanı göster','Show the assistant')}</button>
-        <button type="button" className="btn sec sm" onClick={()=>save({on:false})} disabled={busy}>{L('Kapat','Turn off')}</button>
-      </div>:<button type="button" className="btn" onClick={()=>setModal(true)}><AsIcon k="lock" size={14}/> {L('Hesabınla doğrula ve aç','Verify and turn on')}</button>}
-    </div>
-    {on&&<label className="as-chk"><input type="checkbox" checked={autoOpen} disabled={busy} onChange={e=>save({autoOpen:e.target.checked})}/>
-      {L('Siteye girdiğimde günlük raporu otomatik aç','Open the daily report automatically when I open the site')}</label>}
     {err&&<div className="as-err" role="alert">{err}</div>}
     {modal&&<AsEnableModal user={user} onClose={()=>setModal(false)} onDone={()=>{setModal(false);asOpen('daily');}}/>}
   </div>);

@@ -783,6 +783,15 @@ function CheckinPanel({data,setData,team,sync}){
   /* Satırın ⋮ menüsü: o sporcuya gidecek hatırlatma — adı ve formun linki tek mesajda,
      koç WhatsApp'ta tek tek yazmasın. Link henüz yoksa ilk kopyada yayımlanır. */
   const[menu,setMenu]=useState(null);
+  /* Kartın ↗ düğmesi: o sporcunun Antrenman Günlüğü (seçili gün + önceki 5 kayıt). */
+  const[jr,setJr]=useState(null);
+  const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
+  const jrAll=jrAth?(jrAth.srpeLog||[]).filter(srpeHasJournal)
+    .sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||String(y.submittedAt||'').localeCompare(String(x.submittedAt||''))):[];
+  const jrDay=jrAll.find(e=>e.date===date)||null;
+  const jrPrev=jrAll.filter(e=>e!==jrDay&&String(e.date||'')<date).slice(0,5);
+  useEffect(()=>{if(!jr)return;const k=e=>{if(e.key==='Escape')setJr(null);};
+    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[jr]);
   const openMenu=(e,a)=>{
     const r=e.currentTarget.getBoundingClientRect();
     const up=r.bottom+120>window.innerHeight;
@@ -923,41 +932,66 @@ function CheckinPanel({data,setData,team,sync}){
         </div>
       </div>
 
-      {nA>0&&<div className="ck-tbl-w">
-        <table className="ck-tbl">
-          <thead><tr>
-            <th className="n">#</th>
-            <th>{L('Sporcu','Athlete')}</th>
-            <th>{L('İçsel Yük (RPE)','Internal Load (RPE)')}</th>
-            <th>Wellness</th>
-            <th>{L('Son güncelleme','Last update')}</th>
-            <th className="m"/>
-          </tr></thead>
-          <tbody>
-            {rows.map(({a,srpe,well},i)=>{
-              const last=hhmm(lastAt(srpe,well));
-              return<tr key={a.id}>
-                <td className="n"><span>{i+1}</span></td>
-                <td className="nm">{a.name}</td>
-                <td>{srpe?<span className="ck-val rpe"><b>{srpe.totalLoad?`${srpe.totalLoad} AU`:L('geldi','in')}</b>{hhmm(srpe.submittedAt)&&<i>{hhmm(srpe.submittedAt)}</i>}</span>
-                  :<span className="ck-miss">{L('Doldurulmadı','Not submitted')}</span>}</td>
-                <td>{well?<span className="ck-val well"><b>{well.readiness!=null?fmtWell(well.readiness):L('geldi','in')}</b>{hhmm(well.submittedAt)&&<i>{hhmm(well.submittedAt)}</i>}</span>
-                  :<span className="ck-miss">{L('Doldurulmadı','Not submitted')}</span>}</td>
-                <td>{last?<span className="ck-last"><CkIcon n="clock" s={17}/>{last}</span>:<span className="ck-dash">—</span>}</td>
-                <td className="m"><button type="button" className="ck-sq sm" aria-label={L('Seçenekler','Options')}
-                  onClick={e=>openMenu(e,a)}><CkIcon n="dots" s={16}/></button></td>
-              </tr>;
-            })}
-          </tbody>
-        </table>
+      {/* Sporcu kartları: kim ne doldurdu, bir bakışta. Sağ üstteki ok, sporcunun o gün
+          (ve önceki günlerde) Antrenman Günlüğü'ne yazdıklarını açar. */}
+      {nA>0&&<div className="ckc-grid">
+        {rows.map(({a,srpe,well})=>{
+          const last=hhmm(lastAt(srpe,well));
+          const hasJ=!!(srpe&&srpeHasJournal(srpe));
+          const r=well&&well.readiness!=null&&isFinite(Number(well.readiness))?Number(well.readiness):null;
+          const lit=r!=null?Math.min(5,Math.max(0,Math.round(r))):0;
+          const sub=[a.number?`#${a.number}`:'',posOf(a.position)].filter(Boolean).join(' · ');
+          const ini=(a.name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
+          return<div key={a.id} className={'ckc'+(srpe||well?'':' none')}>
+            <div className="ckc-card">
+              <span className="ckc-av">{a.photo&&hasMedia(a.photo)?<img src={mediaSrc(a.photo)} alt="" loading="lazy"/>:ini}</span>
+              <div className="ckc-id">
+                <b>{a.name}</b>
+                <span>{sub||(last?L(`Son güncelleme ${last}`,`Last update ${last}`):L('Bugün form gelmedi','No form today'))}</span>
+              </div>
+              <div className="ckc-cols">
+                <div className="ckc-col">
+                  <span className="ckc-k">{L('İçsel Yük','Internal Load')}</span>
+                  <div className="ckc-pills">{srpe?<>
+                      <i>{srpe.totalLoad?`${srpe.totalLoad} AU`:L('Geldi','In')}</i>
+                      {hhmm(srpe.submittedAt)&&<i>{hhmm(srpe.submittedAt)}</i>}
+                    </>:<i className="miss">{L('Doldurmadı','Not submitted')}</i>}</div>
+                </div>
+                <div className="ckc-col">
+                  <span className="ckc-k">{r!=null&&<em style={{background:score5Color(r)}}/>}Wellness{r!=null?` ${fmtWell(r)}`:''}</span>
+                  {well?<div className="ckc-dots" title={r!=null?`Readiness ${fmtWell(r)} / 5`:''}
+                      aria-label={r!=null?`Readiness ${fmtWell(r)} / 5`:L('Wellness geldi','Wellness in')}>
+                      {[1,2,3,4,5].map(n=><i key={n} style={n<=lit?{background:SCORE5_COLORS[n-1]}:undefined}/>)}</div>
+                    :<div className="ckc-pills"><i className="miss">{L('Doldurmadı','Not submitted')}</i></div>}
+                </div>
+              </div>
+              <button type="button" className="ckc-more" aria-label={L('Seçenekler','Options')}
+                onClick={e=>openMenu(e,a)}><CkIcon n="dots" s={15}/></button>
+            </div>
+            <button type="button" className={'ckc-go'+(hasJ?' has':'')} onClick={()=>setJr(a.id)}
+              aria-label={L(`${a.name}: antrenman günlüğünü aç`,`${a.name}: open training journal`)}
+              title={hasJ?L('Antrenman günlüğü','Training journal'):L('Bu gün günlük yazmadı — öncekileri gör','No journal this day — see earlier entries')}>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+            </button>
+          </div>;
+        })}
       </div>}
-      {/* Antrenman günlüğü: o gün formun açık uçlu sorularına yazılanlar, sporcu sporcu. */}
-      {nA>0&&(()=>{const js=rows.filter(r=>r.srpe&&srpeHasJournal(r.srpe));
-        return<div className="jr-day">
-          <div className="jr-day-h"><b>{L('Antrenman Günlüğü','Training Journal')}</b>
-            <span>{js.length?L(`${js.length} sporcu yazdı · ${fd(date)}`,`${js.length} athletes wrote · ${fd(date)}`):L('Bu gün günlük yazan yok','Nobody wrote a journal this day')}</span></div>
-          {js.length>0&&<div className="jr-grid">{js.map(({a,srpe})=><JournalCard key={a.id} entry={srpe} name={a.name} photo={a.photo}/>)}</div>}
-        </div>;})()}
+      {jrAth&&ReactDOM.createPortal(<div className="modal-bg" onClick={()=>setJr(null)}>
+        <div className="modal ckj-modal" role="dialog" aria-modal="true" aria-label={L('Antrenman Günlüğü','Training Journal')} onClick={e=>e.stopPropagation()}>
+          <div className="modal-head">
+            <div className="ckj-t"><b>{jrAth.name}</b><span>{L('Antrenman Günlüğü','Training Journal')} · {fd(date)}</span></div>
+            <button type="button" className="x-btn" onClick={()=>setJr(null)} aria-label={L('Kapat','Close')}>✕</button>
+          </div>
+          <div className="ckj-b">
+            {jrDay?<JournalCard entry={jrDay}/>
+              :<div className="ckj-empty">{L('Sporcu bu gün antrenman günlüğüne bir şey yazmadı.','The athlete didn\'t write in the training journal this day.')}</div>}
+            {jrPrev.length>0&&<>
+              <div className="ckj-sec">{L('Önceki kayıtlar','Earlier entries')}</div>
+              <div className="ckj-list">{jrPrev.map(e=><JournalCard key={e.id||e.srcId||e.date} entry={e} showDate/>)}</div>
+            </>}
+          </div>
+        </div>
+      </div>,document.body)}
       {copied==='rem'&&<div className="ck-toast">{L('Hatırlatma panoya kopyalandı','Reminder copied to the clipboard')}</div>}
       {menu&&ReactDOM.createPortal(<>
         <div className="abm-bd" onClick={()=>setMenu(null)}/>
