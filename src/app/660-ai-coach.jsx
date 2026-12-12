@@ -128,8 +128,12 @@ const aiKeyOf=ai=>(aiProviderOf(ai)==='anthropic'?((ai&&ai.akey)||''):AI_SERVER_
    and the only way to find out was to open a console on localhost. A swap the coach
    cannot see is a swap they cannot consent to, so the swap is now reported: same
    behaviour, stated out loud. Where the catalogue is the provider's to state (Gemini,
-   which is asked directly) the coach's pick always stands — a model newer than this
-   file is the normal case, and second-guessing it would put back the original bug. */
+   which is asked directly) a pick NEWER than this file stands — that is the normal case,
+   and second-guessing it would put back the original bug. A pick OLDER than the default
+   (a generation number below it, e.g. a 2.5 Flash saved long ago) is raised to the
+   default: the app no longer has a screen to change that pick, so it would otherwise
+   pin the coach to an old model forever. */
+const aiGeminiGen=id=>{const m=/^gemini-(\d+(?:\.\d+)?)/i.exec(String(id||''));return m?parseFloat(m[1]):null;};
 function aiModelResolve(ai){
   const p=aiProviderOf(ai);
   const picked=p==='anthropic'?(ai&&ai.amodel):(ai&&ai.gmodel);
@@ -137,6 +141,8 @@ function aiModelResolve(ai){
   const list=cfg.models;
   if(!picked)return{id:list[0].id,fellBackFrom:null,defaulted:true};
   if(cfg.closedList&&!list.some(m=>m.id===picked))return{id:list[0].id,fellBackFrom:picked,defaulted:false};
+  if(p==='gemini'){const g=aiGeminiGen(picked),d=aiGeminiGen(list[0].id);
+    if(g!=null&&d!=null&&g<d)return{id:list[0].id,fellBackFrom:picked,defaulted:false};}
   return{id:picked,fellBackFrom:null,defaulted:false};
 }
 const aiModelOf=ai=>aiModelResolve(ai).id;
@@ -194,5 +200,21 @@ async function askGemini(apiKey,model,system,messages,opts){
   const text=String((res&&res.text)||'').trim();
   if(!text)throw new Error(L('Model boş yanıt döndürdü — tekrar dene.','The model returned an empty reply — try again.'));
   return text;
+}
+/* The same call with the server's fallback order: if the first model is unavailable,
+   rate-limited or out of quota (the server's message names the model: "(id · …)"), the
+   next current-generation Flash is tried. Errors that are the coach's own (sign-in,
+   network, per-user quota, subscription) carry no model and stop the chain at once.
+   Returns {text, model} so the screen can say which model actually answered. */
+const aiGeminiChain=first=>{const d=aiGeminiGen(GEMINI_SEED_MODELS[0].id);
+  const rest=GEMINI_SEED_MODELS.map(m=>m.id).filter(id=>id!==first&&(aiGeminiGen(id)||0)>=Math.floor(d||0));
+  return[first,...rest];};
+async function askGeminiFallback(model,system,messages,opts){
+  let last=null;
+  for(const id of aiGeminiChain(model)){
+    try{return{text:await askGemini(AI_SERVER_KEY,id,system,messages,opts),model:id};}
+    catch(e){last=e;if(!String((e&&e.message)||'').includes(`(${id} ·`))throw e;}
+  }
+  throw last;
 }
 

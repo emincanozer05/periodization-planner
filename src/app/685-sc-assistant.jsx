@@ -1020,14 +1020,16 @@ function asAiEngine(ai){
   if(p==='anthropic'&&key&&key!==AI_SERVER_KEY){const id=aiModelOf(ai);
     const m=(AIC_PROVIDERS.anthropic.models||[]).find(x=>x.id===id);return{p:'anthropic',key,model:id,label:'Claude '+((m&&m.label)||id)};}
   const id=p==='gemini'?aiModelOf(ai):GEMINI_SEED_MODELS[0].id;
-  const m=GEMINI_SEED_MODELS.find(x=>x.id===id);
-  return{p:'gemini',key:AI_SERVER_KEY,model:id,label:(m&&m.label)||id};
+  return{p:'gemini',key:AI_SERVER_KEY,model:id,label:asGeminiLabel(id)};
 }
+const asGeminiLabel=id=>{const m=GEMINI_SEED_MODELS.find(x=>x.id===id);return(m&&m.label)||id;};
+/* {text, label}: label is the model that actually answered (Gemini may fall back). */
 async function asAsk(ai,system,facts){
   const e=asAiEngine(ai);
   const msgs=[{role:'user',content:'FACTS (JSON):\n'+JSON.stringify(facts)}];
-  if(e.p==='anthropic')return askCoach(e.key,e.model,system,msgs,{maxTokens:3000,effort:'low'});
-  return askGemini(e.key,e.model,system,msgs,{maxTokens:2000,temperature:0.4});
+  if(e.p==='anthropic')return{text:await askCoach(e.key,e.model,system,msgs,{maxTokens:3000,effort:'low'}),label:e.label};
+  const r=await askGeminiFallback(e.model,system,msgs,{maxTokens:2000,temperature:0.4});
+  return{text:r.text,label:asGeminiLabel(r.model)};
 }
 
 /* Yorumlar cihazda saklanır: aynı gün aynı takım için ikinci kez üretilmez. Anahtar
@@ -1059,8 +1061,8 @@ function useAsAi({cacheKey,facts,system,ai,auto}){
   const run=useCallback(()=>{
     if(AS_INFLIGHT.has(cacheKey))return AS_INFLIGHT.get(cacheKey);
     setErr('');setBusy(true);
-    const p=asAsk(ai,system,facts).then(text=>{
-      const v={text:String(text||'').trim(),sig,at:Date.now(),model:asAiEngine(ai).label};
+    const p=asAsk(ai,system,facts).then(r=>{
+      const v={text:String((r&&r.text)||'').trim(),sig,at:Date.now(),model:r&&r.label};
       asCachePut(cacheKey,v);
       if(live.current){setSt(v);setBusy(false);}
     },e=>{if(live.current){setErr(String((e&&e.message)||e));setBusy(false);}throw e;})
