@@ -58,7 +58,7 @@ function PageHero({title,sub,stats,children}){
       {sub?<div className="ph-sub">{sub}</div>:null}
     </div>
     {(list.length>0||children)&&<div className="ph-hero-r">
-      {list.map((st,i)=><div className="ph-stat" key={i}>
+      {list.map((st,i)=><div className={'ph-stat'+(st.hi?' hi':'')} key={i}>
         <div className="ph-stat-v">{st.v}</div>
         <div className="ph-stat-l">{st.l}</div>
       </div>)}
@@ -252,14 +252,6 @@ function AllTeamsCalendar({teams,activeTeamId,openDay}){
   </div>);
 }
 
-function ThemePicker(){
-  const t=useAppTheme();
-  return(<div className="th-seg" role="radiogroup" aria-label={L('Tema','Theme')}>
-    {[['dark',L('Koyu','Dark'),'☾'],['light',L('Açık','Light'),'☀']].map(([k,lbl,ic])=>
-      <button key={k} type="button" role="radio" aria-checked={t===k} className={t===k?'on':''} onClick={()=>setTheme(k)}>
-        <span aria-hidden="true">{ic}</span>{lbl}</button>)}
-  </div>);
-}
 function Setup({team,updateTeam,data,setData,sync}){
   const s=team.setup;const u=(k,v)=>updateTeam(team.id,{setup:{...s,[k]:v}});
   /* Several setup keys in ONE write. Two `u` calls in a row would each build their
@@ -333,7 +325,6 @@ function Setup({team,updateTeam,data,setData,sync}){
           {activeSeason&&<span className="su-chip">{seasonName(team,activeSeason)}</span>}
           <span className="su-chip">{L(`${teamList.length} takım`,`${teamList.length} teams`)}</span>
           <span className="su-chip">{L(`${totalAthletes} sporcu`,`${totalAthletes} athletes`)}</span>
-          {String(s.trainingLocation||'').trim()&&<span className="su-chip loc">{s.trainingLocation.trim()}</span>}
         </div>
       </div>
     </div>
@@ -343,11 +334,9 @@ function Setup({team,updateTeam,data,setData,sync}){
         <div className="help su-lead">{L('Sitenin her yerinde kulübü temsil eden bilgiler — başlıklarda, yazdırılan programlarda ve sporcuya giden formlarda bunlar görünür.',
                                          'What represents the club everywhere on the site — in headers, on printed programs and on the forms athletes fill in.')}</div>
         <div className="su-rows">
-          <div className="su-f"><label>{L('Kulüp adı','Club name')}</label>
-            <input value={s.clubName||''} placeholder={s.teamName||''} onChange={e=>u('clubName',e.target.value)}/></div>
           <div className="grid cols-2">
-            <div className="su-f"><label>{L('Spor','Sport')}</label>
-              <select value={s.sport} onChange={e=>u('sport',e.target.value)}>{SPORTS.map(x=><option key={x}>{x}</option>)}</select></div>
+            <div className="su-f"><label>{L('Kulüp adı','Club name')}</label>
+              <input value={s.clubName||''} placeholder={s.teamName||''} onChange={e=>u('clubName',e.target.value)}/></div>
             <div className="su-f"><label>{L('Sezon','Season')}</label>
               <select value={team.activeSeasonId||''} onChange={e=>switchTeamSeason(team,updateTeam,e.target.value)}>
                 {seasons.map(sn=><option key={sn.id} value={sn.id}>{seasonName(team,sn)}</option>)}
@@ -364,99 +353,55 @@ function Setup({team,updateTeam,data,setData,sync}){
         </div>
       </div>
 
-      <div className="panel su-panel"><h2>{L('Antrenman Lokasyonu','Training Location')}</h2>
-        <div className="help su-lead">{L('Takımın çalıştığı tesis ve bir fotoğrafı.','The facility the team works in, and a photograph of it.')}</div>
-        <div className="su-rows">
-          <div className="su-f"><label>{L('Lokasyon','Location')}</label>
-            <input value={s.trainingLocation||''} placeholder={L('Tesis / salon adı, şehir','Facility / gym name, city')}
-              onChange={e=>u('trainingLocation',e.target.value)}/></div>
-          <SetupImage label={L('Tesis görseli','Facility photo')} value={s.facilityPhoto} onChange={v=>u('facilityPhoto',v)}
-            folder="facility" wide onZoom={setZoom}
-            hint={L('16:9 · tıklayınca tam boy açılır.','16:9 · click it to open full size.')}/>
+      {/* Teams / age groups, next to the club they belong to: one compact row per squad —
+          crest, name, a line of facts, and the switch. The bold row is the team the rest of
+          the app is looking at. */}
+      <div className="panel su-panel su-teams">
+        <div className="su-head">
+          <div>
+            <h2 style={{margin:0}}>{L('Takımlar / Yaş Grupları','Teams / Age Groups')}</h2>
+            <div className="help su-lead" style={{margin:'6px 0 0'}}>{L('Her takımın kendi sezonu, kadrosu ve planı vardır. Satıra tıklayarak takım değiştirebilirsin.',
+                                             'Each team has its own season, roster and plan. Click a row to switch team.')}</div>
+          </div>
+          <button className="btn sec sm" onClick={addTeam}>+ {L('Takım ekle','Add team')}</button>
         </div>
-      </div>
-    </div>
-
-    <div className="panel su-panel">
-      <div className="su-head">
-        <div>
-          <h2 style={{margin:0}}>{L('Takımlar / Yaş Grupları','Teams / Age Groups')}</h2>
-          <div className="help su-lead" style={{margin:'6px 0 0'}}>{L('Her takımın kendi sezonu, kadrosu ve planı vardır. Bir karta tıklayarak ya da kenar çubuğundaki seçiciden takım değiştirebilirsin.',
-                                           'Each team has its own season, roster and plan. Click a card, or use the sidebar picker, to switch team.')}</div>
-        </div>
-        <button className="btn sec sm" onClick={addTeam}>+ {L('Takım ekle','Add team')}</button>
-      </div>
-      <div className="tp-grid">
-        {teamList.map(t=>{
-          const isActive=t.id===data.activeTeamId;
-          const ts=t.setup||{};
-          const logo=hasMedia(ts.logo)?mediaSrc(ts.logo):'';
-          const nAth=(t.athletes||[]).length,nStaff=(t.staff||[]).length;
-          /* How far into its season the team is — the one thing a list of dates does not say at a glance. */
-          const a=ts.seasonStart?parseD(ts.seasonStart):null,b=ts.seasonEnd?parseD(ts.seasonEnd):null;
-          const span=a&&b?Math.max(1,(b-a)/86400000):0;
-          const done=span?Math.max(0,Math.min(1,(today-a)/86400000/span)):0;
-          const left=b?Math.ceil((b-today)/86400000/7):null;
-          const state=!span?'':today<a?L('Sezon başlamadı','Not started'):today>b?L('Sezon bitti','Season over'):
-            L(`${Math.max(0,left)} hafta kaldı`,`${Math.max(0,left)} weeks left`);
-          const nextComp=(ts.competitions||[]).filter(c=>c&&c.date&&c.date>=fmt(today)).sort((x,y)=>x.date.localeCompare(y.date))[0];
-          return(<div key={t.id} className={'tp-card2'+(isActive?' on':'')}
-            onClick={e=>{if(!isActive&&!e.target.closest('input,button,label'))setData(withTeam(data,t.id));}}>
-            <div className="tp2-top">
-              <label className="tp2-logo" title={L('Takım logosu yükle','Upload team logo')} onClick={e=>e.stopPropagation()}>
+        <div className="su-tms">
+          {teamList.map(t=>{
+            const isActive=t.id===data.activeTeamId;
+            const ts=t.setup||{};
+            const logo=hasMedia(ts.logo)?mediaSrc(ts.logo):'';
+            const nAth=(t.athletes||[]).length;
+            /* How far into its season the team is — the one thing a list of dates does not say at a glance. */
+            const a=ts.seasonStart?parseD(ts.seasonStart):null,b=ts.seasonEnd?parseD(ts.seasonEnd):null;
+            const left=b?Math.ceil((b-today)/86400000/7):null;
+            const state=!(a&&b)?'':today<a?L('Sezon başlamadı','Not started'):today>b?L('Sezon bitti','Season over'):
+              L(`${Math.max(0,left)} hafta kaldı`,`${Math.max(0,left)} weeks left`);
+            return(<div key={t.id} className={'su-tm'+(isActive?' on':'')}
+              onClick={e=>{if(!isActive&&!e.target.closest('input,button,label'))setData(withTeam(data,t.id));}}>
+              <label className="su-tm-logo" title={L('Takım logosu yükle','Upload team logo')} onClick={e=>e.stopPropagation()}>
                 {logo?<img src={logo} alt=""/>:<span>{nameInitials(ts.teamName||'T')}</span>}
-                <i>{L('Değiştir','Change')}</i>
                 <input type="file" accept="image/*" style={{display:'none'}} onChange={e=>{
                   const f=e.target.files&&e.target.files[0];e.target.value='';
                   if(f)handleImageUpload(f,'logos',v=>patchTeamSetup(t.id,{logo:v}));
                 }}/>
               </label>
-              <div className="tp2-id">
-                <input className="tp2-name" value={ts.teamName||''} onChange={e=>patchTeamSetup(t.id,{teamName:e.target.value})} placeholder={L('Takım adı','Team name')}/>
-                <div className="tp2-sub">
-                  <span className="tp-sport">{ts.sport}</span>
-                  {isActive?<span className="tp2-badge">● {L('Aktif','Active')}</span>:null}
-                </div>
+              <div className="su-tm-id">
+                <input className="su-tm-name" value={ts.teamName||''} onChange={e=>patchTeamSetup(t.id,{teamName:e.target.value})} placeholder={L('Takım adı','Team name')}/>
+                <span>{[L(`${nAth} sporcu`,`${nAth} athletes`),state].filter(Boolean).join(' · ')}</span>
               </div>
-              <button type="button" className="tp2-del" onClick={e=>{e.stopPropagation();delTeam(t.id);}} title={L('Takımı sil','Delete team')} aria-label={L('Takımı sil','Delete team')}>
+              {isActive?<span className="su-tm-badge">{L('Aktif','Active')}</span>
+                :<button type="button" className="su-tm-sel" onClick={e=>{e.stopPropagation();setData(withTeam(data,t.id));}}>{L('Geç','Switch')}</button>}
+              <button type="button" className="su-tm-del" onClick={e=>{e.stopPropagation();delTeam(t.id);}} title={L('Takımı sil','Delete team')} aria-label={L('Takımı sil','Delete team')}>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
               </button>
-            </div>
-            <div className="tp2-stats">
-              <div><b>{nAth}</b><span>{L('Sporcu','Athletes')}</span></div>
-              <div><b>{nStaff}</b><span>{L('Ekip','Staff')}</span></div>
-              <div><b>{(ts.competitions||[]).length}</b><span>{L('Maç','Games')}</span></div>
-            </div>
-            <div className="tp2-season">
-              <div className="tp2-srow"><span>{fd(ts.seasonStart)} → {fd(ts.seasonEnd)}</span><em>{state}</em></div>
-              <div className="tp2-bar"><i style={{width:(done*100).toFixed(1)+'%'}}/></div>
-              {nextComp&&<div className="tp2-next">{L('Sıradaki maç','Next game')}: <b>{nextComp.name||L('Maç','Game')}</b> · {fd(nextComp.date)}</div>}
-            </div>
-            {!isActive&&<button type="button" className="tp2-sel" onClick={e=>{e.stopPropagation();setData(withTeam(data,t.id));}}>{L('Bu takıma geç','Switch to this team')} →</button>}
-          </div>);
-        })}
-        <button type="button" className="tp-card2 tp2-add" onClick={addTeam}>
-          <span>＋</span><b>{L('Yeni takım / yaş grubu','New team / age group')}</b>
-          <em>{L('Kendi sezonu, kadrosu ve planıyla','With its own season, roster and plan')}</em>
-        </button>
+            </div>);
+          })}
+        </div>
       </div>
     </div>
 
-    {/* Wellness notifications. This used to live on a screen of its own, which meant the
-        one control that decides whether a coach hears about a hurt athlete at all sat
-        behind a tab most of them never opened. It belongs with the rest of the things
-        you switch on once and forget. */}
     {/* Kişisel S&C asistanı: aç/kapat, hesapla yeniden doğrulayarak (685). */}
     <AssistantSettingsCard sync={sync}/>
-
-    <div className="panel su-panel"><h2>{L('Bildirimler','Notifications')}</h2>
-      {CLUB_MEMBER?<p className="su-lead">{L('Wellness bildirimleri kulüp sahibinin hesabına bağlı.','Wellness notifications are tied to the club owner\'s account.')}</p>:<PushCard/>}
-    </div>
-
-    <div className="panel su-panel"><h2>{L('Görünüm','Appearance')}</h2>
-      <p className="su-lead">{L('Tema bu cihaz için saklanır.','The theme is saved for this device.')}</p>
-      <ThemePicker/>
-    </div>
 
     {/* Faz 5b: davet, üyeler, roller — yalnızca sahip ve yöneticiye (469-team-access.jsx). */}
     <TeamAccessPanel sync={sync} data={data}/>
@@ -474,37 +419,6 @@ function Setup({team,updateTeam,data,setData,sync}){
       <img src={zoom.src} alt={zoom.alt||''} onClick={e=>e.stopPropagation()}/>
       <button type="button" className="su-lbx" onClick={()=>setZoom(null)} aria-label={L('Kapat','Close')}>✕</button>
     </div>}
-  </div>);
-}
-
-/* One picture on the Setup tab — the club crest, the facility. An EMPTY slot is a drop
-   zone: clicking it opens the file picker. A FILLED one is the picture, and clicking it
-   opens it full size — replacing and removing move to the two buttons underneath, because
-   a coach looks at this photo far more often than they change it. Uploads run through the
-   same resize/Storage path as every other picture in the app, so a 6 MB phone photo does
-   not end up inside the synced JSON. */
-function SetupImage({label,value,onChange,folder,hint,shape,wide,onZoom}){
-  const ref=useRef(null);
-  const has=hasMedia(value);
-  const src=has?mediaSrc(value):'';
-  const pick=()=>ref.current&&ref.current.click();
-  return(<div className={'su-img'+(wide?' wide':'')}>
-    <label>{label}</label>
-    <div className={'su-img-box'+(shape==='round'?' round':'')+(wide?' wide':'')+(has?' has':'')}
-      onClick={()=>has?(onZoom&&onZoom({src,alt:label})):pick()}
-      title={has?L('Büyüt','Enlarge'):L('Görsel yükle','Upload image')}>
-      {has?<><img src={src} alt=""/><span className="su-img-zo">⤢</span></>
-          :<span className="su-img-ph">＋</span>}
-    </div>
-    <input type="file" accept="image/*" ref={ref} style={{display:'none'}} onChange={e=>{
-      const f=e.target.files&&e.target.files[0];e.target.value='';
-      if(f)handleImageUpload(f,folder,v=>onChange(v));
-    }}/>
-    <div className="su-img-act">
-      <button className="btn xs sec" onClick={pick}>{has?L('Değiştir','Replace'):L('Yükle','Upload')}</button>
-      {has&&<button className="btn xs danger" onClick={()=>onChange('')}>{L('Kaldır','Remove')}</button>}
-      {hint&&<span className="help su-img-hint">{hint}</span>}
-    </div>
   </div>);
 }
 

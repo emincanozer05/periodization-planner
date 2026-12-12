@@ -927,7 +927,7 @@ function EvaluationView({team,updateTeam,data,setData}){
   return(<div>
     <PageHero title={Lx('Test ve Değerlendirme','Testing & Assessment')}
       sub={`${Lx('İzle. Değerlendir. Geliştir.','Monitor. Assess. Develop.')} · ${setup.teamName}`}
-      stats={[{v:seasonLabel,l:Lx('Sezon','Season')},
+      stats={[{v:seasonLabel,l:Lx('Sezon','Season'),hi:true},
               {v:athletes.length,l:Lx('Sporcu','Athletes')},
               {v:totalTests,l:Lx('Tamamlanan Test','Tests Recorded')}]}>
       {athletes.length>0&&<button className={'btn sm'+(compare?'':' white')} onClick={()=>setCompare(v=>!v)}>

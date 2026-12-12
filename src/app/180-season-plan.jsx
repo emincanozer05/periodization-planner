@@ -899,7 +899,7 @@ function SeasonPlan({team,updateTeam,periods,weeks}){
     <PageHero title={L('Sezon','Season')}
       sub={L(`Makrosiklüsü kur ve sezonu haftalara böl · ${team.setup.teamName}`,
              `Set the macrocycle up and cut the season into weeks · ${team.setup.teamName}`)}
-      stats={[{v:heroYears,l:L('Sezon','Season')},
+      stats={[{v:heroYears,l:L('Sezon','Season'),hi:true},
               {v:weeks.length,l:L('Hafta','Weeks')},
               {v:periods.length,l:L('Faz','Phases')},
               {v:athleteCount,l:L('Sporcu','Athletes')}]}>

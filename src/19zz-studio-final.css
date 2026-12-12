@@ -102,3 +102,90 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
   .ph-stat,.sidebar .nav-item .ni-ic{transition:none!important}
   :is(.btn,.nav-item,.rost-add,.calm-share,.as-fab):active{transform:none!important}
 }
+
+/* ═════════════ SAYFA BAŞLIĞI · VURGULU İSTATİSTİK ═════════════
+   `stats` içinde `hi:true` olan kart (Sezon) beyaz zeminli, koyu yazılı. */
+:is(:root,:root[data-theme]) .ph-stat.hi{background:#ffffff;border-color:#ffffff}
+:is(:root,:root[data-theme]) .ph-stat.hi:hover{border-color:#ffffff}
+:is(:root,:root[data-theme]) .ph-stat.hi .ph-stat-v{color:#0a0a0a}
+:is(:root,:root[data-theme]) .ph-stat.hi .ph-stat-l{color:#5c5c5c}
+
+/* ═════════════ AYARLAR · TAKIMLAR (Kulüp Bilgileri'nin yanında) ═════════════ */
+.su-teams .su-head{margin-bottom:14px;flex-wrap:nowrap;align-items:flex-start}
+.su-teams .su-head>div{flex:1;min-width:0}
+.su-teams .su-head>.btn{flex:none}
+.su-tms{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;max-height:360px;overflow:auto}
+.su-tm{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r-lg);background:var(--k-card,var(--elevated));
+  border:1px solid var(--border);cursor:pointer;transition:border-color var(--dur-2),background var(--dur-2)}
+.su-tm:hover{border-color:var(--border2)}
+.su-tm.on{border-color:var(--accent);cursor:default}
+.su-tm-logo{flex:none;position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;overflow:hidden;
+  background:var(--hover);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;margin:0}
+.su-tm-logo img{width:100%;height:100%;object-fit:cover;display:block}
+.su-tm-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+:is(:root,:root[data-theme]) .su-tm-id input.su-tm-name{width:100%;height:auto;padding:2px 6px;margin-left:-6px;border:1px solid transparent!important;background:transparent!important;
+  border-radius:var(--r-sm);font-size:14px;font-weight:700;color:var(--text);box-shadow:none}
+:is(:root,:root[data-theme]) .su-tm-id input.su-tm-name:hover{border-color:var(--border2)!important}
+:is(:root,:root[data-theme]) .su-tm-id input.su-tm-name:focus{border-color:var(--accent)!important;background:var(--bg2)!important}
+.su-tm-id span{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.su-tm-badge{flex:none;padding:3px 10px;border-radius:999px;background:var(--accent-bg);color:var(--accent2);font-size:11px;font-weight:700;letter-spacing:.04em}
+.su-tm-sel{flex:none;padding:4px 12px;border-radius:999px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer}
+.su-tm-sel:hover{border-color:var(--accent);color:var(--text)}
+.su-tm-del{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--dim);cursor:pointer}
+.su-tm-del:hover{background:rgba(239,68,68,.12);color:#f87171}
+
+/* ═════════════ AYARLAR · S&C ASİSTANI ═════════════
+   Başlık ve açıklama solda, durum anahtarı + otomatik açma sağ üstte; özellik kartları altta, üst çizgisiz. */
+.as-set-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:14px}
+.as-set-intro{min-width:0;flex:1}
+.as-set-intro .su-lead{margin-bottom:0}
+.as-set-side{flex:none;display:flex;flex-direction:column;align-items:stretch;max-width:380px}
+.as-set-side .as-chk{margin-top:10px}
+:is(:root,:root[data-theme]) .as-feat>div{border-top:1px solid var(--k-card-line,var(--border))}
+.as-feat{margin-bottom:0}
+button.as-sw{border:0;padding:0;cursor:pointer}
+button.as-sw:disabled{opacity:.6;cursor:default}
+button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+@media (max-width:900px){.as-set-top{flex-direction:column}.as-set-side{max-width:none;width:100%}}
+
+/* ═════════════ CHECK-IN · SPORCU KARTLARI (Günün Özeti) ═════════════
+   Büyük yuvarlak kart; sağ üst köşesi oyulmuş, oyuğun içinde yuvarlak ↗ düğmesi (o sporcunun
+   Antrenman Günlüğü). Altında iki sütun: İçsel Yük hapları ve Wellness noktaları (1–5 renkleri). */
+.ckc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px;margin-top:16px}
+.ckc{position:relative;min-width:0}
+.ckc-card{position:relative;display:flex;flex-direction:column;gap:14px;height:100%;padding:18px 18px 16px;border-radius:24px;background:var(--elevated);
+  -webkit-mask:radial-gradient(circle 31px at calc(100% - 26px) 26px,#0000 30px,#000 31px);
+          mask:radial-gradient(circle 31px at calc(100% - 26px) 26px,#0000 30px,#000 31px)}
+.ckc.none .ckc-card{background:color-mix(in srgb,var(--elevated) 70%,transparent)}
+.ckc-av{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--hover);color:var(--text2);font-size:15px;font-weight:700}
+.ckc-av img{width:100%;height:100%;object-fit:cover;display:block}
+.ckc-id{min-width:0;margin-top:6px}
+.ckc-id b{display:block;font-size:19px;font-weight:500;letter-spacing:-.01em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckc-id span{display:block;margin-top:3px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckc-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px;padding-right:22px}
+.ckc-col{min-width:0;display:flex;flex-direction:column;gap:7px}
+.ckc-k{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ckc-k em{flex:none;width:7px;height:7px;border-radius:50%}
+.ckc-pills{display:flex;flex-wrap:wrap;gap:5px}
+.ckc-pills i{font-style:normal;padding:4px 10px;border-radius:999px;background:var(--hover);color:var(--text2);font-size:12px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ckc-pills i.miss{background:transparent;border:1px dashed var(--border2);color:var(--dim)}
+.ckc-dots{display:inline-flex;align-self:flex-start;gap:4px;padding:4px 6px;border-radius:999px;border:1px solid var(--border2)}
+.ckc-dots i{width:14px;height:14px;border-radius:50%;background:var(--hover)}
+.ckc-more{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--dim);cursor:pointer}
+.ckc-more:hover{background:var(--hover);color:var(--text)}
+.ckc-go{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;
+  border:1px solid var(--border2);background:var(--elevated);color:var(--dim);cursor:pointer;
+  transition:background var(--dur-2),color var(--dur-2),border-color var(--dur-2),transform var(--dur-2) var(--ease-out)}
+.ckc-go.has{color:var(--text);border-color:var(--muted)}
+.ckc-go.has::after{content:'';position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--elevated)}
+.ckc-go:hover{background:#ffffff;border-color:#ffffff;color:#0a0a0a;transform:rotate(45deg)}
+.ckc-go:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.ckj-modal{max-width:620px}
+.ckj-t{flex:1;min-width:0}
+.ckj-t b{display:block;font-size:16px;font-weight:700;color:var(--text)}
+.ckj-t span{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
+.ckj-b{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.ckj-empty{padding:18px;border:1px dashed var(--border2);border-radius:var(--r-lg);color:var(--muted);font-size:13.5px;text-align:center}
+.ckj-sec{margin-top:6px;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.ckj-list{display:flex;flex-direction:column;gap:10px}
+@media (prefers-reduced-motion:reduce){.ckc-go{transition:none}.ckc-go:hover{transform:none}}
