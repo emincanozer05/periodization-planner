@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   STUDIO v3 — son dokunuşlar (en son yüklenen stil katmanı)
+   STUDIO · SAFFRON — son dokunuşlar (en son yüklenen stil katmanı)
 
    19z-studio.css'ten SONRA gelen sayfa katmanları (19l–19p) eski Kinexon diliyle yazılmıştı:
    köşesiz kartlar, alt çizgili büyük harfli sekmeler, kraliyet mavisi blok bandı. Burada
@@ -11,49 +11,63 @@
    main'in çocuklarında ve son karede "transform:none" kalıyor.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ═════════════ SEKME GEÇİŞİ ═════════════ */
-main>*{animation:stRise var(--dur-4) var(--ease-out) both}
-main>*:nth-child(2){animation-delay:50ms}
-main>*:nth-child(3){animation-delay:100ms}
-main>*:nth-child(4){animation-delay:150ms}
-main>*:nth-child(n+5){animation-delay:200ms}
-/* Panellerin sırayla gelişi: aynı kaptaki ilk altı panel kısa aralıklarla. */
-main .panel{animation:stRise var(--dur-4) var(--ease-out) both}
-main .panel:nth-child(2){animation-delay:60ms}
-main .panel:nth-child(3){animation-delay:120ms}
-main .panel:nth-child(4){animation-delay:180ms}
-main .panel:nth-child(5){animation-delay:240ms}
-main .panel:nth-child(n+6){animation-delay:290ms}
-/* Alt sekme içerikleri (Sezon Planlaması, asistan) aynı eğriyle. */
-.sp-body,.as-body{animation:stFadeUp var(--dur-3) var(--ease-out) both}
-/* Grafik tuvali yumuşak açılır (Chart.js kendi çizim animasyonunu ayrıca yapar). */
-main canvas{animation:stFade var(--dur-4) var(--ease-out) both}
+/* ═════════════ SEKME GEÇİŞİ (videodaki gibi) ═════════════ */
+/* İçerik kısa bir solma + bulanıklıktan netleşmeyle gelir; bloklar 40 ms arayla. */
+main>*{animation:stView 420ms var(--ease-out) both}
+main>*:nth-child(2){animation-delay:40ms}
+main>*:nth-child(3){animation-delay:80ms}
+main>*:nth-child(4){animation-delay:120ms}
+main>*:nth-child(n+5){animation-delay:160ms}
+/* Aynı kaptaki paneller sırayla. */
+main .panel{animation:stView 420ms var(--ease-out) both}
+main .panel:nth-child(2){animation-delay:50ms}
+main .panel:nth-child(3){animation-delay:100ms}
+main .panel:nth-child(4){animation-delay:150ms}
+main .panel:nth-child(5){animation-delay:200ms}
+main .panel:nth-child(n+6){animation-delay:240ms}
+/* Tablo satırları ilk açılışta sırayla belirir (ilk 12 satır; gerisi hemen). */
+main table tbody tr{animation:stRow 360ms var(--ease-out) both}
+main table tbody tr:nth-child(2){animation-delay:25ms}
+main table tbody tr:nth-child(3){animation-delay:50ms}
+main table tbody tr:nth-child(4){animation-delay:75ms}
+main table tbody tr:nth-child(5){animation-delay:100ms}
+main table tbody tr:nth-child(6){animation-delay:125ms}
+main table tbody tr:nth-child(7){animation-delay:150ms}
+main table tbody tr:nth-child(8){animation-delay:175ms}
+main table tbody tr:nth-child(9){animation-delay:200ms}
+main table tbody tr:nth-child(10){animation-delay:225ms}
+main table tbody tr:nth-child(11){animation-delay:250ms}
+main table tbody tr:nth-child(n+12){animation-delay:270ms}
+/* Alt sekme içerikleri (Sezon Planlaması, asistan, sporcu sekmeleri) aynı geçişle. */
+.sp-body,.as-body{animation:stView 360ms var(--ease-out) both}
+/* Grafik tuvali yumuşak açılır (çubuklar ayrıca sırayla büyür: 100-chart-wrapper). */
+main canvas{animation:stFade 500ms var(--ease-out) both}
 
 /* ═════════════ ALT SEKMELER: segment ═════════════ */
 :is(:root,:root[data-theme]) :is(.sp-tabs,.sk-kx-tabs){display:inline-flex;gap:2px;padding:4px;border:1px solid var(--k-seg-line);
-  border-radius:var(--r-ctl);background:var(--k-seg);max-width:100%}
+  border-radius:var(--r-pill);background:var(--k-seg);max-width:100%}
 :is(:root,:root[data-theme]) .sp-tabs{margin-top:16px}
-:is(:root,:root[data-theme]) :is(.sp-tabs,.sk-kx-tabs) button{margin:0;padding:7px 15px;border:1px solid transparent;border-radius:var(--r-ctl-in);
-  text-transform:none;letter-spacing:-.005em;font-size:13px;font-weight:550;color:var(--muted);
+:is(:root,:root[data-theme]) :is(.sp-tabs,.sk-kx-tabs) button{margin:0;padding:6px 14px;border:1px solid transparent;border-radius:var(--r-pill);
+  text-transform:none;letter-spacing:-.005em;font-size:12.5px;font-weight:500;color:var(--muted);
   transition:background-color var(--dur-3) var(--ease-out),color var(--dur-2) var(--ease-out),border-color var(--dur-3) var(--ease-out)}
 :is(:root,:root[data-theme]) :is(.sp-tabs,.sk-kx-tabs) button:hover:not(:disabled){color:var(--text)}
 :is(:root,:root[data-theme]) :is(.sp-tabs,.sk-kx-tabs) button.on{background:var(--k-seg-on);border-color:var(--k-seg-on-line);color:var(--k-tab-on);
-  box-shadow:0 6px 16px -10px rgba(0,0,0,.6)}
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 6%,transparent)}
 :is(:root,:root[data-theme]) .sk-kx-h{align-items:center;padding:10px 16px}
-:is(:root,:root[data-theme]) .sk-kx-t{font-size:15px;font-weight:600;letter-spacing:-.02em;text-transform:none;color:var(--text);padding:4px 0}
+:is(:root,:root[data-theme]) .sk-kx-t{font-family:var(--f-mono)!important;font-size:11.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);padding:4px 0}
 
 /* Asistan paneli sekmeleri: büyük harfsiz. */
 :is(:root,:root[data-theme]) .as-tabs{gap:4px;padding:8px 12px;background:var(--panel)}
-:is(:root,:root[data-theme]) .as-tabs button{border:1px solid transparent;border-radius:var(--r-ctl-in);margin:0;padding:7px 12px;
+:is(:root,:root[data-theme]) .as-tabs button{border:1px solid transparent;border-radius:var(--r-pill);margin:0;padding:7px 12px;
   text-transform:none;letter-spacing:-.005em;font-size:12.5px;font-weight:500;transition:background-color var(--dur-3) var(--ease-out),color var(--dur-2),border-color var(--dur-3)}
 :is(:root,:root[data-theme]) .as-tabs button.on{background:var(--k-seg-on);border-color:var(--k-seg-on-line);color:var(--k-tab-on)}
 :is(:root,:root[data-theme]) .as-tabs button.on svg{color:currentColor}
 :is(:root,:root[data-theme]) .as-head{background:var(--panel)}
-:is(:root,:root[data-theme]) :is(.as-mark,.as-fab-i){border-radius:12px}
-:is(:root,:root[data-theme]) .as-fab{border-radius:var(--r-ctl);background:var(--panel);border-color:var(--border2);color:var(--text);
+:is(:root,:root[data-theme]) :is(.as-mark,.as-fab-i){border-radius:10px}
+:is(:root,:root[data-theme]) .as-fab{border-radius:var(--r-pill);background:var(--panel);border-color:var(--border2);color:var(--text);
   text-transform:none;letter-spacing:-.005em;font-weight:500;box-shadow:0 12px 30px -12px rgba(0,0,0,.6);
   transition:border-color var(--dur-2) var(--ease-out),transform var(--dur-1) var(--ease-out),background-color var(--dur-2)}
-:is(:root,:root[data-theme]) .as-fab .as-fab-i{border-radius:var(--r-sm)}
+:is(:root,:root[data-theme]) .as-fab .as-fab-i{border-radius:50%}
 :is(:root,:root[data-theme]) .as-fab:hover{border-color:var(--accent);background:var(--elevated)}
 :is(:root,:root[data-theme]) .as-fab:active{transform:scale(.97)}
 :is(:root,:root[data-theme]) .as-hello{border-radius:var(--r-md);border-left:1px solid var(--k-panel-line)}
@@ -61,9 +75,9 @@ main canvas{animation:stFade var(--dur-4) var(--ease-out) both}
 /* ═════════════ BLOK BAŞLIĞI (seans düzenleyici) ═════════════ */
 /* Kraliyet mavisi bant yerine kabarık yüzey + sol kenarda mavi işaret. */
 :is(:root,:root[data-theme]) .iv-block-hd{background-color:var(--elevated)!important;border-bottom-color:var(--border)!important;
-  box-shadow:inset 3px 0 0 var(--s-brand);
+  box-shadow:inset 3px 0 0 var(--s-blue);
   --blk-hd-ink:var(--text);--blk-hd-ink2:var(--text2);--blk-hd-ink3:var(--muted)}
-:is(:root,:root[data-theme]) .iv-block-hd .blk-sn{background:var(--s-brand);color:#fff;box-shadow:none}
+:is(:root,:root[data-theme]) .iv-block-hd .blk-sn{background:var(--s-blue);color:#fff;box-shadow:none}
 :is(:root,:root[data-theme]) .iv-block-hd .iv-block-nm:focus{background:var(--k-inp)!important;border-color:var(--ring)!important}
 :is(:root,:root[data-theme]) .iv-block-hd .btn.xs.sec,
 :is(:root,:root[data-theme]) .iv-block-hd .btn.xs.sec.iv-rmb{background:var(--k-btn2)!important;border:1px solid var(--k-btn2-line)!important;color:var(--k-btn2-t)!important}
@@ -80,11 +94,11 @@ main canvas{animation:stFade var(--dur-4) var(--ease-out) both}
 :is(:root,:root[data-theme]) .sk-match.sk-kx.d{box-shadow:inset 0 2px 0 #f59e0b}
 :is(:root,:root[data-theme]) .sk-kx .sk-crest{border-radius:var(--r-md)}
 :is(:root,:root[data-theme]) .sk-match.sk-kx{border-radius:var(--r-lg)}
-:is(:root,:root[data-theme]) .sk-kx .sk-res{border-radius:var(--r-ctl-in)}
+:is(:root,:root[data-theme]) .sk-kx .sk-res{border-radius:var(--r-pill)}
 
 /* ═════════════ AZ HAREKET ═════════════ */
 @media (prefers-reduced-motion:reduce){
-  main>*,main .panel,main canvas,.sp-body,.as-body,.modal,.modal-bg,.ph-ttl,.ph-sub,.ph-hero-r>*{animation:none!important}
+  main>*,main .panel,main canvas,main table tbody tr,.sp-body,.as-body,.modal,.modal-bg,.ph-ttl,.ph-sub,.ph-hero-r>*{animation:none!important}
   .ph-stat,.sidebar .nav-item .ni-ic{transition:none!important}
   :is(.btn,.nav-item,.rost-add,.calm-share,.as-fab):active{transform:none!important}
 }

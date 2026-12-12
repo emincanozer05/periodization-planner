@@ -132,6 +132,34 @@ input[type=date],input[type=number],input[type=text],select,textarea{border-radi
   transition:transform .14s cubic-bezier(.22,1,.36,1),opacity .2s}
 .send:active:not(:disabled){transform:scale(.985)}
 .tick{border-color:rgba(14,71,235,.4)}
+/* ═══ WHOOP MOBİL — kuvvet formu (checkin.html ile aynı dil): koyu arduvaz zemin, yumuşak köşeli
+   arduvaz kartlar, büyük harfli aralıklı kalın başlıklar, beyaz hap gönder düğmesi. ═══ */
+:root{
+  --bg:#12171c;--bg2:#2b343c;--panel:#1f262d;--elevated:#36404a;--hover:#323c45;
+  --border:rgba(255,255,255,.06);--border2:rgba(255,255,255,.11);
+  --text:#ffffff;--text2:#cfd7de;--muted:#8a96a1;--dim:#6b7783;
+  --accent:#0093e7;--accent2:#3aaef5;--accent-bg:rgba(0,147,231,.16);--grad:#0093e7;
+}
+html,body{background:#12171c}
+body{background:radial-gradient(120% 60% at 50% -10%,#2c3743 0%,rgba(24,32,39,.4) 45%,transparent 75%),linear-gradient(180deg,#1a2128 0%,#12171c 55%,#0e1216 100%);
+  background-attachment:fixed;min-height:100vh}
+.seg{border-radius:999px;background:#232b32;border-color:transparent}
+.seg button{border-radius:999px;font-weight:700;letter-spacing:.08em}
+.seg button.on{background:#3a454f}
+.team{background:#232b32;border-radius:999px;border-color:transparent}
+h1{font-weight:700;letter-spacing:-.02em}
+.card{background:var(--panel);border:0;border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px -18px rgba(0,0,0,.6)}
+.card.filled{box-shadow:inset 0 0 0 1.5px rgba(31,223,106,.5)}
+.q{font-weight:650}
+.q::before{border-radius:999px;background:#2f3942;border:0;font-weight:700}
+.ex-t,.sets .hd{text-transform:uppercase;letter-spacing:.12em;font-weight:800}
+input[type=date],input[type=number],input[type=text],select,textarea{border-radius:12px;background-color:#2b343c;border-color:transparent;color:#fff}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.btn{border-radius:999px}
+.btn.pri{background:#fff;color:#12171c;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.bar{background:linear-gradient(to top,#0e1216 70%,rgba(14,18,22,0))}
+.send{border-radius:999px;background:#fff;color:#12171c;font-weight:800;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 12px 30px -14px rgba(255,255,255,.35)}
+.tick{border-color:rgba(31,223,106,.45)}
 @keyframes liftIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.card{animation:none}.btn:active,.send:active{transform:none}}
 </style>

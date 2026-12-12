@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="robots" content="noindex, nofollow"/>
 <title>CoachOS — Check-in</title>
-<meta name="theme-color" content="#050505"/>
+<meta name="theme-color" content="#1a2128"/>
 <link rel="icon" href="logo-mark.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -659,6 +659,114 @@ button.send.ready{box-shadow:0 10px 30px -12px rgba(14,71,235,.55)}
 .score-m{gap:6px}
 .score-m i{height:8px;border-radius:999px;background:#262626}
 .boot-line{border-radius:2px}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   WHOOP MOBİL — sporcu anketi (en son katman; yukarıdakilerin üstüne biner)
+   Bir performans takip uygulamasının dili, birebir değil: koyu arduvaz zemin (üstte hafif
+   açık bir ışık), yumuşak köşeli arduvaz kartlar, BÜYÜK HARFLİ ve aralıklı kalın başlıklar,
+   büyük kalın rakamlar, halka gösterge. Renkler anlamıyla: yeşil iyi / dolu, sarı orta,
+   kırmızı düşük, mavi vurgu. Hazır Gönder düğmesi beyaz hap. Teşekkür ekranında Readiness
+   bir halka olarak dolar, rakam sıfırdan sayar.
+   Hareketler: kartlar sırayla gelir (yukarıdaki .intro), seçilen basamak hafifçe kabarır,
+   halka yumuşakça dolar. prefers-reduced-motion'da hepsi kapalı.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+:root{
+  --bg:#12171c;--bg2:#2b343c;--panel:#1f262d;--elevated:#36404a;--hover:#323c45;
+  --border:rgba(255,255,255,.06);--border2:rgba(255,255,255,.11);
+  --text:#ffffff;--text2:#cfd7de;--muted:#8a96a1;--dim:#6b7783;
+  --accent:#0093e7;--accent2:#3aaef5;--accent-bg:rgba(0,147,231,.16);
+  --w-green:#1fdf6a;--w-yellow:#ffd60a;--w-red:#ff3b4f;--w-blue:#0093e7;
+  --ink:#ffffff;--grad:#0093e7;
+  --r:12px;--r-s:10px;--r-card:18px;
+}
+html,body{background:#12171c}
+body{background:radial-gradient(120% 60% at 50% -10%,#2c3743 0%,#18202767 45%,transparent 75%),linear-gradient(180deg,#1a2128 0%,#12171c 55%,#0e1216 100%);
+  background-attachment:fixed;min-height:100vh}
+::selection{background:var(--accent);color:#fff}
+
+/* Dil anahtarı: koyu hap ("TODAY" düğmesi gibi). */
+.seg{border-radius:999px;background:#232b32;border-color:transparent}
+.seg::before{border-radius:999px;background:#3a454f}
+.seg button{border-radius:999px;font-weight:700;letter-spacing:.08em}
+
+/* Başlık. */
+.team{border-radius:999px;background:#232b32;border-color:transparent;padding:8px 18px 8px 8px}
+.team.nologo{padding:12px 18px}
+.team-logo{border-radius:50%}
+h1{font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--muted)}
+.rule{background:rgba(255,255,255,.08)}
+
+/* Bölüm başlığı: büyük harfli, aralıklı, kalın. */
+.sec-n{background:#2b343c;border-color:transparent;color:#fff;font-weight:700}
+.sec-t{font-size:13px;font-weight:800;letter-spacing:.16em;color:#fff}
+
+/* Soru kartları: arduvaz kart, solda dolunca yeşilleşen ince ray. */
+.blk{background:var(--panel);border:0;border-radius:var(--r-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px -18px rgba(0,0,0,.6)}
+.blk::before{background:rgba(255,255,255,.07)}
+.blk::after{background:var(--w-green)}
+.blk.filled{border:0}
+.blk.need{box-shadow:inset 0 0 0 1px rgba(255,214,10,.45)}
+.q{font-weight:650;letter-spacing:-.01em}
+.blk>.q::before{border-radius:999px;padding:3px 9px;border:0;background:#2f3942;color:var(--text2);font-weight:700}
+.blk.filled>.q::before{background:var(--w-green);color:#062313}
+.lbls span{font-weight:600;letter-spacing:.01em}
+
+/* Ölçek basamakları: yumuşak köşeli arduvaz kutular, kalın rakam; seçilince renginde dolar. */
+.cell{border-radius:var(--r);background:#2b343c;font-weight:800}
+.cell span{font-weight:800}
+@media (hover:hover){.meter .cell:not(.on):not(.in):hover,.opts .cell:not(.on):hover{background:#36404a}}
+.cell.on{animation:wPop .38s cubic-bezier(.34,1.56,.64,1)}
+@keyframes wPop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:none}}
+.cell.on{box-shadow:0 8px 22px -10px rgba(0,147,231,.55)}
+
+/* Alanlar. */
+input[type=date],input[type=number],input[type=text],select,textarea.jt{border-radius:var(--r);background-color:#2b343c;border-color:transparent;color:#fff}
+input:focus,select:focus,textarea.jt:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+
+/* Ağrı haritası. */
+.pb-stage{border-radius:var(--r-card);border-color:transparent;background:var(--panel)}
+.pb-view{background:radial-gradient(110% 70% at 50% 36%,#2a333c 0%,#1a2128 58%,#11161a 100%)}
+.pb-tool,.pb-views{background:rgba(31,38,45,.86)}
+.pb-zones button{background:#2b343c}
+.pb-zonebar,.pb-panel{background:var(--panel)}
+.pb-done{border-radius:999px;background:#fff;color:#12171c;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+
+/* Gönder: koyu hap; hazır olunca beyaz hap, koyu yazı. */
+.bar{background:rgba(14,18,22,.82);border-top-color:rgba(255,255,255,.06)}
+button.send{border-radius:999px;background:#2b343c;letter-spacing:.1em;text-transform:uppercase;font-weight:800;font-size:15px}
+button.send .fill{background:var(--accent);opacity:.28}
+button.send .left{letter-spacing:.02em;text-transform:none}
+button.send.ready{color:#12171c}
+button.send.ready .fill{background:#fff;opacity:1}
+button.send.ready .left{color:#3a454f}
+button.send.ready{box-shadow:0 12px 30px -14px rgba(255,255,255,.35)}
+.again{border-radius:999px;text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+.msg{border-radius:var(--r);background:var(--panel)}
+
+/* Teşekkür ekranı. */
+.done h2{font-weight:800;letter-spacing:-.02em}
+.done .quote{padding:18px 20px;border-radius:var(--r-card);background:var(--panel);box-shadow:none}
+.done .quote-by{text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:800;color:var(--muted)}
+/* Readiness halkası: --p (0–100) halkanın dolan kısmı, --c rengi; halka yumuşakça dolar. */
+.score{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 20px 24px;border-radius:var(--r-card);background:var(--panel);border:0}
+.score-m{display:none}
+.score-ring{position:relative;width:208px;height:208px;margin:2px auto 0}
+.score-ring .rg{position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(var(--c,var(--w-green)) calc(var(--p)*1%),rgba(255,255,255,.08) 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 15px),#000 calc(100% - 14px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 15px),#000 calc(100% - 14px));
+  animation:wRing 1.25s cubic-bezier(.22,1,.36,1) .35s both}
+@keyframes wRing{from{--p:0}}
+.score-ring .score-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.score-ring .score-l{order:-1;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#fff}
+.score-ring .score-v{margin:0;font-size:52px;font-weight:800;letter-spacing:-.03em}
+.score-ring .score-v small{display:block;margin:6px 0 0;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
+.score-tag{margin-top:14px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--c,var(--w-green));color:var(--c,var(--w-green));
+  font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+
+@media (prefers-reduced-motion:reduce){.score-ring .rg,.cell.on{animation:none!important}}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;
@@ -1891,11 +1999,21 @@ function scoreNode(score){
     };
     requestAnimationFrame(tick);
   }
-  return el('div',{class:'score'},[
-    el('div',{class:'score-l',text:'Readiness'}),
-    el('div',{class:'score-v','aria-label':'Readiness '+score.toFixed(2)+' / 5.00'},[num,el('small',{text:'/ 5.00'})]),
-    bars
+  /* Halka: skorun 5 üzerinden oranı kadar dolar; rengi düşük / orta / iyi (kırmızı / sarı / yeşil). */
+  var pct=Math.max(0,Math.min(100,score/5*100));
+  var col=score>=3.7?'var(--w-green)':score>=2.7?'var(--w-yellow)':'var(--w-red)';
+  var tag=score>=3.7?(LANG==='en'?'Ready':'Hazır'):score>=2.7?(LANG==='en'?'Moderate':'Orta'):(LANG==='en'?'Low':'Düşük');
+  var ring=el('div',{class:'score-ring'},[
+    el('i',{class:'rg'}),
+    el('div',{class:'score-c'},[
+      el('div',{class:'score-l',text:'Readiness'}),
+      el('div',{class:'score-v','aria-label':'Readiness '+score.toFixed(2)+' / 5.00'},[num,el('small',{text:'/ 5.00'})])
+    ])
   ]);
+  var box=el('div',{class:'score'},[ring,el('div',{class:'score-tag',text:tag}),bars]);
+  box.style.setProperty('--p',pct.toFixed(1));
+  box.style.setProperty('--c',col);
+  return box;
 }
 function done(queued){
   VIEW=function(){done(queued);};

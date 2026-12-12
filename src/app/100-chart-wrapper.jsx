@@ -1,6 +1,36 @@
 /* =========================================================
    CHART WRAPPER
    ========================================================= */
+/* Saffron'daki gibi: bir çubuğun üzerine gelince aynı sütun dışındaki çubuklar söner (üstlerine
+   grafiğin zemin renginde yarı saydam bir örtü çizilir; çubuk renkleri değiştirilmez). Yalnızca
+   çubuk grafiklerde ve en az dört çubuk varken. Zemin rengi tuvalin ilk dolu atasından okunur. */
+function stChartBg(chart){
+  if(chart.$stBg)return chart.$stBg;
+  let el=chart.canvas&&chart.canvas.parentNode,bg='';
+  try{while(el&&el.nodeType===1){const c=getComputedStyle(el).backgroundColor;
+    if(c&&c!=='transparent'&&!/rgba\([^)]*,\s*0\)$/.test(c)){bg=c;break;}el=el.parentNode;}}catch(e){}
+  return(chart.$stBg=bg||'rgb(22,22,22)');
+}
+const stFocusBars={
+  id:'stFocusBars',
+  afterDatasetsDraw(chart){
+    try{
+      const act=chart.getActiveElements?chart.getActiveElements():[];
+      if(!act.length)return;
+      const keep=new Set(act.map(a=>a.index)),ctx=chart.ctx,area=chart.chartArea;
+      let bars=[];
+      chart.data.datasets.forEach((ds,di)=>{const m=chart.getDatasetMeta(di);
+        if(m&&m.type==='bar'&&!m.hidden)m.data.forEach((el,i)=>{if(!keep.has(i))bars.push(el);});});
+      if(bars.length<3)return;
+      ctx.save();ctx.globalAlpha=.62;ctx.fillStyle=stChartBg(chart);
+      ctx.beginPath();ctx.rect(area.left,area.top,area.right-area.left,area.bottom-area.top);ctx.clip();
+      bars.forEach(el=>{const p=el.getProps(['x','y','base','width','height','horizontal'],true);
+        if(p.horizontal){const h=p.height||0,l=Math.min(p.x,p.base);ctx.fillRect(l-1,p.y-h/2-1,Math.abs(p.x-p.base)+2,h+2);}
+        else{const w=p.width||0,t=Math.min(p.y,p.base);ctx.fillRect(p.x-w/2-1,t-1,w+2,Math.abs(p.base-p.y)+2);}});
+      ctx.restore();
+    }catch(e){}
+  }
+};
 // Register datalabels plugin globally with display:false default —
 // individual charts opt-in via plugins.datalabels.display = true
 if(window.Chart&&window.ChartDataLabels){
@@ -8,19 +38,30 @@ if(window.Chart&&window.ChartDataLabels){
     window.Chart.register(window.ChartDataLabels);
     window.Chart.defaults.set('plugins.datalabels',{display:false});
     // Match the site typeface for all canvas-drawn chart text (axes, labels, legend).
-    window.Chart.defaults.font.family="'Plus Jakarta Sans','Archivo','Inter','Segoe UI',system-ui,sans-serif";
+    window.Chart.defaults.font.family="'Geist','Archivo','Inter','Segoe UI',system-ui,sans-serif";
     window.Chart.defaults.font.style='normal';
-    /* Studio: yumuşak, abartısız çizim hareketi; yuvarlatılmış çubuklar; ince ızgara; hap ipucu
-       (açık zeminli, koyu yazılı — örnekteki "75% margin" etiketi). Grafiğin kendi seçeneği
-       bunları geçersiz kılabilir. Tema renkleri chartThemeDefaults() ile her çizimde. */
-    window.Chart.defaults.animation.duration=700;
+    /* Studio (Saffron): yumuşak, abartısız çizim hareketi — çubuklar soldan sağa sırayla büyür;
+       hafif yuvarlatılmış ince çubuklar; silik ızgara, kenar çizgisi yok; eksen yazıları küçük
+       mono (örnekteki MON / TUE / 90%); hap ipucu (açık zeminli, koyu yazılı — "75% margin").
+       Grafiğin kendi seçeneği bunları geçersiz kılabilir. Tema renkleri chartThemeDefaults()'ta. */
+    window.Chart.defaults.animation.duration=650;
     window.Chart.defaults.animation.easing='easeOutQuart';
-    window.Chart.defaults.elements.bar.borderRadius=8;
+    window.Chart.defaults.animation.delay=ctx=>ctx&&ctx.type==='data'&&ctx.mode==='default'
+      ?Math.min(420,(ctx.dataIndex||0)*22+(ctx.datasetIndex||0)*45):0;
+    window.Chart.defaults.elements.bar.borderRadius=4;
+    window.Chart.defaults.elements.arc.borderWidth=0;
+    const sc=window.Chart.defaults.scale;
+    if(sc){
+      sc.ticks.font={family:"'Geist Mono','IBM Plex Mono',ui-monospace,monospace",size:10.5};
+      sc.ticks.padding=6;
+      if(sc.border)sc.border.display=false;
+    }
+    window.Chart.register(stFocusBars);
     window.Chart.defaults.elements.bar.borderSkipped='start';
     window.Chart.defaults.elements.line.borderWidth=2;
     window.Chart.defaults.elements.point.hoverRadius=5;
     const tt=window.Chart.defaults.plugins.tooltip;
-    tt.cornerRadius=10;tt.padding=10;tt.boxPadding=4;tt.caretSize=5;tt.displayColors=true;
+    tt.cornerRadius=8;tt.padding={x:10,y:8};tt.boxPadding=4;tt.caretSize=5;tt.displayColors=true;tt.usePointStyle=true;
     tt.titleFont={weight:'600'};tt.bodyFont={weight:'500'};
     const lg=window.Chart.defaults.plugins.legend.labels;
     lg.usePointStyle=true;lg.pointStyle='circle';lg.boxWidth=8;lg.boxHeight=8;
@@ -53,12 +94,12 @@ function chartThemeDefaults(theme){
   const C=window.Chart;if(!C)return;
   try{
     const light=theme==='light',tt=C.defaults.plugins.tooltip;
-    tt.backgroundColor=light?'#111113':'#f4f4f5';
-    tt.titleColor=light?'#ffffff':'#0a0a0b';
-    tt.bodyColor=light?'#e4e4e7':'#27272a';
-    tt.borderColor=light?'#111113':'#f4f4f5';tt.borderWidth=0;
-    C.defaults.borderColor=light?'rgba(17,17,19,.07)':'rgba(255,255,255,.06)';
-    C.defaults.color=light?'#5f5f68':'#94949c';
+    tt.backgroundColor=light?'#111111':'#fafafa';
+    tt.titleColor=light?'#ffffff':'#0a0a0a';
+    tt.bodyColor=light?'#e4e4e4':'#3a3a3a';
+    tt.borderColor=light?'#111111':'#fafafa';tt.borderWidth=0;
+    C.defaults.borderColor=light?'rgba(17,17,17,.07)':'rgba(255,255,255,.055)';
+    C.defaults.color=light?'#5f5f5f':'#8f8f8f';
   }catch(e){}
 }
 try{chartThemeDefaults(getTheme());}catch(e){}
