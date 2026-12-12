@@ -692,6 +692,10 @@ input.paste:focus{border-color:var(--k-blue);box-shadow:0 0 0 3px rgba(0,147,231
 .mx-v{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .mx-v svg{flex:none;color:var(--k-dim)}
 .mxr .mx-k{font-size:12px;font-weight:700;letter-spacing:.01em;text-transform:none;color:var(--k-text2)}
+.jr-go .jr-lb{font-family:inherit;position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:14px;white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.01em;color:var(--k-text2);pointer-events:auto}
+.jr-go.has .jr-lb{color:#fff}
+@media (hover:hover){.jr-go:hover .jr-lb{color:#fff}}
+.jr-go{font-family:inherit}
 </style>
 </head>
 <body>
@@ -809,7 +813,7 @@ var I18N={
     weekdays:['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'],
     read_denied:'Kayıtlar okunamadı. Koçuna ilet: Firestore kuralları henüz yayınlanmamış olabilir.',
     read_fail:'Kayıtlar yüklenemedi: ',
-    jr_title:'Antrenman Günlüğü',jr_open:'Antrenman günlüğünü aç',jr_none:'Sporcu bu gün antrenman günlüğüne bir şey yazmadı.',
+    jr_title:'Antrenman Günlüğü',jr_lbl:'Sporcu günlüğü',jr_open:'Antrenman günlüğünü aç',jr_none:'Sporcu bu gün antrenman günlüğüne bir şey yazmadı.',
     jr_good:'Bugünkü antrenmanda neleri iyi yaptın?',jr_hard:'Hangi konularda zorlandın ve ne öğrendin?',jr_next:'Bir sonraki antrenmanda neyi geliştirmek istiyorsun?',
     jr_close:'Kapat',c_reason:'Uyarı',c_load:'Günün yükü',c_pain:'Ağrı bölgesi',c_nopain:'Ağrı yok',c_ok:'Uyarı yok',
     sm_sleep:'Uyku',sm_mental:'Zihinsel yorgunluk',sm_physical:'Fiziksel yorgunluk',sm_hr:'Nabız',pain_h:'Yüksek',pain_m:'Orta',
@@ -901,7 +905,7 @@ var I18N={
     weekdays:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
     read_denied:'Records could not be read. Tell your coach: the Firestore rules may not be published yet.',
     read_fail:'Records could not be loaded: ',
-    jr_title:'Training Journal',jr_open:'Open training journal',jr_none:'The athlete didn\'t write in the training journal this day.',
+    jr_title:'Training Journal',jr_lbl:'Athlete’s diary',jr_open:'Open training journal',jr_none:'The athlete didn\'t write in the training journal this day.',
     jr_good:'What did you do well in today\'s training?',jr_hard:'What did you struggle with, and what did you learn?',jr_next:'What do you want to improve in the next training?',
     jr_close:'Close',c_reason:'Alert',c_load:'Day\'s load',c_pain:'Pain area',c_nopain:'No pain',c_ok:'No alert',
     sm_sleep:'Sleep',sm_mental:'Mental fatigue',sm_physical:'Physical fatigue',sm_hr:'RHR',pain_h:'High',pain_m:'Moderate',
@@ -1757,13 +1761,16 @@ var JR={};            // athleteId → o günün günlüğü (RPE kayıtlarında
 function initials(n){return String(n||'').trim().split(/\s+/).slice(0,2).map(function(p){return p.charAt(0);}).join('').toLocaleUpperCase('tr')||'?';}
 function hasJr(j){return !!(j&&(j.good||j.hard||j.next));}
 /* Sporcu fotoğrafları: koçun uygulamada sporcu profiline yüklediği fotoğraf, takım
-   kadrosu özetiyle (alert_roster.athletes[].photo) geliyor. Yalnızca https adresi
-   kabul ediliyor; fotoğrafı olmayan ya da yüklenemeyen sporcuda baş harfler kalıyor. */
+   kadrosu özetiyle (alert_roster.athletes[].photo) geliyor. Yalnızca https adresi ya da
+   küçük bir JPEG/PNG/WebP kopyası (data:) kabul ediliyor; fotoğrafı olmayan ya da yüklenemeyen sporcuda baş harfler kalıyor. */
 var PHOTO={};         // athleteId → fotoğraf adresi (watchRoster dolduruyor)
 var PHOTO_BY_NAME={}; // küçük harfli ad → adres (kimliği taşımayan eski kayıtlar için)
 function safePhoto(u){
   u=String(u||'').trim();
-  return /^https:\/\/[^\s"'<>]+$/i.test(u)&&u.length<=2048?u:'';
+  if(/^https:\/\/[^\s"'<>]+$/i.test(u)&&u.length<=2048)return u;
+  // Storage'a yüklenemeyen fotoğrafın koç uygulamasında üretilen küçük kopyası.
+  if(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)&&u.length<=100000)return u;
+  return '';
 }
 function setPhotos(list){
   PHOTO={};PHOTO_BY_NAME={};
@@ -1839,6 +1846,8 @@ function shell(card,a){
     'data-ath':String(a.athleteId||''),'aria-label':name+': '+T('jr_open'),title:T('jr_open'),
     onclick:function(e){e.stopPropagation();openJournal(name,a.date,a.journal||JR[a.athleteId]);}});
   go.appendChild(icon(ICON.pen,17));
+  // Kalemin solunda, kartın üstünde duran yazı; düğmenin parçası, ona dokunmak da günlüğü açıyor.
+  go.appendChild(el('span',{class:'jr-lb','aria-hidden':'true',text:T('jr_lbl')}));
   return el('div',{class:'nc'},[card,go]);
 }
 function refreshJr(){
