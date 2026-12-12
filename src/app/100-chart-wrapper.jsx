@@ -8,14 +8,14 @@ if(window.Chart&&window.ChartDataLabels){
     window.Chart.register(window.ChartDataLabels);
     window.Chart.defaults.set('plugins.datalabels',{display:false});
     // Match the site typeface for all canvas-drawn chart text (axes, labels, legend).
-    window.Chart.defaults.font.family="'Geist','Archivo','Inter','Segoe UI',system-ui,sans-serif";
+    window.Chart.defaults.font.family="'Plus Jakarta Sans','Archivo','Inter','Segoe UI',system-ui,sans-serif";
     window.Chart.defaults.font.style='normal';
     /* Studio: yumuşak, abartısız çizim hareketi; yuvarlatılmış çubuklar; ince ızgara; hap ipucu
        (açık zeminli, koyu yazılı — örnekteki "75% margin" etiketi). Grafiğin kendi seçeneği
        bunları geçersiz kılabilir. Tema renkleri chartThemeDefaults() ile her çizimde. */
     window.Chart.defaults.animation.duration=700;
     window.Chart.defaults.animation.easing='easeOutQuart';
-    window.Chart.defaults.elements.bar.borderRadius=6;
+    window.Chart.defaults.elements.bar.borderRadius=8;
     window.Chart.defaults.elements.bar.borderSkipped='start';
     window.Chart.defaults.elements.line.borderWidth=2;
     window.Chart.defaults.elements.point.hoverRadius=5;
