@@ -202,17 +202,29 @@ function alertRosterRev(team){
     [m.id,m.role,(m.name||'').trim(),(m.athleteIds||[]).slice().sort().join('+')].join(':')));
   // Sporcu listesi de damganın parçası: ekip üyesinin sayfasındaki "kim doldurdu,
   // kim doldurmadı" şeridi bu listeye bakıyor; kadroya eklenen sporcu orada görünsün.
-  (team.athletes||[]).forEach(a=>parts.push('a:'+a.id+':'+(a.name||'').trim()));
+  (team.athletes||[]).forEach(a=>parts.push('a:'+a.id+':'+(a.name||'').trim()+':'+rosterPhoto(a.photo)));
   const s=parts.join('|');
   let h=5381;
   for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;
   return h.toString(36)+'.'+(team.staff||[]).length+'.'+(team.athletes||[]).length;
 }
 
+/* Telefon sayfasındaki kartlara giden sporcu fotoğrafı: profile yüklenen fotoğrafın
+   paylaşılabilir adresi (Storage ya da Drive). Veriye gömülü (data:) ya da yalnızca bu
+   cihazda duran (local:) fotoğraf GİTMİYOR: biri dokümanı yüzlerce KB şişirir, öteki
+   başka bir cihazda açılamaz. Fotoğraf Storage'a taşındığında damga değişiyor ve
+   adres kendiliğinden yayımlanıyor. */
+function rosterPhoto(v){
+  if(!v||typeof v!=='string')return '';
+  const u=String(mediaSrc(v)||'').trim();
+  return /^https:\/\/[^\s"'<>]+$/i.test(u)&&u.length<=2048?u:'';
+}
+
 /* Sunucunun okuyacağı kadro özeti. Yalnızca uyarı yönlendirmesi için gereken
-   alanlar gidiyor: telefon, fotoğraf ve kalan her şey koçun kendi verisinde
+   alanlar gidiyor: telefon numarası ve kalan her şey koçun kendi verisinde
    kalıyor — bir dokümanın taşımaya ihtiyacı olmayan veriyi taşıması, onu
-   sızdırabileceği tek yerdir. */
+   sızdırabileceği tek yerdir. İstisna sporcu fotoğrafı: ekip üyesinin sayfasındaki
+   kartlarda gösterilmek üzere yalnızca adresi gidiyor (bkz. rosterPhoto). */
 async function publishAlertRoster(uid_,team){
   const fb=FB();
   if(!fb||!uid_||!team)return;
@@ -238,7 +250,8 @@ async function publishAlertRoster(uid_,team){
        bununla karşılaştırıp formu henüz doldurmayanları gösteriyor. Aynı adlar zaten
        uyarı kayıtlarında ve check-in linkinde duruyor; yeni bir bilgi açılmıyor. */
     athletes:(team.athletes||[]).filter(a=>a&&a.id)
-      .map(a=>({id:String(a.id),name:(a.name||'').trim()})).filter(a=>a.name),
+      .map(a=>{const o={id:String(a.id),name:(a.name||'').trim()};const ph=rosterPhoto(a.photo);if(ph)o.photo=ph;return o;})
+      .filter(a=>a.name),
     rev:alertRosterRev(team),updatedAt:new Date().toISOString(),
   });
 }
