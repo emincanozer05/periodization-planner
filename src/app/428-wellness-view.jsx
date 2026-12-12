@@ -322,47 +322,95 @@ function wvPainLevel(d){
    İçsel Yük hapları (AU, RPE) ve Wellness noktaları (1–5 renkleri), altta soruların hapları.
    Karta tıklamak sporcunun sayfasını açar; sağ üst oyuktaki kalem düğmesi ise sporcunun Antrenman
    Günlüğü'ne yazdıklarını (AthJournalModal, 670). */
+/* Kartın içindeki ölçü parçaları — koçun telefon sayfasındaki (alerts.html) kartla aynı dil:
+   Zindelik kutusu (büyük skor, beş parçalı çubuk, durum etiketleri), ağrı bölgesi kutusu ve
+   uyku / zihinsel / fiziksel yorgunluk için eşit genişlikte üç kutu. */
+const WX_IC={
+  sleep:'M3 18v-5a2 2 0 0 1 2-2h11a4 4 0 0 1 4 4v3M3 9v9M3 13h18M7.5 8.5h2',
+  mental:'M12 5a3 3 0 0 0-5.8 1A3 3 0 0 0 4 11a3 3 0 0 0 1.5 5A3 3 0 0 0 12 18zM12 5a3 3 0 0 1 5.8 1A3 3 0 0 1 20 11a3 3 0 0 1-1.5 5A3 3 0 0 1 12 18',
+  physical:'M4 8h12a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zM21 11v2M5.5 11v2',
+  hr:'M20.3 6.6a4.4 4.4 0 0 0-6.2 0L12 8.7l-2.1-2.1a4.4 4.4 0 0 0-6.2 6.2l8.3 8.3 8.3-8.3a4.4 4.4 0 0 0 0-6.2z',
+};
+const WxIcon=({d,s=15})=>(<svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="1.8"
+  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>);
+function WxSeg({v,color}){
+  const lit=v==null?0:Math.max(0,Math.min(5,Math.round(v)));
+  return(<span className="wx-seg" aria-hidden="true">{[1,2,3,4,5].map(n=><i key={n} style={n<=lit?{background:color}:undefined}/>)}</span>);
+}
+function WxTile({ic,label,v}){
+  const ok=v!=null&&isFinite(Number(v)),c=ok?score5Color(Number(v)):null;
+  return(<div className={'wx-mx'+(ok?'':' na')}>
+    <span className="wx-mx-k">{label}</span>
+    <div className="wx-mx-v"><b style={c?{color:c}:undefined}>{ok?wvFmt(Number(v),true):'—'}</b><WxIcon d={ic} s={16}/></div>
+    <WxSeg v={ok?Number(v):null} color={c||'var(--dim)'}/>
+  </div>);
+}
 function WvAthCard({a,d,i,onOpen,nhr,srpe,onJournal}){
-  const MS=WV_METRICS();
   const r=d&&d.readiness!=null&&isFinite(Number(d.readiness))?Number(d.readiness):null,c=score5Color(r);
-  const lit=r!=null?Math.min(5,Math.max(0,Math.round(r))):0;
   const hasJ=!!(srpe&&srpeHasJournal(srpe));
   const rpe=srpe?[srpe.tpRPE,srpe.scRPE,srpe.gameRPE].map(Number).filter(v=>isFinite(v)&&v>0):[];
-  const lv=d?wvPainLevel(d):0,pcol=lv>0?PAIN_SEV_COL[lv]:lv<0?PAIN_SEV_COL[0]:null;
-  const ptip=d&&d.pain?d.pain.list.map(p=>painRegionShort(p.region)+' · '+PAIN_SEV_LABEL()[p.sev]).join('\n'):(d&&d.note)||'';
+  const pains=d&&d.pain&&Array.isArray(d.pain.list)?d.pain.list.filter(p=>p&&p.region)
+    .map(p=>({region:p.region,sev:painSevKey(p.sev)||1})).sort((x,y)=>y.sev-x.sev):[];
+  const sevs=[3,2,1].filter(k=>pains.some(p=>p.sev===k));
+  const maxSev=pains.length?pains[0].sev:0;
+  const warn=[];
+  if(r!=null&&r<3.5)warn.push(L('Zindelik 3.5 altında','Wellness below 3.5'));
+  if(maxSev>=2)warn.push(L('Orta/yüksek ağrı','Moderate/high pain'));
   const sub=[a.number?`#${a.number}`:'',posOf(a.position)].filter(Boolean).join(' · ');
+  const W=L('Zindelik','Wellness');
   return(<div className={'ckc wv-ckc'+(d||srpe?'':' none')} style={{animationDelay:Math.min(i,24)*45+'ms'}}>
     <div className="ckc-card" role="button" tabIndex={0} onClick={onOpen}
       onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onOpen();}}}
-      aria-label={L(`${a.name}: sporcunun wellness sayfası`,`${a.name}: athlete wellness page`)}>
+      aria-label={L(`${a.name}: sporcunun zindelik sayfası`,`${a.name}: athlete wellness page`)}>
       <span className="ckc-av" style={c?{boxShadow:`0 0 0 2px var(--elevated),0 0 0 4px ${c}`}:undefined}>
         {hasMedia(a.photo)?<img src={mediaSrc(a.photo)} alt="" loading="lazy"/>:wvInitials(a.name)}
-        {d&&(d.pain||d.note)&&<em className="wv-ckc-pain" style={{background:d.pain?PAIN_SEV_COL[d.pain.max]:'#f43f5e'}} title={ptip}>!</em>}
       </span>
       <div className="ckc-id">
         <b>{a.name}</b>
         <span>{sub||(d||srpe?L('Bugünkü formlar','Today\'s forms'):L('Bu gün check-in yok','No check-in this day'))}</span>
       </div>
-      <div className="ckc-cols">
-        <div className="ckc-col">
-          <span className="ckc-k">{L('İçsel Yük','Internal Load')}</span>
-          <div className="ckc-pills">{srpe?<>
-              <i>{srpe.totalLoad?`${srpe.totalLoad} AU`:L('Geldi','In')}</i>
-              {rpe.length>0&&<i>RPE {Math.max(...rpe)}</i>}
-            </>:<i className="miss">{L('Doldurmadı','Not submitted')}</i>}</div>
-        </div>
-        <div className="ckc-col">
-          <span className="ckc-k">{r!=null&&<em style={{background:c}}/>}Wellness{r!=null?` ${wvFmt(r,true)}`:''}</span>
-          {d?<div className="ckc-dots" title={r!=null?`${L('Hazır oluş','Readiness')} ${wvFmt(r,true)} / 5`:''}>
-              {[1,2,3,4,5].map(n=><i key={n} style={n<=lit?{background:SCORE5_COLORS[n-1]}:undefined}/>)}</div>
-            :<div className="ckc-pills"><i className="miss">{L('Doldurmadı','Not submitted')}</i></div>}
-        </div>
+      <div className="wx-load">
+        <span className="wx-k">{L('İçsel Yük','Internal Load')}</span>
+        <div className="ckc-pills">{srpe?<>
+            <i>{srpe.totalLoad?`${srpe.totalLoad} AU`:L('Geldi','In')}</i>
+            {rpe.length>0&&<i>RPE {Math.max(...rpe)}</i>}
+          </>:<i className="miss">{L('Doldurmadı','Not submitted')}</i>}</div>
       </div>
-      {d&&<div className="wv-ckc-m">
-        {MS.filter(m=>m.five&&m.id!=='readiness'&&m.id!=='soreness').map(m=>{const v=d[m.id],mc=score5Color(v);
-          return<span key={m.id}>{mc&&<em style={{background:mc}}/>}{m.short} <b>{wvFmt(v,true)}</b></span>;})}
-        <span title={ptip||undefined}>{pcol&&<em style={{background:pcol}}/>}{L('Ağrı','Pain')} <b>{lv<0?L('Var','Yes'):WV_PAIN_LVL()[lv]}</b></span>
-        {nhr!=null&&<span title={L('Polar gece nabzı','Polar night HR')}>{L('Gece N.','Night HR')} <b>{Math.round(nhr)}</b></span>}
+      {d?<>
+        <div className="wx-ws">
+          <div className="wx-ws-l">
+            <span className="wx-k">{W}</span>
+            <b className="wx-ws-v" style={c?{color:c}:undefined}>{r!=null?wvFmt(r,true):'—'}<small>/5</small></b>
+          </div>
+          <div className="wx-ws-r">
+            <WxSeg v={r} color={c||'var(--dim)'}/>
+            <div className="wx-st">{warn.length?warn.map(w=><span key={w} className="w">{w}</span>)
+              :<span className="ok">{L('Uyarı yok','No alert')}</span>}</div>
+          </div>
+        </div>
+        <div className={'wx-pz'+(maxSev>=3?' s3':maxSev===2?' s2':maxSev===1?' s1':'')}>
+          <div className="wx-pz-hd">
+            <span className="wx-k">{L('Ağrı bölgesi','Pain area')}</span>
+            {sevs.length>0&&<span className="wx-pz-lg">{sevs.map(k=><span key={k}><i style={{background:PAIN_SEV_COL[k]}}/>{PAIN_SEV_LABEL()[k]}</span>)}</span>}
+          </div>
+          <div className="wx-pz-l">
+            {pains.length?pains.map((p,j)=><span key={j} className={'wx-pzc s'+p.sev}><i style={{background:PAIN_SEV_COL[p.sev]}}/>{painRegionShort(p.region)}</span>)
+              :d.note?<span className="wx-pz-none" title={d.note}>{L('Not: ','Note: ')}{d.note}</span>
+              :<span className="wx-pz-none">{L('Ağrı yok','No pain')}</span>}
+          </div>
+        </div>
+        <div className="wx-mxs">
+          <WxTile ic={WX_IC.sleep} label={L('Uyku','Sleep')} v={d.sleep}/>
+          <WxTile ic={WX_IC.mental} label={L('Zihinsel yorgunluk','Mental fatigue')} v={d.mentalFatigue}/>
+          <WxTile ic={WX_IC.physical} label={L('Fiziksel yorgunluk','Physical fatigue')} v={d.physicalFatigue}/>
+        </div>
+        {nhr!=null&&<div className="wx-mxr" title={L('Polar gece nabzı','Polar night HR')}>
+          <span className="wx-mxr-k"><WxIcon d={WX_IC.hr} s={14}/>{L('Gece nabzı','Night HR')}</span>
+          <b>{Math.round(nhr)}<small>bpm</small></b>
+        </div>}
+      </>:<div className="wx-ws none">
+        <span className="wx-k">{W}</span>
+        <div className="ckc-pills"><i className="miss">{L('Doldurmadı','Not submitted')}</i></div>
       </div>}
     </div>
     <JournalArrow name={a.name} has={hasJ} onClick={onJournal}/>
