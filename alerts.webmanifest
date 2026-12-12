@@ -45,8 +45,8 @@
   "scope": "./alerts.html",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#050505",
+  "theme_color": "#050505",
   "orientation": "any",
   "categories": ["health", "sports"],
   "icons": [

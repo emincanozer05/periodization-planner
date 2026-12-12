@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   STUDIO v2 — son dokunuşlar (en son yüklenen stil katmanı)
+   STUDIO v3 — son dokunuşlar (en son yüklenen stil katmanı)
 
    19z-studio.css'ten SONRA gelen sayfa katmanları (19l–19p) eski Kinexon diliyle yazılmıştı:
    köşesiz kartlar, alt çizgili büyük harfli sekmeler, kraliyet mavisi blok bandı. Burada
@@ -29,11 +29,11 @@ main .panel:nth-child(n+6){animation-delay:290ms}
 /* Grafik tuvali yumuşak açılır (Chart.js kendi çizim animasyonunu ayrıca yapar). */
 main canvas{animation:stFade var(--dur-4) var(--ease-out) both}
 
-/* ═════════════ ALT SEKMELER: haplı segment ═════════════ */
+/* ═════════════ ALT SEKMELER: segment ═════════════ */
 :is(:root,:root[data-theme]) :is(.sp-tabs,.sk-kx-tabs){display:inline-flex;gap:2px;padding:4px;border:1px solid var(--k-seg-line);
-  border-radius:var(--r-pill);background:var(--k-seg);max-width:100%}
+  border-radius:var(--r-ctl);background:var(--k-seg);max-width:100%}
 :is(:root,:root[data-theme]) .sp-tabs{margin-top:16px}
-:is(:root,:root[data-theme]) :is(.sp-tabs,.sk-kx-tabs) button{margin:0;padding:7px 15px;border:1px solid transparent;border-radius:var(--r-pill);
+:is(:root,:root[data-theme]) :is(.sp-tabs,.sk-kx-tabs) button{margin:0;padding:7px 15px;border:1px solid transparent;border-radius:var(--r-ctl-in);
   text-transform:none;letter-spacing:-.005em;font-size:13px;font-weight:550;color:var(--muted);
   transition:background-color var(--dur-3) var(--ease-out),color var(--dur-2) var(--ease-out),border-color var(--dur-3) var(--ease-out)}
 :is(:root,:root[data-theme]) :is(.sp-tabs,.sk-kx-tabs) button:hover:not(:disabled){color:var(--text)}
@@ -42,28 +42,28 @@ main canvas{animation:stFade var(--dur-4) var(--ease-out) both}
 :is(:root,:root[data-theme]) .sk-kx-h{align-items:center;padding:10px 16px}
 :is(:root,:root[data-theme]) .sk-kx-t{font-size:15px;font-weight:600;letter-spacing:-.02em;text-transform:none;color:var(--text);padding:4px 0}
 
-/* Asistan paneli sekmeleri: haplı, büyük harfsiz. */
+/* Asistan paneli sekmeleri: büyük harfsiz. */
 :is(:root,:root[data-theme]) .as-tabs{gap:4px;padding:8px 12px;background:var(--panel)}
-:is(:root,:root[data-theme]) .as-tabs button{border:1px solid transparent;border-radius:var(--r-pill);margin:0;padding:7px 12px;
+:is(:root,:root[data-theme]) .as-tabs button{border:1px solid transparent;border-radius:var(--r-ctl-in);margin:0;padding:7px 12px;
   text-transform:none;letter-spacing:-.005em;font-size:12.5px;font-weight:500;transition:background-color var(--dur-3) var(--ease-out),color var(--dur-2),border-color var(--dur-3)}
 :is(:root,:root[data-theme]) .as-tabs button.on{background:var(--k-seg-on);border-color:var(--k-seg-on-line);color:var(--k-tab-on)}
 :is(:root,:root[data-theme]) .as-tabs button.on svg{color:currentColor}
 :is(:root,:root[data-theme]) .as-head{background:var(--panel)}
 :is(:root,:root[data-theme]) :is(.as-mark,.as-fab-i){border-radius:12px}
-:is(:root,:root[data-theme]) .as-fab{border-radius:var(--r-pill);background:var(--panel);border-color:var(--border2);color:var(--text);
+:is(:root,:root[data-theme]) .as-fab{border-radius:var(--r-ctl);background:var(--panel);border-color:var(--border2);color:var(--text);
   text-transform:none;letter-spacing:-.005em;font-weight:500;box-shadow:0 12px 30px -12px rgba(0,0,0,.6);
   transition:border-color var(--dur-2) var(--ease-out),transform var(--dur-1) var(--ease-out),background-color var(--dur-2)}
-:is(:root,:root[data-theme]) .as-fab .as-fab-i{border-radius:50%}
-:is(:root,:root[data-theme]) .as-fab:hover{border-color:var(--s-lime);background:var(--elevated)}
+:is(:root,:root[data-theme]) .as-fab .as-fab-i{border-radius:var(--r-sm)}
+:is(:root,:root[data-theme]) .as-fab:hover{border-color:var(--accent);background:var(--elevated)}
 :is(:root,:root[data-theme]) .as-fab:active{transform:scale(.97)}
 :is(:root,:root[data-theme]) .as-hello{border-radius:var(--r-md);border-left:1px solid var(--k-panel-line)}
 
 /* ═════════════ BLOK BAŞLIĞI (seans düzenleyici) ═════════════ */
-/* Kraliyet mavisi bant yerine kabarık yüzey + sol kenarda limon işaret. */
+/* Kraliyet mavisi bant yerine kabarık yüzey + sol kenarda mavi işaret. */
 :is(:root,:root[data-theme]) .iv-block-hd{background-color:var(--elevated)!important;border-bottom-color:var(--border)!important;
-  box-shadow:inset 3px 0 0 var(--accent);
+  box-shadow:inset 3px 0 0 var(--s-brand);
   --blk-hd-ink:var(--text);--blk-hd-ink2:var(--text2);--blk-hd-ink3:var(--muted)}
-:is(:root,:root[data-theme]) .iv-block-hd .blk-sn{background:var(--accent);color:var(--on-accent);box-shadow:none}
+:is(:root,:root[data-theme]) .iv-block-hd .blk-sn{background:var(--s-brand);color:#fff;box-shadow:none}
 :is(:root,:root[data-theme]) .iv-block-hd .iv-block-nm:focus{background:var(--k-inp)!important;border-color:var(--ring)!important}
 :is(:root,:root[data-theme]) .iv-block-hd .btn.xs.sec,
 :is(:root,:root[data-theme]) .iv-block-hd .btn.xs.sec.iv-rmb{background:var(--k-btn2)!important;border:1px solid var(--k-btn2-line)!important;color:var(--k-btn2-t)!important}
@@ -78,9 +78,9 @@ main canvas{animation:stFade var(--dur-4) var(--ease-out) both}
 :is(:root,:root[data-theme]) .sk-match.sk-kx.w{box-shadow:inset 0 2px 0 var(--k-green)}
 :is(:root,:root[data-theme]) .sk-match.sk-kx.l{box-shadow:inset 0 2px 0 var(--k-red)}
 :is(:root,:root[data-theme]) .sk-match.sk-kx.d{box-shadow:inset 0 2px 0 #f59e0b}
-:is(:root,:root[data-theme]) .sk-kx .sk-crest{border-radius:22px}
+:is(:root,:root[data-theme]) .sk-kx .sk-crest{border-radius:var(--r-md)}
 :is(:root,:root[data-theme]) .sk-match.sk-kx{border-radius:var(--r-lg)}
-:is(:root,:root[data-theme]) .sk-kx .sk-res{border-radius:var(--r-pill)}
+:is(:root,:root[data-theme]) .sk-kx .sk-res{border-radius:var(--r-ctl-in)}
 
 /* ═════════════ AZ HAREKET ═════════════ */
 @media (prefers-reduced-motion:reduce){
