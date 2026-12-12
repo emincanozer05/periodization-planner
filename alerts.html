@@ -642,6 +642,50 @@ input.paste:focus{border-color:var(--k-blue);box-shadow:0 0 0 3px rgba(0,147,231
 @keyframes jrFade{from{opacity:0}}
 @keyframes jrUp{from{transform:translateY(24px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.nc,.jr-bg,.jr-sh{animation:none!important}.jr-go{transition:none}}
+
+/* ═══ WELLNESS KARTI · SKOR, AĞRI BÖLGESİ, ÖLÇÜMLER ═══════════════════════════ */
+.ws{display:flex;align-items:center;gap:16px;margin-top:16px;padding:14px 16px;border-radius:16px;background:var(--k-tile)}
+.ws-l{flex:none;display:flex;flex-direction:column;gap:2px}
+.ws-k{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--k-muted)}
+.ws-v{font-size:34px;font-weight:800;line-height:1;letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums}
+.ws-v small{font-size:14px;font-weight:700;color:var(--k-muted);margin-left:2px;letter-spacing:0}
+.ws-r{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.ws-st{display:flex;flex-wrap:wrap;gap:6px}
+.ws-st span{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;line-height:1.3}
+.ws-st .ok{background:rgba(31,223,106,.12);color:#5ee89a}
+.ws-st .w{background:rgba(255,59,79,.14);color:#ff8a96}
+.seg5{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%}
+.seg5 i{height:6px;border-radius:3px;background:rgba(255,255,255,.08)}
+.seg5.none{display:block;height:6px}
+.ws .seg5 i{height:8px;border-radius:4px}
+.pzb{margin-top:8px;padding:12px 16px 14px;border-radius:16px;background:var(--k-tile)}
+.pzb.hi{box-shadow:inset 3px 0 0 var(--w-red)}
+.pzb.mo{box-shadow:inset 3px 0 0 var(--w-yellow)}
+.pz-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pz-lg{display:flex;gap:10px;font-size:11px;color:var(--k-muted)}
+.pz-lg span{display:inline-flex;align-items:center;gap:5px}
+.pz-lg i,.pz i{flex:none;width:7px;height:7px;border-radius:50%}
+.pz-lg .h i,.pz.h i{background:var(--w-red)}
+.pz-lg .m i,.pz.m i{background:var(--w-yellow)}
+.pz-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.pz{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:600;color:#fff;background:rgba(255,255,255,.06)}
+.pz.h{background:rgba(255,59,79,.14);color:#ffb3bb}
+.pz.m{background:rgba(255,214,10,.11);color:#ffe27a}
+.pz-none{font-size:14px;font-weight:600;color:var(--k-text2)}
+.mxs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.mxr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:11px 14px;border-radius:14px;background:var(--k-tile)}
+.mxr b{font-size:18px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.mxr b small{font-size:11px;font-weight:700;color:var(--k-muted);margin-left:4px}
+.mx{min-width:0;display:flex;flex-direction:column;gap:8px;padding:12px 12px 13px;border-radius:16px;background:var(--k-tile)}
+.mx-k{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--k-muted)}
+.mx-k svg{flex:none;color:var(--k-dim)}
+.mx-k span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx b{font-size:26px;font-weight:800;line-height:1;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
+.mx b small{font-size:11px;font-weight:700;color:var(--k-muted);margin-left:2px}
+.mx.na b{color:#56626d}
+.nc .slp{margin-top:8px;gap:8px}
+.nc .slp .mt,.nc .slp .nd{border-radius:16px;background:var(--k-tile)}
+@media (max-width:359px){.mx{padding:10px 9px 11px}.mx b{font-size:22px}.ws-v{font-size:30px}}
 </style>
 </head>
 <body>
@@ -761,7 +805,8 @@ var I18N={
     read_fail:'Kayıtlar yüklenemedi: ',
     jr_title:'Antrenman Günlüğü',jr_open:'Antrenman günlüğünü aç',jr_none:'Sporcu bu gün antrenman günlüğüne bir şey yazmadı.',
     jr_good:'Bugünkü antrenmanda neleri iyi yaptın?',jr_hard:'Hangi konularda zorlandın ve ne öğrendin?',jr_next:'Bir sonraki antrenmanda neyi geliştirmek istiyorsun?',
-    jr_close:'Kapat',c_reason:'Uyarı',c_load:'Günün yükü',
+    jr_close:'Kapat',c_reason:'Uyarı',c_load:'Günün yükü',c_pain:'Ağrı bölgesi',c_nopain:'Ağrı yok',c_ok:'Uyarı yok',
+    sm_sleep:'Uyku',sm_mental:'Zihinsel',sm_physical:'Fiziksel',sm_hr:'Nabız',pain_h:'Yüksek',pain_m:'Orta',
     s_tp:'Top antrenmanı',s_sc:'Kuvvet & Kondisyon',s_game:'Müsabaka',
     min:'dk',total:'Günün yükü',max_rpe:'en yüksek RPE',
     s_bed:'Yattı',s_wake:'Kalktı',s_slept:'Uyudu',h:'sa',
@@ -852,7 +897,8 @@ var I18N={
     read_fail:'Records could not be loaded: ',
     jr_title:'Training Journal',jr_open:'Open training journal',jr_none:'The athlete didn\'t write in the training journal this day.',
     jr_good:'What did you do well in today\'s training?',jr_hard:'What did you struggle with, and what did you learn?',jr_next:'What do you want to improve in the next training?',
-    jr_close:'Close',c_reason:'Alert',c_load:'Day\'s load',
+    jr_close:'Close',c_reason:'Alert',c_load:'Day\'s load',c_pain:'Pain area',c_nopain:'No pain',c_ok:'No alert',
+    sm_sleep:'Sleep',sm_mental:'Mental',sm_physical:'Physical',sm_hr:'RHR',pain_h:'High',pain_m:'Moderate',
     s_tp:'Team training',s_sc:'Strength & Conditioning',s_game:'Competition',
     min:'min',total:'Day\'s load',max_rpe:'highest RPE',
     s_bed:'Bed',s_wake:'Woke',s_slept:'Slept',h:'h',
@@ -1714,11 +1760,21 @@ function pills(list){
   list.forEach(function(x){if(x)p.appendChild(typeof x==='string'?el('i',{text:x}):x);});
   return p;
 }
-function scoreDots(v){
+/* 1–5 skorun beş parçalı çubuğu: dolan parçalar skorun renginde. */
+function seg5(v,color){
   var lit=v==null?0:Math.max(0,Math.min(5,Math.round(v)));
-  var d=el('div',{class:'nc-dots',title:v==null?'':fmtScore(v)+'/5'});
-  for(var n=1;n<=5;n++){var i=el('i');if(n<=lit)i.style.background=scoreColor(n);d.appendChild(i);}
+  var d=el('span',{class:'seg5','aria-hidden':'true'});
+  for(var n=1;n<=5;n++){var i=el('i');if(n<=lit)i.style.background=color;d.appendChild(i);}
   return d;
+}
+/* Ölçüm kutusu: simge + kısa ad, büyük değer (skor renginde), beş parçalı çubuk. */
+function mtile(ic,label,v,five,unit){
+  var c=five?scoreColor(v):null;
+  var val=el('b',{text:v==null?'—':(five?fmtScore(v):String(Math.round(v)))});
+  if(c)val.style.color=c;
+  if(unit&&v!=null)val.appendChild(el('small',{text:unit}));
+  var k=el('span',{class:'mx-k'},[icon(ic,14),el('span',{text:label})]);
+  return el('div',{class:'mx'+(v==null?' na':'')},[k,val,five?seg5(v,c||'#56626d'):el('span',{class:'seg5 none'})]);
 }
 function ncCol(label,body,color){
   var k=el('span',{class:'nc-k'});
@@ -1765,13 +1821,6 @@ function openJournal(name,date,j){
   document.addEventListener('keydown',esc);
   x.focus();
 }
-function pillOf(ic,label,v,color){
-  var p=el('i',{title:label});
-  if(color)p.appendChild(el('em',{style:'background:'+color}));
-  p.appendChild(document.createTextNode(label+' '));
-  p.appendChild(el('b',{text:v}));
-  return p;
-}
 
 function alertCard(a){
   var flagged=isFlagged(a);
@@ -1780,36 +1829,45 @@ function alertCard(a){
   var name=(a.athleteName||'').trim()||T('unnamed');
   var reasons=(a.reasons||[]).map(reasonText);
   card.appendChild(cardHead(name,prettyDate(a.date),flagged?color:null));
-  card.appendChild(el('div',{class:'nc-cols'},[
-    ncCol(T('c_reason'),pills(reasons.length?reasons.map(function(r){return el('i',{class:'w',text:r});}):[el('i',{class:'ok',text:T('no_alert')})])),
-    ncCol('Wellness '+fmtScore(a.overall)+'/5',scoreDots(a.overall),a.overall==null?null:color)
+
+  /* Wellness skoru: solda büyük skor, sağda beş parçalı çubuk ve uyarı durumu. */
+  var sv=el('b',{class:'ws-v',text:fmtScore(a.overall)});
+  if(a.overall!=null)sv.style.color=color;
+  sv.appendChild(el('small',{text:'/5'}));
+  var st=el('div',{class:'ws-st'});
+  if(reasons.length)reasons.forEach(function(r){st.appendChild(el('span',{class:'w',text:r}));});
+  else st.appendChild(el('span',{class:'ok',text:T('c_ok')}));
+  card.appendChild(el('div',{class:'ws'},[
+    el('div',{class:'ws-l'},[el('span',{class:'ws-k',text:'Wellness'}),sv]),
+    el('div',{class:'ws-r'},[seg5(a.overall,a.overall==null?'#56626d':color),st])
   ]));
 
+  /* Ağrı bölgesi: sporcunun haritada işaretlediği orta / yüksek ağrılı bölgeler. */
   var high=a.painHigh||[],mod=a.painModerate||[];
-  if(high.length||mod.length){
-    var pn=el('div',{class:'pn'});
-    high.forEach(function(r){pn.appendChild(el('span',{class:'tag h',text:r}));});
-    mod.forEach(function(r){pn.appendChild(el('span',{class:'tag m',text:r}));});
-    card.appendChild(pn);
-  }
+  var pz=el('div',{class:'pz-l'});
+  high.forEach(function(r){pz.appendChild(el('span',{class:'pz h',title:T('pain_h')},[el('i'),el('span',{text:r})]));});
+  mod.forEach(function(r){pz.appendChild(el('span',{class:'pz m',title:T('pain_m')},[el('i'),el('span',{text:r})]));});
+  if(!high.length&&!mod.length)pz.appendChild(el('span',{class:'pz-none',text:T('c_nopain')}));
+  var pk=el('div',{class:'pz-hd'},[el('span',{class:'ws-k',text:T('c_pain')})]);
+  if(high.length||mod.length)pk.appendChild(el('span',{class:'pz-lg'},[
+    high.length?el('span',{class:'h'},[el('i'),el('span',{text:T('pain_h')})]):null,
+    mod.length?el('span',{class:'m'},[el('i'),el('span',{text:T('pain_m')})]):null]));
+  card.appendChild(el('div',{class:'pzb'+(high.length?' hi':mod.length?' mo':'')},[pk,pz]));
 
-  /* Ölçüm şeridi — her kayıtta aynı 2×2: uyku · kas ağrısı / zihinsel · fiziksel
-     yorgunluk (CSS'teki nota bak). Dinlenik nabız ölçüldüyse altında tam genişlikte.
-
-     Yorgunluk ikiye ayrılmadan ÖNCEKİ formdan gelen kayıtta iki yarım yok, tek bir
-     yorgunluk puanı var. O puan iki kutudan birine yazılmıyor — hangisi olduğunu
-     bilmiyoruz; kutular "—" kalıyor ve eski puan altta ayrı bir satırda söyleniyor. */
+  /* Ölçümler: uyku, zihinsel ve fiziksel yorgunluk — eşit genişlikte kutular; dinlenik
+     nabız ölçüldüyse altta tam genişlik ince satır. Yorgunluk ikiye ayrılmadan ÖNCEKİ formdan gelen
+     kayıtta iki yarım yok: kutular "—" kalıyor, eski tek puan altta yazıyor. */
   var s=a.scores||{};
   var legacy=s.mentalFatigue==null&&s.physicalFatigue==null&&s.fatigue!=null;
-  var ms=[
-    pillOf(ICON.sleep,T('m_sleep'),fmtScore(s.sleep),scoreColor(s.sleep)),
-    pillOf(ICON.soreness,T('m_soreness'),fmtScore(s.soreness),scoreColor(s.soreness)),
-    pillOf(ICON.mental,T('f_mental'),fmtScore(s.mentalFatigue),scoreColor(s.mentalFatigue)),
-    pillOf(ICON.fatigue,T('f_physical'),fmtScore(s.physicalFatigue),scoreColor(s.physicalFatigue))
+  var tiles=[
+    mtile(ICON.sleep,T('sm_sleep'),s.sleep,true),
+    mtile(ICON.mental,T('sm_mental'),s.mentalFatigue,true),
+    mtile(ICON.fatigue,T('sm_physical'),s.physicalFatigue,true)
   ];
-  if(s.RHR!=null)ms.push(pillOf(ICON.hr,T('m_hr'),String(Math.round(s.RHR))+' bpm',null));
-  var mp=pills(ms);mp.classList.add('nc-m');
-  card.appendChild(mp);
+  card.appendChild(el('div',{class:'mxs'},tiles));
+  if(s.RHR!=null)card.appendChild(el('div',{class:'mxr'},[
+    el('span',{class:'mx-k'},[icon(ICON.hr,14),el('span',{text:T('sm_hr')})]),
+    el('b',{text:String(Math.round(s.RHR))},[el('small',{text:'bpm'})])]));
   if(legacy)card.appendChild(el('div',{class:'nc-note',text:T('legacy_fatigue').replace('{v}',fmtScore(s.fatigue))}));
 
   // Polar Loop uyku satırı: veri geldiğinde POLAR.paint() dolduruyor.
