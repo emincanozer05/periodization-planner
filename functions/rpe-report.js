@@ -46,13 +46,21 @@ function sessionOf(payload, s) {
   return { id: s.id, rpe, duration, load };
 }
 
+/* Antrenman günlüğü (formun 2. bölümü): üç açık uçlu cevap. Koçun uygulamasındaki
+   mergeCheckins ile aynı kırpma (1000 karakter); hiçbiri yazılmadıysa alan yok. */
+function journalOf(p) {
+  const jt = v => (typeof v === 'string' ? v.trim().slice(0, 1000) : '');
+  const j = { good: jt(p.jGood), hard: jt(p.jHard), next: jt(p.jNext) };
+  return j.good || j.hard || j.next ? j : null;
+}
+
 /* `rpe_reports` dokümanının gövdesi. */
 function buildRpeRecord(sub, teamName) {
   const p = (sub && sub.payload) || {};
   const sessions = SESSIONS.map(s => sessionOf(p, s)).filter(Boolean);
   const total = sessions.reduce((a, s) => a + (s.load || 0), 0);
   const rpes = sessions.map(s => s.rpe);
-  return {
+  const rec = {
     athleteId: (sub && sub.athleteId) || '',
     athleteName: ((sub && sub.athleteName) || '').trim(),
     teamId: (sub && sub.teamId) || '',
@@ -63,6 +71,10 @@ function buildRpeRecord(sub, teamName) {
     // Listenin sırası buna bakıyor: günün en zorlandığı sporcu en üstte.
     maxRpe: rpes.length ? Math.max(...rpes) : null,
   };
+  // Telefon sayfasındaki sporcu kartının kalem düğmesi bunu gösteriyor.
+  const journal = journalOf(p);
+  if (journal) rec.journal = journal;
+  return rec;
 }
 
-module.exports = { buildRpeRecord, SESSIONS };
+module.exports = { buildRpeRecord, journalOf, SESSIONS };

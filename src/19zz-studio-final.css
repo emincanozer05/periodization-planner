@@ -149,7 +149,7 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 @media (max-width:900px){.as-set-top{flex-direction:column}.as-set-side{max-width:none;width:100%}}
 
 /* ═════════════ CHECK-IN · SPORCU KARTLARI (Günün Özeti) ═════════════
-   Büyük yuvarlak kart; sağ üst köşesi oyulmuş, oyuğun içinde yuvarlak ↗ düğmesi (o sporcunun
+   Büyük yuvarlak kart; sağ üst köşesi oyulmuş, oyuğun içinde yuvarlak kalem düğmesi (o sporcunun
    Antrenman Günlüğü). Altında iki sütun: İçsel Yük hapları ve Wellness noktaları (1–5 renkleri). */
 .ckc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px;margin-top:16px}
 .ckc{position:relative;min-width:0}
@@ -178,7 +178,7 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
   transition:background var(--dur-2),color var(--dur-2),border-color var(--dur-2),transform var(--dur-2) var(--ease-out)}
 .ckc-go.has{color:var(--text);border-color:var(--muted)}
 .ckc-go.has::after{content:'';position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--elevated)}
-.ckc-go:hover{background:#ffffff;border-color:#ffffff;color:#0a0a0a;transform:rotate(45deg)}
+.ckc-go:hover{background:#ffffff;border-color:#ffffff;color:#0a0a0a;transform:scale(1.05)}
 .ckc-go:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .ckj-modal{max-width:620px}
 .ckj-t{flex:1;min-width:0}
@@ -206,3 +206,6 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .wv-ckc-m span b{font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
 .wv-ckc-m span em{width:6px;height:6px;border-radius:50%}
 .wv-ckc .ckc-cols{padding-right:0}
+/* Fotoğraf her zaman avatarın dairesini tam doldursun: başka bir katmanın `img{height:auto}`
+   kuralı dikey fotoğrafı 52×69 çizip daireden taşırıyordu. */
+:is(:root,:root[data-theme]) .ckc-av img{width:100%!important;height:100%!important;max-width:none;aspect-ratio:1;object-fit:cover;object-position:50% 30%;border-radius:50%}

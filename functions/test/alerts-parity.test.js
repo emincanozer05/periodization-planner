@@ -22,7 +22,7 @@ assert.ok(a > 0 && b > a, 'alerts.html: formdan kayıt bölümü bulunamadı');
 const lib = new Function(html.slice(a, b) + '; return { localWellness, localRpe, mergeRows };')();
 
 const W_KEYS = ['athleteId', 'athleteName', 'teamId', 'date', 'overall', 'scores', 'painHigh', 'painModerate', 'reasons', 'flagged'];
-const R_KEYS = ['athleteId', 'athleteName', 'teamId', 'date', 'sessions', 'totalLoad', 'maxRpe'];
+const R_KEYS = ['athleteId', 'athleteName', 'teamId', 'date', 'sessions', 'totalLoad', 'maxRpe', 'journal'];
 const base = { athleteId: 'a1', athleteName: ' Emir ', teamId: 't1', date: '2026-10-09' };
 
 const WELLNESS = [
@@ -45,6 +45,7 @@ const RPE = [
   ['üç bölüm', { tpRPE: 7, tpDuration: 90, scRPE: 5, scDuration: 45, gameRPE: 9, gameDuration: 20 }],
   ['yalnızca top, süre sınır dışı', { tpRPE: 12, tpDuration: 999 }],
   ['RPE var süre yok', { scRPE: 6 }],
+  ['antrenman günlüğü', { scRPE: 6, scDuration: 60, jGood: ' iyi ', jHard: '', jNext: 'y'.repeat(1100) }],
   ['boş', {}],
 ];
 section('TELEFON ↔ SUNUCU — RPE kaydı aynı');
@@ -67,6 +68,12 @@ t('aynı gönderim: sunucunun kaydı kalır (bildirim bilgisi onda)', () => {
 t('sunucu çalışmıyorsa formdan kurulan görünür', () => {
   const m = lib.mergeRows([], [{ athleteId: 'a1', submittedAt: ts(5) }, { athleteId: 'a2', submittedAt: ts(6) }]);
   assert.strictEqual(m.length, 2);
+});
+t('sunucu kaydında günlük yoksa formdakinden tamamlanır', () => {
+  const m = lib.mergeRows([{ athleteId: 'a1', submittedAt: ts(5), notificationStatus: 'sent' }],
+                          [{ athleteId: 'a1', submittedAt: ts(5), journal: { good: 'g', hard: '', next: '' } }]);
+  assert.strictEqual(m[0].notificationStatus, 'sent');
+  assert.deepStrictEqual(m[0].journal, { good: 'g', hard: '', next: '' });
 });
 t('aynı sporcunun daha yeni formu kazanır', () => {
   const m = lib.mergeRows([{ athleteId: 'a1', submittedAt: ts(5), v: 'eski' }],

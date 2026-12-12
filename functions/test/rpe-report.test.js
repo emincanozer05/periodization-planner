@@ -48,6 +48,11 @@ t('boş gönderim bozulmuyor', () => {
   assert.strictEqual(r.totalLoad, null);
   assert.strictEqual(r.maxRpe, null);
 });
+t('antrenman günlüğü kayda yazılıyor, boşsa alan yok', () => {
+  const r = buildRpeRecord(SUB({ scRPE: 6, scDuration: 60, jGood: '  iyi  ', jHard: '', jNext: 'x'.repeat(1200) }), '');
+  assert.deepStrictEqual(r.journal, { good: 'iyi', hard: '', next: 'x'.repeat(1000) });
+  assert.strictEqual('journal' in buildRpeRecord(SUB({ scRPE: 6 }), ''), false);
+});
 t('kaydın adı sporcu + tarih — aynı günün ikinci gönderimi üstüne yazar', () => {
   assert.strictEqual(rpeDocId('c', 'a1', '2026-09-26'), rpeDocId('c', 'a1', '2026-09-26'));
   assert.strictEqual(rpeDocId('c', 'a1', '2026-09-26'), alertDocId('c', 'a1', '2026-09-26'));

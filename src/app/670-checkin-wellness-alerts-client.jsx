@@ -783,7 +783,7 @@ function CheckinPanel({data,setData,team,sync}){
   /* Satırın ⋮ menüsü: o sporcuya gidecek hatırlatma — adı ve formun linki tek mesajda,
      koç WhatsApp'ta tek tek yazmasın. Link henüz yoksa ilk kopyada yayımlanır. */
   const[menu,setMenu]=useState(null);
-  /* Kartın ↗ düğmesi: o sporcunun Antrenman Günlüğü (AthJournalModal). */
+  /* Kartın kalem düğmesi: o sporcunun Antrenman Günlüğü (AthJournalModal). */
   const[jr,setJr]=useState(null);
   const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
   const openMenu=(e,a)=>{
@@ -1016,7 +1016,7 @@ function JournalCard({entry,name,photo,showDate}){
   </article>);
 }
 /* Bir sporcunun Antrenman Günlüğü penceresi: seçili günün yazısı ve ondan önceki 5 kayıt.
-   Check-in Formları ve Wellness sekmesindeki sporcu kartlarının ↗ düğmesi açar. */
+   Check-in Formları ve Wellness sekmesindeki sporcu kartlarının kalem düğmesi açar. */
 function AthJournalModal({ath,date,onClose}){
   useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};
     window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[onClose]);
@@ -1042,12 +1042,12 @@ function AthJournalModal({ath,date,onClose}){
     </div>
   </div>,document.body);
 }
-/* Kartın oyuk köşesindeki yuvarlak ↗ düğmesi (o gün günlük yazıldıysa mavi noktalı). */
+/* Kartın oyuk köşesindeki yuvarlak kalem düğmesi (o gün günlük yazıldıysa mavi noktalı). */
 function JournalArrow({name,has,onClick}){
   return(<button type="button" className={'ckc-go'+(has?' has':'')} onClick={e=>{e.stopPropagation();onClick();}}
     aria-label={L(`${name}: antrenman günlüğünü aç`,`${name}: open training journal`)}
     title={has?L('Antrenman günlüğü','Training journal'):L('Bu gün günlük yazmadı — öncekileri gör','No journal this day — see earlier entries')}>
-    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
   </button>);
 }
 /* Sporcu profilinde günlüğün geçmişi: en yeni üstte, önce 6 kayıt. */
