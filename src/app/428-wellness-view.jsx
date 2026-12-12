@@ -527,6 +527,74 @@ function WvRecords({ath,updAth,P,val,nh,addDate,onAdded}){
     {nh&&!nh.off&&nh.err&&<div className="wv-rec-note">{L('Polar gece nabzı alınamadı: ','Polar night HR could not be loaded: ')}{nh.err}</div>}
   </div>);
 }
+/* Haftalık takvim. Yedi gün kartı seçili ölçümü büyük gösterir; altındaki satırlar haftanın
+   bütün ölçümlerini AYNI yedi sütunda verir (gün kartının altına yığılan küçük yazıların
+   yerine okunur bir tablo), sağda hafta ortalaması ve önceki haftaya göre farkı. Kartlardaki
+   ölçüm tabloda tekrar edilmez; satırın adına tıklamak onu kartlara taşır. Hiç verisi olmayan
+   ölçüm satırı gizlenir (hazır oluş hariç). Ağrı bildirimleri ve
+   notlar tablonun altında gün gün listelenir. */
+function WvWeekBoard({days,prev,tk,dayKey,setDayKey,metrics,CM,setMetric,val,dOf}){
+  const avg=(ds,id)=>wvMean(ds.map(k=>val(k,id)));
+  const rows=metrics.filter(m=>m.id!==CM.id&&(m.id==='readiness'||days.some(k=>val(k,m.id)!=null)));
+  const unit=m=>m.five?'':' bpm';
+  const Delta=({m})=>{const a=avg(days,m.id),b=avg(prev,m.id);
+    if(a==null||b==null)return<span className="wv-wb-dl none" title={L('Önceki haftada veri yok','No data the week before')}>—</span>;
+    const r=m.five?Math.round((a-b)*10)/10:Math.round(a-b);
+    const tip=L(`Önceki hafta ${wvFmt(b,m.five)}${unit(m)}`,`Previous week ${wvFmt(b,m.five)}${unit(m)}`);
+    if(r===0)return<span className="wv-wb-dl eq" title={tip}>±0</span>;
+    /* Puanlarda yükselmek iyi; gece nabzında düşmek. */
+    const good=m.five?r>0:r<0;
+    return<span className={'wv-wb-dl '+(good?'up':'dn')} title={tip}>{r>0?'▲':'▼'} {m.five?Math.abs(r).toFixed(1):Math.abs(r)}</span>;};
+  const notes=days.map((k,i)=>({k,i,d:dOf(k)})).filter(x=>x.d&&(x.d.pain||x.d.note));
+  const hv=avg(days,CM.id);
+  return(<div className="wv-wb">
+    <div className="wv-wb-g">
+      <span className="wv-wb-c0"/>
+      {days.map((k,i)=><span key={'h'+k} className={'wv-wb-dn'+(k===dayKey?' sel':'')}>{DN[i]}</span>)}
+      <span className="wv-wb-dn">{L('Ort.','Avg')}</span>
+
+      <span className="wv-wb-c0 wv-wb-hl">{CM.label}</span>
+      {days.map((k,i)=>{const d=dOf(k),v=val(k,CM.id),bg=v!=null&&CM.five?score5Color(v):null;
+        return<button key={k} className={'wv-cal-d wv-wb-d'+(k===dayKey?' sel':'')+(k===tk?' today':'')+((d||v!=null)?' has':'')+(k>tk?' fut':'')}
+          style={{animationDelay:(i*30)+'ms',...(bg?{'--wv-dc':bg}:{})}} onClick={()=>setDayKey(k)}
+          aria-label={`${DN[i]} ${parseD(k).getDate()} · ${CM.label} ${wvFmt(v,CM.five)}`}>
+          <span className="wv-cal-n">{parseD(k).getDate()}</span>
+          <span className="wv-cal-v">{v!=null?wvFmt(v,CM.five):<em>—</em>}</span>
+          {d&&(d.pain||d.note)&&<span className="wv-cal-pain" style={{background:d.pain?PAIN_SEV_COL[d.pain.max]:'#f43f5e'}}/>}
+        </button>;})}
+      <div className="wv-wb-avg">
+        <b style={{color:CM.five?(score5Color(hv)||'var(--dim)'):'var(--text)'}}>{wvFmt(hv,CM.five)}</b>
+        <Delta m={CM}/>
+      </div>
+
+      <span className="wv-wb-sep"/>
+      {rows.map(m=><React.Fragment key={m.id}>
+        <button className="wv-wb-c0 wv-wb-m" onClick={()=>!m.polar&&setMetric(m.id)} disabled={m.polar}
+          title={m.polar?L('Polar Loop gece nabzı','Polar Loop night HR'):L(`Kartlarda ${m.label} göster`,`Show ${m.label} on the cards`)}>
+          <span className="lg">{m.label}</span><span className="sh">{m.short}</span>{m.polar&&<em className="wv-polar-tag">Polar</em>}</button>
+        {days.map(k=>{const v=val(k,m.id),c=m.five?score5Color(v):null;
+          return<button key={k} className={'wv-wb-v'+(v==null?' nil':'')+(k===dayKey?' sc':'')} onClick={()=>setDayKey(k)} tabIndex={-1}
+            style={c?{'--wv-vc':c}:null}>{wvFmt(v,m.five)}</button>;})}
+        <span className="wv-wb-ma">
+          <b style={{color:m.five?(score5Color(avg(days,m.id))||'var(--dim)'):'var(--text)'}}>{wvFmt(avg(days,m.id),m.five)}</b>
+          <Delta m={m}/>
+        </span>
+      </React.Fragment>)}
+    </div>
+    <div className="wv-wb-notes">
+      <div className="wv-wb-nh">{L('Ağrı ve notlar','Pain & notes')}</div>
+      {notes.length===0?<div className="wv-wb-none">{L('Bu hafta ağrı bildirimi ya da not yok.','No pain reports or notes this week.')}</div>
+      :notes.map(({k,i,d})=><button key={k} className={'wv-wb-note'+(k===dayKey?' sel':'')} onClick={()=>setDayKey(k)}>
+        <span className="wv-wb-nd"><b>{DN[i]}</b> {parseD(k).getDate()}</span>
+        <span className="wv-wb-nb">
+          {d.pain&&<span className="wv-wb-pains">{d.pain.list.map(p=><span key={p.region} style={{'--pc':PAIN_SEV_COL[p.sev]}}>
+            <i/>{painRegionShort(p.region)}<small>{PAIN_SEV_LABEL()[p.sev]}</small></span>)}</span>}
+          {d.note&&<q>{d.note}</q>}
+        </span>
+      </button>)}
+    </div>
+  </div>);
+}
 function WvAthleteDetail({ath,updAth,dayKey,setDayKey,onBack,teamId,team,pnhr}){
   const MS=WV_DET_METRICS();
   const tk=fmt(today);
@@ -544,7 +612,9 @@ function WvAthleteDetail({ath,updAth,dayKey,setDayKey,onBack,teamId,team,pnhr}){
   const CP=wvPeriod(calMode,calAt),VP=wvPeriod(cvMode,cvAt);
   /* Gün ayrıntısının HR Zone bölümü seçili günün haftasını da ister. */
   const DW=wvPeriod('week',dayKey);
-  const nhFrom=[CP.from,VP.from,DW.from].sort()[0],nhTo=[CP.to,VP.to,DW.to].sort()[2];
+  /* Haftalık takvimin "önceki haftaya göre" sütunu bir önceki haftayı da okur. */
+  const PW=wvPeriod('week',fmt(addD(parseD(CP.from),-7)));
+  const nhFrom=[CP.from,VP.from,DW.from,PW.from].sort()[0],nhTo=[CP.to,VP.to,DW.to].sort()[2];
   const NH=usePolarNightHR(ath,teamId,nhFrom,nhTo);
   const dc={};const dOf=k=>(k in dc)?dc[k]:(dc[k]=wvDay(ath,k));
   const val=(k,id)=>id==='nightHR'?(NH.by[k]!=null?NH.by[k]:null):(((dOf(k)||{})[id])??null);
@@ -587,27 +657,21 @@ function WvAthleteDetail({ath,updAth,dayKey,setDayKey,onBack,teamId,team,pnhr}){
             onToday={()=>{setCalAt(tk);setDayKey(tk);}}/>
         </div>
         <div className="lb-seg wv-seg">{CMS.map(m=><button key={m.id} className={calMetric===m.id?'on':''} onClick={()=>setMetric(m.id)}>{m.short}</button>)}</div>
-        <div className={'wv-cal-grid'+(wkCal?' wk':'')} key={calMode+CP.from}>
+        {wkCal?<WvWeekBoard key={CP.from} days={CP.days} prev={PW.days} tk={tk} dayKey={dayKey} setDayKey={setDayKey}
+            metrics={[...CMS,...MS.filter(m=>m.polar)]} CM={CM} setMetric={setMetric} val={val} dOf={dOf}/>
+        :<div className="wv-cal-grid" key={calMode+CP.from}>
           {[0,1,2,3,4,5,6].map(i=><div key={'h'+i} className="wv-cal-dn">{DN[i]}</div>)}
           {cells.map((dt,i)=>{const k=fmt(dt),inM=inCal(k);const d=inM?dOf(k):null;
             const v=inM?val(k,calMetric):null;
             const bg=v==null?null:(CM.five?score5Color(v):null);
-            const others=wkCal&&inM?CMS.filter(m=>m.id!==calMetric).map(m=>({m,v:val(k,m.id)})).filter(x=>x.v!=null):[];
             return<button key={k} className={'wv-cal-d'+(inM?'':' out')+(k===dayKey?' sel':'')+(k===tk?' today':'')+((d||v!=null)?' has':'')}
               style={{animationDelay:(i*12)+'ms',...(bg?{'--wv-dc':bg}:{})}} onClick={()=>inM&&setDayKey(k)} disabled={!inM}>
               <span className="wv-cal-n">{dt.getDate()}</span>
-              {v!=null&&<span className="wv-cal-v">{wvFmt(v,CM.five)}{!CM.five&&wkCal?<small> bpm</small>:null}</span>}
-              {!wkCal&&d&&<span className="wv-cal-dots">{MS.filter(m=>m.five&&m.id!=='readiness').map(m=><i key={m.id} style={{background:score5Color(d[m.id])||'var(--border2)'}}/>)}</span>}
-              {others.length>0&&<span className="wv-cal-wk">{others.map(({m,v:x})=><span key={m.id}><em>{m.short}</em>
-                <b style={{color:m.five?(score5Color(x)||'var(--text)'):'var(--text)'}}>{wvFmt(x,m.five)}</b></span>)}</span>}
+              {v!=null&&<span className="wv-cal-v">{wvFmt(v,CM.five)}</span>}
+              {d&&<span className="wv-cal-dots">{MS.filter(m=>m.five&&m.id!=='readiness').map(m=><i key={m.id} style={{background:score5Color(d[m.id])||'var(--border2)'}}/>)}</span>}
               {d&&(d.pain||d.note)&&<span className="wv-cal-pain" style={{background:d.pain?PAIN_SEV_COL[d.pain.max]:'#f43f5e'}}/>}
-              {wkCal&&d&&(d.pain||d.note)&&<span className="wv-cal-pains">
-                {d.pain&&d.pain.list.map(p=><span key={p.region} title={`${painRegionShort(p.region)} · ${PAIN_SEV_LABEL()[p.sev]}`}>
-                  <i style={{background:PAIN_SEV_COL[p.sev]}}/><em>{painRegionShort(p.region)}</em></span>)}
-                {d.note&&<q title={d.note}>{d.note}</q>}
-              </span>}
             </button>;})}
-        </div>
+        </div>}
         <div className="wv-cal-leg">
           {CM.five&&SCORE5_COLORS.map((c,i)=><span key={i}><i style={{background:c}}/>{i+1}</span>)}
           <span><i className="pain"/>{L('ağrı bildirimi','pain report')}</span>
