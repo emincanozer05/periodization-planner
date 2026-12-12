@@ -12392,7 +12392,7 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 @media (max-width:900px){.as-set-top{flex-direction:column}.as-set-side{max-width:none;width:100%}}
 
 /* ═════════════ CHECK-IN · SPORCU KARTLARI (Günün Özeti) ═════════════
-   Büyük yuvarlak kart; sağ üst köşesi oyulmuş, oyuğun içinde yuvarlak ↗ düğmesi (o sporcunun
+   Büyük yuvarlak kart; sağ üst köşesi oyulmuş, oyuğun içinde yuvarlak kalem düğmesi (o sporcunun
    Antrenman Günlüğü). Altında iki sütun: İçsel Yük hapları ve Wellness noktaları (1–5 renkleri). */
 .ckc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px;margin-top:16px}
 .ckc{position:relative;min-width:0}
@@ -12421,7 +12421,7 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
   transition:background var(--dur-2),color var(--dur-2),border-color var(--dur-2),transform var(--dur-2) var(--ease-out)}
 .ckc-go.has{color:var(--text);border-color:var(--muted)}
 .ckc-go.has::after{content:'';position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--elevated)}
-.ckc-go:hover{background:#ffffff;border-color:#ffffff;color:#0a0a0a;transform:rotate(45deg)}
+.ckc-go:hover{background:#ffffff;border-color:#ffffff;color:#0a0a0a;transform:scale(1.05)}
 .ckc-go:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .ckj-modal{max-width:620px}
 .ckj-t{flex:1;min-width:0}
@@ -12449,6 +12449,9 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .wv-ckc-m span b{font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
 .wv-ckc-m span em{width:6px;height:6px;border-radius:50%}
 .wv-ckc .ckc-cols{padding-right:0}
+/* Fotoğraf her zaman avatarın dairesini tam doldursun: başka bir katmanın `img{height:auto}`
+   kuralı dikey fotoğrafı 52×69 çizip daireden taşırıyordu. */
+:is(:root,:root[data-theme]) .ckc-av img{width:100%!important;height:100%!important;max-width:none;aspect-ratio:1;object-fit:cover;object-position:50% 30%;border-radius:50%}
 </style>
 </head>
 <body>
@@ -39484,7 +39487,7 @@ function wvPainLevel(d){
 /* ---- Sporcu kartı: o günün wellness'ı ve içsel yükü ----
    Büyük yuvarlak kart (Check-in Formları'ndaki kartla aynı dil, `ckc-*`): fotoğraf, ad, mevki;
    İçsel Yük hapları (AU, RPE) ve Wellness noktaları (1–5 renkleri), altta soruların hapları.
-   Karta tıklamak sporcunun sayfasını açar; sağ üst oyuktaki ↗ ise sporcunun Antrenman
+   Karta tıklamak sporcunun sayfasını açar; sağ üst oyuktaki kalem düğmesi ise sporcunun Antrenman
    Günlüğü'ne yazdıklarını (AthJournalModal, 670). */
 function WvAthCard({a,d,i,onOpen,nhr,srpe,onJournal}){
   const MS=WV_METRICS();
@@ -39771,7 +39774,7 @@ function WellnessView({team,updateTeam,focus}){
   useEffect(()=>{if(focus&&athletes.some(a=>a.id===focus.athleteId))setSelId(focus.athleteId);},[focus]);
   const[sort,setSort]=useState('name');
   const[q,setQ]=useState('');
-  /* Sporcu kartının ↗ düğmesi: sporcunun Antrenman Günlüğü penceresi. */
+  /* Sporcu kartının kalem düğmesi: sporcunun Antrenman Günlüğü penceresi. */
   const[jr,setJr]=useState(null);
   const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
   const closeJr=useCallback(()=>setJr(null),[]);
@@ -58492,7 +58495,7 @@ function CheckinPanel({data,setData,team,sync}){
   /* Satırın ⋮ menüsü: o sporcuya gidecek hatırlatma — adı ve formun linki tek mesajda,
      koç WhatsApp'ta tek tek yazmasın. Link henüz yoksa ilk kopyada yayımlanır. */
   const[menu,setMenu]=useState(null);
-  /* Kartın ↗ düğmesi: o sporcunun Antrenman Günlüğü (AthJournalModal). */
+  /* Kartın kalem düğmesi: o sporcunun Antrenman Günlüğü (AthJournalModal). */
   const[jr,setJr]=useState(null);
   const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
   const openMenu=(e,a)=>{
@@ -58725,7 +58728,7 @@ function JournalCard({entry,name,photo,showDate}){
   </article>);
 }
 /* Bir sporcunun Antrenman Günlüğü penceresi: seçili günün yazısı ve ondan önceki 5 kayıt.
-   Check-in Formları ve Wellness sekmesindeki sporcu kartlarının ↗ düğmesi açar. */
+   Check-in Formları ve Wellness sekmesindeki sporcu kartlarının kalem düğmesi açar. */
 function AthJournalModal({ath,date,onClose}){
   useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};
     window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[onClose]);
@@ -58751,12 +58754,12 @@ function AthJournalModal({ath,date,onClose}){
     </div>
   </div>,document.body);
 }
-/* Kartın oyuk köşesindeki yuvarlak ↗ düğmesi (o gün günlük yazıldıysa mavi noktalı). */
+/* Kartın oyuk köşesindeki yuvarlak kalem düğmesi (o gün günlük yazıldıysa mavi noktalı). */
 function JournalArrow({name,has,onClick}){
   return(<button type="button" className={'ckc-go'+(has?' has':'')} onClick={e=>{e.stopPropagation();onClick();}}
     aria-label={L(`${name}: antrenman günlüğünü aç`,`${name}: open training journal`)}
     title={has?L('Antrenman günlüğü','Training journal'):L('Bu gün günlük yazmadı — öncekileri gör','No journal this day — see earlier entries')}>
-    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
   </button>);
 }
 /* Sporcu profilinde günlüğün geçmişi: en yeni üstte, önce 6 kayıt. */

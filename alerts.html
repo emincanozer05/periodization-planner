@@ -581,6 +581,67 @@ input.paste:focus{border-color:var(--k-blue);box-shadow:0 0 0 3px rgba(0,147,231
 .tag,.rpe{border-radius:6px}
 .foot{color:#4a5560;letter-spacing:.2em}
 @media (prefers-reduced-motion:reduce){.fill .ring .rg,.al{animation:none!important;transition:none!important}}
+
+/* ═══ SPORCU KARTLARI (oyuk köşe + kalem) ═══════════════════════════════════
+   Büyük yuvarlak kart; sağ üstte oyuk ve içinde yuvarlak kalem düğmesi (Antrenman
+   Günlüğü). Kart: baş harfli yuvarlak avatar (skor renginde halka), büyük ad, tarih;
+   iki sütun (uyarı / yük hapları ve 1–5 renkli noktalar ya da RPE), soruların hapları. */
+.nc{position:relative;margin-bottom:12px;animation:wRise .5s var(--k-ease) both}
+.nc:nth-child(2){animation-delay:40ms}.nc:nth-child(3){animation-delay:80ms}.nc:nth-child(4){animation-delay:120ms}.nc:nth-child(n+5){animation-delay:160ms}
+.nc .al.nc-card{margin:0;border-radius:24px;padding:18px 18px 16px;animation:none;cursor:pointer;opacity:1;
+  -webkit-mask:radial-gradient(circle 31px at calc(100% - 26px) 26px,#0000 30px,#000 31px);
+          mask:radial-gradient(circle 31px at calc(100% - 26px) 26px,#0000 30px,#000 31px)}
+.nc .al.nc-card:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+.nc .al .bar{display:none}
+.nc-h{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.nc-av{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--k-tile);color:var(--k-text2);font-size:16px;font-weight:700;letter-spacing:.02em}
+.nc-id{min-width:0;max-width:100%}
+.nc-id b{display:block;font-size:20px;font-weight:600;letter-spacing:-.01em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nc-id span{display:block;margin-top:3px;font-size:13px;color:var(--k-muted)}
+.nc-cols{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;margin-top:16px}
+.nc-col{min-width:0;display:flex;flex-direction:column;gap:7px}
+.nc-k{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--k-muted);white-space:nowrap}
+.nc-k em{width:7px;height:7px;border-radius:50%}
+.nc-pills{display:flex;flex-wrap:wrap;gap:6px}
+.nc-pills i{display:inline-flex;align-items:center;gap:6px;font-style:normal;padding:6px 12px;border-radius:999px;background:var(--k-tile);color:var(--k-text2);font-size:13px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nc-pills i.w{background:rgba(255,59,79,.14);color:#ff8a96}
+.nc-pills i.ok{background:var(--k-tile);color:var(--k-muted)}
+.nc-pills i.rp{color:#fff;font-weight:700}
+.nc-pills i em{width:7px;height:7px;border-radius:50%}
+.nc-pills i b{font-weight:700;color:#fff}
+.nc-m{margin-top:14px}
+.nc-m i{background:transparent;border:1px solid var(--k-line2);padding:5px 11px}
+.nc-note{margin-top:8px;font-size:12px;color:var(--k-muted)}
+.nc-dots{display:inline-flex;align-self:flex-start;gap:5px;padding:5px 7px;border-radius:999px;border:1px solid var(--k-line2)}
+.nc-dots i{width:16px;height:16px;border-radius:50%;background:var(--k-tile)}
+.nc .al .pn{margin-top:12px}
+.jr-go{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;
+  border:1px solid var(--k-line2);background:var(--k-panel);color:var(--k-muted);cursor:pointer;
+  transition:background .2s,color .2s,border-color .2s,transform .2s var(--k-ease)}
+.jr-go.has{color:#fff;border-color:rgba(255,255,255,.3)}
+.jr-go.has::after{content:'';position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--k-blue);box-shadow:0 0 0 2px var(--k-panel)}
+.jr-go:active{transform:scale(.92)}
+@media (hover:hover){.jr-go:hover{background:#fff;color:#12171c;border-color:#fff}}
+.jr-go:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.jr-bg{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,8,10,.62);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:jrFade .2s ease both}
+.jr-sh{width:100%;max-width:560px;max-height:86vh;overflow:auto;background:var(--k-panel);border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));animation:jrUp .32s var(--k-ease) both}
+@media (min-width:700px){.jr-bg{align-items:center}.jr-sh{border-radius:22px}}
+.jr-hd{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.jr-t{flex:1;min-width:0}
+.jr-t b{display:block;font-size:18px;font-weight:700;color:#fff}
+.jr-t span{display:block;margin-top:3px;font-size:13px;color:var(--k-muted)}
+.jr-x{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--k-tile);color:var(--k-text2);font-size:14px;cursor:pointer}
+.jr-b{display:flex;flex-direction:column;gap:12px}
+.jr-qa{padding:12px 14px;border-radius:14px;background:var(--k-tile);border-left:3px solid var(--k-line2)}
+.jr-qa.g{border-left-color:var(--w-green)}.jr-qa.h{border-left-color:var(--w-yellow)}.jr-qa.n{border-left-color:var(--k-blue)}
+.jr-q{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--k-muted)}
+.jr-a{margin:6px 0 0;font-size:15px;line-height:1.5;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
+.jr-none{padding:18px;border-radius:14px;border:1px dashed var(--k-line2);text-align:center;font-size:14px;color:var(--k-muted)}
+@keyframes jrFade{from{opacity:0}}
+@keyframes jrUp{from{transform:translateY(24px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.nc,.jr-bg,.jr-sh{animation:none!important}.jr-go{transition:none}}
 </style>
 </head>
 <body>
@@ -698,6 +759,9 @@ var I18N={
     weekdays:['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'],
     read_denied:'Kayıtlar okunamadı. Koçuna ilet: Firestore kuralları henüz yayınlanmamış olabilir.',
     read_fail:'Kayıtlar yüklenemedi: ',
+    jr_title:'Antrenman Günlüğü',jr_open:'Antrenman günlüğünü aç',jr_none:'Sporcu bu gün antrenman günlüğüne bir şey yazmadı.',
+    jr_good:'Bugünkü antrenmanda neleri iyi yaptın?',jr_hard:'Hangi konularda zorlandın ve ne öğrendin?',jr_next:'Bir sonraki antrenmanda neyi geliştirmek istiyorsun?',
+    jr_close:'Kapat',c_reason:'Uyarı',c_load:'Günün yükü',
     s_tp:'Top antrenmanı',s_sc:'Kuvvet & Kondisyon',s_game:'Müsabaka',
     min:'dk',total:'Günün yükü',max_rpe:'en yüksek RPE',
     s_bed:'Yattı',s_wake:'Kalktı',s_slept:'Uyudu',h:'sa',
@@ -786,6 +850,9 @@ var I18N={
     weekdays:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
     read_denied:'Records could not be read. Tell your coach: the Firestore rules may not be published yet.',
     read_fail:'Records could not be loaded: ',
+    jr_title:'Training Journal',jr_open:'Open training journal',jr_none:'The athlete didn\'t write in the training journal this day.',
+    jr_good:'What did you do well in today\'s training?',jr_hard:'What did you struggle with, and what did you learn?',jr_next:'What do you want to improve in the next training?',
+    jr_close:'Close',c_reason:'Alert',c_load:'Day\'s load',
     s_tp:'Team training',s_sc:'Strength & Conditioning',s_game:'Competition',
     min:'min',total:'Day\'s load',max_rpe:'highest RPE',
     s_bed:'Bed',s_wake:'Woke',s_slept:'Slept',h:'h',
@@ -847,6 +914,7 @@ var ICON={
   chev:'M9 6l6 6-6 6',
   down:'M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14',
   bell:'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
+  pen:'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z',
 };
 function params(){
   var p=new URLSearchParams((location.hash||'').replace(/^#/,''));
@@ -1013,9 +1081,14 @@ function localRpe(d){
     }).filter(Boolean);
   var total=sessions.reduce(function(a,s){return a+(s.load||0);},0);
   var rpes=sessions.map(function(s){return s.rpe;});
-  return {athleteId:d.athleteId||'',athleteName:String(d.athleteName||'').trim(),
+  var rec={athleteId:d.athleteId||'',athleteName:String(d.athleteName||'').trim(),
     teamId:d.teamId||'',date:d.date||'',sessions:sessions,totalLoad:total||null,
     maxRpe:rpes.length?Math.max.apply(null,rpes):null,submittedAt:atOf(d)};
+  /* Antrenman günlüğü (formun 2. bölümü) — sunucudaki journalOf ile aynı kırpma. */
+  var jt=function(v){return typeof v==='string'?v.trim().slice(0,1000):'';};
+  var j={good:jt(p.jGood),hard:jt(p.jHard),next:jt(p.jNext)};
+  if(j.good||j.hard||j.next)rec.journal=j;
+  return rec;
 }
 function msOf(t){
   if(!t)return -1;
@@ -1030,7 +1103,13 @@ function mergeRows(srv,loc){
   (loc||[]).forEach(function(r){
     if(!r||!r.athleteId)return;
     var cur=by[r.athleteId];
-    if(!cur||msOf(r.submittedAt)>msOf(cur.submittedAt))by[r.athleteId]=r;
+    if(!cur||msOf(r.submittedAt)>msOf(cur.submittedAt)){
+      // Eski sunucu kaydında günlük alanı yok: aynı gönderimin formundaki günlük korunsun.
+      if(cur&&cur.journal&&!r.journal&&msOf(r.submittedAt)===msOf(cur.submittedAt))r.journal=cur.journal;
+      by[r.athleteId]=r;
+    }else if(!cur.journal&&r.journal&&msOf(r.submittedAt)===msOf(cur.submittedAt)){
+      cur.journal=r.journal;
+    }
   });
   return Object.keys(by).map(function(k){return by[k];});
 }
@@ -1618,37 +1697,93 @@ function metric(ic,label,value,unit,title){
   ]);
 }
 
+/* ── Sporcu kartı (ortak kabuk) ──────────────────────────────────────────────
+   Büyük yuvarlak kart; sağ üst köşesi oyulmuş, oyukta yuvarlak kalem düğmesi:
+   sporcunun o gün Antrenman Günlüğü'ne yazdıkları (RPE formunun 2. bölümü).
+   Kartın gövdesine dokunmak ayrıntıyı (bildirim kime ulaştı) açıp kapatıyor. */
+var JR={};            // athleteId → o günün günlüğü (RPE kayıtlarından; paint() dolduruyor)
+function initials(n){return String(n||'').trim().split(/\s+/).slice(0,2).map(function(p){return p.charAt(0);}).join('').toLocaleUpperCase('tr')||'?';}
+function hasJr(j){return !!(j&&(j.good||j.hard||j.next));}
+function cardHead(name,sub,color){
+  var av=el('span',{class:'nc-av',text:initials(name)});
+  if(color)av.style.boxShadow='0 0 0 2px var(--k-panel),0 0 0 4px '+color;
+  return el('div',{class:'nc-h'},[av,el('div',{class:'nc-id'},[el('b',{text:name}),sub?el('span',{text:sub}):null])]);
+}
+function pills(list){
+  var p=el('div',{class:'nc-pills'});
+  list.forEach(function(x){if(x)p.appendChild(typeof x==='string'?el('i',{text:x}):x);});
+  return p;
+}
+function scoreDots(v){
+  var lit=v==null?0:Math.max(0,Math.min(5,Math.round(v)));
+  var d=el('div',{class:'nc-dots',title:v==null?'':fmtScore(v)+'/5'});
+  for(var n=1;n<=5;n++){var i=el('i');if(n<=lit)i.style.background=scoreColor(n);d.appendChild(i);}
+  return d;
+}
+function ncCol(label,body,color){
+  var k=el('span',{class:'nc-k'});
+  if(color)k.appendChild(el('em',{style:'background:'+color}));
+  k.appendChild(document.createTextNode(label));
+  return el('div',{class:'nc-col'},[k,body]);
+}
+function shell(card,a){
+  card.classList.add('nc-card');
+  card.setAttribute('tabindex','0');
+  var toggle=function(){card.classList.toggle('open');};
+  card.onclick=toggle;
+  card.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}};
+  var name=(a.athleteName||'').trim()||T('unnamed');
+  var go=el('button',{type:'button',class:'jr-go'+(hasJr(JR[a.athleteId]||a.journal)?' has':''),
+    'data-ath':String(a.athleteId||''),'aria-label':name+': '+T('jr_open'),title:T('jr_open'),
+    onclick:function(e){e.stopPropagation();openJournal(name,a.date,a.journal||JR[a.athleteId]);}});
+  go.appendChild(icon(ICON.pen,17));
+  return el('div',{class:'nc'},[card,go]);
+}
+function refreshJr(){
+  var bs=document.querySelectorAll('.jr-go[data-ath]');
+  for(var i=0;i<bs.length;i++)bs[i].classList.toggle('has',hasJr(JR[bs[i].getAttribute('data-ath')]));
+}
+/* Günlük penceresi: alttan açılan sayfa; dışına dokununca, ✕ ya da Esc ile kapanıyor. */
+function openJournal(name,date,j){
+  var prev=document.activeElement;
+  var bg=el('div',{class:'jr-bg'});
+  function close(){document.removeEventListener('keydown',esc);if(bg.parentNode)bg.parentNode.removeChild(bg);try{prev&&prev.focus();}catch(e){}}
+  function esc(e){if(e.key==='Escape')close();}
+  bg.onclick=function(e){if(e.target===bg)close();};
+  var x=el('button',{type:'button',class:'jr-x','aria-label':T('jr_close'),text:'✕',onclick:close});
+  var body=el('div',{class:'jr-b'});
+  if(hasJr(j)){
+    [['good','jr_good','g'],['hard','jr_hard','h'],['next','jr_next','n']].forEach(function(q){
+      if(j[q[0]])body.appendChild(el('div',{class:'jr-qa '+q[2]},[el('div',{class:'jr-q',text:T(q[1])}),el('p',{class:'jr-a',text:j[q[0]]})]));
+    });
+  }else body.appendChild(el('div',{class:'jr-none',text:T('jr_none')}));
+  var sh=el('div',{class:'jr-sh',role:'dialog','aria-modal':'true','aria-label':T('jr_title')},[
+    el('div',{class:'jr-hd'},[el('div',{class:'jr-t'},[el('b',{text:name}),el('span',{text:T('jr_title')+' · '+prettyDate(date)})]),x]),
+    body]);
+  bg.appendChild(sh);
+  document.body.appendChild(bg);
+  document.addEventListener('keydown',esc);
+  x.focus();
+}
+function pillOf(ic,label,v,color){
+  var p=el('i',{title:label});
+  if(color)p.appendChild(el('em',{style:'background:'+color}));
+  p.appendChild(document.createTextNode(label+' '));
+  p.appendChild(el('b',{text:v}));
+  return p;
+}
+
 function alertCard(a){
   var flagged=isFlagged(a);
   var color=scoreColor(a.overall);
   var card=el('div',{class:'al'+(flagged?'':' quiet')});
-  /* Şerit rengi skorun rengi; uyarı vermeyen gönderimde sönük bir gri duruyor.
-     Sebebi: iyi skorun mavisi, listenin en dikkat çeken rengi olurdu — oysa o
-     satır tam olarak "burada yapılacak bir şey yok" diyen satır. */
-  card.appendChild(el('span',{class:'bar',style:'background:'+(flagged?color:'#454545')}));
-
-  var sc=el('span',{class:'sc',style:'color:'+color});
-  sc.appendChild(el('i',{style:'background:'+color}));
-  sc.appendChild(el('span',{text:fmtScore(a.overall)+'/5'}));
-
-  var chev=el('button',{class:'chev','aria-label':T('details'),'aria-expanded':'false',
-    onclick:function(){
-      var open=card.classList.toggle('open');
-      chev.setAttribute('aria-expanded',open?'true':'false');
-    }});
-  chev.appendChild(icon(ICON.chev,18));
-
-  card.appendChild(el('div',{class:'top'},[
-    el('span',{class:'nm',text:(a.athleteName||'').trim()||T('unnamed')}),
-    sc,
-    el('span',{class:'sep'}),
-    el('span',{class:'dt',text:prettyDate(a.date)}),
-    chev
-  ]));
-
+  var name=(a.athleteName||'').trim()||T('unnamed');
   var reasons=(a.reasons||[]).map(reasonText);
-  card.appendChild(el('div',{class:'why',
-    text:reasons.length?reasons.join(' + '):T('no_alert')}));
+  card.appendChild(cardHead(name,prettyDate(a.date),flagged?color:null));
+  card.appendChild(el('div',{class:'nc-cols'},[
+    ncCol(T('c_reason'),pills(reasons.length?reasons.map(function(r){return el('i',{class:'w',text:r});}):[el('i',{class:'ok',text:T('no_alert')})])),
+    ncCol('Wellness '+fmtScore(a.overall)+'/5',scoreDots(a.overall),a.overall==null?null:color)
+  ]));
 
   var high=a.painHigh||[],mod=a.painModerate||[];
   if(high.length||mod.length){
@@ -1666,20 +1801,16 @@ function alertCard(a){
      bilmiyoruz; kutular "—" kalıyor ve eski puan altta ayrı bir satırda söyleniyor. */
   var s=a.scores||{};
   var legacy=s.mentalFatigue==null&&s.physicalFatigue==null&&s.fatigue!=null;
-  var boxes=[
-    metric(ICON.sleep,T('m_sleep'),fmtScore(s.sleep)),
-    metric(ICON.soreness,T('m_soreness'),fmtScore(s.soreness)),
-    metric(ICON.mental,T('f_mental'),fmtScore(s.mentalFatigue)),
-    metric(ICON.fatigue,T('f_physical'),fmtScore(s.physicalFatigue))
+  var ms=[
+    pillOf(ICON.sleep,T('m_sleep'),fmtScore(s.sleep),scoreColor(s.sleep)),
+    pillOf(ICON.soreness,T('m_soreness'),fmtScore(s.soreness),scoreColor(s.soreness)),
+    pillOf(ICON.mental,T('f_mental'),fmtScore(s.mentalFatigue),scoreColor(s.mentalFatigue)),
+    pillOf(ICON.fatigue,T('f_physical'),fmtScore(s.physicalFatigue),scoreColor(s.physicalFatigue))
   ];
-  if(legacy)boxes.push(el('div',{class:'mt wide note',
-    text:T('legacy_fatigue').replace('{v}',fmtScore(s.fatigue))}));
-  if(s.RHR!=null){
-    var hr=metric(ICON.hr,T('m_hr'),String(Math.round(s.RHR)),'bpm');
-    hr.className='mt wide';
-    boxes.push(hr);
-  }
-  card.appendChild(el('div',{class:'sub'},boxes));
+  if(s.RHR!=null)ms.push(pillOf(ICON.hr,T('m_hr'),String(Math.round(s.RHR))+' bpm',null));
+  var mp=pills(ms);mp.classList.add('nc-m');
+  card.appendChild(mp);
+  if(legacy)card.appendChild(el('div',{class:'nc-note',text:T('legacy_fatigue').replace('{v}',fmtScore(s.fatigue))}));
 
   // Polar Loop uyku satırı: veri geldiğinde POLAR.paint() dolduruyor.
   var slp=el('div',{class:'slp',hidden:''});
@@ -1708,7 +1839,7 @@ function alertCard(a){
   if(a.teamName)more.appendChild(el('div',{},[el('b',{text:T('team_l')}),el('span',{text:a.teamName})]));
   card.appendChild(more);
 
-  return card;
+  return shell(card,a);
 }
 
 /* ── RPE kartı ───────────────────────────────────────────────────────────────
@@ -1718,19 +1849,13 @@ function alertCard(a){
 function rpeCard(r){
   var color=rpeColor(r.maxRpe);
   var card=el('div',{class:'al'});
-  card.appendChild(el('span',{class:'bar',style:'background:'+color}));
-  var sc=el('span',{class:'sc',style:'color:'+color,title:T('max_rpe')});
-  sc.appendChild(el('i',{style:'background:'+color}));
-  sc.appendChild(el('span',{text:(r.maxRpe==null?'—':fmtScore(r.maxRpe))+'/10'}));
-  card.appendChild(el('div',{class:'top'},[
-    el('span',{class:'nm',text:(r.athleteName||'').trim()||T('unnamed')}),
-    sc,
-    el('span',{class:'sep'}),
-    el('span',{class:'dt',text:prettyDate(r.date)})
+  var name=(r.athleteName||'').trim()||T('unnamed');
+  card.appendChild(cardHead(name,prettyDate(r.date),r.maxRpe==null?null:color));
+  var top=el('i',{class:'rp',style:'background:'+color,text:'RPE '+(r.maxRpe==null?'—':fmtScore(r.maxRpe))+'/10'});
+  card.appendChild(el('div',{class:'nc-cols'},[
+    ncCol(T('c_load'),pills([r.totalLoad==null?'—':String(Math.round(r.totalLoad))+' AU'])),
+    ncCol(T('max_rpe'),pills([top]))
   ]));
-  var total=el('div',{class:'why'},[el('span',{text:T('total')+': '}),
-    el('b',{style:'color:#f2f2f2',text:r.totalLoad==null?'—':String(Math.round(r.totalLoad))+' AU'})]);
-  card.appendChild(total);
   var list=el('div',{class:'ss'});
   (r.sessions||[]).forEach(function(x){
     var au=el('span',{class:'au',text:x.load==null?'—':String(Math.round(x.load))});
@@ -1743,7 +1868,7 @@ function rpeCard(r){
     ]));
   });
   if((r.sessions||[]).length)card.appendChild(list);
-  return card;
+  return shell(card,r);
 }
 
 /* ── Akış: iki sekme, tek gün ───────────────────────────────────────────────
@@ -2176,6 +2301,7 @@ function watchFeed(){
     if(day!==shownDay)return;     // gün değişti; geç gelen eski cevap ekrana yazılmasın
     rows.sort(F.sort);
     F.rows=rows;
+    if(F.id==='rpe'){JR={};rows.forEach(function(r){if(r&&r.athleteId&&hasJr(r.journal))JR[r.athleteId]=r.journal;});}
     F.count.textContent=String(rows.length);
     F.c.textContent=rows.length?rows.length+T('records_only'):'';
     drawFill(F);
@@ -2185,6 +2311,7 @@ function watchFeed(){
       return;
     }
     rows.forEach(function(a){F.list.appendChild(F.card(a));});
+    if(F.id==='rpe')refreshJr();
   }
   function fail(F,err){
     F.list.innerHTML='';
@@ -2270,6 +2397,7 @@ function watchFeed(){
   }
   function subscribeAll(day){
     shownDay=day;
+    JR={};
     drawDay();
     if(!rosterUnsub)watchRoster();     // gün değişimi ölü kadro dinleyicisini de diriltsin
     FEEDS.forEach(function(F){

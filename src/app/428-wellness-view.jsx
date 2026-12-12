@@ -320,7 +320,7 @@ function wvPainLevel(d){
 /* ---- Sporcu kartı: o günün wellness'ı ve içsel yükü ----
    Büyük yuvarlak kart (Check-in Formları'ndaki kartla aynı dil, `ckc-*`): fotoğraf, ad, mevki;
    İçsel Yük hapları (AU, RPE) ve Wellness noktaları (1–5 renkleri), altta soruların hapları.
-   Karta tıklamak sporcunun sayfasını açar; sağ üst oyuktaki ↗ ise sporcunun Antrenman
+   Karta tıklamak sporcunun sayfasını açar; sağ üst oyuktaki kalem düğmesi ise sporcunun Antrenman
    Günlüğü'ne yazdıklarını (AthJournalModal, 670). */
 function WvAthCard({a,d,i,onOpen,nhr,srpe,onJournal}){
   const MS=WV_METRICS();
@@ -607,7 +607,7 @@ function WellnessView({team,updateTeam,focus}){
   useEffect(()=>{if(focus&&athletes.some(a=>a.id===focus.athleteId))setSelId(focus.athleteId);},[focus]);
   const[sort,setSort]=useState('name');
   const[q,setQ]=useState('');
-  /* Sporcu kartının ↗ düğmesi: sporcunun Antrenman Günlüğü penceresi. */
+  /* Sporcu kartının kalem düğmesi: sporcunun Antrenman Günlüğü penceresi. */
   const[jr,setJr]=useState(null);
   const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
   const closeJr=useCallback(()=>setJr(null),[]);
