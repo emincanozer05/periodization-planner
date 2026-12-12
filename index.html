@@ -12432,6 +12432,23 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .ckj-sec{margin-top:6px;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .ckj-list{display:flex;flex-direction:column;gap:10px}
 @media (prefers-reduced-motion:reduce){.ckc-go{transition:none}.ckc-go:hover{transform:none}}
+
+/* ═════════════ WELLNESS · SPORCU KARTLARI ═════════════
+   Check-in kartlarıyla (`ckc-*`) aynı tasarım; kart tıklanınca sporcu sayfası açılır. */
+:is(:root,:root[data-theme]) .wv-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.wv-ckc .ckc-card{cursor:pointer;transition:background var(--dur-2)}
+.wv-ckc .ckc-card:hover{background:var(--hover)}
+.wv-ckc .ckc-card:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.wv-ckc .ckc-av{position:relative;overflow:visible}
+.wv-ckc .ckc-av img{border-radius:50%}
+.wv-ckc-pain{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;
+  font-style:normal;font-size:11px;font-weight:800;color:#fff;box-shadow:0 0 0 2px var(--elevated)}
+.wv-ckc-m{display:flex;flex-wrap:wrap;gap:5px;padding-right:26px}
+.wv-ckc-m span{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid var(--border2);
+  font-size:11.5px;color:var(--muted);white-space:nowrap}
+.wv-ckc-m span b{font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
+.wv-ckc-m span em{width:6px;height:6px;border-radius:50%}
+.wv-ckc .ckc-cols{padding-right:0}
 </style>
 </head>
 <body>
@@ -39464,34 +39481,56 @@ function wvPainLevel(d){
   if(d.note)return -1;
   return 0;
 }
-/* ---- Sporcu kutusu: fotoğraf + o günün değerleri ---- */
-function WvAthCard({a,d,i,onOpen,nhr}){
+/* ---- Sporcu kartı: o günün wellness'ı ve içsel yükü ----
+   Büyük yuvarlak kart (Check-in Formları'ndaki kartla aynı dil, `ckc-*`): fotoğraf, ad, mevki;
+   İçsel Yük hapları (AU, RPE) ve Wellness noktaları (1–5 renkleri), altta soruların hapları.
+   Karta tıklamak sporcunun sayfasını açar; sağ üst oyuktaki ↗ ise sporcunun Antrenman
+   Günlüğü'ne yazdıklarını (AthJournalModal, 670). */
+function WvAthCard({a,d,i,onOpen,nhr,srpe,onJournal}){
   const MS=WV_METRICS();
-  const r=d?d.readiness:null,c=score5Color(r);
-  return(<button className={'wv-card'+(d?'':' off')} onClick={onOpen} style={{animationDelay:Math.min(i,24)*45+'ms','--wv-rc':c||'var(--border2)'}}>
-    <div className="wv-card-top">
-      <WvRing value={r} max={5} color={c||'var(--border2)'} size={86} stroke={5} delay={200+Math.min(i,24)*45}>
-        <div className="wv-photo">{hasMedia(a.photo)?<img src={mediaSrc(a.photo)} alt="" loading="lazy"/>:<span>{wvInitials(a.name)}</span>}</div>
-      </WvRing>
-      {d&&(d.pain||d.note)&&<span className="wv-card-pain" style={{background:d.pain?PAIN_SEV_COL[d.pain.max]:'#f43f5e'}}
-        title={d.pain?d.pain.list.map(p=>painRegionShort(p.region)+' · '+PAIN_SEV_LABEL()[p.sev]).join('\n'):d.note}>!</span>}
-      <div className="wv-card-nm">{a.name}</div>
-      {a.position&&<div className="wv-card-pos">{posOf(a.position)}</div>}
+  const r=d&&d.readiness!=null&&isFinite(Number(d.readiness))?Number(d.readiness):null,c=score5Color(r);
+  const lit=r!=null?Math.min(5,Math.max(0,Math.round(r))):0;
+  const hasJ=!!(srpe&&srpeHasJournal(srpe));
+  const rpe=srpe?[srpe.tpRPE,srpe.scRPE,srpe.gameRPE].map(Number).filter(v=>isFinite(v)&&v>0):[];
+  const lv=d?wvPainLevel(d):0,pcol=lv>0?PAIN_SEV_COL[lv]:lv<0?PAIN_SEV_COL[0]:null;
+  const ptip=d&&d.pain?d.pain.list.map(p=>painRegionShort(p.region)+' · '+PAIN_SEV_LABEL()[p.sev]).join('\n'):(d&&d.note)||'';
+  const sub=[a.number?`#${a.number}`:'',posOf(a.position)].filter(Boolean).join(' · ');
+  return(<div className={'ckc wv-ckc'+(d||srpe?'':' none')} style={{animationDelay:Math.min(i,24)*45+'ms'}}>
+    <div className="ckc-card" role="button" tabIndex={0} onClick={onOpen}
+      onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onOpen();}}}
+      aria-label={L(`${a.name}: sporcunun wellness sayfası`,`${a.name}: athlete wellness page`)}>
+      <span className="ckc-av" style={c?{boxShadow:`0 0 0 2px var(--elevated),0 0 0 4px ${c}`}:undefined}>
+        {hasMedia(a.photo)?<img src={mediaSrc(a.photo)} alt="" loading="lazy"/>:wvInitials(a.name)}
+        {d&&(d.pain||d.note)&&<em className="wv-ckc-pain" style={{background:d.pain?PAIN_SEV_COL[d.pain.max]:'#f43f5e'}} title={ptip}>!</em>}
+      </span>
+      <div className="ckc-id">
+        <b>{a.name}</b>
+        <span>{sub||(d||srpe?L('Bugünkü formlar','Today\'s forms'):L('Bu gün check-in yok','No check-in this day'))}</span>
+      </div>
+      <div className="ckc-cols">
+        <div className="ckc-col">
+          <span className="ckc-k">{L('İçsel Yük','Internal Load')}</span>
+          <div className="ckc-pills">{srpe?<>
+              <i>{srpe.totalLoad?`${srpe.totalLoad} AU`:L('Geldi','In')}</i>
+              {rpe.length>0&&<i>RPE {Math.max(...rpe)}</i>}
+            </>:<i className="miss">{L('Doldurmadı','Not submitted')}</i>}</div>
+        </div>
+        <div className="ckc-col">
+          <span className="ckc-k">{r!=null&&<em style={{background:c}}/>}Wellness{r!=null?` ${wvFmt(r,true)}`:''}</span>
+          {d?<div className="ckc-dots" title={r!=null?`${L('Hazır oluş','Readiness')} ${wvFmt(r,true)} / 5`:''}>
+              {[1,2,3,4,5].map(n=><i key={n} style={n<=lit?{background:SCORE5_COLORS[n-1]}:undefined}/>)}</div>
+            :<div className="ckc-pills"><i className="miss">{L('Doldurmadı','Not submitted')}</i></div>}
+        </div>
+      </div>
+      {d&&<div className="wv-ckc-m">
+        {MS.filter(m=>m.five&&m.id!=='readiness'&&m.id!=='soreness').map(m=>{const v=d[m.id],mc=score5Color(v);
+          return<span key={m.id}>{mc&&<em style={{background:mc}}/>}{m.short} <b>{wvFmt(v,true)}</b></span>;})}
+        <span title={ptip||undefined}>{pcol&&<em style={{background:pcol}}/>}{L('Ağrı','Pain')} <b>{lv<0?L('Var','Yes'):WV_PAIN_LVL()[lv]}</b></span>
+        {nhr!=null&&<span title={L('Polar gece nabzı','Polar night HR')}>{L('Gece N.','Night HR')} <b>{Math.round(nhr)}</b></span>}
+      </div>}
     </div>
-    {d?<div className="wv-card-vals">
-      <div className="wv-card-r"><b style={{color:c||'var(--text)'}}>{wvFmt(r,true)}</b><span>{L('hazır oluş','readiness')}</span></div>
-      {MS.filter(m=>m.five&&m.id!=='readiness'&&m.id!=='soreness').map(m=>{const v=d[m.id];
-        return<div key={m.id} className="wv-cv"><span>{m.short}</span>
-          <i className="wv-cv-bar"><em style={{width:v==null?0:(v/5*100)+'%',background:score5Color(v)||'var(--dim)'}}/></i>
-          <b>{wvFmt(v,true)}</b></div>;})}
-      {(()=>{const lv=wvPainLevel(d),col=lv>0?PAIN_SEV_COL[lv]:lv<0?PAIN_SEV_COL[0]:null;
-        const tip=d.pain?d.pain.list.map(p=>painRegionShort(p.region)+' · '+PAIN_SEV_LABEL()[p.sev]).join('\n'):(d.note||'');
-        return<div className="wv-cv pain" title={tip||undefined}><span>{L('Ağrı','Pain')}</span>
-          <i className="wv-cv-bar">{lv!==0&&<em style={{width:(lv<0?34:lv/3*100)+'%',background:col}}/>}</i>
-          <b className={'wv-cv-lvl'+(lv===0?' none':'')} style={col?{color:col}:undefined}>{lv<0?L('Var','Yes'):WV_PAIN_LVL()[lv]}</b></div>;})()}
-      <div className="wv-cv rhr"><span title={L('Polar gece nabzı','Polar night HR')}>{L('Gece N.','Night HR')}</span><b>{nhr!=null?Math.round(nhr):'—'}<small> bpm</small></b></div>
-    </div>:<div className="wv-card-none">{L('Bu gün check-in yok','No check-in this day')}</div>}
-  </button>);
+    <JournalArrow name={a.name} has={hasJ} onClick={onJournal}/>
+  </div>);
 }
 
 /* ---- Sporcunun sayfası: takvim (hafta / ay), gün ayrıntısı, wellness eğrisi + kayıtlar ----
@@ -39732,6 +39771,10 @@ function WellnessView({team,updateTeam,focus}){
   useEffect(()=>{if(focus&&athletes.some(a=>a.id===focus.athleteId))setSelId(focus.athleteId);},[focus]);
   const[sort,setSort]=useState('name');
   const[q,setQ]=useState('');
+  /* Sporcu kartının ↗ düğmesi: sporcunun Antrenman Günlüğü penceresi. */
+  const[jr,setJr]=useState(null);
+  const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
+  const closeJr=useCallback(()=>setJr(null),[]);
   const updAth=(id,upd)=>updateTeam(team.id,t=>({athletes:(t.athletes||[]).map(a=>a.id===id?{...a,...(typeof upd==='function'?upd(a):upd)}:a)}));
   const rows=useMemo(()=>athletes.map(a=>({a,d:wvDay(a,dayKey)})),[athletes,dayKey]);
   const nhrWks=useMemo(()=>nhrWeeks(dayKey,NHR_WEEKS),[dayKey]);
@@ -39778,8 +39821,11 @@ function WellnessView({team,updateTeam,focus}){
         </div>
       </div>
       <div className="wv-grid" key={dayKey+sort}>
-        {shown.map((r,i)=><WvAthCard key={r.a.id} a={r.a} d={r.d} i={i} nhr={wvNhr(r.a,dayKey,pnhr)} onOpen={()=>setSelId(r.a.id)}/>)}
+        {shown.map((r,i)=>{const sl=(r.a.srpeLog||[]).filter(e=>e.date===dayKey);
+          return<WvAthCard key={r.a.id} a={r.a} d={r.d} i={i} nhr={wvNhr(r.a,dayKey,pnhr)} srpe={sl.length?sl[sl.length-1]:null}
+            onOpen={()=>setSelId(r.a.id)} onJournal={()=>setJr(r.a.id)}/>;})}
       </div>
+      {jrAth&&<AthJournalModal ath={jrAth} date={dayKey} onClose={closeJr}/>}
       <div className="panel lb-wrap wv-rhr-panel">
         <div className="lb-head"><div className="lb-title">{L('Gece Nabzı Takibi','Night HR Monitor')}<span className="lb-sub">{L('haftalık ortalama gece nabzı · Pzt–Paz · Polar Nightly Recharge, üstteki Polar tablosunun "Gece nabzı" sütunuyla aynı değer','weekly average night heart rate · Mon–Sun · Polar Nightly Recharge, the same value as the "Night HR" column of the Polar table above')}</span></div></div>
         <NightHrMonitor athletes={athletes} weeks={nhrWks} nightHr={pnhr}
@@ -58446,15 +58492,9 @@ function CheckinPanel({data,setData,team,sync}){
   /* Satırın ⋮ menüsü: o sporcuya gidecek hatırlatma — adı ve formun linki tek mesajda,
      koç WhatsApp'ta tek tek yazmasın. Link henüz yoksa ilk kopyada yayımlanır. */
   const[menu,setMenu]=useState(null);
-  /* Kartın ↗ düğmesi: o sporcunun Antrenman Günlüğü (seçili gün + önceki 5 kayıt). */
+  /* Kartın ↗ düğmesi: o sporcunun Antrenman Günlüğü (AthJournalModal). */
   const[jr,setJr]=useState(null);
   const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
-  const jrAll=jrAth?(jrAth.srpeLog||[]).filter(srpeHasJournal)
-    .sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||String(y.submittedAt||'').localeCompare(String(x.submittedAt||''))):[];
-  const jrDay=jrAll.find(e=>e.date===date)||null;
-  const jrPrev=jrAll.filter(e=>e!==jrDay&&String(e.date||'')<date).slice(0,5);
-  useEffect(()=>{if(!jr)return;const k=e=>{if(e.key==='Escape')setJr(null);};
-    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[jr]);
   const openMenu=(e,a)=>{
     const r=e.currentTarget.getBoundingClientRect();
     const up=r.bottom+120>window.innerHeight;
@@ -58631,30 +58671,11 @@ function CheckinPanel({data,setData,team,sync}){
               <button type="button" className="ckc-more" aria-label={L('Seçenekler','Options')}
                 onClick={e=>openMenu(e,a)}><CkIcon n="dots" s={15}/></button>
             </div>
-            <button type="button" className={'ckc-go'+(hasJ?' has':'')} onClick={()=>setJr(a.id)}
-              aria-label={L(`${a.name}: antrenman günlüğünü aç`,`${a.name}: open training journal`)}
-              title={hasJ?L('Antrenman günlüğü','Training journal'):L('Bu gün günlük yazmadı — öncekileri gör','No journal this day — see earlier entries')}>
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
-            </button>
+            <JournalArrow name={a.name} has={hasJ} onClick={()=>setJr(a.id)}/>
           </div>;
         })}
       </div>}
-      {jrAth&&ReactDOM.createPortal(<div className="modal-bg" onClick={()=>setJr(null)}>
-        <div className="modal ckj-modal" role="dialog" aria-modal="true" aria-label={L('Antrenman Günlüğü','Training Journal')} onClick={e=>e.stopPropagation()}>
-          <div className="modal-head">
-            <div className="ckj-t"><b>{jrAth.name}</b><span>{L('Antrenman Günlüğü','Training Journal')} · {fd(date)}</span></div>
-            <button type="button" className="x-btn" onClick={()=>setJr(null)} aria-label={L('Kapat','Close')}>✕</button>
-          </div>
-          <div className="ckj-b">
-            {jrDay?<JournalCard entry={jrDay}/>
-              :<div className="ckj-empty">{L('Sporcu bu gün antrenman günlüğüne bir şey yazmadı.','The athlete didn\'t write in the training journal this day.')}</div>}
-            {jrPrev.length>0&&<>
-              <div className="ckj-sec">{L('Önceki kayıtlar','Earlier entries')}</div>
-              <div className="ckj-list">{jrPrev.map(e=><JournalCard key={e.id||e.srcId||e.date} entry={e} showDate/>)}</div>
-            </>}
-          </div>
-        </div>
-      </div>,document.body)}
+      {jrAth&&<AthJournalModal ath={jrAth} date={date} onClose={()=>setJr(null)}/>}
       {copied==='rem'&&<div className="ck-toast">{L('Hatırlatma panoya kopyalandı','Reminder copied to the clipboard')}</div>}
       {menu&&ReactDOM.createPortal(<>
         <div className="abm-bd" onClick={()=>setMenu(null)}/>
@@ -58702,6 +58723,41 @@ function JournalCard({entry,name,photo,showDate}){
       <p className="jr-a">{j[q.k]}</p>
     </div>:null)}
   </article>);
+}
+/* Bir sporcunun Antrenman Günlüğü penceresi: seçili günün yazısı ve ondan önceki 5 kayıt.
+   Check-in Formları ve Wellness sekmesindeki sporcu kartlarının ↗ düğmesi açar. */
+function AthJournalModal({ath,date,onClose}){
+  useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};
+    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[onClose]);
+  const all=(ath.srpeLog||[]).filter(srpeHasJournal)
+    .sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||String(y.submittedAt||'').localeCompare(String(x.submittedAt||'')));
+  const day=all.find(e=>e.date===date)||null;
+  const prev=all.filter(e=>e!==day&&String(e.date||'')<date).slice(0,5);
+  return ReactDOM.createPortal(<div className="modal-bg" onClick={onClose}>
+    <div className="modal ckj-modal" role="dialog" aria-modal="true" aria-label={L('Antrenman Günlüğü','Training Journal')} onClick={e=>e.stopPropagation()}>
+      <div className="modal-head">
+        <div className="ckj-t"><b>{ath.name}</b><span>{L('Antrenman Günlüğü','Training Journal')} · {fd(date)}</span></div>
+        <button type="button" className="x-btn" onClick={onClose} aria-label={L('Kapat','Close')}>✕</button>
+      </div>
+      <div className="ckj-b">
+        {day?<JournalCard entry={day}/>
+          :<div className="ckj-empty">{L('Sporcu bu gün antrenman günlüğüne bir şey yazmadı.','The athlete didn\'t write in the training journal this day.')}</div>}
+        {prev.length>0&&<>
+          <div className="ckj-sec">{L('Önceki kayıtlar','Earlier entries')}</div>
+          <div className="ckj-list">{prev.map(e=><JournalCard key={e.id||e.srcId||e.date} entry={e} showDate/>)}</div>
+        </>}
+        {!day&&!prev.length&&<div className="ckj-sec" style={{textTransform:'none',letterSpacing:0}}>{L('Sporcu, İçsel Yük ve Antrenman Günlüğü formundaki üç soruya yazınca burada görünür.','Shows here once the athlete answers the three questions on the Internal Load & Training Journal form.')}</div>}
+      </div>
+    </div>
+  </div>,document.body);
+}
+/* Kartın oyuk köşesindeki yuvarlak ↗ düğmesi (o gün günlük yazıldıysa mavi noktalı). */
+function JournalArrow({name,has,onClick}){
+  return(<button type="button" className={'ckc-go'+(has?' has':'')} onClick={e=>{e.stopPropagation();onClick();}}
+    aria-label={L(`${name}: antrenman günlüğünü aç`,`${name}: open training journal`)}
+    title={has?L('Antrenman günlüğü','Training journal'):L('Bu gün günlük yazmadı — öncekileri gör','No journal this day — see earlier entries')}>
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+  </button>);
 }
 /* Sporcu profilinde günlüğün geçmişi: en yeni üstte, önce 6 kayıt. */
 function AthJournal({ath}){
