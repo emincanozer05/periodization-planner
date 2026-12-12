@@ -560,9 +560,10 @@ textarea.jt:focus{outline:none;border-color:var(--muted);box-shadow:0 0 0 3px va
    seçici kutucukları gibi), hap düğmeler ve tek vurgu rengi: limon yeşili. Sporcunun
    cevabı artık beyaz değil limonla gösteriliyor (seçili basamak, dolan ray, numara
    rozeti, hazır Gönder düğmesi). Uyarı rengi (sarı) ve hata rengi (kırmızı) aynı anlamda.
-   Yazı tipi Geist (sitenin kendi fonts/ klasöründen). Hareketler yukarıdakilerle aynı.
+   Yazı tipi Plus Jakarta Sans (sitenin kendi fonts/ klasöründen). Hareketler yukarıdakilerle aynı.
    ═══════════════════════════════════════════════════════════════════════════ */
-@font-face{font-family:'Geist';src:url('fonts/Geist-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Plus Jakarta Sans';src:url('fonts/PlusJakartaSans-latin.woff2') format('woff2');font-weight:200 800;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Plus Jakarta Sans';src:url('fonts/PlusJakartaSans-latin-ext.woff2') format('woff2');font-weight:200 800;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Geist Mono';src:url('fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
 :root{
   --bg:#000000;--bg2:#171717;--panel:#121212;--elevated:#232323;--hover:#1c1c1c;
@@ -573,7 +574,7 @@ textarea.jt:focus{outline:none;border-color:var(--muted);box-shadow:0 0 0 3px va
   --r:14px;--r-s:10px;--r-card:22px;
   --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
-body{font-family:'Geist','Archivo','Inter','Segoe UI',system-ui,sans-serif;letter-spacing:-.005em}
+body{font-family:'Plus Jakarta Sans','Archivo','Inter','Segoe UI',system-ui,sans-serif;letter-spacing:-.005em}
 .mono,code,.pb-hint,.pb-views button,.pb-zonebar-l,.pb-zones button,.pb-act-g,.pb-act-f,.pb-list-h,.pb-none,.jcount,.blk>.q::before{font-family:var(--mono)}
 h1,h2{font-weight:600}
 ::selection{background:var(--accent);color:var(--ink)}
