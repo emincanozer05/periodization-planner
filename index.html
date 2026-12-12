@@ -57914,32 +57914,88 @@ function alertRosterRev(team){
     [m.id,m.role,(m.name||'').trim(),(m.athleteIds||[]).slice().sort().join('+')].join(':')));
   // Sporcu listesi de damganın parçası: ekip üyesinin sayfasındaki "kim doldurdu,
   // kim doldurmadı" şeridi bu listeye bakıyor; kadroya eklenen sporcu orada görünsün.
-  (team.athletes||[]).forEach(a=>parts.push('a:'+a.id+':'+(a.name||'').trim()+':'+rosterPhoto(a.photo)));
+  (team.athletes||[]).forEach(a=>parts.push('a:'+a.id+':'+(a.name||'').trim()+':'+rosterPhotoSig(a.photo)));
   const s=parts.join('|');
   let h=5381;
   for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;
   return h.toString(36)+'.'+(team.staff||[]).length+'.'+(team.athletes||[]).length;
 }
 
-/* Telefon sayfasındaki kartlara giden sporcu fotoğrafı: profile yüklenen fotoğrafın
-   paylaşılabilir adresi (Storage ya da Drive). Veriye gömülü (data:) ya da yalnızca bu
-   cihazda duran (local:) fotoğraf GİTMİYOR: biri dokümanı yüzlerce KB şişirir, öteki
-   başka bir cihazda açılamaz. Fotoğraf Storage'a taşındığında damga değişiyor ve
-   adres kendiliğinden yayımlanıyor. */
-function rosterPhoto(v){
-  if(!v||typeof v!=='string')return '';
+/* Telefon sayfasındaki kartlara giden sporcu fotoğrafı.
+   - Paylaşılabilir adresi olan fotoğraf (Storage / Drive): adresin kendisi gidiyor.
+   - Veriye gömülü (data:) ya da bu cihazda duran (local:) fotoğraf: Storage'a
+     yüklenemediğinde fotoğraf böyle kalıyor ve çoğu koçta durum bu. Tam boyutu
+     dokümanı yüzlerce KB şişirirdi; onun yerine 128 px'lik küçük bir JPEG (~5 KB)
+     gidiyor. Kartta 52 px'lik yuvarlakta gösterildiği için fazlasıyla yeterli.
+   Fotoğraf bu cihazda çizilemiyorsa (başka cihazda kalmış handle) hiçbir şey gitmiyor. */
+const ROSTER_PHOTO_PX=128;
+const _rosterThumbs=new Map();      // fotoğraf imzası → küçük resim (Promise)
+function rosterPhotoUrl(v){
+  if(!v||typeof v!=='string'||!hasMedia(v))return '';
   const u=String(mediaSrc(v)||'').trim();
   return /^https:\/\/[^\s"'<>]+$/i.test(u)&&u.length<=2048?u:'';
+}
+// Damgaya giren kısa imza: fotoğraf değişince kadro yeniden yayımlansın.
+function rosterPhotoSig(v){
+  if(!v||typeof v!=='string')return '';
+  if(v.indexOf('data:')!==0)return v.length>300?v.slice(0,300):v;
+  let h=5381;const t=v.slice(0,64)+v.slice(-256);
+  for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;
+  return 'd'+v.length+'.'+h.toString(36);
+}
+function rosterThumb(src){
+  return new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+        if(!w||!h){res('');return;}
+        // Kare kırpma: yüz genelde üst-ortada; kartta da object-position 50% 30%.
+        const side=Math.min(w,h),sx=(w-side)/2,sy=Math.max(0,(h-side)*0.3);
+        const c=document.createElement('canvas');c.width=c.height=ROSTER_PHOTO_PX;
+        const ctx=c.getContext('2d');ctx.fillStyle='#22282f';ctx.fillRect(0,0,ROSTER_PHOTO_PX,ROSTER_PHOTO_PX);
+        ctx.drawImage(img,sx,sy,side,side,0,0,ROSTER_PHOTO_PX,ROSTER_PHOTO_PX);
+        const d=c.toDataURL('image/jpeg',0.8);
+        res(d.indexOf('data:image/jpeg')===0&&d.length<60000?d:'');
+      }catch(e){res('');}
+    };
+    img.onerror=()=>res('');
+    img.src=src;
+  });
+}
+async function rosterPhoto(v){
+  if(!v||typeof v!=='string'||!hasMedia(v))return '';
+  const url=rosterPhotoUrl(v);
+  if(url)return url;
+  const src=String(mediaSrc(v)||'');
+  if(src.indexOf('data:image')!==0||src===LM_BLANK)return '';
+  const key=rosterPhotoSig(v);
+  if(!_rosterThumbs.has(key))_rosterThumbs.set(key,rosterThumb(src));
+  return _rosterThumbs.get(key);
 }
 
 /* Sunucunun okuyacağı kadro özeti. Yalnızca uyarı yönlendirmesi için gereken
    alanlar gidiyor: telefon numarası ve kalan her şey koçun kendi verisinde
    kalıyor — bir dokümanın taşımaya ihtiyacı olmayan veriyi taşıması, onu
    sızdırabileceği tek yerdir. İstisna sporcu fotoğrafı: ekip üyesinin sayfasındaki
-   kartlarda gösterilmek üzere yalnızca adresi gidiyor (bkz. rosterPhoto). */
+   kartlarda gösterilmek üzere adresi ya da küçük bir kopyası gidiyor (bkz. rosterPhoto). */
 async function publishAlertRoster(uid_,team){
   const fb=FB();
   if(!fb||!uid_||!team)return;
+  const athletes=await Promise.all((team.athletes||[]).filter(a=>a&&a.id&&(a.name||'').trim()).map(async a=>{
+    const o={id:String(a.id),name:(a.name||'').trim()};
+    const ph=await rosterPhoto(a.photo).catch(()=>'');
+    if(ph)o.photo=ph;
+    return o;
+  }));
+  /* Firestore dokümanı en çok 1 MB. Çok kalabalık bir kadroda küçük kopyalar o sınıra
+     yaklaşmasın: toplamı 600 KB'ı geçen kopyalar gitmiyor (o sporcularda baş harfler). */
+  let bytes=0;
+  athletes.forEach(o=>{
+    if(!o.photo||o.photo.indexOf('data:')!==0)return;
+    bytes+=o.photo.length;
+    if(bytes>600000)delete o.photo;
+  });
   await fb.firestore().collection(ALERT_ROSTER).doc(alertRosterId(uid_,team.id)).set({
     coachUid:uid_,teamId:team.id,
     teamName:(team.setup&&team.setup.teamName)||'',
@@ -57961,9 +58017,7 @@ async function publishAlertRoster(uid_,team){
     /* Sporcuların yalnızca kimliği ve adı — ekip üyesinin sayfası bugünkü kayıtları
        bununla karşılaştırıp formu henüz doldurmayanları gösteriyor. Aynı adlar zaten
        uyarı kayıtlarında ve check-in linkinde duruyor; yeni bir bilgi açılmıyor. */
-    athletes:(team.athletes||[]).filter(a=>a&&a.id)
-      .map(a=>{const o={id:String(a.id),name:(a.name||'').trim()};const ph=rosterPhoto(a.photo);if(ph)o.photo=ph;return o;})
-      .filter(a=>a.name),
+    athletes,
     rev:alertRosterRev(team),updatedAt:new Date().toISOString(),
   });
 }
