@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="robots" content="noindex, nofollow"/>
 <title>CoachOS — Check-in</title>
-<meta name="theme-color" content="#141414"/>
+<meta name="theme-color" content="#000000"/>
 <link rel="icon" href="logo-mark.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -553,6 +553,111 @@ textarea.jt:focus{outline:none;border-color:var(--muted);box-shadow:0 0 0 3px va
 .meter.col.set .cell:not(.on):not(.in){color:var(--dim)}
 .meter.col.set{border-color:var(--border2)}
 .lbls.set .slbl.on{color:var(--c,var(--text))}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   STUDIO MOBİL — telefon tasarımı (son katman, yukarıdakilerin üstüne biner)
+   Siyah zemin, büyük yuvarlak köşeli koyu kartlar, ayrık yuvarlak basamaklar (tarih
+   seçici kutucukları gibi), hap düğmeler ve tek vurgu rengi: limon yeşili. Sporcunun
+   cevabı artık beyaz değil limonla gösteriliyor (seçili basamak, dolan ray, numara
+   rozeti, hazır Gönder düğmesi). Uyarı rengi (sarı) ve hata rengi (kırmızı) aynı anlamda.
+   Yazı tipi Geist (sitenin kendi fonts/ klasöründen). Hareketler yukarıdakilerle aynı.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@font-face{font-family:'Geist';src:url('fonts/Geist-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url('fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+:root{
+  --bg:#000000;--bg2:#171717;--panel:#121212;--elevated:#232323;--hover:#1c1c1c;
+  --border:#1f1f1f;--border2:#2c2c2c;
+  --text:#ffffff;--text2:#d4d4d4;--muted:#8f8f8f;--dim:#6f6f6f;
+  --accent:#c6f432;--accent2:#d9ff6b;--accent-bg:rgba(198,244,50,.14);
+  --ink:#0d1100;--grad:#c6f432;
+  --r:14px;--r-s:10px;--r-card:22px;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+body{font-family:'Geist','Archivo','Inter','Segoe UI',system-ui,sans-serif;letter-spacing:-.005em}
+.mono,code,.pb-hint,.pb-views button,.pb-zonebar-l,.pb-zones button,.pb-act-g,.pb-act-f,.pb-list-h,.pb-none,.jcount,.blk>.q::before{font-family:var(--mono)}
+h1,h2{font-weight:600}
+::selection{background:var(--accent);color:var(--ink)}
+:focus-visible{outline-color:var(--accent)}
+
+/* Dil anahtarı: hap. */
+.seg{border-radius:999px;background:var(--panel);border-color:var(--border2)}
+.seg::before{border-radius:999px;background:var(--elevated)}
+.seg button{border-radius:999px}
+
+/* Başlık: takım künyesi yuvarlak bir şerit, büyük başlık orta kalınlıkta. */
+.team{border-radius:var(--r-card);background:var(--panel);border-color:var(--border);padding:10px 14px 10px 10px}
+.team.nologo{padding:14px 16px}
+.team-logo{border-radius:50%;height:46px;width:46px}
+h1{font-weight:600;letter-spacing:-.03em}
+.rule{background:var(--border2)}
+
+/* Soru kartları. */
+.blk{background:var(--panel);border:1px solid var(--border);border-radius:var(--r-card);padding:20px 18px 22px 26px;margin-bottom:12px}
+.blk::before,.blk::after{top:24px;bottom:24px;border-radius:2px}
+.blk::before{background:#262626}
+.blk.filled{border-color:#2a2a2a}
+.blk.need{border-color:rgba(242,193,78,.45)}
+.blk>.q::before{border-radius:999px;padding:3px 8px;border-color:var(--border2);background:var(--bg2)}
+.blk.filled>.q::before{color:var(--ink);background:var(--accent);border-color:var(--accent)}
+.q{font-weight:550}
+.sec-n{background:var(--panel);border-color:var(--border2)}
+.sec-t{font-weight:600;letter-spacing:.1em;color:var(--text2)}
+
+/* Ölçek: ayrık, yuvarlak köşeli basamaklar (görseldeki gün kutucukları gibi). */
+.meter,.opts{gap:6px;background:transparent;border:0;border-radius:0;overflow:visible}
+.meter{gap:5px}
+@media (max-width:420px){.meter{gap:4px}}
+.meter.set,.opts.set,.meter.col.set{border-color:transparent}
+.cell{border-radius:var(--r);overflow:hidden;background:var(--bg2);height:56px;
+  transition:color .22s var(--ease) var(--d,0ms),background .15s,transform .14s var(--ease)}
+.opts .cell{height:50px}
+.cell:active{transform:scale(.95)}
+.cell:active span{transform:none}
+.cell.on{box-shadow:0 6px 18px -6px rgba(198,244,50,.45)}
+.meter.col .cell{box-shadow:inset 0 -3px 0 var(--c)}
+.meter.col .cell.on{box-shadow:inset 0 -3px 0 var(--c),0 6px 18px -8px var(--c)}
+.cell:focus-visible{outline-offset:-2px}
+@media (hover:hover){.meter .cell:not(.on):not(.in):hover,.opts .cell:not(.on):hover{background:var(--elevated)}}
+.opts input{border-radius:var(--r);background-color:var(--bg2)}
+.lbls{gap:6px}
+
+/* Alanlar. */
+input[type=date],input[type=number],input[type=text],select,textarea.jt{border-radius:var(--r);background-color:var(--bg2);border-color:var(--border2)}
+.blk input[type=date],.blk select,.blk textarea.jt{border-radius:var(--r)}
+input:focus,select:focus,textarea.jt:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+
+/* Ağrı haritası: aynı yuvarlak dil. */
+.pb-stage{border-radius:var(--r-card);border-color:var(--border2)}
+.pb-view{background:radial-gradient(110% 70% at 50% 36%,#1d1d1d 0%,#111 58%,#070707 100%)}
+.pb-tool{border-radius:12px;background:rgba(18,18,18,.82)}
+.pb-views{border-radius:999px;background:rgba(18,18,18,.85)}
+.pb-views button{border-radius:999px}
+.pb-zones button{border-radius:999px;background:var(--bg2)}
+.pb-zonebar{background:var(--panel)}
+.pb-panel{background:var(--panel)}
+.pb-sevb{border-radius:12px}
+.pb-x{border-radius:50%}
+.pb-chip{border-radius:999px}
+.pb-other-btn{border-radius:999px}
+.pb-other-row{border-radius:var(--r)}
+.pb-done{border-radius:999px;background:var(--accent);color:var(--ink)}
+.pb-tip{border-radius:10px}
+
+/* Gönder çubuğu: hap düğme; hazır olunca limon. */
+.bar{background:rgba(0,0,0,.78);border-top-color:var(--border)}
+button.send{border-radius:999px;height:56px;line-height:56px;background:var(--bg2)}
+button.send .fill{opacity:.22}
+button.send.ready{box-shadow:0 10px 30px -12px rgba(198,244,50,.55)}
+.msg{border-radius:var(--r);background:var(--panel)}
+.again{border-radius:999px}
+@media (hover:hover){.again:hover{background:var(--panel)}}
+
+/* Teşekkür ekranı: skor çubuğu limon, söz kartı yuvarlak. */
+.done .quote{padding:16px 18px;border-radius:var(--r-card);background:var(--panel);box-shadow:inset 3px 0 0 var(--accent)}
+.score{padding:18px 20px 20px;border-radius:var(--r-card);background:var(--panel);border:1px solid var(--border)}
+.score-m{gap:6px}
+.score-m i{height:8px;border-radius:999px;background:#262626}
+.boot-line{border-radius:2px}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;

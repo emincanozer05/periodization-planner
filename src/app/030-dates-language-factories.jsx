@@ -75,15 +75,18 @@ function setReportLang(l){
   _langSubs.forEach(fn=>{try{fn();}catch(e){}});
 }
 // Subscribe a component to language changes so the whole tree re-renders live.
-/* Tema: koyu (Kinexon) varsayılan, açık tema Ayarlar → Görünüm'den. Tercih bu cihazda saklanıyor ve
+/* Tema: koyu (Studio) varsayılan, açık tema Ayarlar → Görünüm'den. Tercih bu cihazda saklanıyor ve
    <head>'deki küçük betik onu ilk çizimden önce uyguluyor (00-head.html). */
 const THEME_KEY='coachos_theme';
 function getTheme(){return document.documentElement.getAttribute('data-theme')==='light'?'light':'dark';}
 function setTheme(t){
   const light=t==='light';
+  /* Tema değişirken renkler bir an yumuşakça geçsin (19z-studio.css, .st-theme-swap). */
+  try{const de=document.documentElement;de.classList.add('st-theme-swap');clearTimeout(setTheme._t);
+    setTheme._t=setTimeout(()=>de.classList.remove('st-theme-swap'),420);}catch(e){}
   if(light)document.documentElement.setAttribute('data-theme','light');else document.documentElement.removeAttribute('data-theme');
   try{localStorage.setItem(THEME_KEY,light?'light':'dark');}catch(e){}
-  try{document.querySelector('meta[name="theme-color"]').setAttribute('content',light?'#f2f3f5':'#101010');}catch(e){}
+  try{document.querySelector('meta[name="theme-color"]').setAttribute('content',light?'#ececee':'#080809');}catch(e){}
   try{window.dispatchEvent(new Event('coachos-theme'));}catch(e){}
 }
 function useAppTheme(){

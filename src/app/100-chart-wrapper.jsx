@@ -8,8 +8,22 @@ if(window.Chart&&window.ChartDataLabels){
     window.Chart.register(window.ChartDataLabels);
     window.Chart.defaults.set('plugins.datalabels',{display:false});
     // Match the site typeface for all canvas-drawn chart text (axes, labels, legend).
-    window.Chart.defaults.font.family="'Archivo','Space Grotesk','Inter','Segoe UI',system-ui,sans-serif";
+    window.Chart.defaults.font.family="'Geist','Archivo','Inter','Segoe UI',system-ui,sans-serif";
     window.Chart.defaults.font.style='normal';
+    /* Studio: yumuşak, abartısız çizim hareketi; yuvarlatılmış çubuklar; ince ızgara; hap ipucu
+       (açık zeminli, koyu yazılı — örnekteki "75% margin" etiketi). Grafiğin kendi seçeneği
+       bunları geçersiz kılabilir. Tema renkleri chartThemeDefaults() ile her çizimde. */
+    window.Chart.defaults.animation.duration=700;
+    window.Chart.defaults.animation.easing='easeOutQuart';
+    window.Chart.defaults.elements.bar.borderRadius=6;
+    window.Chart.defaults.elements.bar.borderSkipped='start';
+    window.Chart.defaults.elements.line.borderWidth=2;
+    window.Chart.defaults.elements.point.hoverRadius=5;
+    const tt=window.Chart.defaults.plugins.tooltip;
+    tt.cornerRadius=10;tt.padding=10;tt.boxPadding=4;tt.caretSize=5;tt.displayColors=true;
+    tt.titleFont={weight:'600'};tt.bodyFont={weight:'500'};
+    const lg=window.Chart.defaults.plugins.legend.labels;
+    lg.usePointStyle=true;lg.pointStyle='circle';lg.boxWidth=8;lg.boxHeight=8;
   }catch(e){console.warn('datalabels register failed:',e);}
 }
 /* Açık tema: grafik seçenekleri koyu tema için yazıldı (eksen/legend yazısı açık gri,
@@ -34,10 +48,25 @@ function chartLightOpts(o,key){
   for(const k in o)out[k]=k==='datalabels'?o[k]:chartLightOpts(o[k],k);
   return out;
 }
+/* Temaya göre varsayılan ipucu / ızgara renkleri (grafik seçenekleri bunları geçersiz kılabilir). */
+function chartThemeDefaults(theme){
+  const C=window.Chart;if(!C)return;
+  try{
+    const light=theme==='light',tt=C.defaults.plugins.tooltip;
+    tt.backgroundColor=light?'#111113':'#f4f4f5';
+    tt.titleColor=light?'#ffffff':'#0a0a0b';
+    tt.bodyColor=light?'#e4e4e7':'#27272a';
+    tt.borderColor=light?'#111113':'#f4f4f5';tt.borderWidth=0;
+    C.defaults.borderColor=light?'rgba(17,17,19,.07)':'rgba(255,255,255,.06)';
+    C.defaults.color=light?'#5f5f68':'#94949c';
+  }catch(e){}
+}
+try{chartThemeDefaults(getTheme());}catch(e){}
 function ChartC({type,chartData,options,plugins}){
   const ref=useRef(null),inst=useRef(null);
   const theme=useAppTheme();
   useEffect(()=>{try{if(inst.current)inst.current.destroy();if(!ref.current||!window.Chart)return;
+    chartThemeDefaults(theme);
     const opts=theme==='light'&&options?chartLightOpts(options):options;
     inst.current=new window.Chart(ref.current,{type,data:chartData,options:opts,plugins:plugins||[]});}catch(e){console.error(e);}
     // A canvas can be created while its container is still 0-sized (tab switch,
