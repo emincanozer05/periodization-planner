@@ -371,6 +371,9 @@ group('Asistanın kuralları (istemler)');
   check('maçta takım süresi/RPE yok kuralı', /A match has no team duration, RPE or load/.test(all));
   check('test günü kuralı', /test session has no meaningful duration or RPE/.test(all));
   check('bireysel program kuralı', /individual_programs/.test(all));
+  check('maç haftası yapısı kuralı (MD-1 RPE ≤5, MD ≤30 dk)', /MD-1: short and sharp \(speed\/quickness, RPE ≤5\)/.test(all) && /MD: at most ~30 min activation/.test(all));
+  check('eklem ağrısı → yönlendirme, teşhis/risk puanı yok', /sits in a joint/.test(all) && /never give an injury probability or risk score/.test(all));
+  check('18 yaş altı kuralı', /under-18 athletes/.test(all));
 }
 
 console.log(`\n${pass} geçti, ${fail} kaldı`);
