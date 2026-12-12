@@ -85,7 +85,7 @@ function loadApp() {
     'diBlockedPatterns', 'diRestrictions', 'diPlyoCeiling', 'diRowUnits', 'diRowContacts',
     'diFlag', 'diReadiness', 'diConValue', 'diJaccard', 'diProgramNames', 'diRecentPrograms',
     'diPeerPrograms', 'diWriteGate', 'diProgramPlan', 'askCoach', 'askGemini',
-    'aiModelResolve', 'aiModelOf', 'eqAvailable', 'eqNeedOf', 'pwTier',
+    'aiModelResolve', 'aiModelOf', 'askGeminiFallback', 'eqAvailable', 'eqNeedOf', 'pwTier',
     'athReadiness', 'athPainReports', 'athPainNote', 'diPainDays', 'diRestrictionHits',
     'DI_ADJ_BANDS', 'DI_SET_FLOOR', 'DI_REP_FLOOR', 'DI_RD_REDUCE', 'DI_RD_REVIEW',
     'DI_PAIN_BLOCK', 'DI_MIN_PER_EX', 'DI_SIM_SELF', 'DI_SIM_PEER', 'DI_TIER_CAPS',
@@ -536,7 +536,30 @@ group('16 — Seçilen model gerçekten tele gidiyor');
   check('16d — listeden düşmüş model değiştiriliyor AMA artık bildiriliyor',
     r2.fellBackFrom === 'claude-opus-4-8' && r2.id !== 'claude-opus-4-8', JSON.stringify(r2));
   const r3 = A.aiModelResolve({ provider: 'gemini', gmodel: 'gemini-4.0-flash' });
-  check('16e — Gemini\'de koçun seçimi hiç değiştirilmiyor', r3.id === 'gemini-4.0-flash' && !r3.fellBackFrom, JSON.stringify(r3));
+  check('16e — Gemini\'de varsayılandan yeni seçim değiştirilmiyor', r3.id === 'gemini-4.0-flash' && !r3.fellBackFrom, JSON.stringify(r3));
+  const r4 = A.aiModelResolve({ provider: 'gemini', gmodel: 'gemini-2.5-flash' });
+  check('16f — Gemini\'de eski nesil kayıtlı seçim varsayılana yükseltiliyor ve bildiriliyor',
+    r4.id === A.aiModelResolve({ provider: 'gemini' }).id && r4.fellBackFrom === 'gemini-2.5-flash', JSON.stringify(r4));
+  // yedek model sırası: modeli adlandıran sunucu hatasında sıradakine geçer, koçun kendi hatasında durur
+  {
+    const tried = [];
+    global.fetch = async (url, opt) => {
+      const m = JSON.parse(opt.body).data.model; tried.push(m);
+      if (tried.length === 1) return { ok: false, status: 404, json: async () => ({ error: { message: `Model şu an kullanılamıyor. (${m} · HTTP 404)` } }) };
+      return { ok: true, status: 200, json: async () => ({ result: { text: 'OK' } }) };
+    };
+    try {
+      const r = await A.askGeminiFallback('gemini-3.8-flash', 'sys', [{ role: 'user', content: 'x' }], { maxTokens: 16 });
+      check('16g — model kullanılamıyorsa sıradaki Flash deneniyor ve yanıtlayan model bildiriliyor',
+        r.text === 'OK' && tried.length === 2 && tried[0] === 'gemini-3.8-flash' && r.model === tried[1] && tried[1] !== tried[0], JSON.stringify({ tried, r }));
+    } catch (e) { check('16g — yedek model', false, e.message); }
+    tried.length = 0;
+    global.fetch = async (url, opt) => { tried.push(JSON.parse(opt.body).data.model);
+      return { ok: false, status: 429, json: async () => ({ error: { message: 'Günlük AI kotan doldu.' } }) }; };
+    let threw = false;
+    try { await A.askGeminiFallback('gemini-3.8-flash', 'sys', [{ role: 'user', content: 'x' }], {}); } catch (e) { threw = true; }
+    check('16h — koçun kendi kota hatasında yedek model denenmiyor', threw && tried.length === 1, JSON.stringify(tried));
+  }
 
   group('17 — Doğrudan / bypass kayıt denemesi');
   {
