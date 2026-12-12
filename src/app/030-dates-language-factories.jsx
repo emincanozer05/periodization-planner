@@ -86,7 +86,7 @@ function setTheme(t){
     setTheme._t=setTimeout(()=>de.classList.remove('st-theme-swap'),420);}catch(e){}
   if(light)document.documentElement.setAttribute('data-theme','light');else document.documentElement.removeAttribute('data-theme');
   try{localStorage.setItem(THEME_KEY,light?'light':'dark');}catch(e){}
-  try{document.querySelector('meta[name="theme-color"]').setAttribute('content',light?'#e6e6e3':'#050506');}catch(e){}
+  try{document.querySelector('meta[name="theme-color"]').setAttribute('content',light?'#e9e9e9':'#050505');}catch(e){}
   try{window.dispatchEvent(new Event('coachos-theme'));}catch(e){}
 }
 function useAppTheme(){
