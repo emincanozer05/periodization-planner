@@ -7,19 +7,21 @@
    Ayrıca sekme değişiminin giriş hareketi burada: <main> sekmeyle yeniden kurulduğu için
    (690-app.jsx, key={view…}) her sekmede bir kez oynar.
 
-   NOT: <main>'in KENDİSİNE transform verilmiyor (modallar main'e göre konumlanıyor); hareket
-   main'in çocuklarında ve son karede "transform:none" kalıyor.
+   NOT: <main>'in KENDİSİNE transform verilmiyor; hareket main'in çocuklarında. Giriş animasyonları
+   `backwards` dolguyla: `both` bitişte translateY(0) / blur(0px) bırakıyordu, bu da içerideki
+   position:fixed pencereleri (Profili Düzenle) ekrana değil uzun sayfaya göre konumlandırıp aşağıda
+   açıyordu.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ═════════════ SEKME GEÇİŞİ (videodaki gibi) ═════════════ */
 /* İçerik kısa bir solma + bulanıklıktan netleşmeyle gelir; bloklar 40 ms arayla. */
-main>*{animation:stView 420ms var(--ease-out) both}
+main>*{animation:stView 420ms var(--ease-out) backwards}
 main>*:nth-child(2){animation-delay:40ms}
 main>*:nth-child(3){animation-delay:80ms}
 main>*:nth-child(4){animation-delay:120ms}
 main>*:nth-child(n+5){animation-delay:160ms}
 /* Aynı kaptaki paneller sırayla. */
-main .panel{animation:stView 420ms var(--ease-out) both}
+main .panel{animation:stView 420ms var(--ease-out) backwards}
 main .panel:nth-child(2){animation-delay:50ms}
 main .panel:nth-child(3){animation-delay:100ms}
 main .panel:nth-child(4){animation-delay:150ms}
@@ -39,7 +41,7 @@ main table tbody tr:nth-child(10){animation-delay:225ms}
 main table tbody tr:nth-child(11){animation-delay:250ms}
 main table tbody tr:nth-child(n+12){animation-delay:270ms}
 /* Alt sekme içerikleri (Sezon Planlaması, asistan, sporcu sekmeleri) aynı geçişle. */
-.sp-body,.as-body{animation:stView 360ms var(--ease-out) both}
+.sp-body,.as-body{animation:stView 360ms var(--ease-out) backwards}
 /* Grafik tuvali yumuşak açılır (çubuklar ayrıca sırayla büyür: 100-chart-wrapper). */
 main canvas{animation:stFade 500ms var(--ease-out) both}
 

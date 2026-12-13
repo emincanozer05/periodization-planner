@@ -78,9 +78,6 @@
   overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 :is(:root,:root[data-theme]) .mt-sub{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:10.5px;font-weight:600;line-height:1.2;min-width:0;opacity:.9}
 :is(:root,:root[data-theme]) .mt-sub span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* Örnekteki çizgili ok işareti */
-:is(:root,:root[data-theme]) :is(.mt-sub,.rt-pos) i{flex:none;width:15px;height:9px;background:currentColor;opacity:.85;
-  clip-path:polygon(0 0,58% 0,100% 50%,58% 100%,0 100%,30% 50%)}
 :is(:root,:root[data-theme]) .mt-bot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-width:0}
 :is(:root,:root[data-theme]) .mt-cell.has .mt-bot{border-top:1px solid color-mix(in srgb,currentColor 42%,transparent);padding-top:8px;margin-top:auto}
 :is(:root,:root[data-theme]) .mt-more{min-width:0;font-size:9.5px;font-weight:700;line-height:1.25;letter-spacing:.04em;text-transform:uppercase;
@@ -140,14 +137,15 @@
 :is(:root,:root[data-theme]) .wt-nm{font-family:var(--f-wide)!important;font-stretch:125%;font-size:12.5px;font-weight:800;line-height:1.12;
   letter-spacing:.005em;text-transform:uppercase;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 :is(:root,:root[data-theme]) .wt-sub{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:10.5px;font-weight:600;line-height:1.2;min-width:0;opacity:.9}
-:is(:root,:root[data-theme]) .wt-sub i{flex:none;width:14px;height:8px;background:currentColor;opacity:.85;
-  clip-path:polygon(0 0,58% 0,100% 50%,58% 100%,0 100%,30% 50%)}
 :is(:root,:root[data-theme]) .wt-sub span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :is(:root,:root[data-theme]) .wt-bot{margin-top:auto;padding-top:7px;border-top:1px solid color-mix(in srgb,currentColor 40%,transparent);
   display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:28px}
-:is(:root,:root[data-theme]) .wt-rpe{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;font-size:10px;font-weight:700;letter-spacing:.03em;
-  line-height:1;white-space:nowrap;border:1px solid color-mix(in srgb,currentColor 45%,transparent)}
-:is(:root,:root[data-theme]) .wt-rpe i{width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 1.5px color-mix(in srgb,currentColor 55%,transparent)}
+:is(:root,:root[data-theme]) .wt-rpe{display:flex;align-items:center;gap:6px;width:100%;min-width:0;line-height:1;white-space:nowrap}
+:is(:root,:root[data-theme]) .wt-rpe em{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.08em;opacity:.7}
+:is(:root,:root[data-theme]) .wt-rpe b{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .wt-rpe-bar{flex:1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;min-width:44px;max-width:96px;margin-left:auto}
+:is(:root,:root[data-theme]) .wt-rpe-bar i{height:8px;background:currentColor;opacity:.22}
+:is(:root,:root[data-theme]) .wt-rpe-bar i.on{opacity:1}
 :is(:root,:root[data-theme]) .wt-act{position:absolute;top:6px;right:6px;z-index:2;display:flex;gap:3px;opacity:0;transition:opacity .18s}
 :is(:root,:root[data-theme]) .wt-act button{appearance:none;width:22px;height:22px;display:grid;place-items:center;padding:0;margin:0;
   border:0;border-radius:0;background:rgba(0,0,0,.32);color:#fff;font-size:11px;line-height:1;cursor:pointer;box-shadow:none}

@@ -909,14 +909,16 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
                 <svg className="wt-arr" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
               </div>
               <div className="wt-nm">{s.name||L('Seans','Session')}</div>
-              {sub&&<div className="wt-sub"><i aria-hidden="true"/><span>{sub}</span></div>}
+              {sub&&<div className="wt-sub"><span>{sub}</span></div>}
               <div className="wt-bot">{(()=>{
                 /* A match, a test day and a recovery session carry no planned RPE band. */
                 const fo=sesFocus(s);
                 if(isMatchSes(s)||sesKind(s)==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return<span/>;
                 const[rlo,rhi]=sesRpeRange(s);const rz=rpeZone(sesRpeTarget(s));
+                /* Hedef bant, 1–10'luk ölçekte dolu çubuklar: kartın kendi yazı renginde. */
                 return<span className="wt-rpe" title={L(`Hedeflenen RPE ${rlo}-${rhi} — ${rz.tr}`,`Target RPE ${rlo}-${rhi} — ${rz.en}`)}>
-                  <i style={{background:rz.c}}/>RPE {rlo}-{rhi}</span>;
+                  <em>RPE</em><b>{rlo}–{rhi}</b>
+                  <span className="wt-rpe-bar" aria-hidden="true">{Array.from({length:10},(_,i)=><i key={i} className={i+1>=rlo&&i+1<=rhi?'on':''}/>)}</span></span>;
               })()}</div>
             </div>);
           })}
@@ -976,7 +978,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               <svg className="mt-arr" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
             </div>
             <div className="mt-ti">{s0.name||L('Seans','Session')}</div>
-            {sub&&<div className="mt-sub"><i aria-hidden="true"/><span>{sub}</span></div>}
+            {sub&&<div className="mt-sub"><span>{sub}</span></div>}
             <div className="mt-bot">
               <span className="mt-more">{ss.length>1?L(`+${ss.length-1} diğer seans`,`+${ss.length-1} other ${ss.length>2?'sessions':'session'}`):auTxt}</span>
               <span className="mt-d">{d.getDate()}</span>
