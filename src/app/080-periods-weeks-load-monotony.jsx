@@ -377,7 +377,7 @@ function MonoBar({value}){
   </div>);
 }
 
-/* Athlete Load Board — per-athlete 7-day load, Mon–Sun RPE strip, zone, Mon–Sun Polar HR
+/* Athlete Load Board — per-athlete 7-day load, Mon–Sun RPE strip, Mon–Sun Polar HR
    zones & ACWR. The HR zone column reads the team's Polar sessions for the board's week
    (usePolarTeamRange, the same request the trend chart above makes for a 7-day window):
    each day the athlete's sessions' zone minutes summed, drawn as one stacked cell.
@@ -424,7 +424,6 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
           <th><div className="lb-rpe-hd">{L('7 günlük RPE','7-day RPE')}
             <div className="lb-rpe-days">{DN.map((d,i)=><span key={i}>{d[0]}</span>)}</div>
           </div></th>
-          <th>{L('Bölge','Zone')}</th>
           <th title={L('Polar antrenmanlarında bölgelerde geçen toplam dakika, gün gün. Renk günün ortalama bölgesi, alttaki şerit Z1→Z5 dağılımı; ayrıntı için kutunun üzerine gel','Total minutes in HR zones from Polar sessions, day by day. Colour is the day\'s average zone, the stripe below is the Z1→Z5 split; hover a cell for details')}><div className="lb-rpe-hd">{L('HR Zone · Polar (dk)','HR Zone · Polar (min)')}
             <div className="lb-rpe-days lb-hz-days">{DN.map((d,i)=><span key={i}>{d[0]}</span>)}</div>
           </div></th>
@@ -439,7 +438,6 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
             <span className="v">{fmtKg(r.lift.kg)}{r.lift.kg>0&&<small> kg</small>}</span>
             <span className="lb-bar"><i style={{width:`${Math.min(100,r.lift.kg/maxKg*100)}%`}}/></span></div></td>
           <td><RpeWeekStrip athlete={r.a} refDate={ref}/></td>
-          <td><span className="lb-zone"><span className="lb-zdot" style={{background:z.dot}}/>{exLabel(z.t)}</span></td>
           <td><PwZoneWeekStrip week={r.hrz} days={days7}/></td>
           <td><PwZoneWeekSum week={r.hrz}/></td>
           <td className="r"><span className="lb-acwr" style={{color:r.has?z.c:undefined}}>{r.has?r.acwr.toFixed(2):'—'}</span></td>
