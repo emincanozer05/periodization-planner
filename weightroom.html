@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="Ağırlık Salonu"/>
+<meta name="application-name" content="Ağırlık Salonu"/>
 <meta property="og:site_name" content="CoachOS"/>
 <meta property="og:type" content="website"/>
 <meta property="og:title" content="Ağırlık Salonu — set set kilo"/>
@@ -17,6 +18,36 @@
 <meta name="description" content="Setini bitirince kartına dokun, kaldırdığın kiloyu gir."/>
 <link rel="icon" href="logo-mark.png"/>
 <link rel="apple-touch-icon" href="icon-192.png"/>
+<!--
+  ANA EKRANA EKLE / UYGULAMA OLARAK YÜKLE — alerts.html ile aynı desen.
+  Kendi manifesti var (weightroom.webmanifest); manifest olmadan Chrome yükleme teklif etmiyordu.
+  Ana ekrandaki simge manifestteki start_url'den açılıyor ve statik manifestte token yok; iOS'ta
+  ana ekran uygulamasının depolaması Safari'ninkinden ayrı olduğu için localStorage da yetmiyor.
+  Bu yüzden token biliniyorsa (adresten ya da cihazdan) manifest burada, token start_url'nin #
+  kısmına konarak üretiliyor: # sunucuya gitmiyor. Kimlik (id) statik manifestinkiyle aynı.
+-->
+<link rel="manifest" href="weightroom.webmanifest" id="mf"/>
+<script>
+(function(){
+  try{
+    var k=(new URLSearchParams((location.hash||'').replace(/^#/,'')).get('k')||'').trim();
+    if(k){try{localStorage.setItem('coachos.wr.token',k);}catch(e){}}
+    else k=(localStorage.getItem('coachos.wr.token')||'').trim();
+    if(!k||!window.URL||!URL.createObjectURL||!window.Blob)return;
+    var u=function(p){return new URL(p,location.href).href;};
+    var page=u('weightroom.html');
+    var mf={name:'CoachOS Ağırlık Salonu',short_name:'Ağırlık Salonu',description:'Salondaki tablet: set set kilo girişi.',
+      lang:'tr',dir:'ltr',id:new URL(page).pathname,start_url:page+'#k='+encodeURIComponent(k),scope:page,
+      display:'standalone',display_override:['standalone','minimal-ui'],background_color:'#12171c',
+      theme_color:'#12171c',orientation:'any',categories:['health','sports'],
+      icons:[{src:u('icon-192.png'),sizes:'192x192',type:'image/png',purpose:'any'},
+             {src:u('icon-512.png'),sizes:'512x512',type:'image/png',purpose:'any'},
+             {src:u('icon-maskable-512.png'),sizes:'512x512',type:'image/png',purpose:'maskable'}]};
+    document.getElementById('mf').setAttribute('href',
+      URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'})));
+  }catch(e){/* statik manifest kalıyor */}
+})();
+</script>
 <!--
   AĞIRLIK SALONU MODU — salondaki TEK tablet, bütün takım.
   Koçun uygulamasında Takvim → "Ağırlık Salonu Modu" düğmesi bu sayfayı yeni sekmede açar:
@@ -492,7 +523,9 @@ function ensureSession(force){
 }
 
 /* ── Durum ───────────────────────────────────────────────────────────────── */
-var TOKEN=(function(){var m=(location.hash||'').match(/[#&]k=([^&]+)/);try{return m?decodeURIComponent(m[1]):'';}catch(e){return '';}})();
+/* Token adresin # kısmında; yoksa (ana ekran simgesi # kısmını kaybettiyse) bu cihazda en son açılan. */
+var TOKEN=(function(){var m=(location.hash||'').match(/[#&]k=([^&]+)/);var t='';try{t=m?decodeURIComponent(m[1]):'';}catch(e){}
+  if(!t){try{t=localStorage.getItem('coachos.wr.token')||'';}catch(e){}}return t;})();
 var DATE=todayStr();
 /* Gün seçici: dünden önceki gün … 6 gün sonrası (koçun uygulaması aynı pencereyi yayımlar).
    HAS[gün]: o gün kuvvet programı var mı (true / false / bilinmiyor). PICKED: koç ya da

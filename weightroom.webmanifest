@@ -1,0 +1,33 @@
+{
+  "//": [
+    "Ağırlık Salonu sayfasının (weightroom.html) kendi manifesti; alerts.webmanifest ile aynı",
+    "desen. Manifest olmadan Chrome 'Uygulamayı yükle / Ana ekrana ekle' teklif etmiyordu.",
+    "",
+    "KAPSAM './weightroom.html': CoachOS'un kapsamı './index.html', uyarı sayfasınınki",
+    "'./alerts.html'; kesişmedikleri için üçü aynı cihaza ayrı ayrı kurulabiliyor.",
+    "",
+    "TOKEN: tabletin linki weightroom.html#k=TOKEN. Bu dosyadaki start_url'de token yok;",
+    "token biliniyorsa weightroom.html bu manifestin bir kopyasını, start_url'ü '#k=TOKEN'",
+    "ile tamamlanmış olarak çalışma anında üretip <link rel=manifest>'e takıyor (sayfanın",
+    "başındaki betik). İkisinin alanları birebir aynı kalmak zorunda. iOS simgenin adını",
+    "weightroom.html'deki apple-mobile-web-app-title etiketinden okuyor."
+  ],
+  "name": "CoachOS Ağırlık Salonu",
+  "short_name": "Ağırlık Salonu",
+  "description": "Salondaki tablet: set set kilo girişi.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./weightroom.html",
+  "scope": "./weightroom.html",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#12171c",
+  "theme_color": "#12171c",
+  "orientation": "any",
+  "categories": ["health", "sports"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
