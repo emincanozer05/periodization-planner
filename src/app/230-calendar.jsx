@@ -233,7 +233,7 @@ function CwsStrainParts({load,mono}){
     <div className="cwf-t"><em>{L('Monotonluk','Monotony')}</em><b>{mono!=null?mono.toFixed(2):'—'}</b></div>
   </div>);
 }
-function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth}){
+function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth,headLeft}){
   const ref=parseD(selected.date);
   const weekStart=sow(ref);
   const weekEnd=addD(weekStart,6);
@@ -694,6 +694,9 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   {/* Controls only. The screen is named once, by the masthead above it — the calendar
       used to title itself as well, so the tab opened with the word "Calendar" twice. */}
   {!inlineOpen&&<div className="cal-head">
+    {/* The bar's left end: whatever the screen that owns this calendar puts there — the team
+        calendar's "Ağırlık Salonu Modu" (676). The controls stay pushed to the right. */}
+    {headLeft&&<div className="cal-head-l">{headLeft}</div>}
     <div className="calm-ctrl">
       <div className="calm-seg">
         <button className={calMode==='week'?'on':''} onClick={()=>setCalMode('week')}>{L('Hafta','Week')}</button>

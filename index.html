@@ -12541,6 +12541,51 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .ckc-go.has .ckc-lb{color:var(--text)}
 .ckc-go:hover .ckc-lb{color:var(--text)}
 .ckc-go{font-family:inherit}
+/* ═══════════════════════════════════════════════════════════════════════════
+   AĞIRLIK SALONU MODU — Takvim başlığının sol ucundaki düğme (676) ve Sporcu Yük
+   Panosu'ndaki "Kaldırılan yük" sütunu. En son yüklenen katman.
+   Düğme araç çubuğundaki düğmelerle aynı boyda; solda halter işareti kendi kutusunda,
+   sağda sekmenin dışarıda açıldığını söyleyen ok. Üzerine gelince ince bir ışık geçer,
+   ok sağ üste kayar. Az-hareket tercihinde hareketler kapalı.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.cal-head-l{margin-right:auto;display:flex;align-items:center;gap:12px;min-width:0;position:relative}
+.wr-cta{position:relative}
+.wr-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:11px;height:40px;padding:0 14px 0 5px;
+  border-radius:var(--r-md,8px);border:1px solid var(--border2);background:var(--panel);color:var(--text);
+  font-family:inherit;font-size:13px;font-weight:600;letter-spacing:-.005em;cursor:pointer;white-space:nowrap;
+  transition:border-color .2s ease,background .2s ease,transform .16s cubic-bezier(.22,.8,.24,1)}
+.wr-btn::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:35%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);transform:skewX(-18deg);opacity:0}
+.wr-btn:hover{border-color:var(--accent);background:var(--elevated,var(--panel))}
+.wr-btn:hover::after{opacity:1;animation:wrSheen .9s cubic-bezier(.22,.8,.24,1)}
+.wr-btn:active{transform:scale(.97)}
+.wr-btn:disabled{cursor:progress}
+.wr-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes wrSheen{from{left:-40%}to{left:120%}}
+.wr-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r-sm,6px);
+  background:var(--accent);color:var(--on-accent,#fff);flex:none;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.wr-btn:hover .wr-ic{transform:rotate(-12deg) scale(1.06)}
+.wr-btn.busy .wr-ic svg{animation:wrLift 1s ease-in-out infinite}
+@keyframes wrLift{0%,100%{transform:translateY(1.5px)}50%{transform:translateY(-2.5px)}}
+.wr-go{color:var(--muted);font-size:13px;transition:transform .25s cubic-bezier(.22,.8,.24,1),color .2s}
+.wr-btn:hover .wr-go{transform:translate(2px,-2px);color:var(--text)}
+.wr-msg{position:absolute;left:0;top:calc(100% + 8px);z-index:30;width:max-content;max-width:min(420px,80vw);
+  padding:9px 12px;border-radius:var(--r-md,8px);background:var(--elevated,#1c1c1c);border:1px solid var(--border2);
+  color:var(--text2);font-size:12.5px;line-height:1.45;white-space:normal;box-shadow:0 14px 34px -16px rgba(0,0,0,.7);
+  animation:wrMsg .28s cubic-bezier(.22,.8,.24,1) both}
+.wr-msg.err{border-color:rgba(244,63,94,.5);color:#fda4af}
+.wr-msg a{margin-left:8px;color:var(--accent);font-weight:600}
+@keyframes wrMsg{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(max-width:720px){.cal-head-l{margin-right:0;width:100%}.wr-btn{width:100%}.wr-go{margin-left:auto}}
+
+/* Sporcu Yük Panosu → Kaldırılan yük (kg): AU sütunundan ayrılsın diye yeşil çubuk. */
+.lb-lift .v small{font-size:11px;font-weight:600;color:var(--muted)}
+:is(:root,:root[data-theme]) .lb-lift .lb-bar i{background:#22c55e}
+
+@media (prefers-reduced-motion:reduce){
+  .wr-btn,.wr-ic,.wr-go,.wr-msg{transition:none;animation:none}
+  .wr-btn:hover::after,.wr-btn.busy .wr-ic svg{animation:none}
+}
 </style>
 </head>
 <body>
@@ -16533,15 +16578,21 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
     const l7=athLoadSum(a,fmt(addD(parseD(ref),-6)),ref);
     const w=athLoadWindows(a,ref);
     return{a,name:a.name||'—',pos:posOf(a.position),l7,acwr:athACWR(a,ref),has:w.ch>0,
-      hrz:pwAthZoneWeek(pById.get(String(a.id)),days7)};
+      hrz:pwAthZoneWeek(pById.get(String(a.id)),days7),
+      /* Kaldırılan yük: aynı 7 günde antrenman günlüğüne (Ağırlık Salonu Modu / lift.html)
+         işlenen setlerin kg × tekrar toplamı (676 → wrLifted). AU değil, kilogram. */
+      lift:wrLifted(a,fmt(addD(parseD(ref),-6)),ref)};
   });
   const maxL7=Math.max(1,...rows.map(r=>r.l7));
-  const sorted=[...rows].sort((x,y)=>lbSort==='az'?x.name.localeCompare(y.name):y.l7-x.l7);
+  const maxKg=Math.max(1,...rows.map(r=>r.lift.kg));
+  const sorted=[...rows].sort((x,y)=>lbSort==='az'?x.name.localeCompare(y.name):lbSort==='kg'?y.lift.kg-x.lift.kg:y.l7-x.l7);
+  const fmtKg=v=>v?v.toLocaleString('en-US').replace(/,/g,'.'):'·';
   return(<div className="panel lb-wrap">
     <div className="lb-head">
       <div className="lb-title">{L('Sporcu Yük Panosu','Athlete Load Board')}<span className="lb-sub">{L('7 günlük yük · haftalık RPE','7-day load · weekly RPE')}</span></div>
       <div className="lb-seg">
         <button className={lbSort==='load'?'on':''} onClick={()=>setLbSort('load')}>{L('Yüke göre','By load')}</button>
+        <button className={lbSort==='kg'?'on':''} onClick={()=>setLbSort('kg')}>{L('Kg\'a göre','By kg')}</button>
         <button className={lbSort==='az'?'on':''} onClick={()=>setLbSort('az')}>A–Z</button>
       </div>
     </div>
@@ -16550,6 +16601,7 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
       <table className="lb-tbl">
         <thead><tr>
           <th>{L('Sporcu','Athlete')}</th><th>{L('7 günlük yük','7-day load')}</th>
+          <th title={L('Ağırlık Salonu Modu\'nda (ve antrenman günlüğünde) girilen setlerden: son 7 günde kaldırılan toplam yük, kg × tekrar','From the sets entered in Weight Room Mode (and the training log): total load lifted in the last 7 days, kg × reps')}>{L('Kaldırılan yük (kg)','Load lifted (kg)')}</th>
           {/* Day initials sit under the column label, on the same 27px grid as the
               squares below, so a coach can read which weekday a value belongs to. */}
           <th><div className="lb-rpe-hd">{L('7 günlük RPE','7-day RPE')}
@@ -16566,6 +16618,9 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
         <tbody>{sorted.map((r,ri)=>{const z=acwrZoneOf(r.acwr,r.has);return(<tr key={ri}>
           <td><div className="lb-ath"><div className="lb-av">{r.a.photo?<img src={mediaSrc(r.a.photo)} alt=""/>:initials(r.name)}</div><div className="lb-nm"><span className="lb-name">{r.name}</span>{r.pos&&<span className="lb-pos">{r.pos}</span>}</div></div></td>
           <td><div className="lb-load"><span className="v">{r.l7?r.l7.toLocaleString('en-US').replace(/,/g,'.'):'·'}</span><span className="lb-bar"><i style={{width:`${Math.min(100,r.l7/maxL7*100)}%`}}/></span></div></td>
+          <td><div className="lb-load lb-lift" title={r.lift.last?L(`${r.lift.n} seans · son: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg`,`${r.lift.n} session(s) · last: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg`):L('Son 7 günde girilmiş set yok','No sets entered in the last 7 days')}>
+            <span className="v">{fmtKg(r.lift.kg)}{r.lift.kg>0&&<small> kg</small>}</span>
+            <span className="lb-bar"><i style={{width:`${Math.min(100,r.lift.kg/maxKg*100)}%`}}/></span></div></td>
           <td><RpeWeekStrip athlete={r.a} refDate={ref}/></td>
           <td><span className="lb-zone"><span className="lb-zdot" style={{background:z.dot}}/>{exLabel(z.t)}</span></td>
           <td><PwZoneWeekStrip week={r.hrz} days={days7}/></td>
@@ -23255,7 +23310,7 @@ function CwsStrainParts({load,mono}){
     <div className="cwf-t"><em>{L('Monotonluk','Monotony')}</em><b>{mono!=null?mono.toFixed(2):'—'}</b></div>
   </div>);
 }
-function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth}){
+function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth,headLeft}){
   const ref=parseD(selected.date);
   const weekStart=sow(ref);
   const weekEnd=addD(weekStart,6);
@@ -23716,6 +23771,9 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   {/* Controls only. The screen is named once, by the masthead above it — the calendar
       used to title itself as well, so the tab opened with the word "Calendar" twice. */}
   {!inlineOpen&&<div className="cal-head">
+    {/* The bar's left end: whatever the screen that owns this calendar puts there — the team
+        calendar's "Ağırlık Salonu Modu" (676). The controls stay pushed to the right. */}
+    {headLeft&&<div className="cal-head-l">{headLeft}</div>}
     <div className="calm-ctrl">
       <div className="calm-seg">
         <button className={calMode==='week'?'on':''} onClick={()=>setCalMode('week')}>{L('Hafta','Week')}</button>
@@ -59417,6 +59475,276 @@ function LiftSync({team,sync}){
    sporcunun günlüğü artık İçsel Yük formunun açık uçlu soruları (670). Daha önce açılmış
    otomatik yayın (LiftSync) ve gelen kayıtlar (LiftInbox) eski linkler için çalışmaya devam ediyor. */
 
+/* ═════════════════════════════════════════════════════════════════════
+   AĞIRLIK SALONU MODU / WEIGHT ROOM MODE — tek tablet, bütün takım (weightroom.html)
+
+   Kuvvet antrenmanında salonda tek bir tablet durur. Sporcu setini bitirince tablete gelir,
+   kendi kartına dokunur, o günkü programında yazan egzersizlerin altına set set kaldırdığı
+   kiloyu girer. Antrenman bitince koç "Antrenmanı sonlandır"a basar: her sporcunun girdiği
+   setler tek bir günlük kaydı olarak gönderilir ve kaldırılan toplam yük (kg × tekrar)
+   Sporcu Yük Panosu'nda görünür.
+
+     1) YAYIN    Takvim'deki "Ağırlık Salonu Modu" düğmesi o günün (ve sonraki 6 günün)
+                 programını TEK bir dokümana yazar: `lift_plans/<token>__wr_<tarih>`.
+                 İçinde kadro (ad, forma no, mevki, küçük fotoğraf) ve her sporcunun kendi
+                 takviminden YALNIZCA kuvvet (S&C) bloklarındaki egzersizler: ad, set, tekrar,
+                 hedef kilo, koçun notu, görsel. Takım antrenmanı / maç / test seansları ve top
+                 blokları gelmez (liftPlanForDay ile aynı süzgeç). Görseller ayrı bir `imgs`
+                 haritasında, aynı görsel bir kez.
+                 Doküman mevcut lift_plans kuralına uyar (ad token ile başlar, `items` ≤ 40):
+                 güvenlik kuralına ve sunucuya dokunulmadı.
+     2) TABLET   weightroom.html#k=<token> — check-in linkleriyle AYNI takım token'ı. Sayfa
+                 dokümanı dinler: koç takvimi değiştirirse tablet kendiliğinden güncellenir.
+                 Girilen kilolar tabletin kendisinde saklanır (ekran kapansa da kaybolmaz).
+     3) KAYIT    "Antrenmanı sonlandır": her sporcu için bir `lift_logs` dokümanı, antrenman
+                 günlüğüyle (lift.html) aynı biçimde. Sunucu (ya da açık koç uygulaması,
+                 LiftInbox) bunu sporcunun `liftLog` kaydına işler; aynı gün + aynı plan için
+                 ikinci gönderim birincinin ÜZERİNE yazar, yeni satır açmaz.
+     4) PANO     AthleteLoadBoard (080) "Kaldırılan yük" sütunu: tahtadaki 7 günde
+                 liftLog'daki setlerin kg × tekrar toplamı (wrLifted).
+
+   Otomatik yayın (WeightRoomSync) yalnızca koç düğmeye bir kez bastıktan sonra açılır
+   (`team.checkin.wr`); değişmeyen doküman yeniden yazılmaz (içerik damgası).
+   ═════════════════════════════════════════════════════════════════════ */
+const WR_WIN_FWD=6;                               // yayın penceresi: bugün … +6 gün
+const WR_MAX_BYTES=900000;                        // Firestore dokümanı en çok 1 MB
+const WR_IMG_PX=420;                              // egzersiz görselinin uzun kenarı (gömülü kopya)
+
+const wrDocId=(token,date)=>`${token}__wr_${date}`;
+function weightRoomUrl(token){
+  return `${shareBase()}weightroom.html#k=${encodeURIComponent(token)}`;
+}
+function wrWindow(){
+  const out=[];
+  for(let i=0;i<=WR_WIN_FWD;i++)out.push(fmt(addD(today,i)));
+  return out;
+}
+
+/* Egzersiz görselinin tablete gidecek hali. Paylaşılabilir adresi olan görsel (Storage,
+   Drive, videonun küçük resmi) adresiyle gider; yalnızca bu cihazda duran ya da veriye
+   gömülü görsel küçültülmüş bir JPEG kopyası olarak (uzun kenar 420 px). Çizilemiyorsa ''. */
+const _wrThumbs=new Map();
+function wrThumb(src){
+  return new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+        if(!w||!h){res('');return;}
+        const s=Math.min(1,WR_IMG_PX/Math.max(w,h));
+        const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));
+        const ctx=c.getContext('2d');
+        // Saydam zeminli çizimler JPEG'de siyaha dönmesin: tabletteki görsel kutusu da açık zeminli.
+        ctx.fillStyle='#f4f5f6';ctx.fillRect(0,0,c.width,c.height);
+        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+        ctx.drawImage(img,0,0,c.width,c.height);
+        const d=c.toDataURL('image/jpeg',0.74);
+        res(d.indexOf('data:image/jpeg')===0&&d.length<160000?d:'');
+      }catch(e){res('');}
+    };
+    img.onerror=()=>res('');
+    img.src=src;
+  });
+}
+async function wrExImage(v){
+  if(!v||typeof v!=='string'||!hasMedia(v))return '';
+  const url=rosterPhotoUrl(v);
+  if(url)return url;
+  const src=String(mediaSrc(v)||'');
+  if(!src||src===LM_BLANK||!/^(data:image|blob:)/.test(src))return '';
+  const key=rosterPhotoSig(v);
+  if(!_wrThumbs.has(key))_wrThumbs.set(key,wrThumb(src));
+  return _wrThumbs.get(key);
+}
+
+/* Bir sporcunun o günkü kuvvet programı, görsel adayıyla birlikte. Süzgeç ve alanlar
+   antrenman günlüğününkiyle (liftPlanForDay) aynı; üstüne satırın ya da kütüphanenin görseli. */
+function wrAthPlan(a,date){
+  const plan=liftPlanForDay(a,date);
+  const day=((a.days||{})[date])||{};
+  return plan.items.map(it=>{
+    const[si,bi,ei]=String(it.k).split('.').map(Number);
+    const blk=((((day.sessions||[])[si]||{}).blocks)||[])[bi]||{};
+    const row=(blk.exercises||[])[ei]||{};
+    const hit=exLibHit(it.n);
+    const raw=[row.image,hit&&hit.image].find(v=>typeof v==='string'&&hasMedia(v))||'';
+    return{it,raw};
+  });
+}
+
+/* Bir günün dokümanı; o gün kimsenin kuvvet programı yoksa null. */
+async function wrBuildDoc(uid,team,token,date){
+  const roster=(team.athletes||[]).filter(a=>a&&a.id&&(a.name||'').trim());
+  const plans=roster.map(a=>({a,ex:wrAthPlan(a,date)}));
+  if(!plans.some(p=>p.ex.length))return null;
+  /* Kurala göre en çok 40 satır: programı olanlar önce, sonra forma numarası. */
+  const numOf=a=>{const n=parseInt(a.number,10);return isNaN(n)?999:n;};
+  plans.sort((p,q)=>(q.ex.length?1:0)-(p.ex.length?1:0)||numOf(p.a)-numOf(q.a)||byAthleteName(p.a,q.a));
+  const imgs={},imgKey=new Map();
+  const items=[];
+  for(const{a,ex}of plans.slice(0,40)){
+    const rows=[];
+    for(const{it,raw}of ex){
+      let ik='';
+      if(raw){
+        if(!imgKey.has(raw)){
+          const u=await wrExImage(raw).catch(()=>'');
+          const k=u?('i'+imgKey.size):'';
+          imgKey.set(raw,k);
+          if(k)imgs[k]=u;
+        }
+        ik=imgKey.get(raw);
+      }
+      rows.push({k:it.k,n:it.n,b:it.b,ss:it.ss,s:it.s,r:it.r,l:it.l,kg:it.kg,note:it.note,img:ik});
+    }
+    const o={id:String(a.id),name:String(a.name).trim().slice(0,60),num:String(a.number==null?'':a.number).slice(0,4),
+      pos:String(POS_FULL[a.position]||a.position||'').slice(0,24),ex:rows};
+    const ph=await rosterPhoto(a.photo).catch(()=>'');
+    if(ph)o.photo=ph;
+    items.push(o);
+  }
+  const titles=[...new Set(plans.map(p=>liftPlanForDay(p.a,date).title).filter(Boolean))];
+  const body={coachUid:uid,teamId:team.id,token,kind:'wr',date,
+    teamName:String((team.setup&&team.setup.teamName)||'').slice(0,80),
+    title:titles.join(' · ').slice(0,120),items,imgs};
+  /* 1 MB sınırı: önce gömülü sporcu fotoğrafları, sonra gömülü egzersiz görselleri (en
+     büyükten) düşer. Adresle giden görseller birkaç yüz bayt, onlara dokunulmaz. */
+  const size=()=>JSON.stringify(body).length;
+  if(size()>WR_MAX_BYTES)items.forEach(o=>{if(o.photo&&o.photo.indexOf('data:')===0)delete o.photo;});
+  if(size()>WR_MAX_BYTES){
+    const big=Object.keys(imgs).filter(k=>imgs[k].indexOf('data:')===0).sort((x,y)=>imgs[y].length-imgs[x].length);
+    for(const k of big){if(size()<=WR_MAX_BYTES)break;delete imgs[k];}
+  }
+  return body;
+}
+
+const WR_REV_KEY=teamId=>'coachos.wr.rev.'+teamId;
+function wrReadCache(teamId){try{return JSON.parse(localStorage.getItem(WR_REV_KEY(teamId))||'{}')||{};}catch(e){return{};}}
+function wrWriteCache(teamId,c){try{localStorage.setItem(WR_REV_KEY(teamId),JSON.stringify(c));}catch(e){}}
+
+/* Yayımla: değişen günleri yaz, programı kalkan günü sil. {written,deleted,total,today}. */
+async function publishWeightRoom(uid,team,token,opts){
+  const fb=FB();
+  if(!fb||!uid||!token)throw new Error(L('Önce giriş yap.','Sign in first.'));
+  const dates=(opts&&opts.dates)||wrWindow();
+  const cache=(opts&&opts.force)?{}:wrReadCache(team.id);
+  const col=fb.firestore().collection(LIFT_PLANS);
+  let written=0,deleted=0,total=0;
+  const next={...wrReadCache(team.id)};
+  for(const d of dates){
+    const id=wrDocId(token,d);
+    const body=await wrBuildDoc(uid,team,token,d);
+    if(!body){
+      if(cache[id]){await col.doc(id).delete().catch(()=>{});deleted++;}
+      delete next[id];
+      continue;
+    }
+    total++;
+    const rev=liftHash(body);
+    if(cache[id]!==rev){
+      await col.doc(id).set({...body,rev,updatedAt:new Date().toISOString()});
+      written++;
+    }
+    next[id]=rev;
+  }
+  /* Geçmiş günlerin damgası önbellekten düşer; dokümanları kalır (tablet o günü kapatabilsin). */
+  const keep=fmt(addD(today,-2));
+  Object.keys(next).forEach(id=>{const m=id.match(/__wr_(\d{4}-\d{2}-\d{2})$/);if(m&&m[1]<keep)delete next[id];});
+  wrWriteCache(team.id,next);
+  return{written,deleted,total,today:dates.includes(fmt(today))&&!!next[wrDocId(token,fmt(today))]};
+}
+
+/* ---- Pano: kaldırılan yük ---- */
+/* [from, to] aralığında liftLog'daki setlerin kg × tekrar toplamı, seans sayısı ve son seans. */
+function wrLifted(a,from,to){
+  let kg=0,n=0,last=null;
+  (a&&a.liftLog||[]).forEach(e=>{
+    if(!e||!e.date||e.date<from||e.date>to)return;
+    const v=liftEntryStats(e).vol;
+    kg+=v;n++;
+    if(!last||e.date>=last.date)last={date:e.date,kg:v};
+  });
+  return{kg:Math.round(kg),n,last};
+}
+
+/* ---- Takvim başlığındaki düğme ---- */
+function WeightRoomButton({team,sync,setData}){
+  const user=sync&&sync.user,status=sync&&sync.status;
+  const cfg=(team&&team.checkin)||{};
+  const[busy,setBusy]=useState(false);
+  const[msg,setMsg]=useState(null);       // {t:'err'|'info',m,url?}
+  useEffect(()=>{if(!msg)return;const t=setTimeout(()=>setMsg(null),msg.t==='err'?9000:6000);return()=>clearTimeout(t);},[msg]);
+  const saveCfg=upd=>setData(prev=>({...prev,teams:(prev.teams||[]).map(t=>
+    t.id===team.id?{...t,checkin:{...(t.checkin||{}),...upd}}:t)}));
+  const go=async()=>{
+    if(busy)return;
+    setMsg(null);
+    /* Sekme TIKLAMA ANINDA açılır: yayım bitince açılan sekmeyi tarayıcı açılır pencere
+       sayıp engelliyor. Önce boş açılır, yayım bitince adrese gider. */
+    let w=null;
+    try{
+      w=window.open('','_blank');
+      if(w&&w.document){
+        w.document.title=L('Ağırlık Salonu','Weight Room');
+        w.document.body.style.cssText='margin:0;background:#12171c;color:#8a96a1;font:600 14px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;letter-spacing:.08em;text-transform:uppercase';
+        w.document.body.textContent=L('Hazırlanıyor…','Preparing…');
+      }
+    }catch(e){}
+    setBusy(true);
+    try{
+      if(!user)throw new Error(L('Önce giriş yap — tablet sayfası koç hesabına bağlanıyor.','Sign in first — the tablet page is tied to the coach account.'));
+      if(status!=='synced')throw new Error(L('Veriler buluttan henüz inmedi. Birkaç saniye bekleyip tekrar dene.','Data has not loaded from the cloud yet. Wait a few seconds and try again.'));
+      let token=cfg.token||null;
+      const upd={wr:true};
+      if(!token){
+        /* Check-in linki hiç oluşturulmadıysa burada oluşturulur: tabletin kayıtları o
+           linkin arkasındaki kayda (koç + takım) göre kabul ediliyor. */
+        token=newCheckinToken();
+        await publishCheckinLink(user.uid,team,token);
+        Object.assign(upd,{token,rev:checkinRev(team),publishedAt:new Date().toISOString()});
+      }
+      const r=await publishWeightRoom(user.uid,team,token,{dates:[fmt(today)]});
+      if(!cfg.wr||upd.token)saveCfg(upd);
+      const url=weightRoomUrl(token);
+      if(w&&!w.closed)w.location.href=url;
+      else if(!window.open(url,'_blank'))setMsg({t:'info',m:L('Tarayıcı yeni sekmeyi engelledi.','The browser blocked the new tab.'),url});
+      if(!r.today)setMsg({t:'info',m:L('Bugün takvimde kuvvet (S&C) programı yok — tablet boş kadroyu gösterecek.','There is no strength (S&C) programme on today\'s calendar — the tablet will show an empty board.')});
+      /* Haftanın geri kalanı arkada: tablet yarın da hazır olsun. */
+      publishWeightRoom(user.uid,team,token).catch(e=>console.warn('weight room publish',e));
+    }catch(e){
+      try{if(w&&!w.closed)w.close();}catch(_){}
+      setMsg({t:'err',m:(e&&e.message)||String(e)});
+    }finally{setBusy(false);}
+  };
+  return(<div className="wr-cta">
+    <button type="button" className={'wr-btn'+(busy?' busy':'')} onClick={go} disabled={busy}
+      title={L('Tek tablet üzerinden set set kilo girişi: o günün kuvvet programı yeni sekmede açılır','Set-by-set load entry on one shared tablet: today\'s strength programme opens in a new tab')}>
+      <span className="wr-ic" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6.5 7v10"/><path d="M17.5 7v10"/><path d="M3.5 9.5v5"/><path d="M20.5 9.5v5"/><path d="M6.5 12h11"/></svg>
+      </span>
+      <span className="wr-tx">{busy?L('Hazırlanıyor…','Preparing…'):L('Ağırlık Salonu Modu','Weight Room Mode')}</span>
+      <span className="wr-go" aria-hidden="true">↗</span>
+    </button>
+    {msg&&<div className={'wr-msg '+msg.t} role="status">{msg.m}
+      {msg.url&&<a href={msg.url} target="_blank" rel="noopener">{L('Sekmeyi aç','Open the tab')}</a>}</div>}
+  </div>);
+}
+
+/* Otomatik yayın: koç modu bir kez açtıysa, takvim (ya da kütüphanedeki görseller)
+   değiştikten 5 sn sonra değişen günler yeniden yayımlanır — tablet açıkken de güncellenir. */
+function WeightRoomSync({team,sync}){
+  const user=sync&&sync.user,status=sync&&sync.status;
+  const cfg=(team&&team.checkin)||{};
+  const on=!!(cfg.wr&&cfg.token);
+  const libV=useLibVersion();
+  useEffect(()=>{
+    if(!on||!user||status!=='synced')return;
+    const t=setTimeout(()=>{publishWeightRoom(user.uid,team,cfg.token).catch(e=>console.warn('weight room publish',e));},5000);
+    return()=>clearTimeout(t);
+  },[on,user&&user.uid,status,team&&team.id,team&&team.athletes,team&&team.setup,cfg.token,libV]);
+  return null;
+}
 /* =========================================================
    WELLNESS ALERTS — the coach's side
    ========================================================= */
@@ -61691,7 +62019,8 @@ function App(){
         <CalendarView days={team.days} selected={selected} setSelected={setSelected} goDayView={goDayView} weeks={weeks}
         setup={team.setup} labelOwner={team.setup.teamName} athletes={team.athletes||[]} staff={team.staff||[]} exercises={data.exercises||[]}
         saveDays={d=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,days:d}:t)}))}
-        saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}/>
+        saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}
+        headLeft={!clubMember?<WeightRoomButton team={team} sync={sync} setData={setData}/>:null}/>
         <TeamInsights days={team.days} athletes={team.athletes||[]} refDate={selected.date} setup={team.setup}/></>}
       {view==='program'&&<Planner days={team.days} setup={team.setup} dateKey={dayKey} setDateKey={setDayKey} labelOwner={team.setup.teamName}
         athletes={team.athletes||[]} asTeam={team}
@@ -61726,6 +62055,8 @@ function App(){
         programlar sporcuya otomatik yayımlanır. */}
     {!clubMember&&<LiftInbox sync={sync} setData={setData}/>}
     {!clubMember&&<LiftSync team={team} sync={sync}/>}
+    {/* Ağırlık Salonu Modu (676): koç modu bir kez açtıysa tabletteki program takvimle güncel kalır. */}
+    {!clubMember&&<WeightRoomSync team={team} sync={sync}/>}
     {/* Aynı sebeple burada: sunucunun uyarıyı kime göndereceğini bildiği kadro
         özeti, koç hangi ekranda olursa olsun — ve HANGİ TAKIMA bakıyor olursa
         olsun — güncel tutulur. */}

@@ -1,0 +1,45 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   AĞIRLIK SALONU MODU — Takvim başlığının sol ucundaki düğme (676) ve Sporcu Yük
+   Panosu'ndaki "Kaldırılan yük" sütunu. En son yüklenen katman.
+   Düğme araç çubuğundaki düğmelerle aynı boyda; solda halter işareti kendi kutusunda,
+   sağda sekmenin dışarıda açıldığını söyleyen ok. Üzerine gelince ince bir ışık geçer,
+   ok sağ üste kayar. Az-hareket tercihinde hareketler kapalı.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.cal-head-l{margin-right:auto;display:flex;align-items:center;gap:12px;min-width:0;position:relative}
+.wr-cta{position:relative}
+.wr-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:11px;height:40px;padding:0 14px 0 5px;
+  border-radius:var(--r-md,8px);border:1px solid var(--border2);background:var(--panel);color:var(--text);
+  font-family:inherit;font-size:13px;font-weight:600;letter-spacing:-.005em;cursor:pointer;white-space:nowrap;
+  transition:border-color .2s ease,background .2s ease,transform .16s cubic-bezier(.22,.8,.24,1)}
+.wr-btn::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:35%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);transform:skewX(-18deg);opacity:0}
+.wr-btn:hover{border-color:var(--accent);background:var(--elevated,var(--panel))}
+.wr-btn:hover::after{opacity:1;animation:wrSheen .9s cubic-bezier(.22,.8,.24,1)}
+.wr-btn:active{transform:scale(.97)}
+.wr-btn:disabled{cursor:progress}
+.wr-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes wrSheen{from{left:-40%}to{left:120%}}
+.wr-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r-sm,6px);
+  background:var(--accent);color:var(--on-accent,#fff);flex:none;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.wr-btn:hover .wr-ic{transform:rotate(-12deg) scale(1.06)}
+.wr-btn.busy .wr-ic svg{animation:wrLift 1s ease-in-out infinite}
+@keyframes wrLift{0%,100%{transform:translateY(1.5px)}50%{transform:translateY(-2.5px)}}
+.wr-go{color:var(--muted);font-size:13px;transition:transform .25s cubic-bezier(.22,.8,.24,1),color .2s}
+.wr-btn:hover .wr-go{transform:translate(2px,-2px);color:var(--text)}
+.wr-msg{position:absolute;left:0;top:calc(100% + 8px);z-index:30;width:max-content;max-width:min(420px,80vw);
+  padding:9px 12px;border-radius:var(--r-md,8px);background:var(--elevated,#1c1c1c);border:1px solid var(--border2);
+  color:var(--text2);font-size:12.5px;line-height:1.45;white-space:normal;box-shadow:0 14px 34px -16px rgba(0,0,0,.7);
+  animation:wrMsg .28s cubic-bezier(.22,.8,.24,1) both}
+.wr-msg.err{border-color:rgba(244,63,94,.5);color:#fda4af}
+.wr-msg a{margin-left:8px;color:var(--accent);font-weight:600}
+@keyframes wrMsg{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(max-width:720px){.cal-head-l{margin-right:0;width:100%}.wr-btn{width:100%}.wr-go{margin-left:auto}}
+
+/* Sporcu Yük Panosu → Kaldırılan yük (kg): AU sütunundan ayrılsın diye yeşil çubuk. */
+.lb-lift .v small{font-size:11px;font-weight:600;color:var(--muted)}
+:is(:root,:root[data-theme]) .lb-lift .lb-bar i{background:#22c55e}
+
+@media (prefers-reduced-motion:reduce){
+  .wr-btn,.wr-ic,.wr-go,.wr-msg{transition:none;animation:none}
+  .wr-btn:hover::after,.wr-btn.busy .wr-ic svg{animation:none}
+}
