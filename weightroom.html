@@ -110,7 +110,7 @@ button{font-family:inherit}
 /* TR / EN */
 .langbar{max-width:1100px;margin:0 auto;position:relative;height:0;z-index:20}
 .seg{position:absolute;right:24px;top:15px;display:inline-grid;grid-template-columns:1fr 1fr;
-  background:#232b32;border-radius:10px;padding:3px}
+  background:#232b32;border-radius:10px;padding:3px;view-transition-name:wrlang}
 .seg::before{content:'';position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:7px;background:#3a454f;transition:transform .34s var(--ease)}
 .seg[data-lang=en]::before{transform:translateX(100%)}
 .seg button{position:relative;border:0;background:none;color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.08em;cursor:pointer;border-radius:7px;padding:6px 12px;transition:color .2s}
@@ -284,6 +284,110 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .empty{margin-top:14px;padding:22px;border-radius:var(--r-card);background:var(--panel);color:var(--muted);font-size:14px;line-height:1.55}
 .empty b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
 
+/* ── Fazlar ────────────────────────────────────────────────────────────────
+   Sporcunun ekranı: önce fazlar (satır satır, sırayla), faza dokununca o fazın egzersizleri.
+   Her fazın kendi rengi (--c): solda ince şerit, sıra numarası ve şeritteki nokta o renkte.
+   Sıradaki faz (ilk bitmemiş) renkli çerçeve ve "Sıradaki" etiketiyle öne çıkar; biten faz yeşil. */
+.topline{display:flex;align-items:center;gap:14px;min-height:44px;flex-wrap:wrap}
+.chev{display:inline-flex}
+.phs{display:flex;flex-direction:column;gap:10px}
+.ph{position:relative;display:grid;grid-template-columns:62px minmax(0,1fr) auto auto 22px;align-items:center;gap:18px;width:100%;
+  min-height:112px;padding:18px 20px 22px 18px;border:0;border-radius:var(--r-card);background:var(--panel);color:var(--text);text-align:left;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px -18px rgba(0,0,0,.6);overflow:hidden;
+  transition:transform .22s var(--ease),background .2s,box-shadow .25s}
+.ph::before{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;background:var(--c);opacity:.85}
+.ph::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .3s}
+@media (hover:hover){.ph:hover{transform:translateY(-2px);background:#232b33;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 36px -18px rgba(0,0,0,.75)}
+  .ph:hover>.chev{transform:translateX(3px);color:var(--text)}}
+.ph:active{transform:scale(.985)}
+.ph.next::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
+.ph.full::after{box-shadow:inset 0 0 0 1.5px rgba(31,223,106,.5)}
+.ph.full::before{background:var(--green)}
+.ph-i{display:grid;place-items:center;width:62px;height:62px;border-radius:14px;
+  background:color-mix(in srgb,var(--c) 14%,#232b32);font-family:var(--mono);font-size:22px;font-weight:600;color:var(--c);letter-spacing:-.02em}
+.ph.full .ph-i{background:var(--green-bg);color:var(--green)}
+.ph-m{min-width:0}
+.ph-nr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ph-n{font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.2;overflow-wrap:anywhere}
+.ph-tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.ph-tag.nx{background:color-mix(in srgb,var(--c) 18%,transparent);color:color-mix(in srgb,var(--c) 70%,#fff)}
+.ph-tag.ok{background:var(--green-bg);color:var(--green)}
+.ph-d{margin-top:3px;font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ph-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:9px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:var(--text2);text-transform:uppercase}
+.ph-meta i{width:3px;height:3px;border-radius:50%;background:var(--dim)}
+.ph-th{display:flex;align-items:center;padding-left:14px}
+.th{position:relative;width:52px;height:52px;margin-left:-14px;border-radius:12px;overflow:hidden;background:#f4f5f6;
+  box-shadow:0 0 0 3px var(--panel);display:grid;place-items:center;flex:none;transition:transform .3s var(--spring)}
+.th img{width:100%;height:100%;object-fit:contain;display:block}
+.th.none{background:linear-gradient(135deg,#2b343c,#222a31);font-family:var(--mono);font-size:13px;font-weight:600;color:rgba(255,255,255,.4)}
+.th.more{background:#2b343c;font-size:12.5px;font-weight:800;color:var(--text2);letter-spacing:-.01em}
+@media (hover:hover){.ph:hover .th{transform:translateY(-2px)}.ph:hover .th:nth-child(2){transition-delay:.03s}.ph:hover .th:nth-child(3){transition-delay:.06s}.ph:hover .th:nth-child(4){transition-delay:.09s}}
+.ph-p{text-align:right;min-width:64px}
+.ph-p b{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
+.ph-p span{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ph.full .ph-p b{color:var(--green)}
+.ph>.chev{color:var(--muted);transition:transform .25s var(--ease),color .2s}
+.ph-bar{position:absolute;left:18px;right:20px;bottom:10px;height:3px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+.ph-bar i{display:block;height:100%;border-radius:inherit;background:var(--green);transform-origin:left;transform:scaleX(var(--f,0));transition:transform .6s var(--ease)}
+@media (max-width:700px){.ph-th{display:none}.ph{grid-template-columns:50px minmax(0,1fr) auto 18px;gap:14px;padding:16px 16px 20px 14px;min-height:96px}
+  .ph-i{width:50px;height:50px;font-size:18px;border-radius:12px}.ph-n{font-size:17px}.ph-p b{font-size:19px}}
+.intro .ph{animation:rise .55s var(--ease) calc(var(--o,0)*48ms) both}
+
+/* Faz ekranı: üstte geri + küçük sporcu kimliği, altında faz şeridi, fazın başlığı, egzersizler. */
+.mini{display:flex;align-items:center;gap:11px;min-width:0;padding-left:4px}
+.mini .av{width:46px;height:46px;padding:3px}
+.mini .av::before{-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px))}
+.mini .av-in{font-size:13px}
+.mini-id{min-width:0}
+.mini-n{font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 330px)}
+/* Telefonda dil anahtarına çarpmasın: kimlik geri düğmesinin altına iner. */
+@media (max-width:600px){.topline{row-gap:12px}.mini{flex-basis:100%;padding-left:0}.mini-n{max-width:calc(100vw - 100px)}}
+.mini-s{margin-top:2px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;font-variant-numeric:tabular-nums}
+.ptabs{position:relative;display:flex;gap:8px;overflow-x:auto;margin:18px -2px 0;padding:2px 2px 6px;scrollbar-width:none;view-transition-name:wr-tabs}
+.ptabs::-webkit-scrollbar{display:none}
+.ptab{position:relative;flex:none;display:inline-flex;align-items:center;gap:9px;height:48px;padding:0 16px 0 12px;border:0;border-radius:12px;
+  background:#232b32;color:var(--text2);font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;
+  transition:background .25s var(--ease),color .25s,transform .18s var(--ease),box-shadow .3s}
+.pt-i{display:grid;place-items:center;min-width:26px;height:26px;padding:0 5px;border-radius:7px;background:color-mix(in srgb,var(--c) 18%,transparent);
+  color:var(--c);font-family:var(--mono);font-size:11.5px;font-weight:700}
+.pt-s{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.pt-s:empty{display:none}
+.ptab.full .pt-i{background:var(--green-bg);color:var(--green)}
+.ptab.full::after{content:'';width:6px;height:3.5px;margin:0 2px 2px;border-left:2px solid var(--green);border-bottom:2px solid var(--green);transform:rotate(-45deg)}
+@media (hover:hover){.ptab:not(.on):hover{background:#2e3740;color:var(--text)}}
+.ptab:active{transform:scale(.96)}
+.ptab.on{background:#fff;color:#12171c;box-shadow:0 12px 26px -14px rgba(255,255,255,.5)}
+.ptab.on .pt-s{color:#5b6670}
+.ptab.on .pt-i{background:var(--c);color:#fff}
+.ptab.on.full .pt-i{background:#0fa84c;color:#fff}
+.ph-head{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px 26px;flex-wrap:wrap;margin-top:16px;
+  padding:20px 22px;border-radius:var(--r-card);overflow:hidden;
+  background:linear-gradient(115deg,color-mix(in srgb,var(--c) 16%,var(--panel)) 0%,var(--panel) 58%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent),0 10px 30px -18px rgba(0,0,0,.6)}
+.ph-hl{min-width:0}
+.ph-eye{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--c) 75%,#fff)}
+.ph-ht{margin-top:5px;font-size:30px;font-weight:700;letter-spacing:-.025em;line-height:1.1;overflow-wrap:anywhere}
+.ph-hk{display:flex;gap:26px}
+@media (max-width:520px){.ph-head{padding:16px}.ph-ht{font-size:24px}.ph-hk .hk-v{font-size:28px}}
+.intro .ph-head{animation:rise .5s var(--ease) both}
+.ph-next{display:flex;align-items:center;gap:16px;width:100%;margin-top:14px;padding:18px 20px;border:0;border-radius:var(--r-card);cursor:pointer;text-align:left;
+  background:#232b32;color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:background .2s,transform .18s var(--ease)}
+.ph-next:active{transform:scale(.985)}
+.pn-l{flex:1;min-width:0}
+.pn-e{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pn-n{display:flex;align-items:center;gap:10px;margin-top:5px;font-size:19px;font-weight:700;letter-spacing:-.015em}
+.pn-i{display:grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-family:var(--mono);font-size:12px;font-weight:700}
+.pn-go{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#fff;color:#12171c;flex:none;transition:transform .25s var(--ease)}
+.ph-next.end .pn-go{background:#2b343c;color:var(--text2)}
+@media (hover:hover){.ph-next:hover{background:#2a333b}.ph-next:hover .pn-go{transform:translateX(3px)}.ph-next.end:hover .pn-go{transform:translateX(-3px)}}
+.intro .ph-next{animation:rise .55s var(--ease) calc(var(--o,0)*42ms) both}
+
+/* Kadroya dönülen sporcunun kartı bir an parlar: göz nereye döndüğünü bulsun. */
+.ath.ret::after{animation:athRet 1.1s var(--ease) .32s both}
+@keyframes athRet{0%{box-shadow:inset 0 0 0 1.5px transparent}30%{box-shadow:inset 0 0 0 2px var(--accent2)}100%{box-shadow:inset 0 0 0 1.5px transparent}}
+.ath.ret.done::after{animation-name:athRetD}
+@keyframes athRetD{0%{box-shadow:inset 0 0 0 1.5px rgba(31,223,106,.55)}30%{box-shadow:inset 0 0 0 2px var(--accent2)}100%{box-shadow:inset 0 0 0 1.5px rgba(31,223,106,.55)}}
+
 /* ── Alt çubuk ─────────────────────────────────────────────────────────── */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:12px 24px calc(12px + env(safe-area-inset-bottom));
   background:rgba(14,18,22,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.06);
@@ -384,9 +488,9 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 
 /* ── Hareket ───────────────────────────────────────────────────────────────
    Açılışta başlık, sayılar ve kartlar sırayla gelir (--o). Ekranlar arası geçiş
-   View Transitions ile: kadrodan sporcuya geçerken sayfa sola kayar, kartın fotoğrafı
-   büyüyerek sporcunun başlığına uçar; geri dönüşte tersi. Tarayıcı desteklemiyorsa
-   yeni ekran yandan kayarak gelir. */
+   View Transitions ile: kadrodan sporcuya geçerken sayfa sola kayar, dokunulan kartın
+   fotoğrafı büyüyerek sporcunun başlığına uçar; geri dönüşte tersi ve kadro bıraktığın
+   kaydırma yerinde açılır. Tarayıcı desteklemiyorsa yeni ekran yandan kayarak gelir. */
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .intro header>*,.intro .hrow>*,.intro .kpi,.intro .ath,.intro .ex,.intro .sec-h,.intro .banner,.intro .done>*,.intro .msg,.intro .empty{
@@ -397,15 +501,22 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .slide-back{animation:slideBack .45s var(--ease) both}
 @keyframes slideIn{from{opacity:0;transform:translateX(48px)}}
 @keyframes slideBack{from{opacity:0;transform:translateX(-48px)}}
-::view-transition-old(root){animation:vtOut .3s var(--ease) both}
-::view-transition-new(root){animation:vtIn .46s var(--ease) both}
+/* Eski ekran kısa ve hızlanarak söner, yenisi küçük bir gecikmeyle yavaşlayarak gelir: ikisi
+   aynı anda yarı saydam üst üste binmez. Fotoğraf (wr-av) yumuşak, sekmesiz bir eğriyle uçar;
+   alt çubuk, dil anahtarı ve faz şeridi yerinde kalır (yalnızca içerikleri geçişir). */
+::view-transition-old(root){animation:vtOut .22s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:vtIn .42s cubic-bezier(.16,1,.3,1) .07s both}
 html[data-dir=back]::view-transition-old(root){animation-name:vtOutR}
 html[data-dir=back]::view-transition-new(root){animation-name:vtInL}
-::view-transition-group(*){animation-duration:.5s;animation-timing-function:cubic-bezier(.3,1.2,.4,1)}
-@keyframes vtOut{to{opacity:0;transform:translateX(-36px) scale(.985)}}
-@keyframes vtIn{from{opacity:0;transform:translateX(56px)}}
-@keyframes vtOutR{to{opacity:0;transform:translateX(36px) scale(.985)}}
-@keyframes vtInL{from{opacity:0;transform:translateX(-56px)}}
+::view-transition-group(wr-av){animation-duration:.48s;animation-timing-function:cubic-bezier(.22,.9,.24,1)}
+::view-transition-old(wr-av),::view-transition-new(wr-av){height:100%;animation-duration:.3s}
+::view-transition-group(wrbar),::view-transition-group(wrlang),::view-transition-group(wr-tabs){animation-duration:.32s;animation-timing-function:var(--ease)}
+::view-transition-old(wrbar),::view-transition-old(wr-tabs){animation-duration:.14s}
+::view-transition-new(wrbar),::view-transition-new(wr-tabs){animation-duration:.26s;animation-delay:.1s}
+@keyframes vtOut{to{opacity:0;transform:translateX(-22px)}}
+@keyframes vtIn{from{opacity:0;transform:translateX(30px)}}
+@keyframes vtOutR{to{opacity:0;transform:translateX(22px)}}
+@keyframes vtInL{from{opacity:0;transform:translateX(-30px)}}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}
@@ -441,7 +552,11 @@ var I18N={
     f_nolink:'Link eksik',f_nolink_d:'Bu sayfa koçun uygulamasındaki "Ağırlık Salonu Modu" düğmesiyle açılıyor.',
     f_gone:'Bu link geçerli değil',f_gone_d:'Link iptal edilmiş ya da hiç yayımlanmamış. Koç uygulamasından yeniden aç.',
     f_load:'Sayfa açılamadı',f_load_d:'İnternet bağlantısını kontrol edip yeniden dene.',retry:'Yeniden dene',
-    e_send:'Gönderilemedi: {m}',e_denied:'Gönderim reddedildi. Sayfayı yenileyip tekrar dene.',loading:'Yükleniyor…'
+    e_send:'Gönderilemedi: {m}',e_denied:'Gönderim reddedildi. Sayfayı yenileyip tekrar dene.',loading:'Yükleniyor…',
+    phases:'Fazlar',phases_n:'{n} faz',phases_s:'Faza dokun',back_ph:'Fazlar',ex_n:'{n} egzersiz',ex_1:'1 egzersiz',sets_1:'1 set',next:'Sıradaki',
+    ph_hazirlik:'Hazırlık Bölümü',ph_ana:'Ana Bölüm',ph_soguma:'Soğuma',
+    ph_hazirlik_d:'Isınma · aktivasyon · hareketlilik',ph_ana_d:'Seansın asıl işi',ph_soguma_d:'Toparlanma · esneme · nefes',
+    ph_other:'Diğer',ph_n:'Faz {n}',ph_of:'Faz {a} / {b}',next_ph:'Sıradaki faz',last_ph:'Son faz bitti',all_ph:'Fazlara dön'
   },
   en:{
     title:'Weight Room',sub:'Finish your set, tap your card and type the load you lifted. The coach saves when training ends.',
@@ -463,7 +578,11 @@ var I18N={
     f_nolink:'Link is incomplete',f_nolink_d:'This page is opened from the "Weight Room Mode" button in the coach app.',
     f_gone:'This link is not valid',f_gone_d:'It was revoked or never published. Open it again from the coach app.',
     f_load:'The page could not be opened',f_load_d:'Check the internet connection and try again.',retry:'Try again',
-    e_send:'Could not send: {m}',e_denied:'The submission was refused. Reload the page and try again.',loading:'Loading…'
+    e_send:'Could not send: {m}',e_denied:'The submission was refused. Reload the page and try again.',loading:'Loading…',
+    phases:'Phases',phases_n:'{n} phases',phases_s:'Tap a phase',back_ph:'Phases',ex_n:'{n} exercises',ex_1:'1 exercise',sets_1:'1 set',next:'Up next',
+    ph_hazirlik:'Preparation',ph_ana:'Main Phase',ph_soguma:'Cool Down',
+    ph_hazirlik_d:'Warm-up · activation · mobility',ph_ana_d:'The work the session exists for',ph_soguma_d:'Recovery · stretching · breathing',
+    ph_other:'Other',ph_n:'Phase {n}',ph_of:'Phase {a} / {b}',next_ph:'Next phase',last_ph:'Last phase done',all_ph:'Back to phases'
   }
 };
 var LS_LANG='coachos.checkin.lang';
@@ -533,7 +652,10 @@ var DATE=todayStr();
 var WIN_BACK=2,WIN_FWD=6,HAS={},PICKED=false,DAY_ANIM=false,JUST_PICKED=false;
 (function(){var m=(location.hash||'').match(/[#&]d=(\d{4}-\d{2}-\d{2})/);if(m){DATE=m[1];PICKED=DATE!==todayStr();}})();
 var LINK=null,PLAN=null,PLAN_LOADED=false,UNSUB=null,PENDING=false;
-var VIEW='board',CUR=null;
+var VIEW='board',CUR=null,PH=null;
+/* Geçiş: RET kadroya dönülen sporcu (kartı vurgulanır, fotoğrafı ona uçar); BOARD_Y / LIST_Y
+   kadronun ve faz listesinin kaydırma yeri (dönünce aynı yer). NAV: geçiş sürerken ikinci dokunuş yok. */
+var RET=null,BOARD_Y=0,LIST_Y=0,NAV=false;
 var DRAFT={v:{},sent:null};
 var LS_DRAFT='coachos.wr.d.';
 function draftKey(){return LS_DRAFT+TOKEN+'.'+DATE;}
@@ -590,7 +712,7 @@ function teamStats(){
 function imgOf(x){var m=PLAN&&PLAN.imgs;return (x&&x.img&&m&&typeof m[x.img]==='string')?m[x.img]:'';}
 
 /* ── Ortak parçalar ──────────────────────────────────────────────────────── */
-function avatar(a,p,vtName){
+function avatar(a,p,named){
   var inner=el('div',{class:'av-in'});
   if(a.photo){
     var img=el('img',{src:a.photo,alt:''});
@@ -598,10 +720,9 @@ function avatar(a,p,vtName){
     inner.appendChild(img);
   }else inner.textContent=initials(a.name);
   var box=el('div',{class:'av',style:{'--p':String(Math.round((p||0)*100))}},[inner]);
-  if(vtName)box.style.viewTransitionName=vtName;
+  if(named)box.style.viewTransitionName='wr-av';
   return box;
 }
-function vtName(a){var i=athletes().indexOf(a);return i>=0?'wrp-'+i:null;}
 function teamChip(){
   var team=el('div',{class:'team'});
   var src=(LINK&&LINK.teamLogo)||'';
@@ -630,13 +751,32 @@ function countTo(node,to,from){
 }
 function setBar(nodes){var slot=$('#barslot');slot.innerHTML='';if(nodes)slot.appendChild(nodes);}
 
-/* Ekran geçişi: View Transitions varsa onunla (fotoğraf karttan başlığa uçar), yoksa kayarak. */
-function go(dir,draw){
+/* Ekran geçişi. View Transitions varsa: eski ekran hafifçe kayıp söner, yenisi arkasından
+   gelir; sporcunun fotoğrafı (tek fotoğraf: 'wr-av') karttan başlığa uçar, dönüşte geri.
+   Yeni ekran, kaydırma yeri ayarlanıp o fotoğraf çözülmeden çekilmez: dönüşte önce boşlukta
+   fotoğraflar, sonra sayfa görünmez. Tarayıcı desteklemiyorsa yeni ekran yandan kayarak gelir. */
+function settle(){
+  var im=document.querySelector('#root .av img');
+  var all=[];
+  Array.prototype.forEach.call(document.querySelectorAll('#root .av'),function(n){
+    if(n.style.viewTransitionName){var i=n.querySelector('img');if(i&&i.decode)all.push(i.decode().catch(function(){}));}});
+  if(!all.length&&im&&im.decode)all.push(im.decode().catch(function(){}));
+  if(!all.length)return Promise.resolve();
+  return Promise.race([Promise.all(all),new Promise(function(r){setTimeout(r,180);})]);
+}
+function go(dir,draw,y){
+  if(NAV)return;
   document.documentElement.setAttribute('data-dir',dir);
   var root=$('#root');
-  var run=function(){draw();window.scrollTo(0,0);};
+  var run=function(){draw();window.scrollTo(0,y||0);return settle();};
   if(document.startViewTransition&&!REDUCED){
-    try{document.startViewTransition(run);return;}catch(e){}
+    try{
+      NAV=true;
+      var vt=document.startViewTransition(run);
+      var done=function(){NAV=false;};
+      vt.finished.then(done,done);
+      return;
+    }catch(e){NAV=false;}
   }
   run();
   root.classList.remove('slide-in','slide-back');void root.offsetWidth;
@@ -668,7 +808,9 @@ function paintDays(){
   Array.prototype.forEach.call(box.querySelectorAll('.day'),function(b){var d=b.getAttribute('data-d');
     b.classList.toggle('has',HAS[d]===true);b.classList.toggle('none',HAS[d]===false);});
 }
-function centerDay(){var b=$('.days .day.on');if(b&&b.scrollIntoView)try{b.scrollIntoView({block:'nearest',inline:'center'});}catch(e){}}
+/* Seçili gün şeridin ortasına: yalnızca şerit yana kayar, sayfa yukarı-aşağı oynamaz. */
+function centerDay(){var box=$('.days'),b=$('.days .day.on');if(!box||!b||box.scrollWidth<=box.clientWidth)return;
+  box.scrollLeft=Math.max(0,b.offsetLeft-box.offsetLeft-(box.clientWidth-b.offsetWidth)/2);}
 /* Hangi günde program var: penceredeki her günün dokümanına bir kez bakılır (9 okuma). */
 function hasPlan(p){return !!(p&&Array.isArray(p.items)&&p.items.some(function(a){return a&&(a.ex||[]).length;}));}
 function probeDays(){
@@ -689,7 +831,7 @@ function pickDay(d,btn){
 
 /* ── Kadro ───────────────────────────────────────────────────────────────── */
 function drawBoard(anim){
-  VIEW='board';CUR=null;
+  VIEW='board';CUR=null;PH=null;
   var root=$('#root');root.innerHTML='';
   var ts=teamStats();
   var head=el('div',null,[teamChip(),el('h1',{text:T('title')}),el('div',{class:'sub',text:T('sub')}),
@@ -715,13 +857,21 @@ function drawBoard(anim){
   root.appendChild(el('div',{class:'sec-h'},[el('div',{class:'sec-t',text:T('squad')}),
     el('div',{class:'sec-s',text:T('athletes_n',{n:list.length})}),el('span',{class:'sp'}),el('div',{class:'sec-s',text:T('squad_s')})]));
   var grid=el('div',{class:'grid'});
+  var ret=RET;RET=null;
   list.forEach(function(a,i){
     var has=(a.ex||[]).length>0,s=athStats(a),f=s.planned?s.done/s.planned:0,full=has&&s.planned&&s.done>=s.planned;
-    var card=el('button',{type:'button',class:'ath'+(has?'':' off')+(full?' done':''),disabled:has?null:'disabled',
-      'aria-label':a.name,onclick:function(){if(has)go('fwd',function(){drawAthlete(a.id,true);});},
+    var av=avatar(a,f,has&&a.id===ret);
+    var card=el('button',{type:'button',class:'ath'+(has?'':' off')+(full?' done':'')+(has&&a.id===ret&&!anim?' ret':''),disabled:has?null:'disabled',
+      'aria-label':a.name,onclick:function(){
+        if(!has||NAV)return;
+        /* Yalnızca dokunulan kartın fotoğrafı başlığa uçar. */
+        Array.prototype.forEach.call(grid.querySelectorAll('.av'),function(n){n.style.viewTransitionName='';});
+        av.style.viewTransitionName='wr-av';
+        BOARD_Y=window.scrollY;LIST_Y=0;
+        go('fwd',function(){drawAthlete(a.id,true,null);});},
       style:{'--o':String(i+3)}},[
       a.num?el('div',{class:'ath-num',text:a.num}):null,
-      el('div',{class:'ath-top'},[avatar(a,f,vtName(a)),el('div',{class:'ath-id'},[el('div',{class:'ath-name',text:a.name}),
+      el('div',{class:'ath-top'},[av,el('div',{class:'ath-id'},[el('div',{class:'ath-name',text:a.name}),
         a.pos?el('div',{class:'ath-pos',text:a.pos}):null])]),
       el('div',{class:'ath-foot'},has?[
         el('div',{class:'ath-bar'},[el('i',{style:{'--f':String(f)}})]),
@@ -742,101 +892,278 @@ function drawBoard(anim){
   countTo(kSets,ts.done,anim?0:ts.done);countTo(kKg,ts.kg,anim?0:ts.kg);
 }
 
-/* ── Sporcu ──────────────────────────────────────────────────────────────── */
-function drawAthlete(id,anim){
-  var a=athById(id);
-  if(!a){drawBoard(false);return;}
-  VIEW='ath';CUR=id;
-  var root=$('#root');root.innerHTML='';
+/* ── Sporcu ──────────────────────────────────────────────────────────────────
+   Sporcunun programı fazlara bölünür (koçun bloğa açtığı Hazırlık / Ana / Soğuma ya da
+   kendi adlandırdığı bölümler; bölümü olmayan blok tek faz). Kartına dokunan sporcu önce
+   FAZLARI görür: her faz bir satır — sıra numarası, adı, kaç egzersiz / set, egzersizlerin
+   küçük görselleri ve girilen set oranı. Faza dokununca yalnızca o fazın egzersizleri gelir;
+   üstteki şeritten öteki fazlara geçilir, listenin sonunda "Sıradaki faz". Programı tek
+   fazdan oluşan sporcu doğrudan egzersizlerini görür (boş bir ara ekran yok). */
+var PH_COL={hazirlik:'#f5a524',ana:'#0093e7',soguma:'#2dd4bf'};
+var PH_PAL=['#0093e7','#a78bfa','#f5a524','#2dd4bf','#f472b6','#84cc16'];
+function phasesOf(a){
+  var out=[],by={};
+  (a.ex||[]).forEach(function(x){
+    var blk=String(x.k||'').split('.').slice(0,2).join('.');
+    var ph=typeof x.ph==='string'?x.ph:'';
+    var id=blk+':'+ph,g=by[id];
+    if(!g){g=by[id]={id:id,blk:blk,ph:ph,pn:typeof x.pn==='string'?x.pn:'',b:String(x.b||''),ex:[]};out.push(g);}
+    g.ex.push(x);
+  });
+  var phased={};out.forEach(function(g){if(g.ph)phased[g.blk]=true;});
+  out.forEach(function(g,i){
+    g.i=i;
+    if(g.pn)g.name=g.pn;
+    else if(PH_COL[g.ph])g.name=T('ph_'+g.ph);
+    else if(!g.ph&&phased[g.blk])g.name=T('ph_other');
+    else g.name=g.b||T('ph_n',{n:i+1});
+    g.note=(!g.pn&&PH_COL[g.ph])?T('ph_'+g.ph+'_d'):'';
+    g.c=(!g.pn&&PH_COL[g.ph])||PH_PAL[i%PH_PAL.length];
+  });
+  /* Aynı adı taşıyan iki faz (iki blokta da "Hazırlık") bloğun adıyla ayrılır. */
+  out.forEach(function(g){if(g.b&&out.some(function(o){return o!==g&&o.name===g.name;}))g.note=g.b;});
+  return out;
+}
+function phStats(a,g){
+  var planned=0,done=0,kg=0;
+  g.ex.forEach(function(x){var s=exStats(a,x);planned+=s.n;done+=s.done;kg+=s.kg;});
+  return{planned:planned,done:done,kg:Math.round(kg)};
+}
+/* Sıradaki faz: bitmemiş ilk faz — ısınma (Hazırlık) atlanır, sporcu onu salonda kilo girmeden
+   yapar; yalnızca ondan başka bitmemiş faz kalmadıysa o önerilir. */
+function nextPhase(a,groups){
+  var open=groups.filter(function(g){var s=phStats(a,g);return s.done<s.planned;});
+  return open.filter(function(g){return g.ph!=='hazirlik';})[0]||open[0]||null;
+}
+function exN(n){return T(n===1?'ex_1':'ex_n',{n:n});}
+function setsN(n){return T(n===1?'sets_1':'sets_d',{n:n});}
+function pad2(i){return (i<9?'0':'')+(i+1);}
+function chevron(d){
+  var s=el('span',{'aria-hidden':'true',class:'chev'});
+  s.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+(d==='r'?'M9 5l7 7-7 7':'M15 5l-7 7 7 7')+'"/></svg>';
+  return s;
+}
+function backBtn(label){return el('button',{type:'button',class:'back',onclick:back},[chevron('l'),label]);}
+
+/* Bir egzersiz kartı: solda görsel, sağda reçete, koçun notu ve setler. onChange: her girişte. */
+function exCard(a,x,xi,inputs,onChange){
+  var src=imgOf(x),n=setsOf(x),r=repsOf(x);
+  var imgBox;
+  var noImg=function(){return el('div',{class:'ex-img none'},[el('b',{text:initials(x.n)}),el('em',{text:T('noimg')})]);};
+  if(src){
+    imgBox=el('div',{class:'ex-img'});
+    var im=el('img',{src:src,alt:x.n,loading:'lazy',decoding:'async'});
+    im.addEventListener('error',function(){var nb=noImg();nb.appendChild(el('span',{class:'ex-no',text:pad2(xi)}));imgBox.replaceWith(nb);});
+    imgBox.appendChild(im);
+  }else imgBox=noImg();
+  imgBox.appendChild(el('span',{class:'ex-no',text:pad2(xi)}));
+  var rx=el('div',{class:'rx'},[
+    el('span',null,[el('i',{text:T('sets')}),String(x.s||n)]),
+    x.r?el('span',null,[el('i',{text:T('reps')}),String(x.r)]):null,
+    (x.kg!=null||x.l)?el('span',{class:'t'},[el('i',{text:T('target')}),x.kg!=null?fmtN(x.kg)+' kg':String(x.l)]):null
+  ]);
+  var setsBox=el('div',{class:'sets'});
+  var foot=el('div',{class:'ex-foot'});
+  var card=el('div',{class:'ex',style:{'--o':String(xi+2)}},[imgBox,el('div',null,[
+    x.b&&!x.ph?el('div',{class:'ex-b',text:x.b}):null,
+    el('div',{class:'ex-n',text:x.n}),rx,
+    x.note?el('div',{class:'cnote'},[el('div',{class:'cnote-l',text:T('note')}),el('div',{class:'cnote-t',text:x.note})]):null,
+    setsBox,foot])]);
+  function refreshFoot(){
+    var es=exStats(a,x);
+    card.classList.toggle('full',es.done>=es.n);
+    if(!r)foot.textContent=es.done?T('ex_norep'):'';
+    else foot.textContent=es.kg>0?T('ex_foot',{kg:fmtN(es.kg)}):'';
+  }
+  var cur=vals(a,x);
+  for(var i=0;i<n;i++)(function(i){
+    var v=cur[i]==null?'':String(cur[i]);
+    var q=num(v);
+    var box=el('label',{class:'set'+(q!=null&&!isNaN(q)?' on':'')+(q!=null&&isNaN(q)?' bad':'')});
+    var inp=el('input',{type:'text',inputmode:'decimal',enterkeyhint:'next',autocomplete:'off',
+      placeholder:x.kg!=null?fmtN(x.kg):'—','aria-label':x.n+' · '+T('set')+' '+(i+1)+' · kg'});
+    inp.value=v;
+    inp.addEventListener('input',function(){
+      var t=inp.value.replace(/[^\d.,]/g,'');if(t!==inp.value)inp.value=t;
+      var o=DRAFT.v[a.id]||(DRAFT.v[a.id]={});
+      var arr=(o[exKey(x)]||[]).slice();while(arr.length<n)arr.push('');
+      arr[i]=t;o[exKey(x)]=arr;saveDraft();
+      var qq=num(t),was=box.classList.contains('on'),is=qq!=null&&!isNaN(qq);
+      box.classList.toggle('on',is);box.classList.toggle('bad',qq!=null&&isNaN(qq));
+      if(is&&!was){box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');}
+      refreshFoot();onChange();
+    });
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){e.preventDefault();var k=inputs.indexOf(inp);if(k>=0&&inputs[k+1])inputs[k+1].focus();else inp.blur();}
+    });
+    inputs.push(inp);
+    box.appendChild(el('div',{class:'set-l'},[el('span',{text:T('set')+' '+(i+1)}),el('span',{class:'ok'})]));
+    box.appendChild(el('div',{class:'set-in'},[inp,el('span',{text:'kg'})]));
+    setsBox.appendChild(box);
+  })(i);
+  refreshFoot();
+  return card;
+}
+/* Sporcunun büyük başlığı (fotoğraf, ad, set ve toplam yük). */
+function heroOf(a){
   var s=athStats(a);
   var kgNode=el('span',{text:fmtN(s.kg)}),setNode=el('span',{text:s.done+'/'+s.planned});
-  var av=avatar(a,s.planned?s.done/s.planned:0,vtName(a));
-  var hero=el('div',{class:'hero',style:{'--o':'1'}},[av,
+  var av=avatar(a,s.planned?s.done/s.planned:0,true);
+  var node=el('div',{class:'hero'},[av,
     el('div',{class:'hero-id'},[el('div',{class:'hero-name',text:a.name}),
       el('div',{class:'hero-pos'},[a.num?el('span',{class:'no',text:'#'+a.num}):null,a.pos||'']),
       el('div',{class:'hero-d',text:fmtDate(DATE)})]),
     el('div',{class:'hero-k'},[
       el('div',{class:'hk'},[el('div',{class:'hk-l',text:T('sets')}),el('div',{class:'hk-v'},[setNode])]),
       el('div',{class:'hk g'},[el('div',{class:'hk-l',text:T('total')}),el('div',{class:'hk-v'},[kgNode,el('small',{text:'kg'})])])])]);
-  var chev=el('span',{'aria-hidden':'true',style:{display:'inline-flex'}});
-  chev.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-  root.appendChild(el('div',null,[el('button',{type:'button',class:'back',onclick:back},[chev,T('back')])]));
-  root.appendChild(hero);
-  var exs=el('div',{class:'exs'});
-  var inputs=[];
-  function refreshHead(){
+  return{node:node,refresh:function(){
     var st=athStats(a);
     var prev=parseInt(String(kgNode.textContent).replace(/[^\d]/g,''),10)||0;
     countTo(kgNode,st.kg,prev);
     setNode.textContent=st.done+'/'+st.planned;
     av.style.setProperty('--p',String(Math.round((st.planned?st.done/st.planned:0)*100)));
-  }
-  (a.ex||[]).forEach(function(x,xi){
-    var src=imgOf(x),n=setsOf(x),r=repsOf(x);
-    var imgBox;
-    var noImg=function(){return el('div',{class:'ex-img none'},[el('b',{text:initials(x.n)}),el('em',{text:T('noimg')})]);};
-    if(src){
-      imgBox=el('div',{class:'ex-img'});
-      var im=el('img',{src:src,alt:x.n,loading:'lazy'});
-      im.addEventListener('error',function(){var nb=noImg();nb.appendChild(el('span',{class:'ex-no',text:(xi<9?'0':'')+(xi+1)}));imgBox.replaceWith(nb);});
-      imgBox.appendChild(im);
-    }else imgBox=noImg();
-    imgBox.appendChild(el('span',{class:'ex-no',text:(xi<9?'0':'')+(xi+1)}));
-    var rx=el('div',{class:'rx'},[
-      el('span',null,[el('i',{text:T('sets')}),String(x.s||n)]),
-      x.r?el('span',null,[el('i',{text:T('reps')}),String(x.r)]):null,
-      (x.kg!=null||x.l)?el('span',{class:'t'},[el('i',{text:T('target')}),x.kg!=null?fmtN(x.kg)+' kg':String(x.l)]):null
-    ]);
-    var setsBox=el('div',{class:'sets'});
-    var foot=el('div',{class:'ex-foot'});
-    var card=el('div',{class:'ex',style:{'--o':String(xi+2)}},[imgBox,el('div',null,[
-      x.b?el('div',{class:'ex-b',text:x.b}):null,
-      el('div',{class:'ex-n',text:x.n}),rx,
-      x.note?el('div',{class:'cnote'},[el('div',{class:'cnote-l',text:T('note')}),el('div',{class:'cnote-t',text:x.note})]):null,
-      setsBox,foot])]);
-    function refreshFoot(){
-      var es=exStats(a,x);
-      card.classList.toggle('full',es.done>=es.n);
-      if(!r)foot.textContent=es.done?T('ex_norep'):'';
-      else foot.textContent=es.kg>0?T('ex_foot',{kg:fmtN(es.kg)}):'';
-    }
-    var cur=vals(a,x);
-    for(var i=0;i<n;i++)(function(i){
-      var v=cur[i]==null?'':String(cur[i]);
-      var q=num(v);
-      var box=el('label',{class:'set'+(q!=null&&!isNaN(q)?' on':'')+(q!=null&&isNaN(q)?' bad':'')});
-      var inp=el('input',{type:'text',inputmode:'decimal',enterkeyhint:'next',autocomplete:'off',
-        placeholder:x.kg!=null?fmtN(x.kg):'—','aria-label':x.n+' · '+T('set')+' '+(i+1)+' · kg'});
-      inp.value=v;
-      inp.addEventListener('input',function(){
-        var t=inp.value.replace(/[^\d.,]/g,'');if(t!==inp.value)inp.value=t;
-        var o=DRAFT.v[a.id]||(DRAFT.v[a.id]={});
-        var arr=(o[exKey(x)]||[]).slice();while(arr.length<n)arr.push('');
-        arr[i]=t;o[exKey(x)]=arr;saveDraft();
-        var qq=num(t),was=box.classList.contains('on'),is=qq!=null&&!isNaN(qq);
-        box.classList.toggle('on',is);box.classList.toggle('bad',qq!=null&&isNaN(qq));
-        if(is&&!was){box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');}
-        refreshFoot();refreshHead();
-      });
-      inp.addEventListener('keydown',function(e){
-        if(e.key==='Enter'){e.preventDefault();var k=inputs.indexOf(inp);if(k>=0&&inputs[k+1])inputs[k+1].focus();else inp.blur();}
-      });
-      inputs.push(inp);
-      box.appendChild(el('div',{class:'set-l'},[el('span',{text:T('set')+' '+(i+1)}),el('span',{class:'ok'})]));
-      box.appendChild(el('div',{class:'set-in'},[inp,el('span',{text:'kg'})]));
-      setsBox.appendChild(box);
-    })(i);
-    refreshFoot();
-    exs.appendChild(card);
-  });
-  root.appendChild(exs);
+  }};
+}
+function athBar(){
   setBar(el('div',{class:'bar'},[el('div',{class:'bar-in'},[
     el('div',{class:'bar-tx',text:T('saved_auto')}),
-    el('button',{type:'button',class:'main',text:T('save_back'),onclick:back})])]));
+    el('button',{type:'button',class:'main',text:T('save_back'),onclick:toBoard})])]));
+}
+
+function drawAthlete(id,anim,ph){
+  var a=athById(id);
+  if(!a){drawBoard(false);return;}
+  VIEW='ath';CUR=id;
+  var groups=phasesOf(a);
+  var g=null;
+  if(groups.length>1&&ph)for(var i=0;i<groups.length;i++)if(groups[i].id===ph)g=groups[i];
+  PH=g?g.id:null;
+  var root=$('#root');root.innerHTML='';
+  if(groups.length<=1)drawSolo(root,a);
+  else if(g)drawPhase(root,a,g,groups);
+  else drawPhaseList(root,a,groups);
+  athBar();
   if(anim)intro(root);
 }
-function back(){saveDraft(true);var id=CUR;go('back',function(){drawBoard(false);});
-  setTimeout(function(){var a=athById(id);if(!a)return;var n=document.querySelector('[aria-label="'+String(a.name).replace(/"/g,'\\"')+'"]');if(n&&n.scrollIntoView)n.scrollIntoView({block:'center'});},30);}
+/* Tek fazlı program: başlık ve egzersizler, eskisi gibi. */
+function drawSolo(root,a){
+  var hero=heroOf(a),inputs=[];
+  root.appendChild(el('div',{class:'topline'},[backBtn(T('back'))]));
+  root.appendChild(hero.node);
+  var exs=el('div',{class:'exs'});
+  (a.ex||[]).forEach(function(x,xi){exs.appendChild(exCard(a,x,xi,inputs,hero.refresh));});
+  root.appendChild(exs);
+}
+/* Faz listesi. */
+function drawPhaseList(root,a,groups){
+  var hero=heroOf(a),nx=nextPhase(a,groups);
+  root.appendChild(el('div',{class:'topline'},[backBtn(T('back'))]));
+  root.appendChild(hero.node);
+  root.appendChild(el('div',{class:'sec-h'},[el('div',{class:'sec-t',text:T('phases')}),
+    el('div',{class:'sec-s',text:T('phases_n',{n:groups.length})}),el('span',{class:'sp'}),el('div',{class:'sec-s',text:T('phases_s')})]));
+  var list=el('div',{class:'phs'});
+  groups.forEach(function(g,i){
+    var s=phStats(a,g),f=s.planned?s.done/s.planned:0,full=s.planned&&s.done>=s.planned,isNext=nx===g;
+    var thumbs=el('div',{class:'ph-th','aria-hidden':'true'});
+    g.ex.slice(0,4).forEach(function(x){
+      var src=imgOf(x);
+      var t=el('span',{class:'th'+(src?'':' none')});
+      if(src){var im=el('img',{src:src,alt:'',loading:'lazy',decoding:'async'});
+        im.addEventListener('error',function(){t.classList.add('none');t.textContent=initials(x.n);});t.appendChild(im);}
+      else t.textContent=initials(x.n);
+      thumbs.appendChild(t);
+    });
+    if(g.ex.length>4)thumbs.appendChild(el('span',{class:'th more',text:'+'+(g.ex.length-4)}));
+    var tag=full?el('span',{class:'ph-tag ok',text:T('done')}):isNext?el('span',{class:'ph-tag nx',text:T('next')}):null;
+    list.appendChild(el('button',{type:'button',class:'ph'+(full?' full':'')+(isNext?' next':''),
+      'aria-label':g.name+' · '+exN(g.ex.length)+' · '+T('sets_of',{a:s.done,b:s.planned}),
+      style:{'--c':g.c,'--o':String(i+2),'--f':String(f)},
+      onclick:function(){LIST_Y=window.scrollY;go('fwd',function(){drawAthlete(a.id,true,g.id);});}},[
+      el('div',{class:'ph-i'},[el('span',{text:pad2(i)})]),
+      el('div',{class:'ph-m'},[
+        el('div',{class:'ph-nr'},[el('span',{class:'ph-n',text:g.name}),tag]),
+        g.note?el('div',{class:'ph-d',text:g.note}):null,
+        el('div',{class:'ph-meta'},[exN(g.ex.length),el('i'),setsN(s.planned),
+          s.kg?el('i'):null,s.kg?fmtN(s.kg)+' kg':null])]),
+      thumbs,
+      el('div',{class:'ph-p'},[el('b',{text:s.done+'/'+s.planned}),el('span',{text:T('sets')})]),
+      chevron('r'),
+      el('div',{class:'ph-bar'},[el('i')])
+    ]));
+  });
+  root.appendChild(list);
+}
+/* Bir fazın egzersizleri. */
+function drawPhase(root,a,g,groups){
+  var s=athStats(a),inputs=[];
+  var gi=groups.indexOf(g);
+  var miniKg=el('span',{text:fmtN(s.kg)}),miniSets=el('span',{text:s.done+'/'+s.planned});
+  var av=avatar(a,s.planned?s.done/s.planned:0,true);
+  root.appendChild(el('div',{class:'topline'},[backBtn(T('back_ph')),
+    el('div',{class:'mini'},[av,el('div',{class:'mini-id'},[el('div',{class:'mini-n',text:a.name}),
+      el('div',{class:'mini-s'},[miniSets,' '+T('sets').toLowerCase()+' · ',miniKg,' kg'])])])]));
+  /* Faz şeridi: hangi fazda olduğunu gösterir, dokununca o faza geçer. */
+  var tabs=el('div',{class:'ptabs',role:'tablist','aria-label':T('phases')});
+  var tabProg={};
+  groups.forEach(function(o,i){
+    var st=phStats(a,o),full=st.planned&&st.done>=st.planned;
+    var pr=el('span',{class:'pt-s',text:full?'':st.done+'/'+st.planned});
+    tabProg[o.id]={node:pr,tab:null};
+    var tab=el('button',{type:'button',role:'tab','aria-selected':o===g?'true':'false',
+      class:'ptab'+(o===g?' on':'')+(full?' full':''),style:{'--c':o.c},
+      onclick:function(){if(o===g)return;go(i>gi?'fwd':'back',function(){drawAthlete(a.id,false,o.id);});}},
+      [el('span',{class:'pt-i',text:pad2(i)}),el('span',{class:'pt-n',text:o.name}),pr]);
+    tabProg[o.id].tab=tab;
+    tabs.appendChild(tab);
+  });
+  root.appendChild(tabs);
+  var ps=phStats(a,g);
+  var phSets=el('span',{text:ps.done+'/'+ps.planned}),phKg=el('span',{text:fmtN(ps.kg)});
+  root.appendChild(el('div',{class:'ph-head',style:{'--c':g.c,'--o':'1'}},[
+    el('div',{class:'ph-hl'},[
+      el('div',{class:'ph-eye',text:T('ph_of',{a:gi+1,b:groups.length})+(g.note?' · '+g.note:'')}),
+      el('h2',{class:'ph-ht',text:g.name})]),
+    el('div',{class:'ph-hk'},[
+      el('div',{class:'hk'},[el('div',{class:'hk-l',text:T('sets')}),el('div',{class:'hk-v'},[phSets])]),
+      el('div',{class:'hk g'},[el('div',{class:'hk-l',text:T('total')}),el('div',{class:'hk-v'},[phKg,el('small',{text:'kg'})])])])]));
+  function refresh(){
+    var st=athStats(a),p=phStats(a,g);
+    var prev=parseInt(String(miniKg.textContent).replace(/[^\d]/g,''),10)||0;
+    countTo(miniKg,st.kg,prev);miniSets.textContent=st.done+'/'+st.planned;
+    av.style.setProperty('--p',String(Math.round((st.planned?st.done/st.planned:0)*100)));
+    var pprev=parseInt(String(phKg.textContent).replace(/[^\d]/g,''),10)||0;
+    countTo(phKg,p.kg,pprev);phSets.textContent=p.done+'/'+p.planned;
+    var full=p.planned&&p.done>=p.planned,t=tabProg[g.id];
+    t.node.textContent=full?'':p.done+'/'+p.planned;t.tab.classList.toggle('full',!!full);
+  }
+  var exs=el('div',{class:'exs'});
+  g.ex.forEach(function(x,xi){exs.appendChild(exCard(a,x,xi,inputs,refresh));});
+  root.appendChild(exs);
+  var nxt=groups[gi+1];
+  root.appendChild(nxt
+    ?el('button',{type:'button',class:'ph-next',style:{'--c':nxt.c,'--o':String(g.ex.length+2)},
+        onclick:function(){go('fwd',function(){drawAthlete(a.id,false,nxt.id);});}},[
+        el('div',{class:'pn-l'},[el('div',{class:'pn-e',text:T('next_ph')}),
+          el('div',{class:'pn-n'},[el('span',{class:'pn-i',text:pad2(gi+1)}),nxt.name])]),
+        el('span',{class:'pn-go'},[chevron('r')])])
+    :el('button',{type:'button',class:'ph-next end',style:{'--o':String(g.ex.length+2)},onclick:back},[
+        el('div',{class:'pn-l'},[el('div',{class:'pn-e',text:T('last_ph')}),el('div',{class:'pn-n',text:T('all_ph')})]),
+        el('span',{class:'pn-go'},[chevron('l')])]));
+  /* Şeritteki seçili faz görünür olsun (telefonda şerit yana kayar). */
+  setTimeout(function(){var on=tabs.querySelector('.ptab.on');if(on&&tabs.scrollWidth>tabs.clientWidth)
+    tabs.scrollLeft=Math.max(0,on.offsetLeft-(tabs.clientWidth-on.offsetWidth)/2);},0);
+}
+/* Geri: fazdan faz listesine, listeden (ya da tek fazlı programdan) kadroya. */
+function back(){
+  saveDraft(true);
+  if(VIEW==='ath'&&PH){var id=CUR;go('back',function(){drawAthlete(id,false,null);},LIST_Y);return;}
+  toBoard();
+}
+function toBoard(){
+  saveDraft(true);
+  RET=CUR;
+  go('back',function(){drawBoard(false);},BOARD_Y);
+}
 
 /* ── Sonlandır ───────────────────────────────────────────────────────────── */
 function buildEx(a){
@@ -953,7 +1280,7 @@ function fatal(tk,dk,extra){
 
 /* ── Program dinleme ─────────────────────────────────────────────────────── */
 function redraw(){
-  if(VIEW==='ath'&&CUR&&athById(CUR))drawAthlete(CUR,false);
+  if(VIEW==='ath'&&CUR&&athById(CUR))drawAthlete(CUR,false,PH);
   else if(VIEW==='done')return;
   else drawBoard(false);
 }
