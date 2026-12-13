@@ -25,15 +25,35 @@
   ana ekran uygulamasının depolaması Safari'ninkinden ayrı olduğu için localStorage da yetmiyor.
   Bu yüzden token biliniyorsa (adresten ya da cihazdan) manifest burada, token start_url'nin #
   kısmına konarak üretiliyor: # sunucuya gitmiyor. Kimlik (id) statik manifestinkiyle aynı.
+
+  iPhone / iPad AYRICA: gerçek bir iPad'de bu yetmedi — Safari kısayolu blob manifestin
+  start_url'üyle değil sayfanın o anki adresiyle kaydetti ve # kısmını düşürdü; simge "Link eksik"
+  diye açıldı. Adresin ? kısmı ise kısayolda hiçbir yolda düşmüyor. Bu yüzden Apple cihazında
+  token adrese ?k= olarak da yazılır (sayfa yeniden yüklenmeden) ve manifest bağlantısı kaldırılır:
+  Safari kısayolu kesin olarak bu adresle (ad ve simge apple-mobile-web-app-* etiketlerinden)
+  kurar. Bedeli: Apple cihazında token sayfa açılışında sunucuya gider (yalnızca o tabletten).
+  Zaten kurulmuş token'sız bir kısayol "Link eksik" ekranındaki "Linki yapıştır" ile onarılır.
 -->
 <link rel="manifest" href="weightroom.webmanifest" id="mf"/>
 <script>
 (function(){
   try{
-    var k=(new URLSearchParams((location.hash||'').replace(/^#/,'')).get('k')||'').trim();
+    var kOf=function(s){return (new URLSearchParams(String(s||'').replace(/^[#?]/,'')).get('k')||'').trim();};
+    var k=kOf(location.hash)||kOf(location.search);
     if(k){try{localStorage.setItem('coachos.wr.token',k);}catch(e){}}
-    else k=(localStorage.getItem('coachos.wr.token')||'').trim();
-    if(!k||!window.URL||!URL.createObjectURL||!window.Blob)return;
+    else{try{k=(localStorage.getItem('coachos.wr.token')||'').trim();}catch(e){}}
+    if(!k)return;
+    var ios=/iP(hone|ad|od)/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(ios){
+      if(kOf(location.search)!==k&&history.replaceState){
+        var q=new URLSearchParams((location.search||'').replace(/^\?/,''));q.set('k',k);
+        var h=new URLSearchParams((location.hash||'').replace(/^#/,''));h.set('k',k);
+        history.replaceState(null,'',location.pathname+'?'+q.toString()+'#'+h.toString());
+      }
+      var l=document.getElementById('mf');if(l&&l.parentNode)l.parentNode.removeChild(l);
+      return;
+    }
+    if(!window.URL||!URL.createObjectURL||!window.Blob)return;
     var u=function(p){return new URL(p,location.href).href;};
     var page=u('weightroom.html');
     var mf={name:'CoachOS Ağırlık Salonu',short_name:'Ağırlık Salonu',description:'Salondaki tablet: set set kilo girişi.',
@@ -485,6 +505,15 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .msg b{display:block;color:#fff;font-size:17px;margin-bottom:4px}
 .msg.bad{box-shadow:inset 0 0 0 1px rgba(255,59,79,.45)}
 .msg button{margin-top:12px}
+.msg.paste{margin-top:12px}
+.paste-row{display:flex;gap:10px;margin-top:14px}
+.paste-row .main{margin-top:0;height:52px;padding:0 26px}
+.paste-in{flex:1;min-width:0;height:52px;padding:0 16px;border:0;border-radius:10px;background:#2b343c;color:#fff;
+  font-family:var(--mono);font-size:13.5px;outline:0;transition:box-shadow .2s}
+.paste-in::placeholder{color:var(--dim)}
+.paste-in:focus{box-shadow:0 0 0 2px var(--accent)}
+.paste-err{margin-top:8px;font-size:13px;color:#ffb3bd;min-height:0}
+.paste-err:empty{display:none}
 
 /* ── Hareket ───────────────────────────────────────────────────────────────
    Açılışta başlık, sayılar ve kartlar sırayla gelir (--o). Ekranlar arası geçiş
@@ -551,6 +580,8 @@ var I18N={
     noplan_h:'Bu gün için program yayımlanmadı',noplan_d:'Koçun uygulamasında Takvim → "Ağırlık Salonu Modu" düğmesine basınca bu ekran kendiliğinden dolacak. Takvimde o gün kuvvet (S&C) bloğu olmalı; başka bir günü üstteki şeritten seçebilirsin.',
     f_nolink:'Link eksik',f_nolink_d:'Bu sayfa koçun uygulamasındaki "Ağırlık Salonu Modu" düğmesiyle açılıyor.',
     f_gone:'Bu link geçerli değil',f_gone_d:'Link iptal edilmiş ya da hiç yayımlanmamış. Koç uygulamasından yeniden aç.',
+    paste_h:'Linki yapıştır',paste_d:'Koçun uygulamasında "Ağırlık Salonu Modu" ile açılan sayfanın adresini kopyalayıp buraya yapıştır. Tablet bu linki hatırlar; ana ekran simgesi bundan sonra doğrudan açılır.',
+    paste_ph:'https://…/weightroom.html#k=…',paste_go:'Aç',paste_bad:'Bu bir Ağırlık Salonu linkine benzemiyor.',
     f_load:'Sayfa açılamadı',f_load_d:'İnternet bağlantısını kontrol edip yeniden dene.',retry:'Yeniden dene',
     e_send:'Gönderilemedi: {m}',e_denied:'Gönderim reddedildi. Sayfayı yenileyip tekrar dene.',loading:'Yükleniyor…',
     phases:'Fazlar',phases_n:'{n} faz',phases_s:'Faza dokun',back_ph:'Fazlar',ex_n:'{n} egzersiz',ex_1:'1 egzersiz',sets_1:'1 set',next:'Sıradaki',
@@ -577,6 +608,8 @@ var I18N={
     noplan_h:'No programme published for this day',noplan_d:'Press "Weight Room Mode" on the Calendar in the coach app and this screen fills itself. That day\'s calendar needs a strength (S&C) block; pick another day from the strip above.',
     f_nolink:'Link is incomplete',f_nolink_d:'This page is opened from the "Weight Room Mode" button in the coach app.',
     f_gone:'This link is not valid',f_gone_d:'It was revoked or never published. Open it again from the coach app.',
+    paste_h:'Paste the link',paste_d:'Copy the address of the page opened with "Weight Room Mode" in the coach app and paste it here. The tablet remembers it; the home screen icon opens straight away from now on.',
+    paste_ph:'https://…/weightroom.html#k=…',paste_go:'Open',paste_bad:'This does not look like a Weight Room link.',
     f_load:'The page could not be opened',f_load_d:'Check the internet connection and try again.',retry:'Try again',
     e_send:'Could not send: {m}',e_denied:'The submission was refused. Reload the page and try again.',loading:'Loading…',
     phases:'Phases',phases_n:'{n} phases',phases_s:'Tap a phase',back_ph:'Phases',ex_n:'{n} exercises',ex_1:'1 exercise',sets_1:'1 set',next:'Up next',
@@ -642,9 +675,22 @@ function ensureSession(force){
 }
 
 /* ── Durum ───────────────────────────────────────────────────────────────── */
-/* Token adresin # kısmında; yoksa (ana ekran simgesi # kısmını kaybettiyse) bu cihazda en son açılan. */
-var TOKEN=(function(){var m=(location.hash||'').match(/[#&]k=([^&]+)/);var t='';try{t=m?decodeURIComponent(m[1]):'';}catch(e){}
-  if(!t){try{t=localStorage.getItem('coachos.wr.token')||'';}catch(e){}}return t;})();
+/* Token adresin # kısmında gelir (ya da ? kısmında). Görüldüğü an tablete yazılır: ana ekran
+   kısayolu # kısmı olmadan açılırsa oradan okunur. Cihazda kalması risk değil — link zaten
+   o tabletin tarayıcı geçmişinde. */
+var LS_TOKEN='coachos.wr.token';
+/* Yapıştırılan metinden token: tam link (# ya da ? kısmında k=…) ya da çıplak token. */
+function tokenFrom(text){
+  var t=String(text||'').trim();
+  if(!t)return '';
+  var m=/[#?&]k=([^&#\s]+)/.exec(t);
+  if(m){try{t=decodeURIComponent(m[1]);}catch(e){t=m[1];}}
+  t=t.trim();
+  return /^[A-Za-z0-9_-]{8,128}$/.test(t)?t:'';
+}
+var TOKEN=tokenFrom(location.hash)||tokenFrom(location.search);
+if(TOKEN){try{localStorage.setItem(LS_TOKEN,TOKEN);}catch(e){}}
+else{try{TOKEN=tokenFrom(localStorage.getItem(LS_TOKEN)||'');}catch(e){}}
 var DATE=todayStr();
 /* Gün seçici: dünden önceki gün … 6 gün sonrası (koçun uygulaması aynı pencereyi yayımlar).
    HAS[gün]: o gün kuvvet programı var mı (true / false / bilinmiyor). PICKED: koç ya da
@@ -1275,7 +1321,25 @@ function fatal(tk,dk,extra){
   root.appendChild(el('header',null,order(brand())));
   root.appendChild(el('div',{class:'msg bad'},[el('b',{text:T(tk)}),T(dk)+(extra?' ('+extra+')':''),
     el('div',null,[el('button',{type:'button',class:'ghost',text:T('retry'),onclick:function(){location.reload();}})])]));
+  /* Link yoksa ya da geçersizse: linki yapıştırıp bu tabletten (ana ekran kısayolundan da)
+     açılabilsin. Token tablete yazılır, kısayol bundan sonra kendiliğinden açılır. */
+  if(tk==='f_nolink'||tk==='f_gone')root.appendChild(pasteBox());
   intro(root);
+}
+function pasteBox(){
+  var inp=el('input',{type:'url',class:'paste-in',placeholder:T('paste_ph'),autocomplete:'off',autocapitalize:'off',spellcheck:'false','aria-label':T('paste_h')});
+  var err=el('div',{class:'paste-err',role:'status'});
+  var go=function(){
+    var k=tokenFrom(inp.value);
+    if(!k){err.textContent=T('paste_bad');inp.focus();return;}
+    try{localStorage.setItem(LS_TOKEN,k);}catch(e){}
+    location.replace(location.pathname+'#k='+encodeURIComponent(k));
+    location.reload();
+  };
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();go();}});
+  inp.addEventListener('input',function(){err.textContent='';});
+  return el('div',{class:'msg paste'},[el('b',{text:T('paste_h')}),T('paste_d'),
+    el('div',{class:'paste-row'},[inp,el('button',{type:'button',class:'main',text:T('paste_go'),onclick:go})]),err]);
 }
 
 /* ── Program dinleme ─────────────────────────────────────────────────────── */
