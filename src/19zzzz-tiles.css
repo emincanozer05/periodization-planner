@@ -232,6 +232,31 @@
   :is(:root,:root[data-theme]) .rt-st:nth-child(3){display:none}
 }
 
+/* ═════════════ TEST VE DEĞERLENDİRME — SPORCU KUTUCUKLARI ═════════════ */
+/* Kadro kutucuğunun aynısı (`rt`); istatistik yerine iki düğme, sağ üstte test sayısı. */
+:is(:root,:root[data-theme]) .ev-rt{min-height:268px}
+:is(:root,:root[data-theme]) .ev-rt-n{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1;
+  padding:5px 7px;border:1px solid color-mix(in srgb,currentColor 40%,transparent);white-space:nowrap}
+:is(:root,:root[data-theme]) .ev-rt-n.none{opacity:.55}
+:is(:root,:root[data-theme]) .ev-rt-acts{display:grid;gap:var(--tile-gap);margin-top:16px}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn{width:100%;justify-content:center;border-radius:0;min-height:32px;font-size:12px;font-weight:600;box-shadow:none;
+  transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease),border-color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn.sec{background:transparent;color:inherit;border:1px solid var(--tile-line)}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn.sec:hover{border-color:currentColor}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn:not(.sec){background:var(--text);color:var(--bg);border:1px solid var(--text)}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn:not(.sec):disabled{opacity:.35;cursor:not-allowed}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn:active{transform:scale(.98)}
+:is(:root,:root[data-theme]) .ev-rt .rt-bot{margin-top:14px}
+:is(:root,:root[data-theme]) .ev-rt.on{box-shadow:inset 0 0 0 2px var(--tile-lime)}
+:is(:root,:root[data-theme]) .ev-rt.on .rt-num{color:var(--tile-lime)}
+:is(:root,:root[data-theme]) .ev-rt.on .rt-more{color:var(--text)}
+@media (hover:hover){
+  :is(:root,:root[data-theme]) .ev-rt:hover .ev-rt-acts .btn.sec{border-color:rgba(255,255,255,.5);color:#fff}
+  :is(:root,:root[data-theme]) .ev-rt:hover .ev-rt-acts .btn:not(.sec){background:#fff;color:#0b0b0c;border-color:#fff}
+  :is(:root,:root[data-theme]) .ev-rt.on:hover{box-shadow:inset 0 0 0 2px var(--tile-lime),0 22px 44px -16px rgba(0,0,0,.7)}
+  :is(:root,:root[data-theme]) .ev-rt.on:hover :is(.rt-num,.rt-more){color:#fff}
+}
+
 /* ═════════════ AZ HAREKET ═════════════ */
 @media (prefers-reduced-motion:reduce){
   :is(:root,:root[data-theme]) :is(.mt-cell,.rt,.wt,.mt-arr,.rt-arr){transition:background .01s,color .01s}

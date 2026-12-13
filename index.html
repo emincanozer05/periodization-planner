@@ -12822,6 +12822,31 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
   :is(:root,:root[data-theme]) .rt-st:nth-child(3){display:none}
 }
 
+/* ═════════════ TEST VE DEĞERLENDİRME — SPORCU KUTUCUKLARI ═════════════ */
+/* Kadro kutucuğunun aynısı (`rt`); istatistik yerine iki düğme, sağ üstte test sayısı. */
+:is(:root,:root[data-theme]) .ev-rt{min-height:268px}
+:is(:root,:root[data-theme]) .ev-rt-n{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1;
+  padding:5px 7px;border:1px solid color-mix(in srgb,currentColor 40%,transparent);white-space:nowrap}
+:is(:root,:root[data-theme]) .ev-rt-n.none{opacity:.55}
+:is(:root,:root[data-theme]) .ev-rt-acts{display:grid;gap:var(--tile-gap);margin-top:16px}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn{width:100%;justify-content:center;border-radius:0;min-height:32px;font-size:12px;font-weight:600;box-shadow:none;
+  transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease),border-color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn.sec{background:transparent;color:inherit;border:1px solid var(--tile-line)}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn.sec:hover{border-color:currentColor}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn:not(.sec){background:var(--text);color:var(--bg);border:1px solid var(--text)}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn:not(.sec):disabled{opacity:.35;cursor:not-allowed}
+:is(:root,:root[data-theme]) .ev-rt-acts .btn:active{transform:scale(.98)}
+:is(:root,:root[data-theme]) .ev-rt .rt-bot{margin-top:14px}
+:is(:root,:root[data-theme]) .ev-rt.on{box-shadow:inset 0 0 0 2px var(--tile-lime)}
+:is(:root,:root[data-theme]) .ev-rt.on .rt-num{color:var(--tile-lime)}
+:is(:root,:root[data-theme]) .ev-rt.on .rt-more{color:var(--text)}
+@media (hover:hover){
+  :is(:root,:root[data-theme]) .ev-rt:hover .ev-rt-acts .btn.sec{border-color:rgba(255,255,255,.5);color:#fff}
+  :is(:root,:root[data-theme]) .ev-rt:hover .ev-rt-acts .btn:not(.sec){background:#fff;color:#0b0b0c;border-color:#fff}
+  :is(:root,:root[data-theme]) .ev-rt.on:hover{box-shadow:inset 0 0 0 2px var(--tile-lime),0 22px 44px -16px rgba(0,0,0,.7)}
+  :is(:root,:root[data-theme]) .ev-rt.on:hover :is(.rt-num,.rt-more){color:#fff}
+}
+
 /* ═════════════ AZ HAREKET ═════════════ */
 @media (prefers-reduced-motion:reduce){
   :is(:root,:root[data-theme]) :is(.mt-cell,.rt,.wt,.mt-arr,.rt-arr){transition:background .01s,color .01s}
@@ -34728,15 +34753,26 @@ function EvaluationView({team,updateTeam,data,setData}){
 
     {roster.length===0&&<div className="empty-st">{Lx('Bu filtreye uyan sporcu yok.','No athlete matches this filter.')}</div>}
 
-    {!listView&&roster.length>0&&<div className="ev2-grid">{roster.map(a=>{
+    {/* Kadro'daki kutucuklarla aynı dil (19zzzz-tiles.css, `rt-*`): birleşik, köşesiz; ad geniş
+        büyük harfle, forma numarası sağ altta büyük; seçili sporcu limon çerçeveli. */}
+    {!listView&&roster.length>0&&<div className="rt-grid ev-rt-grid">{roster.map(a=>{
       const age=ageOf(a);const n=(a.tests||[]).length;const on=a.id===selId;
-      return(<div key={a.id} className={'ev2-card'+(on?' on':'')} onClick={()=>{setSelId(on?null:a.id);setEditingId(null);}}>
-        {a.number!==''&&a.number!=null&&<div className="ev2-card-n">{a.number}</div>}
-        {n>0&&<div className="ev2-card-b">{n} {Lx('test',n===1?'test':'tests')}</div>}
-        <div className="ev2-card-av">{a.photo?<img src={mediaSrc(a.photo)} alt=""/>:initials(a.name)}</div>
-        <div className="ev2-card-nm">{a.name}</div>
-        <div className="ev2-card-mt">{(POS_FULL[a.position]||a.position||'—')}{age!=null?` · ${age}y`:''}</div>
-        {athActs(a,'ev2-card-acts')}
+      const pick=()=>{setSelId(on?null:a.id);setEditingId(null);};
+      return(<div key={a.id} className={'rt ev-rt'+(on?' on':'')} role="button" tabIndex={0} aria-pressed={on} onClick={pick}
+        onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick();}}}>
+        <div className="rt-top">
+          <div className="rt-av">{a.photo?<img src={mediaSrc(a.photo)} alt=""/>:initials(a.name)}</div>
+          <div className="rt-acts">
+            <span className={'ev-rt-n'+(n?'':' none')}>{n} {Lx('test',n===1?'test':'tests')}</span>
+          </div>
+        </div>
+        <div className="rt-name">{a.name}</div>
+        <div className="rt-pos"><span>{(POS_FULL[a.position]||a.position||'—')}{age!=null?Lx(` · ${age} yaş`,` · ${age} yrs`):''}</span></div>
+        {athActs(a,'ev-rt-acts')}
+        <div className="rt-bot">
+          <span className="rt-more">{on?Lx('Seçili','Selected'):Lx('Test için seç','Select to test')}</span>
+          <span className="rt-num">{a.number!=null?a.number:''}</span>
+        </div>
       </div>);
     })}</div>}
 
