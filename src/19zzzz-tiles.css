@@ -211,17 +211,17 @@
 :is(:root,:root[data-theme]) .rt-more{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--tile-lbl);padding-bottom:3px}
 :is(:root,:root[data-theme]) .rt-num{font-size:34px;font-weight:700;line-height:.85;color:var(--tile-num);font-variant-numeric:tabular-nums}
 
-/* Üzerine gelince: hafifçe büyür, öne çıkar ve mora döner */
+/* Üzerine gelince: hafifçe büyür, öne çıkar ve mora döner (yalnızca kadro; test kartları sabit kalır) */
 @media (hover:hover){
-  :is(:root,:root[data-theme]) .rt:hover{z-index:4;transform:scale(1.035);background:var(--tile-violet);color:#fff;
+  :is(:root,:root[data-theme]) .rt:not(.ev-rt):hover{z-index:4;transform:scale(1.035);background:var(--tile-violet);color:#fff;
     box-shadow:0 22px 44px -16px rgba(0,0,0,.7)}
-  :is(:root,:root[data-theme]) .rt:hover :is(.rt-acts,.rt-pos,.rt-st .k,.rt-st .v small,.rt-more,.rt-num){color:#fff}
-  :is(:root,:root[data-theme]) .rt:hover .rt-st .v b.rd{color:#fff}
-  :is(:root,:root[data-theme]) .rt:hover .rt-st .bar{background:rgba(255,255,255,.25)}
-  :is(:root,:root[data-theme]) .rt:hover .rt-st .bar i{background:#fff}
-  :is(:root,:root[data-theme]) .rt:hover .rt-bot{border-top-color:rgba(255,255,255,.45)}
-  :is(:root,:root[data-theme]) .rt:hover .rt-av{background:rgba(255,255,255,.16);color:#fff}
-  :is(:root,:root[data-theme]) .rt:hover .rt-arr{transform:translate(2px,-2px)}
+  :is(:root,:root[data-theme]) .rt:not(.ev-rt):hover :is(.rt-acts,.rt-pos,.rt-st .k,.rt-st .v small,.rt-more,.rt-num){color:#fff}
+  :is(:root,:root[data-theme]) .rt:not(.ev-rt):hover .rt-st .v b.rd{color:#fff}
+  :is(:root,:root[data-theme]) .rt:not(.ev-rt):hover .rt-st .bar{background:rgba(255,255,255,.25)}
+  :is(:root,:root[data-theme]) .rt:not(.ev-rt):hover .rt-st .bar i{background:#fff}
+  :is(:root,:root[data-theme]) .rt:not(.ev-rt):hover .rt-bot{border-top-color:rgba(255,255,255,.45)}
+  :is(:root,:root[data-theme]) .rt:not(.ev-rt):hover .rt-av{background:rgba(255,255,255,.16);color:#fff}
+  :is(:root,:root[data-theme]) .rt:not(.ev-rt):hover .rt-arr{transform:translate(2px,-2px)}
 }
 :is(:root,:root[data-theme]) .rt:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
 
@@ -250,12 +250,6 @@
 :is(:root,:root[data-theme]) .ev-rt.on{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 :is(:root,:root[data-theme]) .ev-rt.on .rt-num{color:var(--tile-lime)}
 :is(:root,:root[data-theme]) .ev-rt.on .rt-more{color:var(--text)}
-@media (hover:hover){
-  :is(:root,:root[data-theme]) .ev-rt:hover .ev-rt-acts .btn.sec{border-color:rgba(255,255,255,.5);color:#fff}
-  :is(:root,:root[data-theme]) .ev-rt:hover .ev-rt-acts .btn:not(.sec){background:#fff;color:#0b0b0c;border-color:#fff}
-  :is(:root,:root[data-theme]) .ev-rt.on:hover{box-shadow:inset 0 0 0 2px var(--tile-lime),0 22px 44px -16px rgba(0,0,0,.7)}
-  :is(:root,:root[data-theme]) .ev-rt.on:hover :is(.rt-num,.rt-more){color:#fff}
-}
 
 /* ═════════════ KART RENGİ MENÜSÜ (sağ tık) ═════════════ */
 /* 20 renk + serbest seçici: 7 sütun, kutucuklar gibi köşesiz. */
