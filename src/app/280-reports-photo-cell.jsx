@@ -275,7 +275,7 @@ function TeamReports({team,weeks,selected,setSelected}){
         <div className="chart-box" style={{flex:1,minHeight:240}}>
           {/* One week fits weekday names; longer windows would crowd, so those stay dd/mm. */}
           <ChartC type="bar" chartData={{labels:lmTrend.map(d=>lmWin===7?DN[(parseD(d.k).getDay()+6)%7]:fd(d.k).slice(0,5)),datasets:[
-            {type:'bar',label:L('Günlük','Daily'),data:lmTrend.map((d,i)=>lmZOn[i]?null:d.daily),stack:'load',yAxisID:'y',backgroundColor:vGrad('rgba(99,140,255,.95)','rgba(59,110,245,.12)'),hoverBackgroundColor:vGrad('rgba(130,165,255,1)','rgba(59,110,245,.3)'),borderRadius:7,borderSkipped:false,order:3,categoryPercentage:.82,barPercentage:.9},
+            {type:'bar',label:L('Günlük','Daily'),data:lmTrend.map((d,i)=>lmZOn[i]?null:d.daily),stack:'load',yAxisID:'y',backgroundColor:vGrad('rgba(99,140,255,.95)','rgba(59,110,245,.12)'),hoverBackgroundColor:vGrad('rgba(130,165,255,1)','rgba(59,110,245,.3)'),borderRadius:0,borderSkipped:false,order:3,categoryPercentage:.82,barPercentage:.9},
             {type:'line',label:L('Akut 7g','Acute 7d'),data:lmTrend.map(d=>d.acute),borderColor:'#f59e0b',backgroundColor:vGrad('rgba(245,158,11,.28)','rgba(245,158,11,0)'),tension:.4,borderWidth:2.5,pointRadius:0,pointHoverRadius:5,pointBackgroundColor:'#f59e0b',fill:true,order:1,stack:'acute'},
             {type:'line',label:L('Kronik 28g','Chronic 28d'),data:lmTrend.map(d=>d.chronic),borderColor:'#a78bfa',backgroundColor:'#a78bfa',borderDash:[6,5],tension:.4,borderWidth:2,pointRadius:0,pointHoverRadius:4,fill:false,order:2,stack:'chronic'},
             ...lmZs
@@ -285,7 +285,7 @@ function TeamReports({team,weeks,selected,setSelected}){
               // Bölgeler günün yük çubuğunun dilimleri: yük ve bölgeler aynı `load` yığınında, tek
               // çubuk. Eksen yığınlı; akut ve kronik çizgiler kendi yığınlarında, toplanmazlar.
               scales:{x:{...CHART_DARK.scales.x,stacked:true,ticks:{...CHART_DARK.scales.x.ticks,maxTicksLimit:9,autoSkip:true,maxRotation:0}},y:{...CHART_DARK.scales.y,stacked:true}},
-              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#cdd3dc',font:{size:11,family:"'Archivo','IBM Plex Mono',monospace"},usePointStyle:true,pointStyle:'circle',boxWidth:8,padding:14,sort:(a,b)=>a.datasetIndex-b.datasetIndex}},
+              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#cdd3dc',font:{size:11,family:"'Archivo','IBM Plex Mono',monospace"},usePointStyle:true,pointStyle:'rect',boxWidth:8,padding:14,sort:(a,b)=>a.datasetIndex-b.datasetIndex}},
                 tooltip:{mode:'index',intersect:false,filter:i=>i.raw!=null,callbacks:{
                   title:items=>{const d=lmTrend[items[0].dataIndex];if(!d)return'';const dt=parseD(d.k);return `${MN[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;},
                   // Bölgeye bölünen günde "Günlük" dilimlerin toplamı olarak başta yazılır.

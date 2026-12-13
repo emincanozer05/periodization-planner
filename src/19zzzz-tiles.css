@@ -286,6 +286,20 @@
 :is(:root,:root[data-theme]) .lb-hz-leg i{border-radius:0}
 :is(:root,:root[data-theme]) .lb-rpe-tip{border-radius:0}
 
+/* ═════════════ YÜK TAKİBİ, TAKIM PANOSU, SEANS ÇEKMECESİ, EGZERSİZ PENCERESİ ═════════════ */
+/* Aynı dil: köşesiz kartlar, birleşik küçük kutucuklar (aralarında 2px), seçili limon.
+   Yazı stili olduğu gibi kalır; yalnız köşe, zemin ve aralık değişir. Grafik çubukları
+   (Takım Yük Trendi) JSX'te köşesiz çizilir. */
+:is(:root,:root[data-theme]) :is(.tib,.tib *,.lm-gauge-card,.lm-gauge-card *,.lm-trend-card,.lm-trend-card *,
+  .dw-layout,.dw-layout *,.ex-modal,.ex-modal *){border-radius:0!important}
+:is(:root,:root[data-theme]) .lm-mini{gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .lm-mini .m{background:var(--tile-bg);border:0;transition:background var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .lm-mini .m:hover{background:var(--tile-bg-h);transform:none}
+:is(:root,:root[data-theme]) .sk-dur{gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .sk-dur-b{background:var(--tile-bg);border-color:transparent}
+:is(:root,:root[data-theme]) .sk-dur-b:hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .sk-dur-b.on{background:var(--tile-lime);border-color:var(--tile-lime);color:#0b0b0c}
+
 /* ═════════════ KART RENGİ MENÜSÜ (sağ tık) ═════════════ */
 /* 20 renk + serbest seçici: 7 sütun, kutucuklar gibi köşesiz. */
 :is(:root,:root[data-theme]) .ccm-sws{grid-template-columns:repeat(7,24px);gap:6px}

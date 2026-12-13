@@ -12876,6 +12876,20 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 :is(:root,:root[data-theme]) .lb-hz-leg i{border-radius:0}
 :is(:root,:root[data-theme]) .lb-rpe-tip{border-radius:0}
 
+/* ═════════════ YÜK TAKİBİ, TAKIM PANOSU, SEANS ÇEKMECESİ, EGZERSİZ PENCERESİ ═════════════ */
+/* Aynı dil: köşesiz kartlar, birleşik küçük kutucuklar (aralarında 2px), seçili limon.
+   Yazı stili olduğu gibi kalır; yalnız köşe, zemin ve aralık değişir. Grafik çubukları
+   (Takım Yük Trendi) JSX'te köşesiz çizilir. */
+:is(:root,:root[data-theme]) :is(.tib,.tib *,.lm-gauge-card,.lm-gauge-card *,.lm-trend-card,.lm-trend-card *,
+  .dw-layout,.dw-layout *,.ex-modal,.ex-modal *){border-radius:0!important}
+:is(:root,:root[data-theme]) .lm-mini{gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .lm-mini .m{background:var(--tile-bg);border:0;transition:background var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .lm-mini .m:hover{background:var(--tile-bg-h);transform:none}
+:is(:root,:root[data-theme]) .sk-dur{gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .sk-dur-b{background:var(--tile-bg);border-color:transparent}
+:is(:root,:root[data-theme]) .sk-dur-b:hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .sk-dur-b.on{background:var(--tile-lime);border-color:var(--tile-lime);color:#0b0b0c}
+
 /* ═════════════ KART RENGİ MENÜSÜ (sağ tık) ═════════════ */
 /* 20 renk + serbest seçici: 7 sütun, kutucuklar gibi köşesiz. */
 :is(:root,:root[data-theme]) .ccm-sws{grid-template-columns:repeat(7,24px);gap:6px}
@@ -29239,7 +29253,7 @@ function TeamReports({team,weeks,selected,setSelected}){
         <div className="chart-box" style={{flex:1,minHeight:240}}>
           {/* One week fits weekday names; longer windows would crowd, so those stay dd/mm. */}
           <ChartC type="bar" chartData={{labels:lmTrend.map(d=>lmWin===7?DN[(parseD(d.k).getDay()+6)%7]:fd(d.k).slice(0,5)),datasets:[
-            {type:'bar',label:L('Günlük','Daily'),data:lmTrend.map((d,i)=>lmZOn[i]?null:d.daily),stack:'load',yAxisID:'y',backgroundColor:vGrad('rgba(99,140,255,.95)','rgba(59,110,245,.12)'),hoverBackgroundColor:vGrad('rgba(130,165,255,1)','rgba(59,110,245,.3)'),borderRadius:7,borderSkipped:false,order:3,categoryPercentage:.82,barPercentage:.9},
+            {type:'bar',label:L('Günlük','Daily'),data:lmTrend.map((d,i)=>lmZOn[i]?null:d.daily),stack:'load',yAxisID:'y',backgroundColor:vGrad('rgba(99,140,255,.95)','rgba(59,110,245,.12)'),hoverBackgroundColor:vGrad('rgba(130,165,255,1)','rgba(59,110,245,.3)'),borderRadius:0,borderSkipped:false,order:3,categoryPercentage:.82,barPercentage:.9},
             {type:'line',label:L('Akut 7g','Acute 7d'),data:lmTrend.map(d=>d.acute),borderColor:'#f59e0b',backgroundColor:vGrad('rgba(245,158,11,.28)','rgba(245,158,11,0)'),tension:.4,borderWidth:2.5,pointRadius:0,pointHoverRadius:5,pointBackgroundColor:'#f59e0b',fill:true,order:1,stack:'acute'},
             {type:'line',label:L('Kronik 28g','Chronic 28d'),data:lmTrend.map(d=>d.chronic),borderColor:'#a78bfa',backgroundColor:'#a78bfa',borderDash:[6,5],tension:.4,borderWidth:2,pointRadius:0,pointHoverRadius:4,fill:false,order:2,stack:'chronic'},
             ...lmZs
@@ -29249,7 +29263,7 @@ function TeamReports({team,weeks,selected,setSelected}){
               // Bölgeler günün yük çubuğunun dilimleri: yük ve bölgeler aynı `load` yığınında, tek
               // çubuk. Eksen yığınlı; akut ve kronik çizgiler kendi yığınlarında, toplanmazlar.
               scales:{x:{...CHART_DARK.scales.x,stacked:true,ticks:{...CHART_DARK.scales.x.ticks,maxTicksLimit:9,autoSkip:true,maxRotation:0}},y:{...CHART_DARK.scales.y,stacked:true}},
-              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#cdd3dc',font:{size:11,family:"'Archivo','IBM Plex Mono',monospace"},usePointStyle:true,pointStyle:'circle',boxWidth:8,padding:14,sort:(a,b)=>a.datasetIndex-b.datasetIndex}},
+              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#cdd3dc',font:{size:11,family:"'Archivo','IBM Plex Mono',monospace"},usePointStyle:true,pointStyle:'rect',boxWidth:8,padding:14,sort:(a,b)=>a.datasetIndex-b.datasetIndex}},
                 tooltip:{mode:'index',intersect:false,filter:i=>i.raw!=null,callbacks:{
                   title:items=>{const d=lmTrend[items[0].dataIndex];if(!d)return'';const dt=parseD(d.k);return `${MN[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;},
                   // Bölgeye bölünen günde "Günlük" dilimlerin toplamı olarak başta yazılır.
@@ -42047,15 +42061,13 @@ function pwZoneDay(Z,daily,i){
 function pwZoneDatasets(Z,daily){
   if(!Z||!Z.any)return[];
   const days=(daily||[]).map((_,i)=>pwZoneDay(Z,daily,i));
-  /* Yalnızca en üstteki ve en alttaki dolu dilimin köşeleri yuvarlak: tek çubuk gibi dursun. */
-  const edge=(i,top)=>{const d=days[i];if(!d)return-1;const ix=[0,1,2,3,4].filter(z=>d.p.avg[z]>0);return top?ix[ix.length-1]:ix[0];};
+  /* Dilimler köşesiz (kutucuk dili): yığılınca tek düz çubuk gibi durur. */
   return PW_ZONE_COL.map((c,z)=>({type:'bar',label:'Z'+(z+1),
     data:days.map((d,i)=>d&&d.p.avg[z]>0?daily[i]*d.p.avg[z]/d.sum:null),
     zmin:days.map(d=>d?Math.round(d.p.avg[z]/6)/10:null),
     zpct:days.map(d=>d?Math.round(d.p.avg[z]/d.sum*100):null),
     backgroundColor:c,borderSkipped:false,
-    borderRadius:ctx=>{const t=edge(ctx.dataIndex,true)===z?7:0,b=edge(ctx.dataIndex,false)===z?7:0;
-      return{topLeft:t,topRight:t,bottomLeft:b,bottomRight:b};},
+    borderRadius:0,
     stack:'load',yAxisID:'y',order:0,categoryPercentage:.82,barPercentage:.9}));
 }
 /* Grafiğin altındaki satır: bölge özeti ya da Polar durumu. */
