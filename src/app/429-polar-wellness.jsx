@@ -428,15 +428,13 @@ function pwZoneDay(Z,daily,i){
 function pwZoneDatasets(Z,daily){
   if(!Z||!Z.any)return[];
   const days=(daily||[]).map((_,i)=>pwZoneDay(Z,daily,i));
-  /* Yalnızca en üstteki ve en alttaki dolu dilimin köşeleri yuvarlak: tek çubuk gibi dursun. */
-  const edge=(i,top)=>{const d=days[i];if(!d)return-1;const ix=[0,1,2,3,4].filter(z=>d.p.avg[z]>0);return top?ix[ix.length-1]:ix[0];};
+  /* Dilimler köşesiz (kutucuk dili): yığılınca tek düz çubuk gibi durur. */
   return PW_ZONE_COL.map((c,z)=>({type:'bar',label:'Z'+(z+1),
     data:days.map((d,i)=>d&&d.p.avg[z]>0?daily[i]*d.p.avg[z]/d.sum:null),
     zmin:days.map(d=>d?Math.round(d.p.avg[z]/6)/10:null),
     zpct:days.map(d=>d?Math.round(d.p.avg[z]/d.sum*100):null),
     backgroundColor:c,borderSkipped:false,
-    borderRadius:ctx=>{const t=edge(ctx.dataIndex,true)===z?7:0,b=edge(ctx.dataIndex,false)===z?7:0;
-      return{topLeft:t,topRight:t,bottomLeft:b,bottomRight:b};},
+    borderRadius:0,
     stack:'load',yAxisID:'y',order:0,categoryPercentage:.82,barPercentage:.9}));
 }
 /* Grafiğin altındaki satır: bölge özeti ya da Polar durumu. */
