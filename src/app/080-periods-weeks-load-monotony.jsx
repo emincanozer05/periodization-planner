@@ -395,15 +395,21 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
     const l7=athLoadSum(a,fmt(addD(parseD(ref),-6)),ref);
     const w=athLoadWindows(a,ref);
     return{a,name:a.name||'—',pos:posOf(a.position),l7,acwr:athACWR(a,ref),has:w.ch>0,
-      hrz:pwAthZoneWeek(pById.get(String(a.id)),days7)};
+      hrz:pwAthZoneWeek(pById.get(String(a.id)),days7),
+      /* Kaldırılan yük: aynı 7 günde antrenman günlüğüne (Ağırlık Salonu Modu / lift.html)
+         işlenen setlerin kg × tekrar toplamı (676 → wrLifted). AU değil, kilogram. */
+      lift:wrLifted(a,fmt(addD(parseD(ref),-6)),ref)};
   });
   const maxL7=Math.max(1,...rows.map(r=>r.l7));
-  const sorted=[...rows].sort((x,y)=>lbSort==='az'?x.name.localeCompare(y.name):y.l7-x.l7);
+  const maxKg=Math.max(1,...rows.map(r=>r.lift.kg));
+  const sorted=[...rows].sort((x,y)=>lbSort==='az'?x.name.localeCompare(y.name):lbSort==='kg'?y.lift.kg-x.lift.kg:y.l7-x.l7);
+  const fmtKg=v=>v?v.toLocaleString('en-US').replace(/,/g,'.'):'·';
   return(<div className="panel lb-wrap">
     <div className="lb-head">
       <div className="lb-title">{L('Sporcu Yük Panosu','Athlete Load Board')}<span className="lb-sub">{L('7 günlük yük · haftalık RPE','7-day load · weekly RPE')}</span></div>
       <div className="lb-seg">
         <button className={lbSort==='load'?'on':''} onClick={()=>setLbSort('load')}>{L('Yüke göre','By load')}</button>
+        <button className={lbSort==='kg'?'on':''} onClick={()=>setLbSort('kg')}>{L('Kg\'a göre','By kg')}</button>
         <button className={lbSort==='az'?'on':''} onClick={()=>setLbSort('az')}>A–Z</button>
       </div>
     </div>
@@ -412,6 +418,7 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
       <table className="lb-tbl">
         <thead><tr>
           <th>{L('Sporcu','Athlete')}</th><th>{L('7 günlük yük','7-day load')}</th>
+          <th title={L('Ağırlık Salonu Modu\'nda (ve antrenman günlüğünde) girilen setlerden: son 7 günde kaldırılan toplam yük, kg × tekrar','From the sets entered in Weight Room Mode (and the training log): total load lifted in the last 7 days, kg × reps')}>{L('Kaldırılan yük (kg)','Load lifted (kg)')}</th>
           {/* Day initials sit under the column label, on the same 27px grid as the
               squares below, so a coach can read which weekday a value belongs to. */}
           <th><div className="lb-rpe-hd">{L('7 günlük RPE','7-day RPE')}
@@ -428,6 +435,9 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
         <tbody>{sorted.map((r,ri)=>{const z=acwrZoneOf(r.acwr,r.has);return(<tr key={ri}>
           <td><div className="lb-ath"><div className="lb-av">{r.a.photo?<img src={mediaSrc(r.a.photo)} alt=""/>:initials(r.name)}</div><div className="lb-nm"><span className="lb-name">{r.name}</span>{r.pos&&<span className="lb-pos">{r.pos}</span>}</div></div></td>
           <td><div className="lb-load"><span className="v">{r.l7?r.l7.toLocaleString('en-US').replace(/,/g,'.'):'·'}</span><span className="lb-bar"><i style={{width:`${Math.min(100,r.l7/maxL7*100)}%`}}/></span></div></td>
+          <td><div className="lb-load lb-lift" title={r.lift.last?L(`${r.lift.n} seans · son: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg`,`${r.lift.n} session(s) · last: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg`):L('Son 7 günde girilmiş set yok','No sets entered in the last 7 days')}>
+            <span className="v">{fmtKg(r.lift.kg)}{r.lift.kg>0&&<small> kg</small>}</span>
+            <span className="lb-bar"><i style={{width:`${Math.min(100,r.lift.kg/maxKg*100)}%`}}/></span></div></td>
           <td><RpeWeekStrip athlete={r.a} refDate={ref}/></td>
           <td><span className="lb-zone"><span className="lb-zdot" style={{background:z.dot}}/>{exLabel(z.t)}</span></td>
           <td><PwZoneWeekStrip week={r.hrz} days={days7}/></td>

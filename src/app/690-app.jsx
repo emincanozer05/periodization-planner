@@ -383,7 +383,8 @@ function App(){
         <CalendarView days={team.days} selected={selected} setSelected={setSelected} goDayView={goDayView} weeks={weeks}
         setup={team.setup} labelOwner={team.setup.teamName} athletes={team.athletes||[]} staff={team.staff||[]} exercises={data.exercises||[]}
         saveDays={d=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,days:d}:t)}))}
-        saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}/>
+        saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}
+        headLeft={!clubMember?<WeightRoomButton team={team} sync={sync} setData={setData}/>:null}/>
         <TeamInsights days={team.days} athletes={team.athletes||[]} refDate={selected.date} setup={team.setup}/></>}
       {view==='program'&&<Planner days={team.days} setup={team.setup} dateKey={dayKey} setDateKey={setDayKey} labelOwner={team.setup.teamName}
         athletes={team.athletes||[]} asTeam={team}
@@ -418,6 +419,8 @@ function App(){
         programlar sporcuya otomatik yayımlanır. */}
     {!clubMember&&<LiftInbox sync={sync} setData={setData}/>}
     {!clubMember&&<LiftSync team={team} sync={sync}/>}
+    {/* Ağırlık Salonu Modu (676): koç modu bir kez açtıysa tabletteki program takvimle güncel kalır. */}
+    {!clubMember&&<WeightRoomSync team={team} sync={sync}/>}
     {/* Aynı sebeple burada: sunucunun uyarıyı kime göndereceğini bildiği kadro
         özeti, koç hangi ekranda olursa olsun — ve HANGİ TAKIMA bakıyor olursa
         olsun — güncel tutulur. */}
