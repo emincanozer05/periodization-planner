@@ -561,7 +561,7 @@ function AthleteBoxes({athletes,setup,customTests,updAth,Lx}){
      the screen. */
   const menuPos=menu?(()=>{
     const pad=8;
-    const left=Math.max(pad,Math.min(menu.cx-AB_MENU_W/2,window.innerWidth-AB_MENU_W-pad));
+    const left=Math.max(pad,Math.min(menu.cx-AB_MENU_W/2,vpW()-AB_MENU_W-pad));
     return{left,top:menu.up?menu.top-4:menu.bottom+4,up:menu.up};
   })():null;
 
@@ -662,8 +662,8 @@ function AthleteBoxes({athletes,setup,customTests,updAth,Lx}){
                     title={why}
                     onClick={e=>{
                       if(open){setMenu(null);return;}
-                      const r=e.currentTarget.getBoundingClientRect();
-                      const up=r.bottom+AB_MENU_H>window.innerHeight&&r.top>AB_MENU_H;
+                      const r=zRect(e.currentTarget);
+                      const up=r.bottom+AB_MENU_H>vpH()&&r.top>AB_MENU_H;
                       setMenu({athId:pf.id,metric:mt.id,
                         cx:r.left+r.width/2,top:r.top,bottom:r.bottom,up});
                     }}>

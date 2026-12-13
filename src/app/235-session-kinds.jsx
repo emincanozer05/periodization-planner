@@ -8,9 +8,9 @@
 function BlockAddBar({onAdd,onPaste,athId,variant}){
   const[tip,setTip]=useState(null);
   const show=(p,e)=>{
-    const r=e.currentTarget.getBoundingClientRect();
-    const below=r.bottom+130<window.innerHeight;
-    setTip({p,x:Math.max(8,Math.min(r.left,window.innerWidth-300)),y:below?r.bottom+8:r.top-8,below});
+    const r=zRect(e.currentTarget);
+    const below=r.bottom+130<vpH();
+    setTip({p,x:Math.max(8,Math.min(r.left,vpW()-300)),y:below?r.bottom+8:r.top-8,below});
   };
   const hide=()=>setTip(null);
   const lbl=L('Antrenman bloğu ekle','Add training block');

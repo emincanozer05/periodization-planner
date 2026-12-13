@@ -23,6 +23,8 @@
   "19p-assistant.css",
   "19zz-studio-final.css",
   "19zzz-weight-room.css",
+  "19zzzz-tiles.css",
+  "19zzzz-ui-scale.css",
   "20-app-open.html",
   "app/010-prelude.jsx",
   "app/020-constants-session-focus.jsx",

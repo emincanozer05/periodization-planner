@@ -57,6 +57,15 @@ if(window.Chart&&window.ChartDataLabels){
       if(sc.border)sc.border.display=false;
     }
     window.Chart.register(stFocusBars);
+    /* %90 sayfa ölçeği (CSS zoom, 010 `uiZoom`): Chart.js fare konumunu ölçeksiz okur, ipucu ve
+       üzerine gelme kayardı. Olay işlenmeden önce konum tuvalin kendi pikseline çevrilir. */
+    window.Chart.register({id:'uiZoomFix',beforeEvent(chart,args){
+      const e=args.event,n=e&&e.native;if(!n||n.clientX==null||uiZoom()===1)return;
+      const r=chart.canvas.getBoundingClientRect();if(!r.width||!chart.width)return;
+      const k=r.width/chart.width;
+      e.x=(n.clientX-r.left)/k;e.y=(n.clientY-r.top)/k;
+      const a=chart.chartArea;if(a)args.inChartArea=e.x>=a.left&&e.x<=a.right&&e.y>=a.top&&e.y<=a.bottom;
+    }});
     window.Chart.defaults.elements.bar.borderSkipped='start';
     window.Chart.defaults.elements.line.borderWidth=2;
     window.Chart.defaults.elements.point.hoverRadius=5;

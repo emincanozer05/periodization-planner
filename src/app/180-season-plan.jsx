@@ -327,8 +327,8 @@ function RpBoxEditor({x,y,box,type,locs,onDelLoc,onSave,onDelete,onClose}){
   const cancel=()=>{done.current=true;onClose();};
   const[locOpen,setLocOpen]=useState(false);
   const locOpenRef=useRef(false);locOpenRef.current=locOpen;
-  useLayoutEffect(()=>{const el=ref.current;if(!el)return;const r=el.getBoundingClientRect(),m=8;
-    setPos({left:Math.max(m,Math.min(x,window.innerWidth-r.width-m)),top:Math.max(m,Math.min(y,window.innerHeight-r.height-m))});},[x,y]);
+  useLayoutEffect(()=>{const el=ref.current;if(!el)return;const r=zRect(el),m=8;
+    setPos({left:Math.max(m,Math.min(unZ(x),vpW()-r.width-m)),top:Math.max(m,Math.min(unZ(y),vpH()-r.height-m))});},[x,y]);
   useEffect(()=>{
     const down=e=>{if(ref.current&&!ref.current.contains(e.target))save();};
     const key=e=>{if(e.key!=='Escape')return;e.stopPropagation();if(locOpenRef.current)setLocOpen(false);else cancel();};

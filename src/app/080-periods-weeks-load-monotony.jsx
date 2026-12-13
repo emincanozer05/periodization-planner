@@ -308,10 +308,10 @@ function RpeWeekStrip({athlete,refDate}){
   const[tip,setTip]=useState(null);
   const days7=Array.from({length:7},(_,i)=>fmt(addD(sow(parseD(refDate)),i)));
   const fmtRPE=v=>v==null?'·':(v%1===0?String(v):v.toFixed(1));
-  const show=(ev,dk)=>{const r=ev.currentTarget.getBoundingClientRect();
+  const show=(ev,dk)=>{const r=zRect(ev.currentTarget);
     const names=(((athlete.days||{})[dk]||{}).sessions||[]).map(s=>s.name).filter(Boolean);
     // Keep the box on screen without letting it drift off the square it belongs to.
-    const half=134,vw=window.innerWidth||0;
+    const half=134,vw=vpW();
     const cx=Math.min(Math.max(r.left+r.width/2,half),Math.max(half,vw-half));
     setTip({x:cx,y:r.top,dk,names});};
   return(<div className="lb-rpe-row">

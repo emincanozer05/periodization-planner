@@ -96,12 +96,12 @@ function ExNameField({value,onChange,onPick,tags,onNewName}){
   // pull its cover image and video link onto the exercise; typing a free name never does.
   const pick=it=>{const n=it.name;if(onPick)onPick(it);else onChange(n);
     setFocus(false);setHi(-1);commit(n);};
-  const rect=(focus&&taRef.current)?taRef.current.getBoundingClientRect():null;
+  const rect=(focus&&taRef.current)?zRect(taRef.current):null;
   // Keep the panel inside the viewport: it is wider than the input, and flips above the
   // field when there isn't room below.
   let box=null;
   if(rect){
-    const vw=window.innerWidth,vh=window.innerHeight;
+    const vw=vpW(),vh=vpH();
     const w=Math.min(620,Math.max(rect.width,vw-24));
     const left=Math.max(12,Math.min(rect.left,vw-12-w));
     const up=vh-rect.bottom<260&&rect.top>vh-rect.bottom;
@@ -529,11 +529,11 @@ const sesCardColor=s=>cardCol(s&&s.color)||sesTypeColor(s);
 function CardColorMenu({x,y,value,auto,title,onPick,onClose}){
   value=cardCol(value);
   const ref=useRef(null);
-  const[pos,setPos]=useState({left:x,top:y});
+  const[pos,setPos]=useState(()=>({left:unZ(x),top:unZ(y)}));
   useLayoutEffect(()=>{
     const el=ref.current;if(!el)return;
-    const r=el.getBoundingClientRect(),m=8;
-    setPos({left:Math.max(m,Math.min(x,window.innerWidth-r.width-m)),top:Math.max(m,Math.min(y,window.innerHeight-r.height-m))});
+    const r=zRect(el),m=8;
+    setPos({left:Math.max(m,Math.min(unZ(x),vpW()-r.width-m)),top:Math.max(m,Math.min(unZ(y),vpH()-r.height-m))});
   },[x,y]);
   useEffect(()=>{
     const down=e=>{if(ref.current&&!ref.current.contains(e.target))onClose();};

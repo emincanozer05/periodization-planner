@@ -1,0 +1,25 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
+
+   Koç siteyi %90 yakınlaştırmayla kullanıyordu: %100 büyük geliyordu. Artık bu varsayılan:
+   fareli, en az 1100px genişliğindeki ekranlarda sayfa CSS `zoom:.9` ile çiziliyor. Telefon
+   ve dokunmatik tablet (Ağırlık Salonu iPad'i) eski boyutta kalır.
+
+   `zoom` altında vh/vw birimleri de %90'a iner: ekranı boydan boya kaplaması gereken kabuk
+   (gövde, kenar çubuğu, içerik tuvali, Seçmeler listesi) burada `/ .9` ile geri büyütülüyor.
+   Modal yükseklikleri (90vh vb.) olduğu gibi kalır; ekranda biraz kısa durmaları sorun değil.
+   Fare konumuyla açılan menüler ve ipuçları 010-prelude'daki `unZ` / `zRect` / `vpW` / `vpH`
+   ile çevrilir (ekran pikseli → sayfa pikseli).
+
+   Bu dosya en son yüklenir; kurallar önceki katmanlarla aynı önek ve özgüllükte.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (min-width:1100px) and (pointer:fine){
+  html{zoom:.9}
+  body,.app{min-height:calc(100vh / .9)}
+  .lp,.ln{min-height:calc(100vh / .9)}
+  .tryo-body{height:calc(100dvh / .9 - 214px)}
+  .ct-zoom-panel .ct-board{height:calc(100vh / .9 - 190px)}
+  /* Masaüstü kabuğu (19b, 19z): üst çubuğun altındaki kenar çubuğu ve içerik tuvali */
+  :is(:root,:root[data-theme]) .sidebar{height:calc(100dvh / .9 - var(--tb-h))}
+  :is(:root,:root[data-theme]) .content{min-height:calc(100dvh / .9 - var(--tb-h) - 12px)}
+}

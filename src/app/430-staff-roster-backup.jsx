@@ -369,47 +369,45 @@ function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
     {tab==='athletes'&&<>
     {athletes.length===0&&<div className="empty-st">{L('Henüz sporcu yok — başlamak için "Sporcu Ekle"ye tıkla.','No athletes yet — click "Add Athlete" to start.')}</div>}
     {athletes.length>0&&sorted.length===0&&<div className="empty-st">{L('Eşleşme yok.','No matches.')}</div>}
-    {mode==='grid'&&<div className="rost-grid">{list.map(r=>{
+    {/* Kadro kutucukları: takvimin ay görünümüyle aynı dil — birleşik, köşesiz kareler; ad
+        geniş büyük harfle, forma numarası sağ altta büyük. Üzerine gelince kutucuk hafifçe
+        büyüyüp öne çıkar ve renge döner. */}
+    {mode==='grid'&&<div className="rt-grid">{list.map(r=>{
       const a=r.a;
-      const rcls=r.rd==null?'na':r.rd>=4?'':r.rd>=3?'warn':'bad';
+      const rcls=r.rd==null?'na':r.rd>=4?'ok':r.rd>=3?'warn':'bad';
       const posFull=POS_FULL[a.position]||a.position||'—';
       const tdTot=r.td.attended+r.td.missed;
-      return(<div key={a.id} className="rc" onClick={()=>openAth(a.id)}>
-        <button className="rc-del" title={L('Sporcuyu sil','Delete athlete')} onClick={e=>{e.stopPropagation();delAth(a.id);}}>✕</button>
-        <div className="rc-num">{a.number||''}</div>
-        <div className="rc-top">
-          <div className={`rc-av ${rcls}`}>{a.photo?<img src={mediaSrc(a.photo)} alt=""/>:initials(a.name)}</div>
-          <div className="rc-id">
-            <div className="rc-name">{a.name}</div>
-            <div className="rc-pos">{posFull}{r.age!=null?L(` · ${r.age} yaş`,` · ${r.age} yrs`):''}</div>
+      return(<div key={a.id} className="rt" role="button" tabIndex={0} onClick={()=>openAth(a.id)}
+        onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openAth(a.id);}}}>
+        <div className="rt-top">
+          <div className={`rt-av ${rcls}`}>{a.photo?<img src={mediaSrc(a.photo)} alt=""/>:initials(a.name)}</div>
+          <div className="rt-acts">
+            <button className="rt-del" title={L('Sporcuyu sil','Delete athlete')} aria-label={L('Sporcuyu sil','Delete athlete')} onClick={e=>{e.stopPropagation();delAth(a.id);}}>✕</button>
+            <svg className="rt-arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
           </div>
         </div>
-        <div className="rc-stats">
-          <div className="rc-st">
+        <div className="rt-name">{a.name}</div>
+        <div className="rt-pos"><i aria-hidden="true"/><span>{posFull}{r.age!=null?L(` · ${r.age} yaş`,` · ${r.age} yrs`):''}</span></div>
+        <div className="rt-stats">
+          <div className="rt-st" title={L('Son check-in\'lerden hazır oluş (0–5)','Readiness from the latest check-ins (0–5)')}>
             <span className="k">{L('Hazır Oluş','Readiness')}</span>
-            <span className="v" style={{color:readyColor(r.rd)}}>{r.rd!=null?r.rd.toFixed(1):'—'}<small>/5</small></span>
-            <span className="bar"><i style={{width:`${r.rd!=null?Math.min(100,r.rd/5*100):0}%`,background:readyColor(r.rd)}}/></span>
+            <span className="v"><b className={`rd ${rcls}`}>{r.rd!=null?r.rd.toFixed(1):'—'}</b><small>/5</small></span>
+            <span className={`bar ${rcls}`}><i style={{width:`${r.rd!=null?Math.min(100,r.rd/5*100):0}%`}}/></span>
           </div>
-          <div className="rc-st">
+          <div className="rt-st">
             <span className="k">{L('7g yük','7d load')}</span>
-            <span className="v" style={{color:'#3b6ef5'}}>{fmtLoad(r.l7)}</span>
-            <span className="bar"><i style={{width:`${Math.min(100,(r.l7||0)/maxL7*100)}%`,background:'#3b6ef5'}}/></span>
+            <span className="v"><b>{fmtLoad(r.l7)}</b></span>
+            <span className="bar ld"><i style={{width:`${Math.min(100,(r.l7||0)/maxL7*100)}%`}}/></span>
           </div>
-          <div className="rc-st">
-            <span className="k">{L('Antrenman günü','Training days')}</span>
-            <span className="v" title={L(`${r.td.attended} antrenman günü katıldı · ${r.td.missed} kaçırdı${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · takıma katılım tarihinden itibaren':''}`,`${r.td.attended} training days attended · ${r.td.missed} missed${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · counted from the date they joined':''}`)}>
-              <span style={{color:'var(--green)'}}>{r.td.attended}</span>
-              <span style={{color:'var(--dim)',fontWeight:500,margin:'0 3px'}}>/</span>
-              <span style={{color:r.td.missed>0?'#f43f5e':'var(--dim)'}}>{r.td.missed}</span>
-            </span>
-            <span className="bar split">
-              <i style={{width:`${tdTot?r.td.attended/tdTot*100:0}%`}}/>
-              <i style={{width:`${tdTot?r.td.missed/tdTot*100:0}%`}}/>
-            </span>
+          <div className="rt-st" title={L(`${r.td.attended} antrenman günü katıldı · ${r.td.missed} kaçırdı${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · takıma katılım tarihinden itibaren':''}`,`${r.td.attended} training days attended · ${r.td.missed} missed${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · counted from the date they joined':''}`)}>
+            <span className="k">{L('Antrenman','Training')}</span>
+            <span className="v"><b>{r.td.attended}</b><small>/{tdTot}</small>{r.td.missed>0&&<em>−{r.td.missed}</em>}</span>
+            <span className="bar td"><i style={{width:`${tdTot?r.td.attended/tdTot*100:0}%`}}/></span>
           </div>
-          <button className="rc-go" aria-label={L('Sporcuyu aç','Open athlete')} onClick={e=>{e.stopPropagation();openAth(a.id);}}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7"/></svg>
-          </button>
+        </div>
+        <div className="rt-bot">
+          <span className="rt-more">{L('Profili aç','Open profile')}</span>
+          <span className="rt-num">{a.number||''}</span>
         </div>
       </div>);
     })}</div>}

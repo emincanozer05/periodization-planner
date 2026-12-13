@@ -457,11 +457,11 @@ function FmsProblemPick({opts,value,onChange,legacy}){
   const text=chosen.map(o=>L(o[1],o[2])).join(', ');
   const toggle=id=>onChange(sel.includes(id)?sel.filter(x=>x!==id):[...sel,id]);
   const place=()=>{
-    const r=btn.current.getBoundingClientRect();
-    const w=Math.min(Math.max(r.width,300),window.innerWidth-16);
-    const left=Math.max(8,Math.min(r.left,window.innerWidth-w-8));
-    const below=window.innerHeight-r.bottom-8,above=r.top-8,want=opts.length*38+(legacy?44:0)+12;
-    return below>=want||below>=above?{left,width:w,top:r.bottom+4,maxHeight:Math.max(140,below)}:{left,width:w,bottom:window.innerHeight-r.top+4,maxHeight:Math.max(140,above)};
+    const r=zRect(btn.current),vw=vpW(),vh=vpH();
+    const w=Math.min(Math.max(r.width,300),vw-16);
+    const left=Math.max(8,Math.min(r.left,vw-w-8));
+    const below=vh-r.bottom-8,above=r.top-8,want=opts.length*38+(legacy?44:0)+12;
+    return below>=want||below>=above?{left,width:w,top:r.bottom+4,maxHeight:Math.max(140,below)}:{left,width:w,bottom:vh-r.top+4,maxHeight:Math.max(140,above)};
   };
   // The button grows as problems are ticked, so an open list follows its bottom edge.
   useLayoutEffect(()=>{if(pos)setPos(place());},[sel.length]);
