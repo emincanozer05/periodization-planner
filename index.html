@@ -59488,7 +59488,8 @@ function LiftSync({team,sync}){
                  programını TEK bir dokümana yazar: `lift_plans/<token>__wr_<tarih>`.
                  İçinde kadro (ad, forma no, mevki, küçük fotoğraf) ve her sporcunun kendi
                  takviminden YALNIZCA kuvvet (S&C) bloklarındaki egzersizler: ad, set, tekrar,
-                 hedef kilo, koçun notu, görsel. Takım antrenmanı / maç / test seansları ve top
+                 hedef kilo, koçun notu, görsel, fazı (bloğun Hazırlık / Ana / Soğuma ya da koçun
+                 adlandırdığı bölümü: tablette sporcu önce fazları görür). Takım antrenmanı / maç / test seansları ve top
                  blokları gelmez (liftPlanForDay ile aynı süzgeç). Görseller ayrı bir `imgs`
                  haritasında, aynı görsel bir kez.
                  Doküman mevcut lift_plans kuralına uyar (ad token ile başlar, `items` ≤ 40):
@@ -59568,7 +59569,12 @@ function wrAthPlan(a,date){
     const row=(blk.exercises||[])[ei]||{};
     const hit=exLibHit(it.n);
     const raw=[row.image,hit&&hit.image].find(v=>typeof v==='string'&&hasMedia(v))||'';
-    return{it,raw};
+    /* Faz: bloğun açık bölümlerinden biri (Hazırlık / Ana / Soğuma ya da koçun adlandırdığı).
+       Eski üç bölüm anahtarla gider (tablet kendi dilinde adlandırır), koçunki adıyla. */
+    const phs=blkPhases(blk),pk=exPhase(row);
+    const ph=pk&&phs.includes(pk)?pk:'';
+    const pn=ph&&blk.phaseNames&&String(blk.phaseNames[ph]||'').trim()?String(blk.phaseNames[ph]).trim().slice(0,40):'';
+    return{it,raw,ph:ph.slice(0,24),pn};
   });
 }
 
@@ -59584,7 +59590,7 @@ async function wrBuildDoc(uid,team,token,date){
   const items=[];
   for(const{a,ex}of plans.slice(0,40)){
     const rows=[];
-    for(const{it,raw}of ex){
+    for(const{it,raw,ph,pn}of ex){
       let ik='';
       if(raw){
         if(!imgKey.has(raw)){
@@ -59595,7 +59601,9 @@ async function wrBuildDoc(uid,team,token,date){
         }
         ik=imgKey.get(raw);
       }
-      rows.push({k:it.k,n:it.n,b:it.b,ss:it.ss,s:it.s,r:it.r,l:it.l,kg:it.kg,note:it.note,img:ik});
+      const row={k:it.k,n:it.n,b:it.b,ss:it.ss,s:it.s,r:it.r,l:it.l,kg:it.kg,note:it.note,img:ik};
+      if(ph){row.ph=ph;if(pn)row.pn=pn;}
+      rows.push(row);
     }
     const o={id:String(a.id),name:String(a.name).trim().slice(0,60),num:String(a.number==null?'':a.number).slice(0,4),
       pos:String(POS_FULL[a.position]||a.position||'').slice(0,24),ex:rows};
