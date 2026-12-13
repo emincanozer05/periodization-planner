@@ -59484,7 +59484,7 @@ function LiftSync({team,sync}){
    setler tek bir günlük kaydı olarak gönderilir ve kaldırılan toplam yük (kg × tekrar)
    Sporcu Yük Panosu'nda görünür.
 
-     1) YAYIN    Takvim'deki "Ağırlık Salonu Modu" düğmesi o günün (ve sonraki 6 günün)
+     1) YAYIN    Takvim'deki "Ağırlık Salonu Modu" düğmesi o günün (2 gün öncesinden 6 gün sonrasına)
                  programını TEK bir dokümana yazar: `lift_plans/<token>__wr_<tarih>`.
                  İçinde kadro (ad, forma no, mevki, küçük fotoğraf) ve her sporcunun kendi
                  takviminden YALNIZCA kuvvet (S&C) bloklarındaki egzersizler: ad, set, tekrar,
@@ -59506,7 +59506,7 @@ function LiftSync({team,sync}){
    Otomatik yayın (WeightRoomSync) yalnızca koç düğmeye bir kez bastıktan sonra açılır
    (`team.checkin.wr`); değişmeyen doküman yeniden yazılmaz (içerik damgası).
    ═════════════════════════════════════════════════════════════════════ */
-const WR_WIN_FWD=6;                               // yayın penceresi: bugün … +6 gün
+const WR_WIN_BACK=2, WR_WIN_FWD=6;               // yayın penceresi: 2 gün önce … +6 gün (tabletteki gün seçici)
 const WR_MAX_BYTES=900000;                        // Firestore dokümanı en çok 1 MB
 const WR_IMG_PX=420;                              // egzersiz görselinin uzun kenarı (gömülü kopya)
 
@@ -59516,7 +59516,7 @@ function weightRoomUrl(token){
 }
 function wrWindow(){
   const out=[];
-  for(let i=0;i<=WR_WIN_FWD;i++)out.push(fmt(addD(today,i)));
+  for(let i=-WR_WIN_BACK;i<=WR_WIN_FWD;i++)out.push(fmt(addD(today,i)));
   return out;
 }
 
@@ -59648,7 +59648,7 @@ async function publishWeightRoom(uid,team,token,opts){
     next[id]=rev;
   }
   /* Geçmiş günlerin damgası önbellekten düşer; dokümanları kalır (tablet o günü kapatabilsin). */
-  const keep=fmt(addD(today,-2));
+  const keep=fmt(addD(today,-WR_WIN_BACK));
   Object.keys(next).forEach(id=>{const m=id.match(/__wr_(\d{4}-\d{2}-\d{2})$/);if(m&&m[1]<keep)delete next[id];});
   wrWriteCache(team.id,next);
   return{written,deleted,total,today:dates.includes(fmt(today))&&!!next[wrDocId(token,fmt(today))]};
@@ -59709,7 +59709,7 @@ function WeightRoomButton({team,sync,setData}){
       if(w&&!w.closed)w.location.href=url;
       else if(!window.open(url,'_blank'))setMsg({t:'info',m:L('Tarayıcı yeni sekmeyi engelledi.','The browser blocked the new tab.'),url});
       if(!r.today)setMsg({t:'info',m:L('Bugün takvimde kuvvet (S&C) programı yok — tablet boş kadroyu gösterecek.','There is no strength (S&C) programme on today\'s calendar — the tablet will show an empty board.')});
-      /* Haftanın geri kalanı arkada: tablet yarın da hazır olsun. */
+      /* Pencerenin geri kalanı arkada: tabletteki gün seçicide öteki günler de hazır olsun. */
       publishWeightRoom(user.uid,team,token).catch(e=>console.warn('weight room publish',e));
     }catch(e){
       try{if(w&&!w.closed)w.close();}catch(_){}

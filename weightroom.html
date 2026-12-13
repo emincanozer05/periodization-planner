@@ -120,6 +120,32 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 /* ── Sporcu kartları (Kadro sekmesi gibi) ──────────────────────────────── */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:12px}
 @media (max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+/* ── Gün seçici ─────────────────────────────────────────────────────────────
+   Dünden önceki günden 6 gün sonrasına kadar; seçilen gün beyaz hap (ana düğme gibi), bugün mavi
+   yazıyla, programı olan günün altında yeşil nokta, programı olmayan gün soluk. Telefonda
+   yana kayar. Her günün kiloları tablette ayrı saklanır. */
+.days{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px;margin:0 -2px 2px;scrollbar-width:none;scroll-snap-type:x proximity}
+.days::-webkit-scrollbar{display:none}
+.day{position:relative;flex:none;width:66px;height:78px;border:0;border-radius:12px;background:#232b32;color:var(--text2);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;scroll-snap-align:center;
+  transition:background .25s var(--ease),color .25s,opacity .25s,transform .18s var(--ease),box-shadow .3s}
+.day .dw{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);transition:color .25s}
+.day .dn{font-size:24px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.08}
+.day i{width:5px;height:5px;border-radius:50%;background:transparent;margin-top:4px;transform:scale(0);transition:background .25s,transform .35s var(--spring)}
+.day.has i{background:var(--green);transform:scale(1)}
+.day.none{opacity:.45}
+.day.today .dw{color:var(--accent2)}
+@media (hover:hover){.day:not(.on):hover{background:#2e3740;opacity:1}}
+.day:active{transform:scale(.93)}
+.day.on{background:#fff;color:#12171c;opacity:1;box-shadow:0 12px 26px -14px rgba(255,255,255,.5)}
+.day.on .dw{color:#3a454f}
+.day.on.has i{background:#0fa84c}
+.day.pick{animation:dayPick .45s var(--spring)}
+@keyframes dayPick{0%{transform:scale(.88)}60%{transform:scale(1.07)}100%{transform:none}}
+.intro-day .meta,.intro-day .kpi,.intro-day .sec-h,.intro-day .ath,.intro-day .banner,.intro-day .empty{
+  animation:rise .5s var(--ease) calc(var(--o,0)*36ms) both}
+.hero-d{margin-top:6px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+
 .ath{position:relative;display:flex;flex-direction:column;gap:14px;text-align:left;cursor:pointer;
   border:0;border-radius:var(--r-card);background:var(--panel);color:var(--text);padding:16px 16px 15px;min-height:176px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px -18px rgba(0,0,0,.6);overflow:hidden;
@@ -367,7 +393,7 @@ var I18N={
   tr:{
     title:'Ağırlık Salonu',sub:'Setini bitirince kartına dokun, kaldırdığın kiloyu gir. Antrenman bitince koç kaydeder.',
     k_ath:'Sporcu',k_sets:'Girilen set',k_kg:'Toplam yük',squad:'Kadro',squad_s:'Kartına dokun',
-    sets_of:'{a}/{b} set',noprog:'Bugün program yok',done:'Tamam',back:'Kadro',
+    sets_of:'{a}/{b} set',noprog:'Program yok',done:'Tamam',back:'Kadro',
     total:'Toplam yük',sets:'Set',set:'Set',reps:'Tekrar',target:'Hedef',note:'Koçun notu',noimg:'Görsel yok',
     blk:'Blok',ex_foot:'Bu egzersizde {kg} kg',ex_norep:'Programda tekrar sayısı yazmıyor: bu setler toplam yüke katılmıyor.',
     save_back:'Kaydet · kadroya dön',saved_auto:'Girdiğin her kilo bu tablette hemen saklanıyor.',
@@ -378,9 +404,9 @@ var I18N={
     queued:'İnternet yavaş: kayıtlar arka planda gönderiliyor. Bu sayfayı açık bırak.',
     new_wk:'Yeni antrenman',to_board:'Kadroya dön',
     sent_b:'Bu antrenman {t}\'da kaydedildi · {kg} kg',resend:'Değişiklikleri yeniden göndermek için tekrar sonlandır.',
-    confirm_new:'Bu tabletteki bütün kilolar silinip yeni antrenman başlasın mı?',
-    athletes_n:'{n} sporcu',
-    noplan_h:'Bugün için program yayımlanmadı',noplan_d:'Koçun uygulamasında Takvim → "Ağırlık Salonu Modu" düğmesine basınca bu ekran kendiliğinden dolacak. Takvimde bugün kuvvet (S&C) bloğu olmalı.',
+    confirm_new:'Bu günün tablete girilmiş bütün kiloları silinip yeni antrenman başlasın mı?',
+    athletes_n:'{n} sporcu',today:'Bugün',pick_day:'Gün seç',
+    noplan_h:'Bu gün için program yayımlanmadı',noplan_d:'Koçun uygulamasında Takvim → "Ağırlık Salonu Modu" düğmesine basınca bu ekran kendiliğinden dolacak. Takvimde o gün kuvvet (S&C) bloğu olmalı; başka bir günü üstteki şeritten seçebilirsin.',
     f_nolink:'Link eksik',f_nolink_d:'Bu sayfa koçun uygulamasındaki "Ağırlık Salonu Modu" düğmesiyle açılıyor.',
     f_gone:'Bu link geçerli değil',f_gone_d:'Link iptal edilmiş ya da hiç yayımlanmamış. Koç uygulamasından yeniden aç.',
     f_load:'Sayfa açılamadı',f_load_d:'İnternet bağlantısını kontrol edip yeniden dene.',retry:'Yeniden dene',
@@ -389,7 +415,7 @@ var I18N={
   en:{
     title:'Weight Room',sub:'Finish your set, tap your card and type the load you lifted. The coach saves when training ends.',
     k_ath:'Athletes',k_sets:'Sets logged',k_kg:'Total load',squad:'Squad',squad_s:'Tap your card',
-    sets_of:'{a}/{b} sets',noprog:'No programme today',done:'Done',back:'Squad',
+    sets_of:'{a}/{b} sets',noprog:'No programme',done:'Done',back:'Squad',
     total:'Total load',sets:'Sets',set:'Set',reps:'Reps',target:'Target',note:'Coach\'s note',noimg:'No image',
     blk:'Block',ex_foot:'{kg} kg on this exercise',ex_norep:'The programme has no rep count here: these sets are not added to the total load.',
     save_back:'Save · back to squad',saved_auto:'Every load you type is stored on this tablet right away.',
@@ -400,9 +426,9 @@ var I18N={
     queued:'Slow connection: the records are being sent in the background. Keep this page open.',
     new_wk:'New training',to_board:'Back to squad',
     sent_b:'This training was saved at {t} · {kg} kg',resend:'End it again to resend any changes.',
-    confirm_new:'Clear every load on this tablet and start a new training?',
-    athletes_n:'{n} athletes',
-    noplan_h:'No programme published for today',noplan_d:'Press "Weight Room Mode" on the Calendar in the coach app and this screen fills itself. Today\'s calendar needs a strength (S&C) block.',
+    confirm_new:'Clear every load entered on this tablet for this day and start a new training?',
+    athletes_n:'{n} athletes',today:'Today',pick_day:'Pick a day',
+    noplan_h:'No programme published for this day',noplan_d:'Press "Weight Room Mode" on the Calendar in the coach app and this screen fills itself. That day\'s calendar needs a strength (S&C) block; pick another day from the strip above.',
     f_nolink:'Link is incomplete',f_nolink_d:'This page is opened from the "Weight Room Mode" button in the coach app.',
     f_gone:'This link is not valid',f_gone_d:'It was revoked or never published. Open it again from the coach app.',
     f_load:'The page could not be opened',f_load_d:'Check the internet connection and try again.',retry:'Try again',
@@ -468,6 +494,11 @@ function ensureSession(force){
 /* ── Durum ───────────────────────────────────────────────────────────────── */
 var TOKEN=(function(){var m=(location.hash||'').match(/[#&]k=([^&]+)/);try{return m?decodeURIComponent(m[1]):'';}catch(e){return '';}})();
 var DATE=todayStr();
+/* Gün seçici: dünden önceki gün … 6 gün sonrası (koçun uygulaması aynı pencereyi yayımlar).
+   HAS[gün]: o gün kuvvet programı var mı (true / false / bilinmiyor). PICKED: koç ya da
+   sporcu bugünden başka bir gün seçti — gece yarısı otomatik bugüne geçiş o zaman yapılmaz. */
+var WIN_BACK=2,WIN_FWD=6,HAS={},PICKED=false,DAY_ANIM=false,JUST_PICKED=false;
+(function(){var m=(location.hash||'').match(/[#&]d=(\d{4}-\d{2}-\d{2})/);if(m){DATE=m[1];PICKED=DATE!==todayStr();}})();
 var LINK=null,PLAN=null,PLAN_LOADED=false,UNSUB=null,PENDING=false;
 var VIEW='board',CUR=null;
 var DRAFT={v:{},sent:null};
@@ -578,7 +609,50 @@ function go(dir,draw){
   root.classList.remove('slide-in','slide-back');void root.offsetWidth;
   root.classList.add(dir==='back'?'slide-back':'slide-in');
 }
-function intro(root){root.classList.add('intro');setTimeout(function(){root.classList.remove('intro');},1600);}
+function intro(root,cls){cls=cls||'intro';root.classList.add(cls);setTimeout(function(){root.classList.remove(cls);},1600);}
+
+/* ── Gün seçici ──────────────────────────────────────────────────────────── */
+function addDays(k,n){var p=k.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]+n);var q=function(x){return(x<10?'0':'')+x;};
+  return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate());}
+function winDates(){var t=todayStr(),o=[];for(var i=-WIN_BACK;i<=WIN_FWD;i++)o.push(addDays(t,i));
+  if(o.indexOf(DATE)<0){o.push(DATE);o.sort();}return o;}
+function dayStrip(){
+  var t=todayStr();
+  var box=el('div',{class:'days',role:'tablist','aria-label':T('pick_day')});
+  winDates().forEach(function(d){
+    var p=d.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]),wd=d;
+    try{wd=dt.toLocaleDateString(LANG==='en'?'en-GB':'tr-TR',{weekday:'short'}).replace('.','');}catch(e){}
+    box.appendChild(el('button',{type:'button',role:'tab','aria-selected':d===DATE?'true':'false','data-d':d,
+      'aria-label':fmtDate(d),
+      class:'day'+(d===DATE?' on':'')+(d===DATE&&JUST_PICKED?' pick':'')+(d===t?' today':'')+(HAS[d]===true?' has':'')+(HAS[d]===false?' none':''),
+      onclick:function(){pickDay(d,this);}},[el('span',{class:'dw',text:d===t?T('today'):wd}),el('span',{class:'dn',text:String(dt.getDate())}),el('i')]));
+  });
+  JUST_PICKED=false;
+  return box;
+}
+function paintDays(){
+  var box=$('.days');if(!box)return;
+  Array.prototype.forEach.call(box.querySelectorAll('.day'),function(b){var d=b.getAttribute('data-d');
+    b.classList.toggle('has',HAS[d]===true);b.classList.toggle('none',HAS[d]===false);});
+}
+function centerDay(){var b=$('.days .day.on');if(b&&b.scrollIntoView)try{b.scrollIntoView({block:'nearest',inline:'center'});}catch(e){}}
+/* Hangi günde program var: penceredeki her günün dokümanına bir kez bakılır (9 okuma). */
+function hasPlan(p){return !!(p&&Array.isArray(p.items)&&p.items.some(function(a){return a&&(a.ex||[]).length;}));}
+function probeDays(){
+  winDates().forEach(function(d){
+    db.collection('lift_plans').doc(TOKEN+'__wr_'+d).get().then(function(snap){
+      HAS[d]=hasPlan(snap.exists?snap.data():null);paintDays();
+    }).catch(function(){});
+  });
+}
+function pickDay(d,btn){
+  if(d===DATE)return;
+  saveDraft(true);
+  var box=$('.days');
+  if(box)Array.prototype.forEach.call(box.querySelectorAll('.day'),function(b){b.classList.toggle('on',b===btn);});
+  PICKED=d!==todayStr();DATE=d;DAY_ANIM=true;JUST_PICKED=true;
+  listenPlan();
+}
 
 /* ── Kadro ───────────────────────────────────────────────────────────────── */
 function drawBoard(anim){
@@ -595,6 +669,7 @@ function drawBoard(anim){
   ]));
   var header=el('header',null,order(brand().concat([el('div',{class:'hrow'},[head,kpis])])));
   root.appendChild(header);
+  root.appendChild(dayStrip());
   if(DRAFT.sent){
     var t=new Date(DRAFT.sent.at||Date.now());
     var hm=(t.getHours()<10?'0':'')+t.getHours()+':'+(t.getMinutes()<10?'0':'')+t.getMinutes();
@@ -629,7 +704,8 @@ function drawBoard(anim){
   setBar(el('div',{class:'bar'},[el('div',{class:'bar-in'},[
     el('div',{class:'bar-tx'},[el('b',{text:fmtN(ts.kg)+' kg'}),ts.done+' '+T('k_sets').toLowerCase()]),
     endBtn])]));
-  if(anim)intro(root);
+  if(anim)intro(root,anim==='day'?'intro-day':'intro');
+  centerDay();
   countTo(kSets,ts.done,anim?0:ts.done);countTo(kKg,ts.kg,anim?0:ts.kg);
 }
 
@@ -644,7 +720,8 @@ function drawAthlete(id,anim){
   var av=avatar(a,s.planned?s.done/s.planned:0,vtName(a));
   var hero=el('div',{class:'hero',style:{'--o':'1'}},[av,
     el('div',{class:'hero-id'},[el('div',{class:'hero-name',text:a.name}),
-      el('div',{class:'hero-pos'},[a.num?el('span',{class:'no',text:'#'+a.num}):null,a.pos||''])]),
+      el('div',{class:'hero-pos'},[a.num?el('span',{class:'no',text:'#'+a.num}):null,a.pos||'']),
+      el('div',{class:'hero-d',text:fmtDate(DATE)})]),
     el('div',{class:'hero-k'},[
       el('div',{class:'hk'},[el('div',{class:'hk-l',text:T('sets')}),el('div',{class:'hk-v'},[setNode])]),
       el('div',{class:'hk g'},[el('div',{class:'hk-l',text:T('total')}),el('div',{class:'hk-v'},[kgNode,el('small',{text:'kg'})])])])]);
@@ -800,7 +877,7 @@ function submitAll(rows,cb){
 }
 function newTraining(){
   if(!window.confirm(T('confirm_new')))return;
-  DATE=todayStr();DRAFT={v:{},sent:null};saveDraft(true);
+  DRAFT={v:{},sent:null};saveDraft(true);
   listenPlan();
 }
 
@@ -854,8 +931,8 @@ function listenPlan(){
     var p=snap.exists?(snap.data()||null):null;
     var first=!PLAN_LOADED;
     if(!first&&p&&PLAN&&p.rev===PLAN.rev)return;
-    PLAN=p;PLAN_LOADED=true;
-    if(first){drawBoard(true);return;}
+    PLAN=p;PLAN_LOADED=true;HAS[DATE]=hasPlan(p);paintDays();
+    if(first){var da=DAY_ANIM;DAY_ANIM=false;drawBoard(da?'day':true);return;}
     /* Koç takvimi değiştirdi: yazılan bir sete denk gelmesin diye odak çıkınca çizilir. */
     var ae=document.activeElement;
     if(ae&&ae.tagName==='INPUT'&&$('#root').contains(ae)){PENDING=true;return;}
@@ -872,8 +949,10 @@ document.addEventListener('focusout',function(){
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState!=='visible')return;
   wake();
+  if(!LINK)return;
   var d=todayStr();
-  if(d!==DATE&&LINK){var any=Object.keys(DRAFT.v||{}).length>0&&!DRAFT.sent;if(!any){DATE=d;listenPlan();}}
+  if(d!==DATE&&!PICKED){var any=Object.keys(DRAFT.v||{}).length>0&&!DRAFT.sent;if(!any){DATE=d;listenPlan();}}
+  probeDays();
 });
 /* Salon tableti: ekran kendiliğinden kararmasın (destekleyen tarayıcılarda). */
 var LOCK=null;
@@ -900,7 +979,7 @@ function start(){
     if(!snap.exists){fatal('f_gone','f_gone_d');return;}
     LINK=snap.data()||{};
     if(!LINK.coachUid||!LINK.teamId){fatal('f_gone','f_gone_d');return;}
-    listenPlan();
+    listenPlan();probeDays();
   }).catch(function(e){fatal('f_load','f_load_d',String((e&&e.code)||(e&&e.message)||e).replace(/[<>&]/g,''));});
 }
 start();
