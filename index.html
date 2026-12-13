@@ -12845,11 +12845,10 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 /* Tablo aynı dili konuşur: her satır köşesiz, birleşik bir şerit (satırlar arası 2px),
    ad ve sayılar geniş büyük harf, sıralama düğmeleri ay şeridi gibi (seçili limon).
    RPE ve HR kutuları köşesiz, 2px aralıklı; değeri olan RPE günü kendi renginde dolu. */
-:is(:root,:root[data-theme]) :is(.lb-name,.lb-load .v,.lb-acwr){font-family:var(--f-wide)!important;font-stretch:125%}
 :is(:root,:root[data-theme]) .lb-seg{display:inline-grid;grid-auto-flow:column;gap:var(--tile-gap);padding:0;border:0;border-radius:0;background:none}
-:is(:root,:root[data-theme]) .lb-seg button{border-radius:0;background:var(--tile-bg);color:var(--text2);padding:9px 16px;box-shadow:none;font-weight:500}
+:is(:root,:root[data-theme]) .lb-seg button{border-radius:0;background:var(--tile-bg);color:var(--text2);padding:9px 16px;box-shadow:none}
 :is(:root,:root[data-theme]) .lb-seg button:hover{background:var(--tile-bg-h);color:var(--text)}
-:is(:root,:root[data-theme]) .lb-seg button.on{background:var(--tile-lime);color:#0b0b0c;font-weight:600;box-shadow:none}
+:is(:root,:root[data-theme]) .lb-seg button.on{background:var(--tile-lime);color:#0b0b0c;box-shadow:none}
 :is(:root,:root[data-theme]) .lb-tbl{border-collapse:separate;border-spacing:0 var(--tile-gap)}
 :is(:root,:root[data-theme]) .lb-tbl thead th{background:none;border:0;color:var(--tile-lbl);padding-bottom:8px}
 :is(:root,:root[data-theme]) .lb-tbl td{background:var(--tile-bg);border:0;padding-top:12px;padding-bottom:12px;
@@ -12858,15 +12857,12 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 :is(:root,:root[data-theme]) .lb-tbl tbody td:first-child{box-shadow:inset 3px 0 0 transparent;transition:background var(--tile-dur) var(--tile-ease),box-shadow var(--tile-dur) var(--tile-ease)}
 :is(:root,:root[data-theme]) .lb-tbl tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--tile-lime)}
 :is(:root,:root[data-theme]) .lb-av{border-radius:0;border:0;width:36px;height:36px;background:var(--tile-bg-h)}
-:is(:root,:root[data-theme]) .lb-name{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.01em}
-:is(:root,:root[data-theme]) .lb-nm .lb-pos{font-size:11px;color:var(--tile-lbl)}
-:is(:root,:root[data-theme]) .lb-load .v{font-size:15px;font-weight:700;min-width:58px}
 :is(:root,:root[data-theme]) .lb-bar{height:4px;border-radius:0;background:var(--tile-line)}
 :is(:root,:root[data-theme]) .lb-bar i{border-radius:0;background:var(--tile-lime)}
 :is(:root,:root[data-theme]) .lb-lift .lb-bar i{background:#24e2ff}
 :is(:root,:root[data-theme]) :is(.lb-rpe-row,.lb-rpe-days,.lb-hz-row,.lb-hz-days){gap:var(--tile-gap)}
 :is(:root,:root[data-theme]) .lb-rpe-days span,:is(:root,:root[data-theme]) .lb-rpe-cell{width:30px}
-:is(:root,:root[data-theme]) .lb-rpe-cell{height:34px;border-radius:0;border:0;box-shadow:none;font-weight:800;
+:is(:root,:root[data-theme]) .lb-rpe-cell{height:34px;border-radius:0;border:0;box-shadow:none;
   background:var(--rc,var(--tile-bg-h));color:#fff;transition:transform var(--tile-dur) var(--tile-ease),filter var(--tile-dur)}
 :is(:root,:root[data-theme]) .lb-rpe-cell:not(.empty){background:var(--rc);color:#fff}
 :is(:root,:root[data-theme]) .lb-rpe-cell:hover{transform:scale(1.12);filter:brightness(1.08);position:relative;z-index:2}
@@ -12878,7 +12874,6 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 :is(:root,:root[data-theme]) .lb-hz-cell.empty:hover{box-shadow:none}
 :is(:root,:root[data-theme]) .lb-hz-wbar{border-radius:0;gap:var(--tile-gap)}
 :is(:root,:root[data-theme]) .lb-hz-leg i{border-radius:0}
-:is(:root,:root[data-theme]) .lb-acwr{font-size:15px}
 :is(:root,:root[data-theme]) .lb-rpe-tip{border-radius:0}
 
 /* ═════════════ KART RENGİ MENÜSÜ (sağ tık) ═════════════ */
