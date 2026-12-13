@@ -479,8 +479,8 @@ function PwZoneBar({z,cls}){
 }
 function PwZoneWeekStrip({week,days}){
   const[tip,setTip]=useState(null);
-  const show=(ev,i)=>{const r=ev.currentTarget.getBoundingClientRect();
-    const half=150,vw=window.innerWidth||0;
+  const show=(ev,i)=>{const r=zRect(ev.currentTarget);
+    const half=150,vw=vpW();
     setTip({x:Math.min(Math.max(r.left+r.width/2,half),Math.max(half,vw-half)),y:r.top,i});};
   const d=tip&&week&&week[tip.i];const dt=d?pwZTot(d.z):0;
   return(<div className="lb-hz-row">

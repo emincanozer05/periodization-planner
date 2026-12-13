@@ -143,6 +143,12 @@ function ShareWeekModal({title,weekStart,days,athletes,staff,onClose}){
 
 /* The exercises written in a session card, for its hover note: [{id,name,parts}], empty when
    the card carries none. */
+/* AY KUTUCUKLARI — ay görünümünde seanslı gün, ilk seansının rengiyle dolu bir kart olur
+   (koçun seçtiği renk, yoksa seans türünün rengi; o da yoksa MT_TILE_DEF). Yazı rengi
+   zeminin parlaklığına göre: açık zeminde (limon, camgöbeği, turuncu) koyu, koyuda beyaz. */
+const MT_TILE_DEF='#8b2cff';
+const mtInk=c=>{const m=/^#([0-9a-f]{6})$/i.exec(String(c||''));if(!m)return'#fff';
+  const n=parseInt(m[1],16);return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))>150?'#0b0b0c':'#fff';};
 function sesTipLines(s){
   const out=[];
   ((s&&s.blocks)||[]).forEach(b=>(b.exercises||[]).forEach((ex,i)=>{
@@ -247,7 +253,10 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
      kept, so the panel that reopens reads the session as it stands after the edit. */
   const[editFrom,setEditFrom]=useState(null);
   const[monthRef,setMonthRef]=useState(()=>parseD(selected.date));
-  const[calMode,setCalMode]=useState('week');   // single calendar: 'week' (rich strip) | 'month' (grid)
+  /* single calendar: 'week' (rich strip) | 'month' (grid). The last one picked is kept on this
+     device, so a coach who plans by the month opens the calendar on the month. */
+  const[calMode,setCalModeS]=useState(()=>{try{return localStorage.getItem('coachos_cal_mode')==='month'?'month':'week';}catch(e){return'week';}});
+  const setCalMode=m=>{setCalModeS(m);try{localStorage.setItem('coachos_cal_mode',m);}catch(e){}};
   const[shareOpen,setShareOpen]=useState(false);   // the week, as a message to send
   // What is on the training clipboard right now, so every day column here offers to paste it
   // the moment it is copied — from this calendar or from another athlete's.
@@ -258,11 +267,26 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
      the card, outside the scrolling grid. A card with no exercise written (a match, a team
      practice) shows nothing. */
   const[tipBox,setTipBox]=useState(null);
+  /* The sessions this week already showed: a session that turns up after the first drawing of
+     the week (added, pasted, duplicated, copied in) is the "new" one and animates in. */
+  const wkKey=fmt(weekStart);
+  const seenSes=useRef(null);
+  /* A re-render in the middle of the animation must not take the class away and cut it short:
+     a new session stays "new" for the length of its entrance. */
+  const newSesAt=useRef(new Map());
+  /* While the day's editor or a session panel is open, the week sits behind it: a session
+     added there waits folded (`wt-pend`) and grows in once the panel closes, where it is seen. */
+  const holdNew=!!(editDate||drawerSes);
+  useEffect(()=>{if(holdNew||calMode!=='week')return;const ids=new Set();for(let i=0;i<7;i++)((days[fmt(addD(weekStart,i))]||{}).sessions||[]).forEach(x=>ids.add(x.id));
+    const prev=seenSes.current,now=Date.now();
+    if(prev&&prev.wk===wkKey)ids.forEach(id=>{if(!prev.ids.has(id))newSesAt.current.set(id,now+900);});
+    newSesAt.current.forEach((t,id)=>{if(t<now)newSesAt.current.delete(id);});
+    seenSes.current={wk:wkKey,ids};});
   const showTip=(ev,s)=>{
     const lines=sesTip?sesTipLines(s):null;
     if(!lines||!lines.length){setTipBox(null);return;}
-    const r=ev.currentTarget.getBoundingClientRect();
-    const half=150,vw=window.innerWidth||0;
+    const r=zRect(ev.currentTarget);
+    const half=150,vw=vpW();
     setTipBox({x:Math.min(Math.max(r.left+r.width/2,half),Math.max(half,vw-half)),y:r.top,lines});
   };
   useEffect(()=>{setCopied(false);},[drawerSes&&drawerSes.id]);
@@ -677,8 +701,6 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   const yr=monthRef.getFullYear(),mo=monthRef.getMonth();
   const setMo=d=>setMonthRef(new Date(yr,mo+d,1));
   const goToday=()=>{const k=fmt(today);setSelected({year:today.getFullYear(),month:today.getMonth()+1,date:k});setMonthRef(new Date(today.getFullYear(),today.getMonth(),1));};
-  // Session bar colour — identical to the weekly cards (custom s.color, else load-type colour).
-  const sesColor=s=>sesCardColor(s)||ltColor(ltCls(s.loadType));
   // Full weeks: pad leading days from the previous month and trailing from the next.
   const monthCells=(()=>{const first=new Date(yr,mo,1);const off=(first.getDay()+6)%7;const dim=new Date(yr,mo+1,0).getDate();const a=[];
     for(let i=off;i>0;i--)a.push({d:new Date(yr,mo,1-i),out:true});
@@ -849,6 +871,10 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               <em>{L('Hazır Oluş','Readiness')}</em><b style={{color:readyColor(dayRdy)}}>{dayRdy!=null?dayRdy.toFixed(1):'—'}</b>
             </span>
           </div>
+          {/* Günün seans alanı: ayın kutucuklarıyla aynı dil. Tek seans alanın tamamını dolu bir
+              kart olarak kaplar; ikinci seans eklenince ilki daralır, yenisi yer açarak gelir
+              (`wt-new`: yalnız bu haftada sonradan eklenen seans, ilk çizimde değil). */}
+          <div className={`wt-zone${ss.length===0?' rest':''}`}>
           {ss.length===0&&<div className="calw-empty">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -858,41 +884,43 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
             <span>{L('Dinlenme','Rest')}</span>
           </div>}
           {ss.map(s=>{
-            const scol=sesCardColor(s);
-            return(<div key={s.id} className={`calw-ses ${scol?'':ltCls(s.loadType)}${dragInfo?.sessionId===s.id?' dragging':''}`}
+            const col=sesCardColor(s)||MT_TILE_DEF;
+            const isNew=!!(seenSes.current&&seenSes.current.wk===wkKey&&!seenSes.current.ids.has(s.id))||(newSesAt.current.get(s.id)||0)>Date.now();
+            const sub=sesKindLine(s)||sesGoalLine(s);
+            return(<div key={s.id} className={`wt${isNew?(holdNew?' wt-pend':' wt-new'):''}${dragInfo?.sessionId===s.id?' dragging':''}`}
               draggable={canEdit}
-              style={scol?{'--sc':scol}:undefined}
+              style={{'--tc':col,'--ti':mtInk(col)}}
               onDragStart={e=>{if(!canEdit)return;e.stopPropagation();e.dataTransfer.effectAllowed='copyMove';try{e.dataTransfer.setData('text/plain',s.id);}catch{}setDragInfo({fromDate:k,sessionId:s.id});}}
               onDragEnd={()=>{setDragInfo(null);setDragOverDate(null);}}
               onMouseEnter={sesTip?(ev=>showTip(ev,s)):undefined} onMouseLeave={sesTip?(()=>setTipBox(null)):undefined}
               onContextMenu={canEdit?(e=>openColorMenu(e,k,s)):undefined}
               onClick={()=>{setDrawerSes(s);setDrawerDate(k);}}>
-              {canEdit&&<div className="calw-ses-act" onClick={e=>e.stopPropagation()}>
+              {canEdit&&<div className="wt-act" onClick={e=>e.stopPropagation()}>
                 <button title={L('Çoğalt','Duplicate')} onClick={e=>{e.stopPropagation();dupSession(k,s.id);}}>⎘</button>
                 <button title={L('Sil','Delete')} className="del" onClick={e=>{e.stopPropagation();if(confirm(L('Bu seans silinsin mi?','Delete this session?')))delSession(k,s.id);}}>✕</button>
               </div>}
-              <div className="nm">{s.name}</div>
-              {/* Only the goals — Kuvvet, Güç, Hız — never the sub-focuses under them:
-                  five lines of capacities pushed the time, the length and the RPE badge
-                  off the bottom of the card. */}
-              <div className="pr">{sesKindLine(s)||sesGoalLine(s)}</div>
-              {/* A match shows no length: each athlete plays their own minutes, so the game's 90 would
-                  read as everyone's. */}
-              {/* Clock, length, and the intensity the coach planned for the day — the third
-                  number belongs on this line because the first two only say when and how
-                  long, never how hard. It is the same target the session editor's scale
-                  sets and the printed program prints, in the same band colour, so the day
-                  column reads how hard the week is without opening a single session. */}
-              <div className="mt"><span>{s.time}</span>{!isMatchSes(s)&&<><span className="sep"/><span>{Number(s.duration)||0}m</span></>}{(()=>{
+              {/* Clock and length on top (a match shows no length: each athlete plays their own
+                  minutes), the name in the wide face, what it trains — only the goals, never the
+                  sub-focuses — and under a rule the planned RPE band, the same target the session
+                  editor's scale sets and the printed program prints. */}
+              <div className="wt-top">
+                <span className="wt-when"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  {s.time||'—'}{!isMatchSes(s)&&<> · {Number(s.duration)||0}{L('dk','m')}</>}</span>
+                <svg className="wt-arr" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+              </div>
+              <div className="wt-nm">{s.name||L('Seans','Session')}</div>
+              {sub&&<div className="wt-sub"><i aria-hidden="true"/><span>{sub}</span></div>}
+              <div className="wt-bot">{(()=>{
                 /* A match, a test day and a recovery session carry no planned RPE band. */
                 const fo=sesFocus(s);
-                if(isMatchSes(s)||sesKind(s)==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return null;
+                if(isMatchSes(s)||sesKind(s)==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return<span/>;
                 const[rlo,rhi]=sesRpeRange(s);const rz=rpeZone(sesRpeTarget(s));
-                return<span className="rpe" style={{color:rz.c,background:rz.soft,borderColor:`color-mix(in srgb,${rz.c} 60%,transparent)`}}
-                  title={L(`Hedeflenen RPE ${rlo}-${rhi} — ${rz.tr}`,`Target RPE ${rlo}-${rhi} — ${rz.en}`)}>RPE {rlo}-{rhi}</span>;
+                return<span className="wt-rpe" title={L(`Hedeflenen RPE ${rlo}-${rhi} — ${rz.tr}`,`Target RPE ${rlo}-${rhi} — ${rz.en}`)}>
+                  <i style={{background:rz.c}}/>RPE {rlo}-{rhi}</span>;
               })()}</div>
             </div>);
           })}
+          </div>
           {/* The day's team load — the same value Load Monitoring's Team Load Trend plots. */}
           {dayAU>0&&<div className="calw-daytot">
             <div className="dtrow" title={athMode?L('Sporcunun bu günkü yükü (RPE × dk)','The athlete\'s load for this day (RPE × min)'):L('Yük Takibi → Takım Yük Trendi\'ndeki günlük yük','The daily load from Load Monitoring → Team Load Trend')}><span>{L('Günlük Yük','Daily Load')}</span><b>{dayAU} AU</b></div>
@@ -917,28 +945,45 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         title={`${focusName(r.id)} — ${r.n} ${L('seans','sessions')} · ${fmtMin(r.min)} · ${Math.round(r.share*100)}%`}/>)}</div>
       <div className="calm-mix-lg">{monthLoad.rows.map(r=><span key={r.id}><i style={{background:focusColor(r.id)}}/>{focusName(r.id)}<b>{Math.round(r.share*100)}%</b></span>)}</div>
     </div>}
-    <div className="calm-grid">
-      {DN.map((d,i)=><div key={d} className={`calm-dow${i>=5?' wk':''}`}>{dnL(i)}</div>)}
+    {/* Ay şeridi: bu ay ve çevresi, tek tıkla geçiş. */}
+    <div className="mt-months" role="tablist" aria-label={L('Aylar','Months')}>
+      {[-1,0,1,2,3,4].map(o=>{const m=new Date(yr,mo+o,1);const on=o===0;
+        return(<button key={o} role="tab" aria-selected={on} className={on?'on':''} onClick={()=>setMonthRef(m)}>
+          {L(MN_TR[m.getMonth()],MN_EN[m.getMonth()])} {m.getFullYear()}</button>);})}
+    </div>
+    {/* Ayın günleri birleşik, köşesiz kutucuklar: seanslı gün ilk seansının renginde dolu bir
+        kart, boş gün yalnız sağ altta büyük gün numarası. Üzerine gelince kutucuk öne çıkar. */}
+    <div className="mt-dows">{DN.map((d,i)=><div key={d} className={i>=5?'wk':''}>{dnL(i)}</div>)}</div>
+    <div className="mt-grid">
       {monthCells.map((c,i)=>{
         const d=c.d;const k=fmt(d);const day=days[k];const ss=day?.sessions||[];
         const isToday=k===fmt(today);const isSel=k===selected.date;
         const au=ss.reduce((t,s)=>t+(Number(s.au)||(s.sRPE!==''&&s.sRPE!=null?Number(s.sRPE)*Number(s.duration||0):0)),0);
         const mAvg=teamMode?teamDayAvgAU(athletes,k):null;
-        const isWk=i%7>=5;
-        return(<div key={k+'-'+i} className={`calm-cell${c.out?' out':''}${isSel?' sel':''}${isToday?' today':''}${isWk?' wk':''}${ss.length?'':' empty'}`} onClick={()=>pickMonth(k)} title={L('Planla','Plan')}>
-          <div className="ch"><span className="d">{d.getDate()}</span>{ss.length>0&&<span className="cn">{ss.length}</span>}</div>
-          {ss.length>0&&<div className="csess">
-            {ss.slice(0,3).map((s,j)=>(<div key={s.id||j} className="cs-item-wrap">
-                <div className="cs-item" style={{'--sc':sesColor(s)}}
-                  onContextMenu={canEdit?(e=>openColorMenu(e,k,s)):undefined}>{s.time&&<em>{s.time}</em>}<span>{s.name||L('Seans','Session')}</span></div>
-              </div>))}
-            {ss.length>3&&<div className="cs-more">{L(`+${ss.length-3} daha`,`+${ss.length-3} more`)}</div>}
-          </div>}
-          {(au>0||(mAvg&&mAvg.avg>0))&&<div className="mau">
-            {au>0&&<span>{Math.round(au)}<small>AU</small></span>}
-            {/* The same per-athlete average the week strip carries, in the room a month
-                cell has for it: their own calendars, added up and averaged. */}
-            {mAvg&&mAvg.avg>0&&<i title={L(`Sporcuların takvimlerindeki günlük AU ortalaması — ${mAvg.n} sporcu`,`Average daily AU across athletes' calendars — ${mAvg.n} athletes`)}>ø {Math.round(mAvg.avg)}<small>AU</small></i>}
+        const s0=ss[0];
+        const col=s0?(sesCardColor(s0)||MT_TILE_DEF):null;
+        const sub=s0?(sesKindLine(s0)||sesGoalLine(s0)):'';
+        const auTxt=au>0?`${Math.round(au)} AU`:(mAvg&&mAvg.avg>0?`ø ${Math.round(mAvg.avg)} AU`:'');
+        const tip=ss.length?ss.map(s=>`${s.time?s.time+' · ':''}${s.name||L('Seans','Session')}`).join('\n')+(auTxt?'\n'+auTxt:''):L('Planla','Plan');
+        const cls=`mt-cell${c.out?' out':''}${isSel?' sel':''}${isToday?' today':''}${i%7>=5?' wk':''}${s0?' has':''}`;
+        return(<div key={k+'-'+i} className={cls} onClick={()=>pickMonth(k)} title={tip}
+          style={s0?{'--tc':col,'--ti':mtInk(col)}:undefined}
+          onContextMenu={canEdit&&s0?(e=>openColorMenu(e,k,s0)):undefined}>
+          {s0?<>
+            <div className="mt-top">
+              <span className="mt-when"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                {s0.time||L('Saat yok','No time')}{!isMatchSes(s0)&&Number(s0.duration)>0?` · ${Number(s0.duration)} ${L('dk','min')}`:''}</span>
+              <svg className="mt-arr" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+            </div>
+            <div className="mt-ti">{s0.name||L('Seans','Session')}</div>
+            {sub&&<div className="mt-sub"><i aria-hidden="true"/><span>{sub}</span></div>}
+            <div className="mt-bot">
+              <span className="mt-more">{ss.length>1?L(`+${ss.length-1} diğer seans`,`+${ss.length-1} other ${ss.length>2?'sessions':'session'}`):auTxt}</span>
+              <span className="mt-d">{d.getDate()}</span>
+            </div>
+          </>:<div className="mt-bot">
+            <span className="mt-more">{auTxt}</span>
+            <span className="mt-d">{d.getDate()}</span>
           </div>}
         </div>);
       })}

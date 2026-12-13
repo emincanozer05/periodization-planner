@@ -32,8 +32,8 @@ function useDDAnchor(ref,open,{width,minWidth=240,maxHeight=340,gap=5,ignore}={}
     return()=>{window.removeEventListener('resize',h);window.removeEventListener('scroll',onScroll,true);};
   },[open]);
   if(!open||!ref.current)return null;
-  const r=ref.current.getBoundingClientRect();
-  const vw=window.innerWidth,vh=window.innerHeight;
+  const r=zRect(ref.current);
+  const vw=vpW(),vh=vpH();
   const w=Math.min(Math.max(width||r.width,minWidth),vw-24);
   const left=Math.max(12,Math.min(r.left,vw-12-w));
   const below=vh-r.bottom-gap-8,above=r.top-gap-8;

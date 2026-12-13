@@ -34,6 +34,18 @@ window.addEventListener('load',()=>{
   setTimeout(()=>(window.requestIdleCallback||setTimeout)(go,{timeout:8000}),6000);
 });
 
+/* SAYFA ÖLÇEĞİ (%90) — masaüstünde sayfa CSS `zoom` ile %90 çiziliyor (19zzzz-ui-scale.css).
+   Fare konumu (clientX/Y), getBoundingClientRect ve innerWidth/innerHeight EKRAN pikseli verir;
+   `style.left/top` ise sayfanın ölçeksiz pikseli bekler. Ekrandan alınıp konum olarak yazılan her
+   değer `unZ` ile çevrilir, pencere ölçüsü `vpW`/`vpH` ile okunur. Ölçek yokken (telefon,
+   tablet, eski tarayıcı) uiZoom() 1 döner ve hiçbir şey değişmez. */
+function uiZoom(){try{const z=parseFloat(getComputedStyle(document.documentElement).zoom);return z>0&&isFinite(z)?z:1;}catch(e){return 1;}}
+const unZ=v=>v/uiZoom();
+const zRect=el=>{const r=el.getBoundingClientRect(),z=uiZoom();
+  return{left:r.left/z,top:r.top/z,right:r.right/z,bottom:r.bottom/z,width:r.width/z,height:r.height/z};};
+const vpW=()=>(window.innerWidth||0)/uiZoom();
+const vpH=()=>(window.innerHeight||0)/uiZoom();
+
 /* KINEXON ÇIKTI KATMANI — bütün yazdırma/PDF belgelerinde RPT_FONT ile gelir (her belge onu
    <style>'ının başına koyuyor; kurallar !important olduğu için belgenin kendi kurallarından sonra
    da geçerli). Beyaz kâğıt üstünde uygulamanın Kinexon görünümü: tablo başlık satırı koyu kömür

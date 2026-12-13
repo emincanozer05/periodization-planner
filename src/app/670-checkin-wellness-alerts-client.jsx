@@ -854,8 +854,8 @@ function CheckinPanel({data,setData,team,sync}){
   const[jr,setJr]=useState(null);
   const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
   const openMenu=(e,a)=>{
-    const r=e.currentTarget.getBoundingClientRect();
-    const up=r.bottom+120>window.innerHeight;
+    const r=zRect(e.currentTarget);
+    const up=r.bottom+120>vpH();
     setMenu({id:a.id,name:a.name,left:Math.max(8,r.right-200),top:up?r.top-4:r.bottom+4,up});
   };
   const copyReminder=async(kind,name)=>{
