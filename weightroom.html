@@ -8,7 +8,9 @@
 <meta name="theme-color" content="#12171c"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<!-- Durum çubuğu OPAK ("black"): "black-translucent"ta sayfa saatin / pilin altına uzanıyordu ve
+     iPadOS oradaki içeriği bulanıklaştırıyordu (geri düğmesi, logo bulanık görünüyordu). -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
 <meta name="apple-mobile-web-app-title" content="Ağırlık Salonu"/>
 <meta name="application-name" content="Ağırlık Salonu"/>
 <meta property="og:site_name" content="CoachOS"/>
@@ -124,12 +126,15 @@ button{font-family:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mono{font-family:var(--mono)}
 
-.wrap{max-width:1100px;margin:0 auto;padding:22px 24px 150px}
-@media (max-width:520px){.wrap{padding:18px 16px 150px}}
+.wrap{max-width:1100px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 24px 150px}
+@media (max-width:520px){.wrap{padding:calc(18px + env(safe-area-inset-top)) 16px 150px}}
+/* Durum çubuğunun altı (çentik / saat şeridi) düz zemin: içerik oraya kayınca bulanık görünmesin.
+   Durum çubuğu saydam değilse yükseklik 0, hiçbir şey çizilmez. */
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#12171c;z-index:35;pointer-events:none;view-transition-name:wrtop}
 
 /* TR / EN */
 .langbar{max-width:1100px;margin:0 auto;position:relative;height:0;z-index:20}
-.seg{position:absolute;right:24px;top:15px;display:inline-grid;grid-template-columns:1fr 1fr;
+.seg{position:absolute;right:24px;top:calc(15px + env(safe-area-inset-top));display:inline-grid;grid-template-columns:1fr 1fr;
   background:#232b32;border-radius:10px;padding:3px;view-transition-name:wrlang}
 .seg::before{content:'';position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:7px;background:#3a454f;transition:transform .34s var(--ease)}
 .seg[data-lang=en]::before{transform:translateX(100%)}
@@ -515,6 +520,64 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .paste-err{margin-top:8px;font-size:13px;color:#ffb3bd;min-height:0}
 .paste-err:empty{display:none}
 
+/* ── Rakam tuş takımı ──────────────────────────────────────────────────────
+   Alttan çıkan panel: solda hangi egzersizin hangi seti ve girilen değer (büyük), altında tek
+   dokunuşluk "Önceki set" / "Hedef"; ortada 3×4 büyük tuşlar; sağda "Sonraki set" (beyaz, ana
+   eylem) ve "Kapat". Açıkken alt çubuk iner, sayfanın altı panel kadar açılır. Telefonda
+   bağlam üstte tek satır, tuşlar tam genişlik. */
+.pad{position:fixed;left:0;right:0;bottom:0;z-index:25;pointer-events:none}
+.pad-in{pointer-events:auto;max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 336px 176px;gap:18px;
+  padding:18px 24px calc(18px + env(safe-area-inset-bottom));background:rgba(20,26,32,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-top:1px solid rgba(255,255,255,.08);border-radius:18px 18px 0 0;box-shadow:0 -24px 60px -20px rgba(0,0,0,.75);
+  transform:translateY(105%);transition:transform .34s var(--ease);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pad.on .pad-in{transform:none}
+@media (min-width:1148px){.pad-in{border-left:1px solid rgba(255,255,255,.06);border-right:1px solid rgba(255,255,255,.06)}}
+.pad-ctx{min-width:0;display:flex;flex-direction:column}
+.pad-ex{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad-set{margin-top:3px;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pad-val{display:flex;align-items:baseline;gap:8px;margin-top:10px;padding:10px 16px 12px;border-radius:12px;background:#232b32;box-shadow:inset 0 0 0 2px var(--accent)}
+.pad-val b{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;min-width:0}
+.pad-val b.nil{color:rgba(255,255,255,.22)}
+.pad-val b.fresh{color:var(--accent2)}
+.pad-val span{font-size:15px;font-weight:800;color:var(--muted)}
+.pad-val.no{animation:padNo .32s ease}
+@keyframes padNo{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.pad-q{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pq{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 14px;border:0;border-radius:10px;cursor:pointer;
+  background:#2b343c;color:#fff;font-family:inherit;transition:background .15s,transform .12s var(--ease)}
+.pq i{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pq b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.pq.t{background:var(--accent-bg);box-shadow:inset 0 0 0 1px rgba(0,147,231,.45)}
+.pq.t i{color:var(--accent2)}
+.pad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pk{height:62px;border:0;border-radius:12px;background:#2b343c;color:#fff;font-family:inherit;font-size:27px;font-weight:700;
+  font-variant-numeric:tabular-nums;cursor:pointer;display:grid;place-items:center;transition:background .12s,transform .12s var(--ease)}
+.pk.sep{font-size:30px;color:var(--text2)}
+.pk.del{background:#232b32;color:var(--text2)}
+.pk.hit,.pq.hit,.pa.hit{animation:padHit .22s var(--ease)}
+@keyframes padHit{0%{transform:scale(.92);filter:brightness(1.35)}100%{transform:none;filter:none}}
+@media (hover:hover){.pk:hover{background:#36404a}}
+.pad-act{display:flex;flex-direction:column;gap:8px}
+.pa{border:0;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:800;letter-spacing:.08em;text-transform:uppercase;transition:transform .12s var(--ease)}
+.pa.next{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#fff;color:#12171c;font-size:14px;
+  box-shadow:0 12px 30px -14px rgba(255,255,255,.35)}
+.pa.next.last{background:var(--green);color:#062313}
+.pa.done{height:52px;background:#2b343c;color:var(--text2);font-size:12.5px}
+html.pad-open .bar{transform:translateY(110%);transition:transform .3s var(--ease)}
+.bar{transition:transform .3s var(--ease)}
+html.pad-open .wrap{padding-bottom:380px}
+html.pad-open .set input{caret-color:transparent}
+@media (max-width:760px){
+  .pad-in{grid-template-columns:minmax(0,1fr) 120px;gap:10px 10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+  .pad-ctx{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:end;column-gap:12px}
+  .pad-ex{font-size:15px;grid-row:1;grid-column:1}.pad-set{grid-row:2;grid-column:1;align-self:start}
+  .pad-val{grid-row:1/3;grid-column:2;margin:0;padding:6px 14px 8px;min-width:120px;justify-content:flex-end}.pad-val b{font-size:30px}
+  .pad-q{grid-column:1/-1;grid-row:3;margin-top:8px;flex-wrap:nowrap;overflow-x:auto}.pq{height:40px;flex:none}
+  .pk{height:54px;font-size:24px}
+  html.pad-open .wrap{padding-bottom:440px}
+}
+@media (prefers-reduced-motion:reduce){.pad-in{transition:none}}
+
 /* ── Hareket ───────────────────────────────────────────────────────────────
    Açılışta başlık, sayılar ve kartlar sırayla gelir (--o). Ekranlar arası geçiş
    View Transitions ile: kadrodan sporcuya geçerken sayfa sola kayar, dokunulan kartın
@@ -580,6 +643,7 @@ var I18N={
     noplan_h:'Bu gün için program yayımlanmadı',noplan_d:'Koçun uygulamasında Takvim → "Ağırlık Salonu Modu" düğmesine basınca bu ekran kendiliğinden dolacak. Takvimde o gün kuvvet (S&C) bloğu olmalı; başka bir günü üstteki şeritten seçebilirsin.',
     f_nolink:'Link eksik',f_nolink_d:'Bu sayfa koçun uygulamasındaki "Ağırlık Salonu Modu" düğmesiyle açılıyor.',
     f_gone:'Bu link geçerli değil',f_gone_d:'Link iptal edilmiş ya da hiç yayımlanmamış. Koç uygulamasından yeniden aç.',
+    pad_lbl:'Rakam tuşları',pad_del:'Sil',pad_sep:'Ondalık',pad_prev:'Önceki set',pad_next:'Sonraki set',pad_last:'Bitti',pad_done:'Kapat',
     paste_h:'Linki yapıştır',paste_d:'Koçun uygulamasında "Ağırlık Salonu Modu" ile açılan sayfanın adresini kopyalayıp buraya yapıştır. Tablet bu linki hatırlar; ana ekran simgesi bundan sonra doğrudan açılır.',
     paste_ph:'https://…/weightroom.html#k=…',paste_go:'Aç',paste_bad:'Bu bir Ağırlık Salonu linkine benzemiyor.',
     f_load:'Sayfa açılamadı',f_load_d:'İnternet bağlantısını kontrol edip yeniden dene.',retry:'Yeniden dene',
@@ -608,6 +672,7 @@ var I18N={
     noplan_h:'No programme published for this day',noplan_d:'Press "Weight Room Mode" on the Calendar in the coach app and this screen fills itself. That day\'s calendar needs a strength (S&C) block; pick another day from the strip above.',
     f_nolink:'Link is incomplete',f_nolink_d:'This page is opened from the "Weight Room Mode" button in the coach app.',
     f_gone:'This link is not valid',f_gone_d:'It was revoked or never published. Open it again from the coach app.',
+    pad_lbl:'Number keys',pad_del:'Delete',pad_sep:'Decimal',pad_prev:'Previous set',pad_next:'Next set',pad_last:'Done',pad_done:'Close',
     paste_h:'Paste the link',paste_d:'Copy the address of the page opened with "Weight Room Mode" in the coach app and paste it here. The tablet remembers it; the home screen icon opens straight away from now on.',
     paste_ph:'https://…/weightroom.html#k=…',paste_go:'Open',paste_bad:'This does not look like a Weight Room link.',
     f_load:'The page could not be opened',f_load_d:'Check the internet connection and try again.',retry:'Try again',
@@ -812,6 +877,7 @@ function settle(){
 }
 function go(dir,draw,y){
   if(NAV)return;
+  padClose();
   document.documentElement.setAttribute('data-dir',dir);
   var root=$('#root');
   var run=function(){draw();window.scrollTo(0,y||0);return settle();};
@@ -1026,9 +1092,10 @@ function exCard(a,x,xi,inputs,onChange){
     var v=cur[i]==null?'':String(cur[i]);
     var q=num(v);
     var box=el('label',{class:'set'+(q!=null&&!isNaN(q)?' on':'')+(q!=null&&isNaN(q)?' bad':'')});
-    var inp=el('input',{type:'text',inputmode:'decimal',enterkeyhint:'next',autocomplete:'off',
+    var inp=el('input',{type:'text',inputmode:USE_PAD?'none':'decimal',enterkeyhint:'next',autocomplete:'off',
       placeholder:x.kg!=null?fmtN(x.kg):'—','aria-label':x.n+' · '+T('set')+' '+(i+1)+' · kg'});
     inp.value=v;
+    inp._wr={a:a,x:x,i:i,inputs:inputs};
     inp.addEventListener('input',function(){
       var t=inp.value.replace(/[^\d.,]/g,'');if(t!==inp.value)inp.value=t;
       var o=DRAFT.v[a.id]||(DRAFT.v[a.id]={});
@@ -1210,6 +1277,115 @@ function toBoard(){
   RET=CUR;
   go('back',function(){drawBoard(false);},BOARD_Y);
 }
+
+/* ── Rakam tuş takımı ────────────────────────────────────────────────────────
+   Dokunmatik cihazda (tablet, telefon) set kutusuna dokununca işletim sisteminin klavyesi
+   AÇILMAZ (inputmode=none): iPad'in ayrı bir rakam klavyesi yok, inputmode=decimal bile tam
+   klavyeyi açıyordu. Onun yerine alttan bu sayfanın kendi büyük tuş takımı çıkar: 0–9, ondalık,
+   sil; "Önceki set" ve "Hedef" kilosu tek dokunuşla; "Sonraki set" bir sonraki kutuya geçer.
+   Tuşlar pointerdown'da çalışır ve odağı almaz: kutu seçili kalır, gecikme yok.
+   Fareli bilgisayarda tuş takımı çıkmaz, kutuya klavyeyle yazılır. */
+var USE_PAD=!!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
+var PAD=null;   // {node, inp, fresh, val, ex, set, quick}
+function padSep(){return LANG==='en'?'.':',';}
+function padBtn(cls,label,fn,aria){
+  var b=el('button',{type:'button',class:cls,tabindex:'-1','aria-label':aria||null});
+  if(typeof label==='string')b.textContent=label;else if(label)b.appendChild(label);
+  b.addEventListener('pointerdown',function(e){e.preventDefault();b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');fn();});
+  b.addEventListener('click',function(e){if(e.detail===0)fn();});   // klavyeyle (Enter / boşluk) basılırsa
+  return b;
+}
+function padBuild(){
+  var val=el('b'),ex=el('div',{class:'pad-ex'}),set=el('div',{class:'pad-set'}),quick=el('div',{class:'pad-q'});
+  var keys=el('div',{class:'pad-keys'});
+  ['1','2','3','4','5','6','7','8','9','sep','0','del'].forEach(function(k){
+    if(k==='del'){var ic=el('span',{'aria-hidden':'true'});
+      ic.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
+      keys.appendChild(padBtn('pk del',ic,padDel,T('pad_del')));}
+    else if(k==='sep')keys.appendChild(padBtn('pk sep',padSep(),function(){padKey('sep');},T('pad_sep')));
+    else keys.appendChild(padBtn('pk',k,function(){padKey(k);}));
+  });
+  var nextB=padBtn('pa next','',padNext);
+  var doneB=padBtn('pa done',T('pad_done'),padClose);
+  var node=el('div',{class:'pad',role:'group','aria-label':T('pad_lbl')},[el('div',{class:'pad-in'},[
+    el('div',{class:'pad-ctx'},[ex,set,el('div',{class:'pad-val'},[val,el('span',{text:'kg'})]),quick]),
+    keys,
+    el('div',{class:'pad-act'},[nextB,doneB])])]);
+  document.body.appendChild(node);
+  return{node:node,val:val,ex:ex,set:set,quick:quick,nextB:nextB,inp:null,fresh:true};
+}
+function padOpen(inp){
+  if(!USE_PAD||!inp||!inp._wr)return;
+  if(!PAD)PAD=padBuild();
+  var w=inp._wr;
+  PAD.inp=inp;PAD.fresh=true;
+  PAD.ex.textContent=w.x.n;
+  PAD.set.textContent=T('set')+' '+(w.i+1)+' / '+setsOf(w.x)+(w.x.r?' · '+String(w.x.r)+' '+T('reps').toLowerCase():'');
+  PAD.quick.innerHTML='';
+  var prev=w.i>0?num(vals(w.a,w.x)[w.i-1]):null;
+  if(prev!=null&&!isNaN(prev))PAD.quick.appendChild(padBtn('pq',null,function(){padSet(String(prev).replace('.',padSep()));padNext();}));
+  if(PAD.quick.lastChild)PAD.quick.lastChild.append(el('i',{text:T('pad_prev')}),el('b',{text:fmtN2(prev)+' kg'}));
+  if(w.x.kg!=null){var tg=w.x.kg;PAD.quick.appendChild(padBtn('pq t',null,function(){padSet(String(tg).replace('.',padSep()));padNext();}));
+    PAD.quick.lastChild.append(el('i',{text:T('target')}),el('b',{text:fmtN2(tg)+' kg'}));}
+  var last=w.inputs.indexOf(inp)===w.inputs.length-1;
+  PAD.nextB.innerHTML='';
+  PAD.nextB.append(el('span',{text:last?T('pad_last'):T('pad_next')}));
+  if(!last){var ar=el('span',{'aria-hidden':'true',class:'ar'});ar.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';PAD.nextB.appendChild(ar);}
+  PAD.nextB.classList.toggle('last',last);
+  padShow();
+  document.documentElement.classList.add('pad-open');
+  requestAnimationFrame(function(){requestAnimationFrame(function(){PAD.node.classList.add('on');padReveal(inp);});});
+}
+function padShow(){if(!PAD||!PAD.inp)return;var v=PAD.inp.value;PAD.val.textContent=v||'0';PAD.val.classList.toggle('nil',!v);PAD.val.classList.toggle('fresh',PAD.fresh&&!!v);}
+/* Seçili kutu tuş takımının altında kalmasın. */
+function padReveal(inp){
+  if(!PAD||!inp)return;
+  /* Panelin YERLEŞMİŞ üst kenarı (açılırken henüz aşağıda kayıyor olabilir). */
+  var r=inp.closest('.set').getBoundingClientRect(),top=window.innerHeight-PAD.node.querySelector('.pad-in').offsetHeight;
+  var room=top-16,head=70;
+  if(r.bottom>room)window.scrollBy({top:r.bottom-room+24,behavior:REDUCED?'auto':'smooth'});
+  else if(r.top<head)window.scrollBy({top:r.top-head-12,behavior:REDUCED?'auto':'smooth'});
+}
+function padSet(v){
+  if(!PAD||!PAD.inp)return;
+  PAD.inp.value=v;PAD.fresh=false;
+  PAD.inp.dispatchEvent(new Event('input',{bubbles:true}));
+  padShow();
+}
+function padKey(k){
+  if(!PAD||!PAD.inp)return;
+  var v=PAD.fresh?'':PAD.inp.value,sep=padSep();
+  v=v.replace(/[.,]/g,sep);
+  if(k==='sep'){if(v.indexOf(sep)>=0)return padNo();v=(v||'0')+sep;}
+  else{
+    var d=v.indexOf(sep);
+    if(d>=0&&v.length-d>2)return padNo();          // en çok iki ondalık
+    if(v==='0')v='';
+    v+=k;
+    var q=num(v);if(q==null||isNaN(q)||v.length>7)return padNo();
+  }
+  padSet(v);
+}
+function padDel(){if(!PAD||!PAD.inp)return;var v=PAD.fresh?'':PAD.inp.value;padSet(v.slice(0,-1));}
+function padNo(){if(!PAD)return;var n=PAD.node.querySelector('.pad-val');n.classList.remove('no');void n.offsetWidth;n.classList.add('no');}
+function padNext(){
+  if(!PAD||!PAD.inp)return;
+  var w=PAD.inp._wr,k=w.inputs.indexOf(PAD.inp),nx=w.inputs[k+1];
+  if(nx&&document.body.contains(nx))nx.focus({preventScroll:true});else padClose();
+}
+function padClose(){
+  document.documentElement.classList.remove('pad-open');
+  if(!PAD)return;
+  PAD.node.classList.remove('on');
+  var inp=PAD.inp;PAD.inp=null;
+  if(inp&&document.activeElement===inp)inp.blur();
+}
+document.addEventListener('focusin',function(e){var t=e.target;if(USE_PAD&&t&&t._wr)padOpen(t);});
+document.addEventListener('focusout',function(){
+  if(!USE_PAD)return;
+  setTimeout(function(){var ae=document.activeElement;if(!(ae&&ae._wr))padClose();},0);
+});
+function fmtN2(v){var r=Math.round(v*100)/100;try{return r.toLocaleString(LANG==='en'?'en-US':'tr-TR',{maximumFractionDigits:2});}catch(e){return String(r);}}
 
 /* ── Sonlandır ───────────────────────────────────────────────────────────── */
 function buildEx(a){
