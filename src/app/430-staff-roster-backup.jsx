@@ -387,7 +387,7 @@ function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
           </div>
         </div>
         <div className="rt-name">{a.name}</div>
-        <div className="rt-pos"><i aria-hidden="true"/><span>{posFull}{r.age!=null?L(` · ${r.age} yaş`,` · ${r.age} yrs`):''}</span></div>
+        <div className="rt-pos"><span>{posFull}{r.age!=null?L(` · ${r.age} yaş`,` · ${r.age} yrs`):''}</span></div>
         <div className="rt-stats">
           <div className="rt-st" title={L('Son check-in\'lerden hazır oluş (0–5)','Readiness from the latest check-ins (0–5)')}>
             <span className="k">{L('Hazır Oluş','Readiness')}</span>
