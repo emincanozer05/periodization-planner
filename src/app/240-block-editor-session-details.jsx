@@ -508,7 +508,12 @@ const cardCol=c=>c&&CARD_COLOR_OLD[String(c).toLowerCase()]||c;
    power green. Anything else (conditioning, a test day, an unlabelled session) returns ''
    and keeps the load type's hue. */
 const SES_TYPE_COLORS={match:'#ff3624',tp:'#ff941a',court:'#b55dfe',recovery:'#24e2ff',strength:'#9dff5c'};
-const CARD_COLORS=[...Object.values(SES_TYPE_COLORS),'#ff4fb4','#ffffff'];
+/* Menüdeki renkler, renk çemberi sırasıyla üç satır (7'şer): kırmızıdan sarıya, yeşilden
+   laciverte, morlar ve nötrler; sondaki kutu serbest renk seçici. Türlerin kendi renkleri
+   (SES_TYPE_COLORS) aralarında. */
+const CARD_COLORS=['#ff3624','#e11d48','#ff4fb4','#ff941a','#ffb38a','#ffd60a','#d4ff1a',
+  '#9dff5c','#10b981','#14b8a6','#24e2ff','#0ea5e9','#3b82f6','#6366f1',
+  '#8b2cff','#b55dfe','#6b4f3a','#a3a3a3','#2b2d31','#ffffff'];
 const sesTypeKey=s=>{
   if(!s)return'';
   const k=sesKind(s);

@@ -257,6 +257,11 @@
   :is(:root,:root[data-theme]) .ev-rt.on:hover :is(.rt-num,.rt-more){color:#fff}
 }
 
+/* ═════════════ KART RENGİ MENÜSÜ (sağ tık) ═════════════ */
+/* 20 renk + serbest seçici: 7 sütun, kutucuklar gibi köşesiz. */
+:is(:root,:root[data-theme]) .ccm-sws{grid-template-columns:repeat(7,24px);gap:6px}
+:is(:root,:root[data-theme]) :is(.ccm-sw,.ccm-custom){border-radius:0}
+
 /* ═════════════ AZ HAREKET ═════════════ */
 @media (prefers-reduced-motion:reduce){
   :is(:root,:root[data-theme]) :is(.mt-cell,.rt,.wt,.mt-arr,.rt-arr){transition:background .01s,color .01s}
