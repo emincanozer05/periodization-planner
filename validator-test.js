@@ -96,7 +96,7 @@ function loadApp() {
     'nightSleepMin', 'athLatestTests', 'scRead', 'SC_TECH', 'weekMono', 'athWeekLoads', 'cardCol', 'CARD_COLORS', 'CardColorMenu', 'sesTypeColor', 'sesCardColor', 'SPRESETS',
     'phvOffset', 'phvCompute', 'phvStatus', 'phvAgeAt', 'phvGrowthVelocity', 'isxAnalyse', 'isxSeverity', 'isxDaysLost', 'isxExposure',
     'fvVertical', 'fvSprint', 'fvOptSlope', 'fvJumpHeight', 'phEntries', 'phFilter', 'phTemplates', 'phNorm',
-    'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
+    'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMult', 'liftExStats', 'liftKgRange', 'liftBestMap', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
     'guardSessions', 'restoreSessionsFrom', 'sesCount', 'liftLocalMedia', 'swapStrings', 'indivSig', 'indivSigRaw', 'indivSigCompact', 'indivHandEdited', 'hasPendingMedia', 'syncSizeReport', 'fmsReadPdf',
     'MV_CATS', 'mvGuessType', 'mvGuessDir', 'mvNormType', 'mvNormDir', 'mvMigrateLibCard', 'mvLibCat', 'aggSessions', 'exTagsFromLib', 'EX_TYPES', 'SUB_TYPES', 'EX_EXTRA_FILTERS', 'ptLibFiling', 'ptAlignToLib', 'setExerciseTags', 'registerLibTags', 'getLibItems', 'tdItems', 'TEST_CATALOG', 'CMP_METRICS', 'CMP_METRIC_TEST',
     'tryoutTestRecord', 'tryoutPicked', 'tryoutHas', 'tryoutReadout', 'tryoutValText', 'tryoutTestCatalog', 'tryoutTestDef', 'testTook', 'tryoutFmsObj', 'fmsCalc'];
@@ -2045,6 +2045,51 @@ group('16 — Seçilen model gerçekten tele gidiyor');
       A.liftPRsOf(hist, hist.liftLog[1]).length === 1 && A.liftPRsOf(hist, hist.liftLog[2]).length === 0 && A.liftPRsOf(hist, hist.liftLog[0]).length === 0);
     const sg = A.liftSuggestRm(hist);
     check('1RM önerisi: ≤6 tekrarlı en iyi sette Epley, 2.5 kg\'a yuvarlı', sg['back squat'] && sg['back squat'].kg === 122.5, JSON.stringify(sg));
+
+    /* Tek taraflı / çift aletli: hacim = toplam dış yük × toplam tekrar; ham veri olduğu gibi kalır. */
+    const MULT_CASES = [
+      ['8 e/s', '14-18 kg DBs', 2, 2], ['8', '100 kg', 1, 1], ['8/8', '', 2, 1], ['8+8', '', 2, 1], ['8/6', '', 1, 1],
+      ['8-10', '20 kg', 1, 1], ['10 each', '30 kg DB', 2, 1], ['6 E/L', '', 2, 1], ['8 her bacak', '', 2, 1],
+      ['8/bacak', '', 2, 1], ['10 / kol', '', 2, 1], ['8 sağ/sol', '', 2, 1], ['12 L/R', '', 2, 1], ['8 per side', '', 2, 1],
+      ['8 reps', '', 1, 1], ['30 sn', '', 1, 1], ['8', '2×16 kg', 1, 2], ['8', '2 x 16', 1, 2], ['8', '16 kg x2', 1, 2],
+      ['8', '12x2', 1, 2], ['8', '4x20', 1, 1], ['8', 'çift dambıl 16', 1, 2], ['8', '16 kg her elde', 1, 2],
+      ['8', '2 KB 24 kg', 1, 2], ['8', 'KBs 24', 1, 2], ['8', '24 kg KB', 1, 1], ['8', '70% 1RM', 1, 1], ['8', 'BW', 1, 1],
+      ['8', '16 kg/el', 1, 2], ['8', 'Dumbbells', 1, 2], ['', '', 1, 1], [null, null, 1, 1]];
+    const badMult = MULT_CASES.filter(([r, l, sd, im]) => { const m = A.liftMult(r, l); return m.side !== sd || m.impl !== im; });
+    check('çarpan: taraf (e/s, each, /bacak, her taraf, 8/8 …) ve alet (DBs, 2×16, x2, çift dambıl …) okunuyor, belirsizde ×1',
+      !badMult.length, JSON.stringify(badMult.map(([r, l]) => [r, l, A.liftMult(r, l)])));
+    /* Tablet (weightroom.html) kendi başına çalışan sayfa: liftMult'un kopyası orada. Aynı sonucu vermeli. */
+    {
+      const wr = fs.readFileSync(__dirname + '/weightroom.html', 'utf8');
+      const i = wr.indexOf('function liftMult(r,l){'), j = wr.indexOf('\n}\n', i) + 2;
+      const tabMult = i >= 0 ? new Function(wr.slice(i, j) + '\nreturn liftMult;')() : null;
+      const diff = tabMult ? MULT_CASES.filter(([r, l]) => JSON.stringify(tabMult(r, l)) !== JSON.stringify(A.liftMult(r, l))) : ['yok'];
+      check('çarpan: tabletteki liftMult uygulamadakiyle aynı sonucu veriyor', !diff.length, JSON.stringify(diff));
+    }
+    check('yük: "14-18 kg DBs" aralık (tek kg uydurulmaz), "2×16 kg" → 16 (alet başına), "+10 kg" → 10',
+      A.liftParseLoad('14-18 kg DBs').kind === 'kgr' && A.liftResolveKg('14-18 kg DBs', null) === null && A.liftKgRange('14-18 kg DBs') === '14–18'
+      && A.liftParseLoad('2×16 kg').kg === 16 && A.liftParseLoad('16 kg x2').kg === 16 && A.liftParseLoad('+10 kg').kg === 10
+      && A.liftKgRange('80 kg') === '');
+    check('%1RM + iki dambıl: 1RM toplam dış yük, hedef dambıl başına (60 × %70 / 2 = 21 → 20)', A.liftResolveKg('70% 1RM DBs', 60, 2) === 20);
+    const rfess = { n: 'Rear Foot Elevated Split Squat', pl: { s: '4', r: '8 e/s', l: '14-18 kg DBs', kg: null }, s: [[16, 8, null], [16, 8, null], [16, 8, null], [16, 8, null]] };
+    const rs = A.liftExStats(rfess);
+    check('RFESS 4 × 8 e/s, 2 × 16 kg: hacim 32 × 16 × 4 = 2048, tekrar 64, e1RM 32 kg × 8 ile',
+      rs.vol === 2048 && rs.reps === 64 && rs.top === 32 && rs.e1 === Math.round(A.liftE1rm(32, 8) * 10) / 10, JSON.stringify(rs));
+    const row = A.liftExStats({ n: 'One-Arm DB Row', pl: { s: '3', r: '10 e/s', l: '30 kg DB' }, s: [[30, 10], [30, 10], [30, 10]] });
+    check('tek kol row 3 × 10 e/s, 30 kg tek dambıl: hacim 30 × 20 × 3 = 1800', row.vol === 1800 && row.e1 === Math.round(A.liftE1rm(30, 10) * 10) / 10, JSON.stringify(row));
+    check('çift taraflı egzersizde hesap değişmedi (Σ kg × tekrar)', A.liftExStats({ n: 'Back Squat', pl: { s: '4', r: '6', l: '70% 1RM' }, s: [[85, 6], [85, 6]] }).vol === 1020);
+    check('eski kayıt (pl yok) ×1 sayılıyor', A.liftExStats({ n: 'X', s: [[50, 5]] }).vol === 250);
+    const bm = A.liftBestMap({ liftLog: [{ id: '1', date: '2026-09-01', ex: [rfess] }] });
+    check('e1RM geçmişi ve 1RM önerisi toplam dış yükle', bm['rear foot elevated split squat'][0].kg === 32, JSON.stringify(bm));
+    const D2 = '2026-09-29';
+    const ath2 = { id: 'a2', name: 'B', rm: { 'db bench press': { n: 'DB Bench Press', kg: 60 } }, days: { [D2]: { date: D2, sessions: [
+      { name: 'Kuvvet', blocks: [{ name: 'Ana', kind: 'sc', exercises: [
+        { name: 'RFESS', sets: '4', reps: '8 e/s', load: '14-18 kg DBs' },
+        { name: 'DB Bench Press', sets: '3', reps: '8', load: '70% 1RM DBs' },
+        { name: 'Back Squat', sets: '3', reps: '5', load: '100 kg' }] }] }] } } };
+    const p2 = A.liftPlanForDay(ath2, D2).items;
+    check('plan: aralıkta kg yok + "kr" ipucu; %1RM dambıl başına; düz kg satırında "kr" alanı yok (damga değişmez)',
+      p2[0].kg === null && p2[0].kr === '14–18' && p2[1].kg === 20 && p2[2].kg === 100 && !('kr' in p2[2]), JSON.stringify(p2));
   }
 
   /* ─── Seçmeler: test kataloğu, sağ/sol değerler, kadroya aktarımda testler ── */

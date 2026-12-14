@@ -397,7 +397,7 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
     return{a,name:a.name||'—',pos:posOf(a.position),l7,acwr:athACWR(a,ref),has:w.ch>0,
       hrz:pwAthZoneWeek(pById.get(String(a.id)),days7),
       /* Kaldırılan yük: aynı 7 günde antrenman günlüğüne (Ağırlık Salonu Modu / lift.html)
-         işlenen setlerin kg × tekrar toplamı (676 → wrLifted). AU değil, kilogram. */
+         işlenen setlerin hacim yükü: toplam dış yük × toplam tekrar, tek taraf / çift alet çarpanlarıyla (676 → wrLifted). AU değil, kilogram. */
       lift:wrLifted(a,fmt(addD(parseD(ref),-6)),ref)};
   });
   const maxL7=Math.max(1,...rows.map(r=>r.l7));

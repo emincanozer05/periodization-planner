@@ -46,15 +46,45 @@ function liftParseLoad(txt){
   if(m)return{kind:'pct',pct:parseFloat(m[1])};
   m=t.match(/^(\d+(?:\.\d+)?)\s*(?:kg|kilo)?\s*$/)||t.match(/^(\d+(?:\.\d+)?)\s*(?:kg|kilo)\b/);
   if(m)return{kind:'kg',kg:parseFloat(m[1])};
+  /* "14-18 kg DBs": aralık. Tek bir kg uydurulmaz; tablette ipucu olarak "14–18" görünür. */
+  m=t.match(/^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*(?:kg|kilo)\b/);
+  if(m)return{kind:'kgr',lo:parseFloat(m[1]),hi:parseFloat(m[2])};
+  /* "2×16 kg", "DBs 16 kg", "16 kg x2": kg'lı sayı (alet başına). Önündeki "2×" alet sayısıdır, kg değil. */
+  m=t.match(/(\d+(?:\.\d+)?)\s*(?:kg|kilo)\b/);
+  if(m)return{kind:'kg',kg:parseFloat(m[1])};
   return null;
 }
-/* 1RM'e ve hedef yüke göre kg. Çözülemiyorsa null (uydurma yok). */
-function liftResolveKg(load,rm){
+/* 1RM'e ve hedef yüke göre kg (alet başına: 1RM toplam dış yüktür, iki dambılda yarısı
+   bir dambıla düşer). Çözülemiyorsa null (uydurma yok). */
+function liftResolveKg(load,rm,impl){
   const p=liftParseLoad(load);
   if(!p)return null;
   if(p.kind==='kg')return p.kg>0?p.kg:null;
-  if(p.kind==='pct'&&rm>0&&p.pct>0&&p.pct<=130)return liftRound(rm*p.pct/100,2.5);
+  if(p.kind==='pct'&&rm>0&&p.pct>0&&p.pct<=130)return liftRound(rm*p.pct/100/(impl>1?impl:1),2.5);
   return null;
+}
+const liftKgRange=load=>{const p=liftParseLoad(load);return p&&p.kind==='kgr'&&p.lo>0&&p.hi>p.lo?`${liftFmtKg(p.lo)}–${liftFmtKg(p.hi)}`:'';};
+
+/* ── Tek taraflı ve çift aletli egzersizler ─────────────────────────────────────────
+   Hacim = toplam dış yük × toplam tekrar. Sporcu tabletin/günlüğün kutusuna ham değeri
+   girer ve kayıtta o kalır: tekrar TARAF BAŞINA ("8 e/s" → 8), kg ALET BAŞINA ("16'lık
+   dambıl" → 16). Çarpanlar kayda yazılmaz, programın metninden (pl.r, pl.l) okunur: eski
+   kayıtlar da aynı kurala göre hesaplanır, kural değişirse her şey yeniden hesaplanır.
+     side 2: tekrar metninde "e/s", "e/l", "each", "/bacak", "her taraf", "sağ/sol", "8/8" …
+     impl 2: yük metninde "DBs", "KBs", "2×16", "16 kg x2", "çift dambıl", "her elde" …
+   Hiçbiri yoksa ×1 (bugünkü hesap): yanlış tahminle hacmi şişirmektense eksik saymak.
+   Vücut ağırlığı hacme girmez (uygulamanın her yerinde yalnızca dış yük sayılır).
+   e1RM: yük toplam dış yük (kg × impl), tekrar taraf başına (yoğunluğu belirleyen o).
+   Bu işlev weightroom.html'de BİREBİR aynı yazılı (tablet kendi başına çalışan bir sayfa);
+   validator-test ikisinin aynı sonucu verdiğini sınar. */
+function liftMult(r,l){
+  var t=String(r==null?'':r).trim().toLowerCase(),u=String(l==null?'':l).trim().toLowerCase();
+  var side=1,impl=1,m=t.match(/^(\d+)\s*[\/+]\s*(\d+)(?!\d)/);
+  if(m&&m[1]===m[2])side=2;
+  else if(/(^|[^a-z])(e\s*\/\s*[slah]|each|ea|es|per\s*(side|leg|arm|hand)|l\s*\/\s*r|r\s*\/\s*l)([^a-z]|$)/.test(t)
+    ||/\/\s*(taraf|bacak|kol|yan|side|leg|arm)|her\s+(bir\s+)?(taraf|bacak|kol|yan|el)|sa[gğ]\s*\/\s*sol|sol\s*\/\s*sa[gğ]/.test(t))side=2;
+  if(/(^|[^a-z])(dbs|kbs|dumbbells|kettlebells|pair)([^a-z]|$)|damb[ıi]llar|(^|[^\d.])2\s*[x×*]\s*\d|(^|[^\d.])2\s*(db|kb|damb[ıi]l|dumbbell|kettlebell)|\d\s*(kg)?\s*[x×*]\s*2(?!\d)|[çc]ift\s*(damb[ıi]l|dumbbell|db|kb|kettlebell)|her\s+el(de)?([^a-zığüşöç]|$)|(each|per)\s+hand|e\s*\/\s*h([^a-z]|$)|\/\s*el([^a-zığüşöç]|$)/.test(u))impl=2;
+  return{side:side,impl:impl};
 }
 const liftRmOf=(ath,name)=>{const r=ath&&ath.rm&&ath.rm[liftNorm(name)];return r&&r.kg>0?r.kg:null;};
 /* Epley; tek tekrarda kg'ın kendisi, 12 tekrardan sonrası güvenilmez sayılıp kesilir. */
@@ -80,11 +110,12 @@ function liftPlanForDay(ath,date){
         if(!name||!(String(x.sets||'').trim()||String(x.reps||'').trim()))return;
         any=true;
         const rm=liftRmOf(ath,name);
-        const kg=liftResolveKg(x.load,rm);
+        const kg=liftResolveKg(x.load,rm,liftMult(x.reps,x.load).impl);
+        const kr=kg==null?liftKgRange(x.load):'';
         items.push({k:`${si}.${bi}.${ei}`,n:name.slice(0,80),b:String(b.name||'').slice(0,40),ss:String(x.superset||'').slice(0,4),
           s:String(x.sets||'').slice(0,12),r:String(x.reps||'').slice(0,16),l:String(x.load||'').slice(0,24),
           kg:kg==null?null:kg,p:String(x.rpe||'').slice(0,8),t:String(x.tempo||'').slice(0,12),
-          pv:liftPrevHint(ath,name,date),note:String(x.notes||x.description||'').slice(0,160)});
+          pv:liftPrevHint(ath,name,date),note:String(x.notes||x.description||'').slice(0,160),...(kr?{kr}:{})});
       });
     });
     if(any&&s.name)titles.push(String(s.name).slice(0,40));
@@ -211,10 +242,15 @@ function liftMerge(team,docs){
 }
 
 /* ---- Hesaplar ---- */
+/* Kayıttaki bir egzersizin çarpanları (liftMult, programın kayda geçen metninden). */
+const liftExMult=x=>liftMult(x&&x.pl&&x.pl.r,x&&x.pl&&x.pl.l);
+/* kg'lı değerler (vol, top, e1, avgKg) TOPLAM dış yükte; reps toplam tekrar (iki taraf). */
 function liftExStats(x){
+  const{side,impl}=liftExMult(x);
   let reps=0,vol=0,top=0,e1=0,kgSum=0,kgN=0;
-  (x.s||[]).forEach(([kg,r])=>{
-    reps+=r;vol+=kg*r;
+  (x.s||[]).forEach(([k,r])=>{
+    const kg=k*impl;
+    reps+=r*side;vol+=kg*r*side;
     if(kg>0){kgSum+=kg;kgN++;}
     if(kg>top)top=kg;
     const e=liftE1rm(kg,r);if(e&&e>e1)e1=e;
@@ -236,8 +272,8 @@ function liftEntryStats(e){
 function liftBestMap(ath){
   const m={};
   (ath.liftLog||[]).forEach(e=>(e.ex||[]).forEach(x=>{
-    const key=liftNorm(x.n);let best=null;
-    (x.s||[]).forEach(([kg,r])=>{const v=liftE1rm(kg,r);if(v&&(!best||v>best.e1))best={e1:v,kg,r};});
+    const key=liftNorm(x.n),impl=liftExMult(x).impl;let best=null;
+    (x.s||[]).forEach(([k,r])=>{const kg=k*impl,v=liftE1rm(kg,r);if(v&&(!best||v>best.e1))best={e1:v,kg,r};});
     if(best)(m[key]||(m[key]=[])).push({date:e.date,n:x.n,...best});
   }));
   Object.values(m).forEach(a=>a.sort((p,q)=>p.date.localeCompare(q.date)));
@@ -260,7 +296,9 @@ function liftPRsOf(ath,entry){
 function liftSuggestRm(ath){
   const out={};
   (ath.liftLog||[]).forEach(e=>(e.ex||[]).forEach(x=>{
-    (x.s||[]).forEach(([kg,r])=>{
+    const impl=liftExMult(x).impl;
+    (x.s||[]).forEach(([k,r])=>{
+      const kg=k*impl;
       if(!(kg>0)||r>6)return;
       const v=liftE1rm(kg,r);if(!v)return;
       const key=liftNorm(x.n);
@@ -269,7 +307,7 @@ function liftSuggestRm(ath){
   }));
   return out;
 }
-/* Son n haftanın hacim yükü (kg×tekrar), eskiden yeniye. */
+/* Son n haftanın hacim yükü (toplam dış yük × toplam tekrar), eskiden yeniye. */
 function liftWeekly(ath,n){
   const start=sow(addD(today,-7*(n-1)));
   const weeks=[];
