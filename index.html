@@ -12583,6 +12583,33 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 /* Sporcu Yük Panosu → Kaldırılan yük (kg): AU sütunundan ayrılsın diye yeşil çubuk. */
 .lb-lift .v small{font-size:11px;font-weight:600;color:var(--muted)}
 :is(:root,:root[data-theme]) .lb-lift .lb-bar i{background:#22c55e}
+/* Rakama tıklanınca hesabın dökümü (676 → LiftDetailModal). */
+.lb-lift.has{cursor:pointer;border-radius:6px;margin:-4px -6px;padding:4px 6px;transition:background .15s ease}
+.lb-lift.has:hover{background:var(--hover)}
+.lb-lift.has:hover .v{text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px}
+.lb-lift.has:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.modal.wrd{max-width:720px}
+.wrd .modal-head{align-items:flex-start}
+.wrd-t{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.wrd-sub{margin-top:2px;font-size:12px;color:var(--muted)}
+.wrd-tot{margin-left:auto;font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrd-tot small{font-size:12px;font-weight:600;color:var(--muted)}
+.wrd-b{padding:6px 16px 16px;overflow-y:auto}
+.wrd-empty{padding:22px 0;color:var(--muted);font-size:13px}
+.wrd-day{padding-top:12px}
+.wrd-dh{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:6px;border-bottom:1px solid var(--border);
+  font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.wrd-dh b{font-size:13px;letter-spacing:0;color:var(--text);font-variant-numeric:tabular-nums}
+.wrd-ex{padding:10px 0;border-bottom:1px solid var(--border)}
+.wrd-ex:last-child{border-bottom:0}
+.wrd-n{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:14px;font-weight:600}
+.wrd-n em{font-style:normal;font-size:12px;font-weight:500;color:var(--muted)}
+.wrd-sets{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.wrd-sets span{padding:2px 7px;border-radius:5px;background:var(--elevated);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text2)}
+.wrd-f{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:7px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wrd-f .m{color:var(--accent);font-weight:700}
+.wrd-f b{color:var(--text);font-weight:700}
+.wrd-note{margin:14px 0 0;font-size:11.5px;line-height:1.5;color:var(--dim)}
 
 @media (prefers-reduced-motion:reduce){
   .wr-btn,.wr-ic,.wr-go,.wr-msg{transition:none;animation:none}
@@ -16922,7 +16949,9 @@ function MonoBar({value}){
    load in the 28-day window. */
 function AthleteLoadBoard({athletes,refDate,teamId}){
   const[lbSort,setLbSort]=useState('load');
+  const[liftOf,setLiftOf]=useState(null);   // dökümü açık sporcu (676 → LiftDetailModal)
   const ref=refDate||fmt(today);
+  const liftFrom=fmt(addD(parseD(ref),-6));
   const days7=Array.from({length:7},(_,i)=>fmt(addD(sow(parseD(ref)),i)));
   const PZ=usePolarTeamRange(teamId,days7[0],days7[6],['exercises']);
   const pById=new Map((PZ.athletes||[]).map(p=>[String(p.athleteId),p]));
@@ -16934,7 +16963,7 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
       hrz:pwAthZoneWeek(pById.get(String(a.id)),days7),
       /* Kaldırılan yük: aynı 7 günde antrenman günlüğüne (Ağırlık Salonu Modu / lift.html)
          işlenen setlerin hacim yükü: toplam dış yük × toplam tekrar, tek taraf / çift alet çarpanlarıyla (676 → wrLifted). AU değil, kilogram. */
-      lift:wrLifted(a,fmt(addD(parseD(ref),-6)),ref)};
+      lift:wrLifted(a,liftFrom,ref)};
   });
   const maxL7=Math.max(1,...rows.map(r=>r.l7));
   const maxKg=Math.max(1,...rows.map(r=>r.lift.kg));
@@ -16954,7 +16983,7 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
       <table className="lb-tbl">
         <thead><tr>
           <th>{L('Sporcu','Athlete')}</th><th>{L('7 günlük yük','7-day load')}</th>
-          <th title={L('Ağırlık Salonu Modu\'nda (ve antrenman günlüğünde) girilen setlerden: son 7 günde kaldırılan toplam yük, kg × tekrar','From the sets entered in Weight Room Mode (and the training log): total load lifted in the last 7 days, kg × reps')}>{L('Kaldırılan yük (kg)','Load lifted (kg)')}</th>
+          <th title={L('Ağırlık Salonu Modu\'nda (ve antrenman günlüğünde) girilen setlerden: son 7 günde kaldırılan toplam yük, toplam dış yük × toplam tekrar. Dökümü görmek için rakama tıkla','From the sets entered in Weight Room Mode (and the training log): total load lifted in the last 7 days, total external load × total reps. Click a number for the breakdown')}>{L('Kaldırılan yük (kg)','Load lifted (kg)')}</th>
           {/* Day initials sit under the column label, on the same 27px grid as the
               squares below, so a coach can read which weekday a value belongs to. */}
           <th><div className="lb-rpe-hd">{L('7 günlük RPE','7-day RPE')}
@@ -16970,7 +16999,9 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
         <tbody>{sorted.map((r,ri)=>{const z=acwrZoneOf(r.acwr,r.has);return(<tr key={ri}>
           <td><div className="lb-ath"><div className="lb-av">{r.a.photo?<img src={mediaSrc(r.a.photo)} alt=""/>:initials(r.name)}</div><div className="lb-nm"><span className="lb-name">{r.name}</span>{r.pos&&<span className="lb-pos">{r.pos}</span>}</div></div></td>
           <td><div className="lb-load"><span className="v">{r.l7?r.l7.toLocaleString('en-US').replace(/,/g,'.'):'·'}</span><span className="lb-bar"><i style={{width:`${Math.min(100,r.l7/maxL7*100)}%`}}/></span></div></td>
-          <td><div className="lb-load lb-lift" title={r.lift.last?L(`${r.lift.n} seans · son: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg`,`${r.lift.n} session(s) · last: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg`):L('Son 7 günde girilmiş set yok','No sets entered in the last 7 days')}>
+          <td><div className={'lb-load lb-lift'+(r.lift.n?' has':'')}
+            {...(r.lift.n?{role:'button',tabIndex:0,onClick:()=>setLiftOf(r.a),onKeyDown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setLiftOf(r.a);}}}:{})}
+            title={r.lift.last?L(`${r.lift.n} seans · son: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg · döküm için tıkla`,`${r.lift.n} session(s) · last: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg · click for the breakdown`):L('Son 7 günde girilmiş set yok','No sets entered in the last 7 days')}>
             <span className="v">{fmtKg(r.lift.kg)}{r.lift.kg>0&&<small> kg</small>}</span>
             <span className="lb-bar"><i style={{width:`${Math.min(100,r.lift.kg/maxKg*100)}%`}}/></span></div></td>
           <td><RpeWeekStrip athlete={r.a} refDate={ref}/></td>
@@ -16980,6 +17011,7 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
         </tr>);})}</tbody>
       </table>
     </div>}
+    {liftOf&&<LiftDetailModal athlete={liftOf} from={liftFrom} to={ref} onClose={()=>setLiftOf(null)}/>}
   </div>);
 }
 
@@ -60134,6 +60166,62 @@ function wrLifted(a,from,to){
     if(!last||e.date>=last.date)last={date:e.date,kg:v};
   });
   return{kg:Math.round(kg),n,last};
+}
+
+/* Panodaki "Kaldırılan yük"ün dökümü: gün gün, egzersiz egzersiz, set set; çarpanlar açık.
+   Rakam şaşırttığında koç tahmin yürütmesin, hesabın kendisini görsün. Sayılar wrLifted'la
+   aynı yerden (liftExStats) gelir: dökümün toplamı panodaki rakamla birebir aynıdır. */
+function wrLiftDetail(a,from,to){
+  return(a&&a.liftLog||[]).filter(e=>e&&e.date&&e.date>=from&&e.date<=to)
+    .sort((x,y)=>x.date.localeCompare(y.date))
+    .map(e=>{
+      const ex=(e.ex||[]).map(x=>{
+        const m=liftExMult(x),st=liftExStats(x);
+        const raw=(x.s||[]).reduce((t,[k,r])=>t+k*r,0);
+        return{n:x.n,pl:x.pl||{},s:x.s||[],side:m.side,impl:m.impl,raw,vol:st.vol};
+      });
+      return{date:e.date,ex,vol:liftEntryStats(e).vol};
+    });
+}
+function LiftDetailModal({athlete,from,to,onClose}){
+  const days=wrLiftDetail(athlete,from,to);
+  const total=days.reduce((t,d)=>t+d.vol,0);
+  useEffect(()=>{
+    const k=e=>{if(e.key==='Escape')onClose();};
+    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);
+  },[onClose]);
+  const kgs=v=>Math.round(v).toLocaleString('en-US').replace(/,/g,'.');
+  const rxOf=pl=>[pl.s&&pl.r?`${pl.s} × ${pl.r}`:(pl.r||pl.s||''),pl.l||''].filter(Boolean).join(' · ');
+  return ReactDOM.createPortal(<div className="modal-bg" onClick={onClose}>
+    <div className="modal wrd" role="dialog" aria-modal="true" aria-labelledby="wrd-t" onClick={e=>e.stopPropagation()}>
+      <div className="modal-head">
+        <div style={{minWidth:0}}><h2 id="wrd-t" className="wrd-t">{athlete.name} · {L('Kaldırılan yük','Load lifted')}</h2>
+          <div className="wrd-sub">{fd(from)} – {fd(to)} · {L('toplam dış yük × toplam tekrar','total external load × total reps')}</div></div>
+        <div className="wrd-tot">{kgs(total)}<small> kg</small></div>
+        <button type="button" className="x-btn" onClick={onClose} aria-label={L('Kapat','Close')}>✕</button>
+      </div>
+      <div className="wrd-b">
+        {!days.length&&<div className="wrd-empty">{L('Bu 7 günde girilmiş set yok.','No sets entered in these 7 days.')}</div>}
+        {days.map((d,di)=><section key={di} className="wrd-day">
+          <div className="wrd-dh"><span>{fd(d.date)}</span><b>{kgs(d.vol)} kg</b></div>
+          {d.ex.map((x,xi)=><div key={xi} className="wrd-ex">
+            <div className="wrd-n"><span>{x.n}</span>{rxOf(x.pl)&&<em>{rxOf(x.pl)}</em>}</div>
+            <div className="wrd-sets">{x.s.map(([k,r],si)=><span key={si}>{k>0?liftFmtKg(k):'BW'}×{r}</span>)}</div>
+            <div className="wrd-f">
+              {x.raw>0?<>
+                <span>Σ kg × {L('tekrar','reps')} = {kgs(x.raw)}</span>
+                {x.impl>1&&<span className="m">× 2 {L('alet','implements')}</span>}
+                {x.side>1&&<span className="m">× 2 {L('taraf','sides')}</span>}
+                <b>= {kgs(x.vol)} kg</b>
+              </>:<span>{L('Vücut ağırlığı: hacme girmez','Bodyweight: not counted')}</span>}
+            </div>
+          </div>)}
+        </section>)}
+        <p className="wrd-note">{L('Tekrar taraf başına ("8 e/s"), kg alet başına girilir. "× 2 taraf": programda e/s, each, /bacak, her taraf, 8/8 gibi yazımlar. "× 2 alet": DBs, KBs, 2×16, x2, çift dambıl gibi yazımlar. Vücut ağırlığı hacme girmez.',
+          'Reps are entered per side ("8 e/s"), kg per implement. "× 2 sides": the programme says e/s, each, /leg, per side, 8/8 and the like. "× 2 implements": DBs, KBs, 2×16, x2 and the like. Bodyweight is not counted.')}</p>
+      </div>
+    </div>
+  </div>,document.body);
 }
 
 /* ---- Takvim başlığındaki düğme ---- */
