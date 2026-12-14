@@ -26299,7 +26299,7 @@ const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detai
       <PtStep value={slot[pre+'sets']} onChange={v=>f(pre+'sets',v)} label={labf(L('Set','Sets'))} max={20}/></div>
     <div className="pt-td" role="cell"><span className="pt-cl">{L('Tekrar','Reps')}
       {pre===''&&slot.mi?<PtPill on={slot.ms===2} text={L('her taraf','each side')} onToggle={v=>f('liftSide',v)}
-        tip={L('Açıksa tekrar her bacak / kol için (8 e/s): toplam yükte iki taraf da sayılır.','On: reps per leg / arm (8 e/s); both sides count in the load lifted.')}/>:null}</span>
+        tip={L('Her taraf açık: tekrar her bacak / kol için ayrı yapılıyor. Sporcu bir tarafın tekrarını yazar, sistem iki tarafı da sayar. Örnek: 8 e/s → sporcu 8 yazar, 16 tekrar sayılır.','Each side on: the reps are done on each leg / arm. The athlete enters one side\'s reps and both sides are counted. Example: 8 e/s → the athlete enters 8, 16 reps are counted.')}/>:null}</span>
       <PtStep value={slot[pre+'reps']} onChange={v=>f(pre+'reps',v)} label={labf(L('Tekrar','Reps'))} max={100}/></div>
     <div className="pt-td" role="cell"><span className="pt-cl">{L('Süre','Time')}</span>
       <PtCombo value={slot[pre+'duration']} onChange={v=>f(pre+'duration',v)} listId={ids.duration} label={labf(L('Süre (ör. 30s)','Time (e.g. 30s)'))}/></div>
@@ -26309,7 +26309,7 @@ const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detai
       <PtCombo value={slot[pre+'rpe']} onChange={v=>f(pre+'rpe',v)} listId={ids.rpe} label={labf('RPE')}/></div>
     <div className="pt-td" role="cell"><span className="pt-cl">{L('Yük','Load')}
       {pre===''&&slot.mi?<PtPill on={slot.mi===2} text={L('çift','pair')} onToggle={v=>f('liftImpl',v)}
-        tip={L('Açıksa iki dambıl / kettlebell: sporcu tek dambılın kilosunu girer, toplam yükte ikisi de sayılır.','On: two dumbbells / kettlebells; the athlete enters the weight of one, both count in the load lifted.')}/>:null}</span>
+        tip={L('Çift açık: egzersiz iki dambılla (ya da iki kettlebell\'la) yapılıyor. Sporcu tek dambılın kilosunu yazar, sistem 2 ile çarpar. Örnek: 2 × 16 kg → sporcu 16 yazar, 32 kg sayılır.','Pair on: the exercise is done with two dumbbells (or two kettlebells). The athlete enters the weight of one and it is doubled. Example: 2 × 16 kg → the athlete enters 16, 32 kg is counted.')}/>:null}</span>
       <PtStep value={slot[pre+'load']} onChange={v=>f(pre+'load',v)} listId={ids.load} unit="kg" start={5} label={labf(L('Yük','Load'))}/></div>
     <div className="pt-td" role="cell"><span className="pt-cl">{L('Dinlenme','Rest')}</span>
       <PtStep value={slot[pre+'rest']} onChange={v=>f(pre+'rest',v)} listId={ids.rest} unit="s" start={60} label={labf(L('Dinlenme','Rest'))}/></div>
