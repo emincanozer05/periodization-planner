@@ -130,7 +130,7 @@ function buildLoadReport({team,kind,from,to,label,dayLoad,teamFirst,plannedByDay
 /* =========================================================
    TEAM REPORTS
    ========================================================= */
-function TeamReports({team,weeks,selected,setSelected}){
+function TeamReports({team,weeks,selected,setSelected,updateTeam}){
   const{year,month}=selected;
   const ms=`${year}-${pad(month)}-01`;
   const me=fmt(new Date(year,month,0));
@@ -300,7 +300,8 @@ function TeamReports({team,weeks,selected,setSelected}){
       </div>
     </div>
 
-    <AthleteLoadBoard athletes={team.athletes} refDate={lmRef} teamId={team.id}/>
+    <AthleteLoadBoard athletes={team.athletes} refDate={lmRef} teamId={team.id}
+      updAth={updateTeam?(id,f)=>updateTeam(team.id,t=>({athletes:(t.athletes||[]).map(a=>a.id===id?{...a,...f(a)}:a)})):null}/>
 
     <MonotonyPanel team={team} refWeek={lmWeek}/>
 

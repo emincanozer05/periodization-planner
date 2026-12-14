@@ -252,6 +252,35 @@ function liftMerge(team,docs){
   });
   return touched?{athletes,touched}:null;
 }
+/* Koçun düzeltmesi (Sporcu Yük Panosu → döküm penceresi → Düzenle). `ex` taslaktır:
+   [{…egzersiz, s:[[kg,tekrar,rpe],…], u, m}] (u/m: taraf / alet çarpanı, 0 = metinden).
+   • Kimlik (id) korunur: LiftInbox aynı gönderimi bir daha işlemez (liftMerge: aynı id → atla),
+     yani düzeltme 14 gün tutulan gönderimle ezilmez. Tabletten aynı gün + plan için YENİ bir
+     gönderim gelirse yine o geçerli olur: her zamanki "son gönderim" kuralı.
+   • Bütün setleri silinen kayıt da id'siyle kalır (ex:[], del:1); hiçbir hesaba girmez. Kayıt
+     tamamen atılsaydı aynı gönderim bir sonraki açılışta yeniden işlenirdi.
+   • Sayılar liftEntryFromDoc'taki sınırlarla temizlenir; geçersiz set atılır. `ed`: düzeltme anı. */
+function liftEditEntry(e,ex,at){
+  const out=[];
+  (Array.isArray(ex)?ex:[]).forEach(x=>{
+    if(!x||typeof x!=='object')return;
+    const s=[];
+    (Array.isArray(x.s)?x.s:[]).slice(0,20).forEach(r=>{
+      if(!Array.isArray(r))return;
+      const kg=liftClamp(r[0],0,1000),reps=liftClamp(r[1],1,1000);
+      if(kg==null||reps==null)return;
+      s.push([Math.round(kg*100)/100,Math.round(reps),r[2]==null?null:r[2]]);
+    });
+    if(!s.length)return;
+    const{u,m,...rest}=x;
+    const pl={...(x.pl||{})};delete pl.u;delete pl.m;
+    if(liftM12(u))pl.u=u;
+    if(liftM12(m))pl.m=m;
+    out.push({...rest,pl,s});
+  });
+  const{del,...base}=e||{};
+  return{...base,ex:out,ed:at||new Date().toISOString(),...(out.length?{}:{del:1})};
+}
 
 /* ---- Hesaplar ---- */
 const liftM12=v=>v===1||v===2?v:0;

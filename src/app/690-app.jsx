@@ -398,7 +398,7 @@ function App(){
       {view==='individual'&&<IndividualizationView data={data} team={team} updateTeam={updateTeam} weeks={weeks}/>}
       {view==='programs'&&<ProgramsView data={data} setData={setData} team={team} updateTeam={updateTeam}/>}
       {/* Sakatlık Sürveyansı Yük Takibi'nden kalktı; sporcunun kendi sayfasında duruyor. */}
-      {view==='reports'&&<TeamReports team={team} weeks={weeks} selected={selected} setSelected={setSelected}/>}
+      {view==='reports'&&<TeamReports team={team} weeks={weeks} selected={selected} setSelected={setSelected} updateTeam={readOnly?null:updateTeam}/>}
       {view==='wellness'&&<WellnessView key={team.id} team={team} updateTeam={updateTeam} focus={wvFocus}/>}
       {view==='checkin'&&<CheckinPanel key={team.id} data={data} setData={setData} team={team} sync={sync}/>}
       {/* No `team` prop and no `key` off the team: the pool is the same list whichever

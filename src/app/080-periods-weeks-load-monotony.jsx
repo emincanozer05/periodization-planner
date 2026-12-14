@@ -384,9 +384,10 @@ function MonoBar({value}){
    The ACWR is athACWR at the board's reference day — the same number the zone, the risk
    alerts and the individualization snapshot read — shown to two decimals, "—" with no
    load in the 28-day window. */
-function AthleteLoadBoard({athletes,refDate,teamId}){
+function AthleteLoadBoard({athletes,refDate,teamId,updAth}){
   const[lbSort,setLbSort]=useState('load');
-  const[liftOf,setLiftOf]=useState(null);   // dökümü açık sporcu (676 → LiftDetailModal)
+  const[liftOf,setLiftOf]=useState(null);   // dökümü açık sporcunun id'si (676 → LiftDetailModal); kayıt düzeltilince güncel hali okunur
+  const liftAth=liftOf==null?null:(athletes||[]).find(a=>a.id===liftOf)||null;
   const ref=refDate||fmt(today);
   const liftFrom=fmt(addD(parseD(ref),-6));
   const days7=Array.from({length:7},(_,i)=>fmt(addD(sow(parseD(ref)),i)));
@@ -437,7 +438,7 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
           <td><div className="lb-ath"><div className="lb-av">{r.a.photo?<img src={mediaSrc(r.a.photo)} alt=""/>:initials(r.name)}</div><div className="lb-nm"><span className="lb-name">{r.name}</span>{r.pos&&<span className="lb-pos">{r.pos}</span>}</div></div></td>
           <td><div className="lb-load"><span className="v">{r.l7?r.l7.toLocaleString('en-US').replace(/,/g,'.'):'·'}</span><span className="lb-bar"><i style={{width:`${Math.min(100,r.l7/maxL7*100)}%`}}/></span></div></td>
           <td><div className={'lb-load lb-lift'+(r.lift.n?' has':'')}
-            {...(r.lift.n?{role:'button',tabIndex:0,onClick:()=>setLiftOf(r.a),onKeyDown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setLiftOf(r.a);}}}:{})}
+            {...(r.lift.n?{role:'button',tabIndex:0,onClick:()=>setLiftOf(r.a.id),onKeyDown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setLiftOf(r.a.id);}}}:{})}
             title={r.lift.last?L(`${r.lift.n} seans · son: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg · döküm için tıkla`,`${r.lift.n} session(s) · last: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg · click for the breakdown`):L('Son 7 günde girilmiş set yok','No sets entered in the last 7 days')}>
             <span className="v">{fmtKg(r.lift.kg)}{r.lift.kg>0&&<small> kg</small>}</span>
             <span className="lb-bar"><i style={{width:`${Math.min(100,r.lift.kg/maxKg*100)}%`}}/></span></div></td>
@@ -448,7 +449,8 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
         </tr>);})}</tbody>
       </table>
     </div>}
-    {liftOf&&<LiftDetailModal athlete={liftOf} from={liftFrom} to={ref} onClose={()=>setLiftOf(null)}/>}
+    {liftAth&&<LiftDetailModal athlete={liftAth} from={liftFrom} to={ref} onClose={()=>setLiftOf(null)}
+      onSave={updAth?fn=>updAth(liftAth.id,a=>({liftLog:fn(a.liftLog||[])})):null}/>}
   </div>);
 }
 
