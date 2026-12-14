@@ -419,7 +419,7 @@ function IndividualizationView({data,team,updateTeam,weeks}){
       sub={L('Her sporcuya tek bir kaynak seans, kendi takvimine yazılır.','One source session per athlete, written onto their own calendar.')}
       stats={[{v:athletes.length,l:L('Sporcu','Athletes')},
               {v:fd(date),l:L('Tarih','Date')}]}/>
-    <div className="row" style={{gap:6,marginBottom:12}}>
+    <div className="row iv-modes" style={{gap:6,marginBottom:12}}>
       <button className={'btn sm'+(ivMode==='sheet'?'':' sec')} onClick={()=>setIvMode('sheet')}>{L('Günün sayfası','Day sheet')}</button>
       <button className={'btn sm'+(ivMode==='hist'?'':' sec')} onClick={()=>setIvMode('hist')}>{L('Program geçmişi','Programme history')}</button>
     </div>
