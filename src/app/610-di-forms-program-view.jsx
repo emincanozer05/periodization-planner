@@ -162,7 +162,7 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
             a_rest:a.rest,a_link:a.link,tagP:ck,tagS:(p.type||[])[0]||'',tagD:(p.direction||[])[0]||'',
             typeOpts:ptTypeOpts(ck),typeVal:(p.type||[])[0]||'',
             canUp:n>0,canDown:n<at.length-1,
-            /* Kartın Alet / Tekrar seçimi (242 → PtSeg, 675 → liftMultFor); takvimdeki kartla aynı. */
+            /* Kartın Alet / Tekrar seçimi (242 → PtPill, 675 → liftMultFor); takvimdeki kartla aynı. */
             ...(String(p.exercise||'').trim()?(()=>{const mu=liftMultFor(p.exercise,p.reps,p.load,p);
               return{li:String(p.liftImpl||''),ls:String(p.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side};})():{})};})};
       return g;
