@@ -70,3 +70,33 @@
   .wr-btn,.wr-ic,.wr-go,.wr-msg{transition:none;animation:none}
   .wr-btn:hover::after,.wr-btn.busy .wr-ic svg{animation:none}
 }
+/* Döküm penceresi: koçun kayıt düzeltmesi (676 → LiftDetailModal, Düzenle) */
+.wrd-edit{flex:none;margin-left:4px}
+.wrd-dr{display:flex;align-items:baseline;gap:12px}
+.wrd-edt{margin-left:8px;padding:1px 6px;border-radius:4px;background:var(--elevated);font-style:normal;font-size:10px;letter-spacing:.06em;color:var(--muted)}
+.wrd-lnk{border:0;background:none;padding:0;font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.02em;text-transform:none;color:#ef4444;cursor:pointer}
+.wrd-day.del .wrd-lnk{color:var(--accent)}
+.wrd-lnk:hover{text-decoration:underline}
+.wrd-day.del .wrd-dh>span:first-child{text-decoration:line-through;opacity:.6}
+.wrd-gone{padding:10px 0;font-size:12.5px;color:var(--muted)}
+.wrd-hint{margin-top:10px;padding:8px 10px;border-radius:var(--r-sm);background:var(--elevated);font-size:12px;line-height:1.45;color:var(--text2)}
+.wrd-ok{margin-top:10px;padding:8px 10px;border-radius:var(--r-sm);background:rgba(34,197,94,.12);color:#22c55e;font-size:12.5px;font-weight:600}
+.wrd-tg{display:inline-flex;gap:5px;margin-left:auto}
+.wrd-tg button{padding:3px 8px;border-radius:999px;border:1px solid var(--border);background:none;color:var(--muted);font:inherit;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wrd-tg button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.wrd-sets.ed{gap:6px;align-items:center}
+.wrd-se{display:inline-flex;align-items:center;gap:3px;padding:3px 3px 3px 4px;border-radius:7px;background:var(--elevated)}
+.wrd-sets .wrd-se{padding:3px 3px 3px 4px}
+.wrd-se input{width:52px;height:28px;padding:0 6px;border-radius:5px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.wrd-se input.r{width:40px}
+.wrd-se input:focus{outline:none;border-color:var(--accent)}
+.wrd-se input.bad{border-color:#ef4444;background:rgba(239,68,68,.1)}
+.wrd-se i{font-style:normal;font-size:12px;color:var(--muted)}
+.wrd-x{width:22px;height:22px;border:0;border-radius:5px;background:none;color:var(--muted);font-size:11px;cursor:pointer}
+.wrd-x:hover{background:rgba(239,68,68,.14);color:#ef4444}
+.wrd-add{height:28px;padding:0 10px;border-radius:7px;border:1px dashed var(--border2);background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.wrd-add:hover{color:var(--text);border-color:var(--accent)}
+.wrd-foot{align-items:center}
+.wrd-st{font-size:12px;color:var(--muted)}
+.wrd-st.bad{color:#ef4444;font-weight:600}
+.wrd-fb{display:flex;gap:8px}

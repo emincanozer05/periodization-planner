@@ -190,11 +190,12 @@ async function publishWeightRoom(uid,team,token,opts){
 }
 
 /* ---- Pano: kaldırılan yük ---- */
-/* [from, to] aralığında liftLog'daki setlerin hacim yükü (toplam dış yük × toplam tekrar), seans sayısı ve son seans. */
+/* [from, to] aralığında liftLog'daki setlerin hacim yükü (toplam dış yük × toplam tekrar), seans sayısı ve son seans.
+   Koçun sildiği kayıt (ex:[], del:1, bkz. liftEditEntry) seans sayılmaz. */
 function wrLifted(a,from,to){
   let kg=0,n=0,last=null;
   (a&&a.liftLog||[]).forEach(e=>{
-    if(!e||!e.date||e.date<from||e.date>to)return;
+    if(!e||!e.date||e.date<from||e.date>to||!(e.ex||[]).length)return;
     const v=liftEntryStats(e).vol;
     kg+=v;n++;
     if(!last||e.date>=last.date)last={date:e.date,kg:v};
@@ -204,56 +205,131 @@ function wrLifted(a,from,to){
 
 /* Panodaki "Kaldırılan yük"ün dökümü: gün gün, egzersiz egzersiz, set set; çarpanlar açık.
    Rakam şaşırttığında koç tahmin yürütmesin, hesabın kendisini görsün. Sayılar wrLifted'la
-   aynı yerden (liftExStats) gelir: dökümün toplamı panodaki rakamla birebir aynıdır. */
-function wrLiftDetail(a,from,to){
-  return(a&&a.liftLog||[]).filter(e=>e&&e.date&&e.date>=from&&e.date<=to)
-    .sort((x,y)=>x.date.localeCompare(y.date))
-    .map(e=>{
-      const ex=(e.ex||[]).map(x=>{
-        const m=liftExMult(x),st=liftExStats(x);
-        const raw=(x.s||[]).reduce((t,[k,r])=>t+k*r,0);
-        return{n:x.n,pl:x.pl||{},s:x.s||[],side:m.side,impl:m.impl,raw,vol:st.vol};
-      });
-      return{date:e.date,ex,vol:liftEntryStats(e).vol};
-    });
+   aynı yerden (liftExStats) gelir: dökümün toplamı panodaki rakamla birebir aynıdır.
+   `ei`: kaydın liftLog'daki sırası (düzenleme onu hedefler). */
+function wrDetailEntry(e){
+  const ex=(e.ex||[]).map(x=>{
+    const m=liftExMult(x),st=liftExStats(x);
+    const raw=(x.s||[]).reduce((t,[k,r])=>t+k*r,0);
+    return{n:x.n,pl:x.pl||{},s:x.s||[],side:m.side,impl:m.impl,raw,vol:st.vol};
+  });
+  return{date:e.date,ex,vol:liftEntryStats(e).vol,ed:e.ed||''};
 }
-function LiftDetailModal({athlete,from,to,onClose}){
+function wrLiftDetail(a,from,to){
+  return(a&&a.liftLog||[]).map((e,ei)=>({e,ei}))
+    .filter(({e})=>e&&e.date&&e.date>=from&&e.date<=to&&(e.ex||[]).length)
+    .sort((x,y)=>x.e.date.localeCompare(y.e.date))
+    .map(({e,ei})=>({...wrDetailEntry(e),ei}));
+}
+/* Düzenleme kutusundaki yazı → sayı ("17,5" de olur); boş ya da sayı değilse null. */
+const wrNum=v=>{const t=String(v==null?'':v).trim().replace(',','.');return /^\d+(\.\d+)?$/.test(t)?Number(t):null;};
+const wrKgOk=v=>{const n=wrNum(v);return n!=null&&n<=1000;};
+const wrRepOk=v=>{const n=wrNum(v);return n!=null&&n>=1&&n<=1000&&Number.isInteger(n);};
+/* Taslaktaki egzersiz → kayıt biçimi (hesap önizlemesi ve kaydetme bunu kullanır). */
+const wrDraftEx=x=>({...x,s:x.s.map(([k,r,p])=>[wrNum(k)||0,wrNum(r)||0,p==null?null:p])});
+const wrPreview=(e,d)=>d.del?{...e,ex:[]}:{...e,ex:d.ex.map(x=>{const{u,m,...rest}=wrDraftEx(x);return{...rest,pl:{...(x.pl||{}),u,m}};}).filter(x=>x.s.length)};
+const wrEntryKey=e=>e.id||`${e.date}|${e.pid||''}|${e.at||''}`;
+
+/* onSave verilmezse (salt okuma) Düzenle düğmesi çıkmaz. onSave(fn): fn eski liftLog → yeni liftLog. */
+function LiftDetailModal({athlete,from,to,onClose,onSave}){
   const days=wrLiftDetail(athlete,from,to);
-  const total=days.reduce((t,d)=>t+d.vol,0);
+  const log=athlete.liftLog||[];
+  /* Taslak: {[ei]:{del, ex:[{…egzersiz, s:[[kgYazı,tekrarYazı,rpe]], u, m}]}}. Kutular yazı tutar:
+     koç "17," yazarken sayı bozulmasın. u/m başta kaydın GEÇERLİ çarpanı (metinden de gelse). */
+  const[draft,setDraft]=useState(null);
+  const[dirty,setDirty]=useState({});
+  const[saved,setSaved]=useState(false);
+  const editing=!!draft;
+  const startEdit=()=>{
+    const d={};
+    days.forEach(({ei})=>{const e=log[ei];
+      d[ei]={del:false,ex:(e.ex||[]).map(x=>{const m=liftExMult(x);return{...x,u:m.side,m:m.impl,s:(x.s||[]).map(([k,r,p])=>[String(k),String(r),p==null?null:p])};})};});
+    setDraft(d);setDirty({});setSaved(false);
+  };
+  const stopEdit=()=>{setDraft(null);setDirty({});};
+  const upd=(ei,f)=>{setDraft(d=>({...d,[ei]:f(d[ei])}));setDirty(o=>({...o,[ei]:1}));};
+  const updEx=(ei,xi,f)=>upd(ei,d=>({...d,ex:d.ex.map((x,j)=>j===xi?f(x):x)}));
+  const setCell=(ei,xi,si,c,v)=>updEx(ei,xi,x=>({...x,s:x.s.map((r,j)=>j===si?r.map((q,qi)=>qi===c?v:q):r)}));
+  const bad=editing&&Object.keys(draft).some(ei=>!draft[ei].del&&draft[ei].ex.some(x=>x.s.some(([k,r])=>!wrKgOk(k)||!wrRepOk(r))));
+  const nDirty=Object.keys(dirty).length;
+  const save=()=>{
+    if(!onSave||bad||!nDirty)return;
+    const at=new Date().toISOString(),byKey={};
+    Object.keys(dirty).forEach(ei=>{const e=log[ei];if(e)byKey[wrEntryKey(e)]=draft[ei];});
+    onSave(cur=>(cur||[]).map(e=>{const d=byKey[wrEntryKey(e)];
+      return d?liftEditEntry(e,d.del?[]:d.ex.map(wrDraftEx),at):e;}));
+    stopEdit();setSaved(true);
+  };
   useEffect(()=>{
-    const k=e=>{if(e.key==='Escape')onClose();};
+    const k=e=>{if(e.key==='Escape'){if(editing)stopEdit();else onClose();}};
     window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);
-  },[onClose]);
+  },[onClose,editing]);
+  useEffect(()=>{if(!saved)return;const t=setTimeout(()=>setSaved(false),4000);return()=>clearTimeout(t);},[saved]);
+  /* Ekranda gösterilen: düzenlemede taslağın önizlemesi (toplamlar canlı), değilse kayıt. */
+  const shown=days.map(d=>editing&&draft[d.ei]?{...wrDetailEntry(wrPreview(log[d.ei],draft[d.ei])),ei:d.ei,del:draft[d.ei].del}:d);
+  const total=shown.reduce((t,d)=>t+(d.del?0:d.vol),0);
   const kgs=v=>Math.round(v).toLocaleString('en-US').replace(/,/g,'.');
   const rxOf=pl=>[pl.s&&pl.r?`${pl.s} × ${pl.r}`:(pl.r||pl.s||''),pl.l||''].filter(Boolean).join(' · ');
-  return ReactDOM.createPortal(<div className="modal-bg" onClick={onClose}>
-    <div className="modal wrd" role="dialog" aria-modal="true" aria-labelledby="wrd-t" onClick={e=>e.stopPropagation()}>
+  const formula=x=>x.raw>0?<>
+      <span>Σ kg × {L('tekrar','reps')} = {kgs(x.raw)}</span>
+      {x.impl>1&&<span className="m">× 2 {L('alet','implements')}</span>}
+      {x.side>1&&<span className="m">× 2 {L('taraf','sides')}</span>}
+      <b>= {kgs(x.vol)} kg</b>
+    </>:<span>{x.s.length?L('Vücut ağırlığı: hacme girmez','Bodyweight: not counted'):L('Set kalmadı: egzersiz kayıttan çıkar','No sets left: the exercise is removed')}</span>;
+  return ReactDOM.createPortal(<div className="modal-bg" onClick={()=>{if(!editing)onClose();}}>
+    <div className={'modal wrd'+(editing?' editing':'')} role="dialog" aria-modal="true" aria-labelledby="wrd-t" onClick={e=>e.stopPropagation()}>
       <div className="modal-head">
         <div style={{minWidth:0}}><h2 id="wrd-t" className="wrd-t">{athlete.name} · {L('Kaldırılan yük','Load lifted')}</h2>
           <div className="wrd-sub">{fd(from)} – {fd(to)} · {L('toplam dış yük × toplam tekrar','total external load × total reps')}</div></div>
         <div className="wrd-tot">{kgs(total)}<small> kg</small></div>
-        <button type="button" className="x-btn" onClick={onClose} aria-label={L('Kapat','Close')}>✕</button>
+        {onSave&&!editing&&days.length>0&&<button type="button" className="btn sec sm wrd-edit" onClick={startEdit}>{L('Düzenle','Edit')}</button>}
+        <button type="button" className="x-btn" onClick={editing?stopEdit:onClose} aria-label={editing?L('Düzenlemeden çık','Leave editing'):L('Kapat','Close')}>✕</button>
       </div>
       <div className="wrd-b">
+        {saved&&<div className="wrd-ok" role="status">{L('Kayıt güncellendi. Panodaki rakam ve sporcunun geçmişi düzeltilmiş setlerle hesaplanıyor.','Record updated. The board and the athlete\'s history now use the corrected sets.')}</div>}
+        {editing&&<div className="wrd-hint">{L('Kg alet başına (tek dambıl), tekrar taraf başına girilir. Tabletten aynı gün için yeniden gönderim gelirse o geçerli olur.',
+          'Kg per implement (one dumbbell), reps per side. If the tablet sends the same day again, that newer submission applies.')}</div>}
         {!days.length&&<div className="wrd-empty">{L('Bu 7 günde girilmiş set yok.','No sets entered in these 7 days.')}</div>}
-        {days.map((d,di)=><section key={di} className="wrd-day">
-          <div className="wrd-dh"><span>{fd(d.date)}</span><b>{kgs(d.vol)} kg</b></div>
-          {d.ex.map((x,xi)=><div key={xi} className="wrd-ex">
+        {shown.map(d=>{const dd=editing&&draft[d.ei];return <section key={d.ei} className={'wrd-day'+(d.del?' del':'')}>
+          <div className="wrd-dh"><span>{fd(d.date)}{d.ed&&!editing&&<i className="wrd-edt" title={L('Koç tarafından düzeltildi','Corrected by the coach')}>{L('düzeltildi','corrected')}</i>}</span>
+            <span className="wrd-dr">{!d.del&&<b>{kgs(d.vol)} kg</b>}
+              {dd&&<button type="button" className="wrd-lnk" onClick={()=>upd(d.ei,x=>({...x,del:!x.del}))}>{d.del?L('Geri al','Undo'):L('Kaydı sil','Delete record')}</button>}</span></div>
+          {d.del&&<div className="wrd-gone">{L('Bu günün kaydı silinecek: hiçbir hesaba girmez.','This day\'s record will be deleted and left out of every calculation.')}</div>}
+          {!d.del&&!dd&&d.ex.map((x,xi)=><div key={xi} className="wrd-ex">
             <div className="wrd-n"><span>{x.n}</span>{rxOf(x.pl)&&<em>{rxOf(x.pl)}</em>}</div>
             <div className="wrd-sets">{x.s.map(([k,r],si)=><span key={si}>{k>0?liftFmtKg(k):'BW'}×{r}</span>)}</div>
-            <div className="wrd-f">
-              {x.raw>0?<>
-                <span>Σ kg × {L('tekrar','reps')} = {kgs(x.raw)}</span>
-                {x.impl>1&&<span className="m">× 2 {L('alet','implements')}</span>}
-                {x.side>1&&<span className="m">× 2 {L('taraf','sides')}</span>}
-                <b>= {kgs(x.vol)} kg</b>
-              </>:<span>{L('Vücut ağırlığı: hacme girmez','Bodyweight: not counted')}</span>}
-            </div>
+            <div className="wrd-f">{formula(x)}</div>
           </div>)}
-        </section>)}
-        <p className="wrd-note">{L('Tekrar taraf başına ("8 e/s"), kg alet başına girilir. "× 2 taraf": programda e/s, each, /bacak, her taraf, 8/8 gibi yazımlar. "× 2 alet": DBs, KBs, 2×16, x2, çift dambıl gibi yazımlar. Vücut ağırlığı hacme girmez.',
-          'Reps are entered per side ("8 e/s"), kg per implement. "× 2 sides": the programme says e/s, each, /leg, per side, 8/8 and the like. "× 2 implements": DBs, KBs, 2×16, x2 and the like. Bodyweight is not counted.')}</p>
+          {!d.del&&dd&&dd.ex.map((dx,xi)=>{const px=wrDetailEntry(wrPreview(log[d.ei],{ex:[dx]})).ex[0]||{n:dx.n,pl:dx.pl||{},s:[],raw:0,vol:0,side:dx.u,impl:dx.m};
+            return <div key={xi} className="wrd-ex">
+            <div className="wrd-n"><span>{dx.n}</span>{rxOf(dx.pl||{})&&<em>{rxOf(dx.pl||{})}</em>}
+              <span className="wrd-tg">
+                <button type="button" aria-pressed={dx.u===2} className={dx.u===2?'on':''} onClick={()=>updEx(d.ei,xi,x=>({...x,u:x.u===2?1:2}))}
+                  title={L('Tekrar her taraf için mi girildi? Açıksa iki taraf sayılır.','Were reps entered per side? When on, both sides count.')}>× 2 {L('taraf','sides')}</button>
+                <button type="button" aria-pressed={dx.m===2} className={dx.m===2?'on':''} onClick={()=>updEx(d.ei,xi,x=>({...x,m:x.m===2?1:2}))}
+                  title={L('İki dambıl / kettlebell mı kullanıldı? Açıksa girilen kg iki aletin her biri sayılır.','Were two dumbbells / kettlebells used? When on, the kg entered counts for each of the two.')}>× 2 {L('alet','implements')}</button>
+              </span></div>
+            <div className="wrd-sets ed">{dx.s.map(([k,r],si)=><span key={si} className="wrd-se">
+              <input inputMode="decimal" aria-label={L(`${dx.n}, set ${si+1}, kg`,`${dx.n}, set ${si+1}, kg`)} className={wrKgOk(k)?'':'bad'} value={k} onChange={e=>setCell(d.ei,xi,si,0,e.target.value)}/>
+              <i>×</i>
+              <input inputMode="numeric" aria-label={L(`${dx.n}, set ${si+1}, tekrar`,`${dx.n}, set ${si+1}, reps`)} className={'r'+(wrRepOk(r)?'':' bad')} value={r} onChange={e=>setCell(d.ei,xi,si,1,e.target.value)}/>
+              <button type="button" className="wrd-x" aria-label={L(`Set ${si+1}'i sil`,`Delete set ${si+1}`)} onClick={()=>updEx(d.ei,xi,x=>({...x,s:x.s.filter((_,j)=>j!==si)}))}>✕</button>
+            </span>)}
+              {dx.s.length<20&&<button type="button" className="wrd-add" onClick={()=>updEx(d.ei,xi,x=>({...x,s:[...x.s,(x.s[x.s.length-1]||['',''] ).slice(0,2).concat([null])]}))}>+ {L('Set','Set')}</button>}
+            </div>
+            <div className="wrd-f">{formula(px)}</div>
+          </div>;})}
+        </section>;})}
+        {!editing&&<p className="wrd-note">{L('Tekrar taraf başına ("8 e/s"), kg alet başına girilir. "× 2 taraf": programda e/s, each, /bacak, her taraf, 8/8 gibi yazımlar. "× 2 alet": DBs, KBs, 2×16, x2, çift dambıl gibi yazımlar. Vücut ağırlığı hacme girmez.',
+          'Reps are entered per side ("8 e/s"), kg per implement. "× 2 sides": the programme says e/s, each, /leg, per side, 8/8 and the like. "× 2 implements": DBs, KBs, 2×16, x2 and the like. Bodyweight is not counted.')}</p>}
       </div>
+      {editing&&<div className="modal-foot wrd-foot">
+        <span className={'wrd-st'+(bad?' bad':'')}>{bad?L('Geçersiz değer: kg 0–1000, tekrar 1–1000 tam sayı.','Invalid value: kg 0–1000, reps a whole number 1–1000.'):nDirty?L(`${nDirty} kayıt değişti`,`${nDirty} record(s) changed`):L('Değişiklik yok','No changes')}</span>
+        <span className="wrd-fb">
+          <button type="button" className="btn sec sm" onClick={stopEdit}>{L('Vazgeç','Cancel')}</button>
+          <button type="button" className="btn sm" disabled={bad||!nDirty} onClick={save}>{L('Kaydet','Save')}</button>
+        </span>
+      </div>}
     </div>
   </div>,document.body);
 }
