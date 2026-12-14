@@ -320,8 +320,8 @@ function LiftDetailModal({athlete,from,to,onClose,onSave}){
             <div className="wrd-f">{formula(px)}</div>
           </div>;})}
         </section>;})}
-        {!editing&&<p className="wrd-note">{L('Tekrar taraf başına ("8 e/s"), kg alet başına girilir. "× 2 taraf": programda e/s, each, /bacak, her taraf, 8/8 gibi yazımlar. "× 2 alet": DBs, KBs, 2×16, x2, çift dambıl gibi yazımlar. Vücut ağırlığı hacme girmez.',
-          'Reps are entered per side ("8 e/s"), kg per implement. "× 2 sides": the programme says e/s, each, /leg, per side, 8/8 and the like. "× 2 implements": DBs, KBs, 2×16, x2 and the like. Bodyweight is not counted.')}</p>}
+        {!editing&&<p className="wrd-note">{L('Tekrar taraf başına ("8 e/s"), kg alet başına (tek dambıl) girilir. "× 2 taraf" ve "× 2 alet": programın egzersiz kartında Tekrar → Her taraf, Alet → Çift seçildiyse; seçilmediyse kütüphanedeki işaretten ya da yazıdan (e/s, DBs, 2×16 gibi). Vücut ağırlığı hacme girmez.',
+          'Reps are entered per side ("8 e/s"), kg per implement (one dumbbell). "× 2 sides" and "× 2 implements": when the exercise card in the programme has Reps → Each side or Implement → Two; otherwise from the library setting or the text (e/s, DBs, 2×16 and the like). Bodyweight is not counted.')}</p>}
       </div>
       {editing&&<div className="modal-foot wrd-foot">
         <span className={'wrd-st'+(bad?' bad':'')}>{bad?L('Geçersiz değer: kg 0–1000, tekrar 1–1000 tam sayı.','Invalid value: kg 0–1000, reps a whole number 1–1000.'):nDirty?L(`${nDirty} kayıt değişti`,`${nDirty} record(s) changed`):L('Değişiklik yok','No changes')}</span>
