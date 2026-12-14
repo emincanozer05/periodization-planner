@@ -12986,6 +12986,62 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 :is(:root,:root[data-theme]) .pt-item{background:var(--tile-bg)}
 :is(:root,:root[data-theme]) .pt-item+.pt-item{border-top:0;margin-top:var(--tile-gap)}
 
+/* ═════════════ BİREYSELLEŞTİRME ═════════════ */
+/* Sayfanın tamamı köşesiz: üst çubuk, sporcu kartları, günlük panel, program geçmişi.
+   Birleşik: Günün sayfası / Program geçmişi düğmeleri, tarih okları ile tarih kutusu,
+   sporcu çipleri, sporcu kartları, kart başlığındaki değer kutucukları, "Bugün bir bakışta"
+   kutucukları ve geçmiş satırları aralarında 2px ile. Seçili olan limon (seçili mod,
+   seçili sporcu, takvim görünümü açık). Kapalı kart üzerine gelince hafifçe büyür.
+   Yazı stili olduğu gibi kalır; renk şeridi (iyi / dikkat / kötü) yerinde. */
+:is(:root,:root[data-theme]) :is(.iv-wrap,.iv-wrap *,.iv-wrap *::before,.iv-wrap *::after){border-radius:0!important}
+/* Mod düğmeleri */
+:is(:root,:root[data-theme]) .iv-modes{gap:var(--tile-gap)!important}
+:is(:root,:root[data-theme]) .iv-modes .btn{background:var(--tile-bg);border-color:transparent;color:var(--text2);box-shadow:none;
+  transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .iv-modes .btn:hover{background:var(--tile-bg-h);color:var(--text)}
+:is(:root,:root[data-theme]) .iv-modes>.btn:not(.sec):not(.white):not(.outline):not(.ghost):not(.danger){background:var(--tile-lime);border-color:var(--tile-lime);color:#0b0b0c}
+/* Üst çubuk: tarih okları kutuya bitişik, kutucuk zemininde */
+:is(:root,:root[data-theme]) .iv-datenav{gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .iv-daybtn{background:var(--tile-bg);border-color:transparent}
+:is(:root,:root[data-theme]) .iv-daybtn:hover{background:var(--tile-bg-h);border-color:transparent}
+:is(:root,:root[data-theme]) .iv-daybtn:focus-visible{outline-color:var(--tile-lime)}
+/* Yazdır düğmesi ve menüsü */
+:is(:root,:root[data-theme]) .iv-actions .btn{background:var(--tile-bg);border-color:transparent;box-shadow:none}
+:is(:root,:root[data-theme]) .iv-actions .btn:hover:not(:disabled){background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .iv-actions .pg-pr.open>.btn{background:var(--tile-lime);color:#0b0b0c}
+/* Sporcu çipleri: birleşik kutucuklar, seçili limon */
+:is(:root,:root[data-theme]) .iv-athbar{gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .iv-athbar>.btn{background:var(--tile-bg);border-color:transparent;box-shadow:none}
+:is(:root,:root[data-theme]) .iv-athbar>.btn:hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .iv-athbar>.btn+.iv-athchip{margin-left:8px}
+:is(:root,:root[data-theme]) .iv-athchip{background:var(--tile-bg);border-color:transparent;
+  transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .iv-athchip:hover{background:var(--tile-bg-h);color:var(--text)}
+:is(:root,:root[data-theme]) .iv-athchip.on{background:var(--tile-lime);border-color:var(--tile-lime);color:#0b0b0c}
+:is(:root,:root[data-theme]) .iv-athchip.on i{color:#0b0b0c;opacity:.65}
+/* Sporcu kartları: alt alta birleşik; kapalı kart üzerine gelince büyür */
+:is(:root,:root[data-theme]) .iv-card{background:var(--tile-bg);border:0;box-shadow:none;position:relative;
+  transition:background var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease),box-shadow var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .iv-card+.iv-card{margin-top:calc(var(--tile-gap) - 14px)}
+:is(:root,:root[data-theme]) .iv-card-hd:hover{background:transparent}
+:is(:root,:root[data-theme]) .iv-card:not(.open):hover{z-index:2;background:var(--tile-bg-h);transform:scale(1.01);
+  box-shadow:0 22px 44px -16px rgba(0,0,0,.7)}
+:is(:root,:root[data-theme]) .iv-card-body{border-top:var(--tile-gap) solid var(--tile-line)}
+:is(:root,:root[data-theme]) .iv-av{background:var(--tile-bg-h);border-color:transparent}
+:is(:root,:root[data-theme]) .iv-daybar .iv-dchip+.iv-dchip{margin-left:calc(var(--tile-gap) - 8px)}
+:is(:root,:root[data-theme]) .iv-dchip{background:var(--tile-bg-h);border-color:transparent}
+/* Günlük panel */
+:is(:root,:root[data-theme]) .di-panel{border-color:transparent;background:var(--tile-bg-wk)}
+:is(:root,:root[data-theme]) .di-grid{gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .di-box{background:var(--tile-bg);border-color:transparent;transition:background var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .di-box:hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .di-brief{border-color:transparent;background:var(--tile-bg)}
+:is(:root,:root[data-theme]) .di-viewbtn.on{background:var(--tile-lime);border-color:var(--tile-lime);color:#0b0b0c}
+/* Program geçmişi: satırlar birleşik */
+:is(:root,:root[data-theme]) .iv-wrap .ph-row{margin-bottom:var(--tile-gap);background:var(--tile-bg);border-color:transparent;box-shadow:none;
+  transition:background var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .iv-wrap .ph-row:not(.open):hover{background:var(--tile-bg-h)}
+
 /* ═════════════ KART RENGİ MENÜSÜ (sağ tık) ═════════════ */
 /* 20 renk + serbest seçici: 7 sütun, kutucuklar gibi köşesiz. */
 :is(:root,:root[data-theme]) .ccm-sws{grid-template-columns:repeat(7,24px);gap:6px}
@@ -12994,7 +13050,7 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 /* ═════════════ AZ HAREKET ═════════════ */
 @media (prefers-reduced-motion:reduce){
   :is(:root,:root[data-theme]) :is(.mt-cell,.rt,.wt,.mt-arr,.rt-arr){transition:background .01s,color .01s}
-  :is(:root,:root[data-theme]) :is(.mt-cell,.mt-cell.has,.rt,.wt,.lb-rpe-cell,.ex-card):hover{transform:none}
+  :is(:root,:root[data-theme]) :is(.mt-cell,.mt-cell.has,.rt,.wt,.lb-rpe-cell,.ex-card,.iv-card):hover{transform:none}
   :is(:root,:root[data-theme]) :is(.wt.wt-new,.wt.wt-new>*){animation:none}
   :is(:root,:root[data-theme]) :is(.mt-arr,.rt-arr){transform:none!important}
 }
@@ -58176,7 +58232,7 @@ function IndividualizationView({data,team,updateTeam,weeks}){
       sub={L('Her sporcuya tek bir kaynak seans, kendi takvimine yazılır.','One source session per athlete, written onto their own calendar.')}
       stats={[{v:athletes.length,l:L('Sporcu','Athletes')},
               {v:fd(date),l:L('Tarih','Date')}]}/>
-    <div className="row" style={{gap:6,marginBottom:12}}>
+    <div className="row iv-modes" style={{gap:6,marginBottom:12}}>
       <button className={'btn sm'+(ivMode==='sheet'?'':' sec')} onClick={()=>setIvMode('sheet')}>{L('Günün sayfası','Day sheet')}</button>
       <button className={'btn sm'+(ivMode==='hist'?'':' sec')} onClick={()=>setIvMode('hist')}>{L('Program geçmişi','Programme history')}</button>
     </div>
