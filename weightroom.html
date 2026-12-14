@@ -306,13 +306,19 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .set.bad{box-shadow:inset 0 0 0 1.5px var(--red)}
 .set.warn,.set.on.warn{background:rgba(255,214,10,.08);box-shadow:inset 0 0 0 1.5px rgba(255,214,10,.75)}
 .set.warn:focus-within{box-shadow:0 0 0 2px var(--accent)}
-.set-r{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:11.5px;font-weight:800;color:var(--muted)}
-.set-r input.rin{width:3.6ch;min-width:0;flex:none;padding:3px 4px;border-radius:6px;background:rgba(255,255,255,.07);color:var(--text2);
-  font-size:15px;font-weight:800;text-align:center;letter-spacing:0}
-.set-r input.rin::placeholder{color:var(--text2);opacity:.75;font-weight:800}
-.set-r input.rin:focus{box-shadow:0 0 0 2px var(--accent)}
-.set-r input.rin.chg{background:rgba(58,174,245,.18);color:var(--accent2)}
-.set-r input.rin.bad{box-shadow:inset 0 0 0 1.5px var(--red)}
+.sets.two{grid-template-columns:repeat(auto-fill,minmax(184px,1fr))}
+.set-two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px;margin-top:7px}
+.sf{display:block;min-width:0;border-radius:8px;background:rgba(255,255,255,.055);padding:5px 9px 4px;cursor:text;transition:background .2s,box-shadow .2s}
+.sf .cap{display:block;font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sf input{font-size:24px;padding:0}
+.sf:focus-within{background:rgba(0,147,231,.2);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.sf.rp input::placeholder{color:var(--text2);opacity:.8}
+.sf.rp.chg{background:rgba(58,174,245,.16)}
+.sf.rp.chg input{color:var(--accent2)}
+.sf.rp.bad{box-shadow:inset 0 0 0 1.5px var(--red)}
+.set.two:focus-within{box-shadow:none}
+.set.two.on:focus-within{box-shadow:inset 0 0 0 1.5px rgba(31,223,106,.6)}
+.set.two.warn:focus-within{box-shadow:inset 0 0 0 1.5px rgba(255,214,10,.75)}
 .ex-warn{display:none;margin-top:10px;font-size:12.5px;font-weight:600;line-height:1.45;color:var(--yellow)}
 .ex-warn.on{display:block}
 .set.pop{animation:setPop .42s var(--spring)}
@@ -481,6 +487,8 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .sh-kg{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .sh-kg small{font-size:11px;color:var(--muted);margin-left:3px}
 .sh-row.zero{opacity:.45}
+.sh-d.short{color:var(--yellow)}
+.sh-miss{margin:0 24px 6px;padding:10px 12px;border-radius:8px;background:rgba(255,214,10,.08);box-shadow:inset 0 0 0 1px rgba(255,214,10,.35);color:#ffe680;font-size:12.5px;line-height:1.45}
 .sh-f{display:flex;align-items:center;gap:12px;padding:14px 24px 20px;border-top:1px solid rgba(255,255,255,.06)}
 .sh-tot{flex:1}
 .sh-tot .kpi-l{font-size:10px}
@@ -645,6 +653,8 @@ var I18N={
     total:'Toplam yük',sets:'Set',set:'Set',reps:'Tekrar',target:'Hedef',note:'Koçun notu',noimg:'Görsel yok',
     blk:'Blok',ex_foot:'Bu egzersizde {kg} kg',kg_each:'kg/adet',per_side:'Her taraf',reps_u:'tekrar',pad_plan:'Plan',
     ex_needrep:'Tekrar sayısını gir: tekrarı girilmeyen set toplam yüke katılmıyor.',
+    sh_miss:'{n} set eksik',sh_short:'{n} sporcuda eksik set var.',sh_none:'{n} sporcu hiç set girmedi.',
+    sh_ok:'Unutulan bir giriş varsa kadroya dönüp tamamla; yapılmayan set boş kalabilir, toplam yüke katılmaz.',
     warn_pair:'{s}. set hedefin iki katı kadar: iki dambılın toplamını mı girdin? Tek dambılın kilosunu gir.',
     warn_high:'{s}. set hedefin çok üstünde. Doğru mu?',warn_low:'{s}. set hedefin çok altında. Doğru mu?',
     warn_jump:'{s}. set önceki setten çok farklı. Doğru mu?',
@@ -679,6 +689,8 @@ var I18N={
     total:'Total load',sets:'Sets',set:'Set',reps:'Reps',target:'Target',note:'Coach\'s note',noimg:'No image',
     blk:'Block',ex_foot:'{kg} kg on this exercise',kg_each:'kg each',per_side:'Each side',reps_u:'reps',pad_plan:'Plan',
     ex_needrep:'Enter the reps: a set without reps is not added to the total load.',
+    sh_miss:'{n} set(s) missing',sh_short:'{n} athlete(s) have missing sets.',sh_none:'{n} athlete(s) entered no sets.',
+    sh_ok:'If an entry was forgotten, go back to the squad and fill it in; a set that was not done can stay empty and is not added to the total.',
     warn_pair:'Set {s} is about twice the target: did you enter both dumbbells together? Enter the load of one.',
     warn_high:'Set {s} is far above the target. Is that right?',warn_low:'Set {s} is far below the target. Is that right?',
     warn_jump:'Set {s} is very different from the previous set. Is that right?',
@@ -1142,7 +1154,7 @@ function exCard(a,x,xi,inputs,onChange){
     mu.side>1?el('span',{class:'u'},[T('per_side')]):null,
     (x.kg!=null||x.l)?el('span',{class:'t'},[el('i',{text:T('target')}),x.kg!=null?fmtN(x.kg)+' kg':String(x.l)]):null
   ]);
-  var setsBox=el('div',{class:'sets'});
+  var setsBox=el('div',{class:'sets'+(hasReps(x)?' two':'')});
   var warn=el('div',{class:'ex-warn',role:'status'});
   var foot=el('div',{class:'ex-foot'});
   var boxes=[],rinputs=[];
@@ -1166,7 +1178,9 @@ function exCard(a,x,xi,inputs,onChange){
   for(var i=0;i<n;i++)(function(i){
     var v=cur[i]==null?'':String(cur[i]);
     var q=num(v);
-    var box=el('label',{class:'set'+(q!=null&&!isNaN(q)?' on':'')+(q!=null&&isNaN(q)?' bad':'')});
+    /* İki alan (kilo | tekrar) yan yana: kutu bir div, her alan kendi label'ı (dokunulan alan odaklanır). */
+    var two=hasReps(x);
+    var box=el(two?'div':'label',{class:'set'+(two?' two':'')+(q!=null&&!isNaN(q)?' on':'')+(q!=null&&isNaN(q)?' bad':'')});
     var inp=el('input',{type:'text',inputmode:USE_PAD?'none':'decimal',enterkeyhint:'next',autocomplete:'off',
       placeholder:x.kg!=null?fmtN(x.kg):(x.kr||'—'),'aria-label':x.n+' · '+T('set')+' '+(i+1)+' · '+unit});
     inp.value=v;
@@ -1186,13 +1200,14 @@ function exCard(a,x,xi,inputs,onChange){
     });
     inputs.push(inp);boxes.push(box);
     box.appendChild(el('div',{class:'set-l'},[el('span',{text:T('set')+' '+(i+1)}),el('span',{class:'ok'})]));
-    box.appendChild(el('div',{class:'set-in'},[inp,el('span',{text:unit})]));
-    if(hasReps(x)){
+    if(!two)box.appendChild(el('div',{class:'set-in'},[inp,el('span',{text:unit})]));
+    if(two){
       var rv=rvals(a,x)[i];rv=rv==null?'':String(rv);
       var rin=el('input',{type:'text',class:'rin',inputmode:USE_PAD?'none':'numeric',enterkeyhint:'next',autocomplete:'off',
         placeholder:r!=null?String(r):'?','aria-label':x.n+' · '+T('set')+' '+(i+1)+' · '+T('reps')});
       rin.value=rv;
-      var mark=function(){var q=repNum(rin.value);rin.classList.toggle('chg',q!=null&&!isNaN(q)&&q!==r);rin.classList.toggle('bad',q!=null&&isNaN(q));};
+      var rf=el('label',{class:'sf rp'});
+      var mark=function(){var q=repNum(rin.value);rf.classList.toggle('chg',q!=null&&!isNaN(q)&&q!==r);rf.classList.toggle('bad',q!=null&&isNaN(q));};
       mark();
       rin._wr={a:a,x:x,i:i,inputs:rinputs,rep:true};
       rin.addEventListener('input',function(){
@@ -1206,7 +1221,8 @@ function exCard(a,x,xi,inputs,onChange){
         if(e.key==='Enter'){e.preventDefault();var k=rinputs.indexOf(rin);if(k>=0&&rinputs[k+1])rinputs[k+1].focus();else rin.blur();}
       });
       rinputs.push(rin);
-      box.appendChild(el('div',{class:'set-r'},[el('span',{text:'×'}),rin,el('span',{text:T('reps_u')})]));
+      rf.append(el('span',{class:'cap',text:T('reps')}),rin);
+      box.appendChild(el('div',{class:'set-two'},[el('label',{class:'sf kg'},[el('span',{class:'cap',text:unit}),inp]),rf]));
     }
     setsBox.appendChild(box);
   })(i);
@@ -1521,16 +1537,22 @@ function openEnd(){
     if(!r.s.done)return;
     list.appendChild(el('div',{class:'sh-row'+(r.ex.length?'':' zero'),style:{'--o':String(i)}},[avatar(r.a,0,null),
       el('div',{style:{'min-width':'0'}},[el('div',{class:'sh-n',text:r.a.name}),
-        el('div',{class:'sh-d',text:T('sets_d',{n:r.s.done})+(r.ex.length?'':' · '+T('zero_r'))})]),
+        el('div',{class:'sh-d'+(r.s.done<r.s.planned?' short':''),
+          text:[T('sets_of',{a:r.s.done,b:r.s.planned}),r.s.done<r.s.planned?' · '+T('sh_miss',{n:r.s.planned-r.s.done}):'',r.ex.length?'':' · '+T('zero_r')].join('')})]),
       el('div',{class:'sh-kg'},[fmtN(r.s.kg),el('small',{text:'kg'})])]));
   });
   if(!list.childNodes.length)list.appendChild(el('div',{class:'empty',text:T('nothing')}));
+  /* Eksik set: boş set toplam yüke katılmaz (hesap doğru). Burada yalnızca koça gösterilir:
+     unutulan bir giriş varsa göndermeden önce kartına dönüp tamamlansın. */
+  var short=rows.filter(function(r){return r.s.done&&r.s.done<r.s.planned;}).length;
+  var none=rows.filter(function(r){return !r.s.done;}).length;
+  var note=(short||none)?el('div',{class:'sh-miss',text:[short?T('sh_short',{n:short}):'',none?T('sh_none',{n:none}):'',T('sh_ok')].filter(Boolean).join(' ')}):null;
   var err=el('div',{class:'sh-err',style:{display:'none'}});
   var send=el('button',{type:'button',class:'main',text:T('send'),disabled:sendable.length?null:'disabled'});
   var ov=el('div',{class:'ov',onclick:function(e){if(e.target===ov&&!send.disabled)closeSheet(ov);}},[
     el('div',{class:'sheet',role:'dialog','aria-modal':'true'},[
       el('div',{class:'sh-h'},[el('div',{class:'sh-grab'}),el('div',{class:'sh-t',text:T('end_t')}),el('div',{class:'sh-s',text:T('end_s')})]),
-      list,err,
+      note,list,err,
       el('div',{class:'sh-f'},[el('div',{class:'sh-tot'},[el('div',{class:'kpi-l',text:T('k_kg')}),el('b',null,[fmtN(tot),el('small',{text:'kg'})])]),
         el('button',{type:'button',class:'ghost',text:T('cancel'),onclick:function(){closeSheet(ov);}}),send])])]);
   send.addEventListener('click',function(){
