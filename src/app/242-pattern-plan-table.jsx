@@ -225,19 +225,12 @@ const PT_ALT_KEYS=['sets','reps','duration','tempo','rpe','load','rest','link'];
    load) — takes the same lines under them.
    Memoised on what it draws: a table of twenty rows is two hundred inputs, and a keystroke
    in one of them must not rebuild the other nineteen. */
-/* Kaldırılan yükün hesabı için iki küçük seçim: kaç alet (tek / çift dambıl), tekrar toplam mı her taraf
-   için mi. Yazıya ("DBs", "8 e/s") güvenmek yerine koç açıkça seçer; seçmezse geçerli olan (kütüphaneden
-   ya da yazıdan çıkan) soluk gösterilir ve "oto" yazar. Seçili düğmeye yeniden basmak otomatiğe döndürür. */
-function PtSeg({label,val,eff,src,opts,onChange,tip}){
-  const auto=!(val==='1'||val==='2');
-  const srcTx=src==='lib'?L('kütüphanedeki işaretten','from the library setting'):L('programın yazısından','from the programme text');
-  return(<span className={'pt-seg'+(auto?' auto':'')} role="group" aria-label={label}
-    title={auto?L(`${tip} Şu an otomatik (${srcTx}); düğmeyle sabitle.`,`${tip} Automatic for now (${srcTx}); pick a button to fix it.`):L(`${tip} Seçili düğmeye yeniden basınca otomatiğe döner.`,`${tip} Click the selected button again to go back to automatic.`)}>
-    <span className="pt-segk">{label}{auto&&<i>{L('oto','auto')}</i>}</span>
-    <span className="pt-segb">{opts.map(([v,t])=>{const on=eff===v;
-      return <button key={v} type="button" className={on?'on':''} aria-pressed={on&&!auto}
-        onClick={()=>onChange(!auto&&String(v)===val?'':String(v))}>{t}</button>;})}</span>
-  </span>);
+/* Kaldırılan yükün hesabı için kutunun başlığındaki küçük anahtar: Tekrar'da "her taraf" (8 e/s), Yük'te
+   "çift" (iki dambıl / kettlebell). Açık / kapalı, başka bir şey yok: kapalıysa ×1, açıksa ×2. Koç dokunmadıysa
+   yazıdan ("8 e/s", "DBs") ya da kütüphaneden çıkan gösterilir; basınca kartın kendi seçimi olur (675 → liftMultFor). */
+function PtPill({on,text,tip,onToggle}){
+  return <button type="button" className={'pt-pill'+(on?' on':'')} aria-pressed={on} title={tip}
+    onClick={e=>{e.preventDefault();e.stopPropagation();onToggle(on?'1':'2');}}>{text}</button>;
 }
 const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detailOpen}){
   const k=slot.key;
@@ -250,7 +243,9 @@ const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detai
   const dose=(pre,labf)=><div className="pt-dose">
     <div className="pt-td" role="cell"><span className="pt-cl">{L('Set','Sets')}</span>
       <PtStep value={slot[pre+'sets']} onChange={v=>f(pre+'sets',v)} label={labf(L('Set','Sets'))} max={20}/></div>
-    <div className="pt-td" role="cell"><span className="pt-cl">{L('Tekrar','Reps')}</span>
+    <div className="pt-td" role="cell"><span className="pt-cl">{L('Tekrar','Reps')}
+      {pre===''&&slot.mi?<PtPill on={slot.ms===2} text={L('her taraf','each side')} onToggle={v=>f('liftSide',v)}
+        tip={L('Açıksa tekrar her bacak / kol için (8 e/s): toplam yükte iki taraf da sayılır.','On: reps per leg / arm (8 e/s); both sides count in the load lifted.')}/>:null}</span>
       <PtStep value={slot[pre+'reps']} onChange={v=>f(pre+'reps',v)} label={labf(L('Tekrar','Reps'))} max={100}/></div>
     <div className="pt-td" role="cell"><span className="pt-cl">{L('Süre','Time')}</span>
       <PtCombo value={slot[pre+'duration']} onChange={v=>f(pre+'duration',v)} listId={ids.duration} label={labf(L('Süre (ör. 30s)','Time (e.g. 30s)'))}/></div>
@@ -258,7 +253,9 @@ const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detai
       <PtCombo value={slot[pre+'tempo']} onChange={v=>f(pre+'tempo',v)} listId={ids.tempo} label={labf('Tempo')}/></div>
     <div className="pt-td" role="cell"><span className="pt-cl">RPE</span>
       <PtCombo value={slot[pre+'rpe']} onChange={v=>f(pre+'rpe',v)} listId={ids.rpe} label={labf('RPE')}/></div>
-    <div className="pt-td" role="cell"><span className="pt-cl">{L('Yük','Load')}</span>
+    <div className="pt-td" role="cell"><span className="pt-cl">{L('Yük','Load')}
+      {pre===''&&slot.mi?<PtPill on={slot.mi===2} text={L('çift','pair')} onToggle={v=>f('liftImpl',v)}
+        tip={L('Açıksa iki dambıl / kettlebell: sporcu tek dambılın kilosunu girer, toplam yükte ikisi de sayılır.','On: two dumbbells / kettlebells; the athlete enters the weight of one, both count in the load lifted.')}/>:null}</span>
       <PtStep value={slot[pre+'load']} onChange={v=>f(pre+'load',v)} listId={ids.load} unit="kg" start={5} label={labf(L('Yük','Load'))}/></div>
     <div className="pt-td" role="cell"><span className="pt-cl">{L('Dinlenme','Rest')}</span>
       <PtStep value={slot[pre+'rest']} onChange={v=>f(pre+'rest',v)} listId={ids.rest} unit="s" start={60} label={labf(L('Dinlenme','Rest'))}/></div>
@@ -318,16 +315,8 @@ const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detai
       </div>
     </div>
     {dose('',lab)}
-    <div className={'pt-foot'+(slot.mi?' calc':'')} role="row">
+    <div className="pt-foot" role="row">
       <div className="pt-td pt-link" role="cell">{link('',lab)}</div>
-      {slot.mi?<div className="pt-calc" role="cell">
-        <PtSeg label={L('Alet','Implement')} val={slot.li} eff={slot.mi} src={slot.mis} onChange={v=>f('liftImpl',v)}
-          opts={[[1,L('Tek','One')],[2,L('Çift','Two')]]}
-          tip={L('Ağırlık Salonu\'nda sporcu her zaman TEK dambılın / kettlebell\'ın kilosunu girer; Çift seçiliyse toplam yükte iki alet sayılır.','In Weight Room Mode the athlete always enters the weight of ONE dumbbell / kettlebell; with Two, both count in the load lifted.')}/>
-        <PtSeg label={L('Tekrar','Reps')} val={slot.ls} eff={slot.ms} src={slot.mss} onChange={v=>f('liftSide',v)}
-          opts={[[1,L('Toplam','Total')],[2,L('Her taraf','Each side')]]}
-          tip={L('Her taraf: tekrar her bacak / kol için (8 e/s); toplam yükte iki taraf da sayılır.','Each side: reps per leg / arm (8 e/s); both sides count in the load lifted.')}/>
-      </div>:null}
       {!showAlt&&<button type="button" className="pt-altadd" onClick={()=>setAltOn(true)}
         title={L('Bu egzersiz yapılamazsa yerine ne yapılacağını yaz','Write what is done instead of this exercise')}>
         <i aria-hidden="true"/>{L('Alternatif Ekle','Add Alternative')}</button>}
