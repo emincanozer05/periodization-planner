@@ -300,6 +300,19 @@
 :is(:root,:root[data-theme]) .sk-dur-b:hover{background:var(--tile-bg-h)}
 :is(:root,:root[data-theme]) .sk-dur-b.on{background:var(--tile-lime);border-color:var(--tile-lime);color:#0b0b0c}
 
+/* ═════════════ EGZERSİZ KÜTÜPHANESİ KARTLARI VE SEANS BÖLÜMLERİ ═════════════ */
+/* Kütüphane kartları birleşik, köşesiz kutucuklar (2px aralık). Seans bölümleri (Hazırlık,
+   Ana…) ve içindeki egzersiz satırları da köşesiz; satırlar kutucuk zemininde, 2px aralıklı.
+   Yazı stili olduğu gibi kalır. */
+:is(:root,:root[data-theme]) .ex-grid{gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) :is(.ex-card,.ex-card *,.pp-sec,.pp-sec *,.pp-bar,.pp-bar *){border-radius:0!important}
+:is(:root,:root[data-theme]) .ex-card{background:var(--tile-bg);border:0;box-shadow:none;
+  transition:background var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease),box-shadow var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .ex-card:hover{z-index:2;background:var(--tile-bg-h);border-color:transparent;transform:scale(1.03);
+  box-shadow:0 22px 44px -16px rgba(0,0,0,.7)}
+:is(:root,:root[data-theme]) .pt-item{background:var(--tile-bg)}
+:is(:root,:root[data-theme]) .pt-item+.pt-item{border-top:0;margin-top:var(--tile-gap)}
+
 /* ═════════════ KART RENGİ MENÜSÜ (sağ tık) ═════════════ */
 /* 20 renk + serbest seçici: 7 sütun, kutucuklar gibi köşesiz. */
 :is(:root,:root[data-theme]) .ccm-sws{grid-template-columns:repeat(7,24px);gap:6px}
@@ -308,7 +321,7 @@
 /* ═════════════ AZ HAREKET ═════════════ */
 @media (prefers-reduced-motion:reduce){
   :is(:root,:root[data-theme]) :is(.mt-cell,.rt,.wt,.mt-arr,.rt-arr){transition:background .01s,color .01s}
-  :is(:root,:root[data-theme]) :is(.mt-cell,.mt-cell.has,.rt,.wt,.lb-rpe-cell):hover{transform:none}
+  :is(:root,:root[data-theme]) :is(.mt-cell,.mt-cell.has,.rt,.wt,.lb-rpe-cell,.ex-card):hover{transform:none}
   :is(:root,:root[data-theme]) :is(.wt.wt-new,.wt.wt-new>*){animation:none}
   :is(:root,:root[data-theme]) :is(.mt-arr,.rt-arr){transform:none!important}
 }
