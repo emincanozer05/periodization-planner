@@ -304,6 +304,17 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .set.on .ok{transform:scale(1)}
 .set.on:focus-within{box-shadow:0 0 0 2px var(--accent)}
 .set.bad{box-shadow:inset 0 0 0 1.5px var(--red)}
+.set.warn,.set.on.warn{background:rgba(255,214,10,.08);box-shadow:inset 0 0 0 1.5px rgba(255,214,10,.75)}
+.set.warn:focus-within{box-shadow:0 0 0 2px var(--accent)}
+.set-r{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:11.5px;font-weight:800;color:var(--muted)}
+.set-r input.rin{width:3.6ch;min-width:0;flex:none;padding:3px 4px;border-radius:6px;background:rgba(255,255,255,.07);color:var(--text2);
+  font-size:15px;font-weight:800;text-align:center;letter-spacing:0}
+.set-r input.rin::placeholder{color:var(--text2);opacity:.75;font-weight:800}
+.set-r input.rin:focus{box-shadow:0 0 0 2px var(--accent)}
+.set-r input.rin.chg{background:rgba(58,174,245,.18);color:var(--accent2)}
+.set-r input.rin.bad{box-shadow:inset 0 0 0 1.5px var(--red)}
+.ex-warn{display:none;margin-top:10px;font-size:12.5px;font-weight:600;line-height:1.45;color:var(--yellow)}
+.ex-warn.on{display:block}
 .set.pop{animation:setPop .42s var(--spring)}
 @keyframes setPop{0%{transform:scale(.96)}60%{transform:scale(1.035)}100%{transform:none}}
 .ex-foot{margin-top:10px;font-size:12px;color:var(--dim)}
@@ -551,6 +562,7 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .pq b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .pq.t{background:var(--accent-bg);box-shadow:inset 0 0 0 1px rgba(0,147,231,.45)}
 .pq.t i{color:var(--accent2)}
+.pad.rep .pk.sep{visibility:hidden}
 .pad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pk{height:62px;border:0;border-radius:12px;background:#2b343c;color:#fff;font-family:inherit;font-size:27px;font-weight:700;
   font-variant-numeric:tabular-nums;cursor:pointer;display:grid;place-items:center;transition:background .12s,transform .12s var(--ease)}
@@ -631,7 +643,11 @@ var I18N={
     k_ath:'Sporcu',k_sets:'Girilen set',k_kg:'Toplam yük',squad:'Kadro',squad_s:'Kartına dokun',
     sets_of:'{a}/{b} set',noprog:'Program yok',done:'Tamam',back:'Kadro',
     total:'Toplam yük',sets:'Set',set:'Set',reps:'Tekrar',target:'Hedef',note:'Koçun notu',noimg:'Görsel yok',
-    blk:'Blok',ex_foot:'Bu egzersizde {kg} kg',kg_each:'kg/adet',per_side:'Her taraf',
+    blk:'Blok',ex_foot:'Bu egzersizde {kg} kg',kg_each:'kg/adet',per_side:'Her taraf',reps_u:'tekrar',pad_plan:'Plan',
+    ex_needrep:'Tekrar sayısını gir: tekrarı girilmeyen set toplam yüke katılmıyor.',
+    warn_pair:'{s}. set hedefin iki katı kadar: iki dambılın toplamını mı girdin? Tek dambılın kilosunu gir.',
+    warn_high:'{s}. set hedefin çok üstünde. Doğru mu?',warn_low:'{s}. set hedefin çok altında. Doğru mu?',
+    warn_jump:'{s}. set önceki setten çok farklı. Doğru mu?',
     hint_side:'Tekrar her taraf için: toplam yüke iki taraf da sayılır.',hint_impl:'Tek dambılın / kettlebell\'ın kilosunu gir: toplam yüke ikisi de sayılır.',ex_norep:'Programda tekrar sayısı yazmıyor: bu setler toplam yüke katılmıyor.',
     save_back:'Kaydet · kadroya dön',saved_auto:'Girdiğin her kilo bu tablette hemen saklanıyor.',
     end:'Antrenmanı sonlandır',end_t:'Antrenmanı sonlandır',end_s:'Her sporcunun girdiği setler kaydedilir; kaldırılan toplam yük CoachOS\'ta Sporcu Yük Panosu\'na yazılır.',
@@ -661,7 +677,11 @@ var I18N={
     k_ath:'Athletes',k_sets:'Sets logged',k_kg:'Total load',squad:'Squad',squad_s:'Tap your card',
     sets_of:'{a}/{b} sets',noprog:'No programme',done:'Done',back:'Squad',
     total:'Total load',sets:'Sets',set:'Set',reps:'Reps',target:'Target',note:'Coach\'s note',noimg:'No image',
-    blk:'Block',ex_foot:'{kg} kg on this exercise',kg_each:'kg each',per_side:'Each side',
+    blk:'Block',ex_foot:'{kg} kg on this exercise',kg_each:'kg each',per_side:'Each side',reps_u:'reps',pad_plan:'Plan',
+    ex_needrep:'Enter the reps: a set without reps is not added to the total load.',
+    warn_pair:'Set {s} is about twice the target: did you enter both dumbbells together? Enter the load of one.',
+    warn_high:'Set {s} is far above the target. Is that right?',warn_low:'Set {s} is far below the target. Is that right?',
+    warn_jump:'Set {s} is very different from the previous set. Is that right?',
     hint_side:'Reps are per side: both sides count toward the total load.',hint_impl:'Enter the load of one dumbbell / kettlebell: both count toward the total load.',ex_norep:'The programme has no rep count here: these sets are not added to the total load.',
     save_back:'Save · back to squad',saved_auto:'Every load you type is stored on this tablet right away.',
     end:'End training',end_t:'End training',end_s:'Each athlete\'s sets are saved; the total load lifted is written to the Athlete Load Board in CoachOS.',
@@ -771,10 +791,10 @@ var VIEW='board',CUR=null,PH=null;
 /* Geçiş: RET kadroya dönülen sporcu (kartı vurgulanır, fotoğrafı ona uçar); BOARD_Y / LIST_Y
    kadronun ve faz listesinin kaydırma yeri (dönünce aynı yer). NAV: geçiş sürerken ikinci dokunuş yok. */
 var RET=null,BOARD_Y=0,LIST_Y=0,NAV=false;
-var DRAFT={v:{},sent:null};
+var DRAFT={v:{},r:{},sent:null};
 var LS_DRAFT='coachos.wr.d.';
 function draftKey(){return LS_DRAFT+TOKEN+'.'+DATE;}
-function loadDraft(){try{var d=JSON.parse(localStorage.getItem(draftKey())||'null');if(d&&d.v&&typeof d.v==='object')return d;}catch(e){}return{v:{},sent:null};}
+function loadDraft(){try{var d=JSON.parse(localStorage.getItem(draftKey())||'null');if(d&&d.v&&typeof d.v==='object'){if(!d.r||typeof d.r!=='object')d.r={};return d;}}catch(e){}return{v:{},r:{},sent:null};}
 var SAVE_T=null;
 function saveDraft(now){
   clearTimeout(SAVE_T);
@@ -823,11 +843,37 @@ function unitOf(x){return multOf(x).impl>1?T('kg_each'):'kg';}
 /* Girilen değer: boş → null, geçersiz → NaN (gönderilmez), 0–1000 kg. */
 function num(v){if(v==null)return null;var t=String(v).trim().replace(',','.');if(t==='')return null;var n=Number(t);return isFinite(n)&&n>=0&&n<=1000?n:NaN;}
 function vals(a,x){var o=DRAFT.v[a.id];return (o&&o[exKey(x)])||[];}
+/* Set set tekrar. Kutu programdaki tekrarla dolu gelir (boş = plan); sporcu yaptığı tekrarı
+   girerse o sayılır. Programda sayı yazmayan ama tekrarla yapılan işte (AMRAP, maks) tekrarı
+   sporcu girer; girmediği set toplam yüke katılmaz. Süre / mesafe işinde tekrar kutusu yok. */
+function rvals(a,x){var o=DRAFT.r&&DRAFT.r[a.id];return (o&&o[exKey(x)])||[];}
+function repNum(v){if(v==null)return null;var t=String(v).trim();if(t==='')return null;var n=Number(t);return /^\d+$/.test(t)&&n>=1&&n<=100?n:NaN;}
+function repsFree(x){return repsOf(x)==null&&/amrap|max|maks|t[üu]ken|fail/i.test(String(x.r||''));}
+function hasReps(x){return repsOf(x)!=null||repsFree(x);}
+function repsAt(a,x,i){var q=repNum(rvals(a,x)[i]);return q!=null&&!isNaN(q)?q:repsOf(x);}
 function exStats(a,x){
-  var n=setsOf(x),r=repsOf(x),v=vals(a,x),done=0,kg=0;
+  var n=setsOf(x),r=repsOf(x),v=vals(a,x),done=0,kg=0,miss=0;
   var mu=multOf(x);
-  for(var i=0;i<n;i++){var q=num(v[i]);if(q!=null&&!isNaN(q)){done++;if(r)kg+=q*mu.impl*r*mu.side;}}
-  return{n:n,r:r,done:done,kg:kg};
+  for(var i=0;i<n;i++){var q=num(v[i]);if(q!=null&&!isNaN(q)){done++;var rr=repsAt(a,x,i);if(rr)kg+=q*mu.impl*rr*mu.side;else miss++;}}
+  return{n:n,r:r,done:done,kg:kg,miss:miss};
+}
+/* Şüpheli kilo (gönderimi engellemez, sporcuya sorar): çift alette hedefin ~2 katı (iki
+   dambılın toplamı girilmiş), hedefin çok üstü / altı, ya da önceki setten çok farklı. */
+function kgRef(x){
+  if(x.kg!=null&&x.kg>0)return{lo:x.kg,hi:x.kg};
+  var m=String(x.kr||'').match(/^(\d+(?:[.,]\d+)?)\D+(\d+(?:[.,]\d+)?)$/);
+  return m?{lo:parseFloat(m[1].replace(',','.')),hi:parseFloat(m[2].replace(',','.'))}:null;
+}
+function setWarn(a,x,i){
+  var v=vals(a,x),q=num(v[i]);if(q==null||isNaN(q)||!(q>0))return '';
+  var ref=kgRef(x);
+  if(ref){
+    if(multOf(x).impl>1&&q>=ref.hi*1.7&&q<=ref.hi*2.4)return 'pair';
+    if(q>ref.hi*1.6)return 'high';
+    if(q<ref.lo*0.4)return 'low';
+  }
+  for(var k=i-1;k>=0;k--){var p=num(v[k]);if(p!=null&&!isNaN(p)&&p>0){if(q>p*2||q<p*0.5)return 'jump';break;}}
+  return '';
 }
 function athStats(a){
   var planned=0,done=0,kg=0;
@@ -1095,18 +1141,24 @@ function exCard(a,x,xi,inputs,onChange){
     (x.kg!=null||x.l)?el('span',{class:'t'},[el('i',{text:T('target')}),x.kg!=null?fmtN(x.kg)+' kg':String(x.l)]):null
   ]);
   var setsBox=el('div',{class:'sets'});
+  var warn=el('div',{class:'ex-warn',role:'status'});
   var foot=el('div',{class:'ex-foot'});
+  var boxes=[],rinputs=[];
   var card=el('div',{class:'ex',style:{'--o':String(xi+2)}},[imgBox,el('div',null,[
     x.b&&!x.ph?el('div',{class:'ex-b',text:x.b}):null,
     el('div',{class:'ex-n',text:x.n}),rx,
     x.note?el('div',{class:'cnote'},[el('div',{class:'cnote-l',text:T('note')}),el('div',{class:'cnote-t',text:x.note})]):null,
     (mu.side>1||mu.impl>1)?el('div',{class:'ex-hint',text:[mu.side>1?T('hint_side'):'',mu.impl>1?T('hint_impl'):''].filter(Boolean).join(' ')}):null,
-    setsBox,foot])]);
+    setsBox,warn,foot])]);
   function refreshFoot(){
     var es=exStats(a,x);
     card.classList.toggle('full',es.done>=es.n);
-    if(!r)foot.textContent=es.done?T('ex_norep'):'';
+    if(!hasReps(x))foot.textContent=es.done?T('ex_norep'):'';
+    else if(es.miss)foot.textContent=T('ex_needrep');
     else foot.textContent=es.kg>0?T('ex_foot',{kg:fmtN(es.kg)}):'';
+    var msg='';
+    boxes.forEach(function(b,i){var w=setWarn(a,x,i);b.classList.toggle('warn',!!w);if(w&&!msg)msg=T('warn_'+w,{s:i+1});});
+    warn.textContent=msg;warn.classList.toggle('on',!!msg);
   }
   var cur=vals(a,x);
   for(var i=0;i<n;i++)(function(i){
@@ -1130,9 +1182,30 @@ function exCard(a,x,xi,inputs,onChange){
     inp.addEventListener('keydown',function(e){
       if(e.key==='Enter'){e.preventDefault();var k=inputs.indexOf(inp);if(k>=0&&inputs[k+1])inputs[k+1].focus();else inp.blur();}
     });
-    inputs.push(inp);
+    inputs.push(inp);boxes.push(box);
     box.appendChild(el('div',{class:'set-l'},[el('span',{text:T('set')+' '+(i+1)}),el('span',{class:'ok'})]));
     box.appendChild(el('div',{class:'set-in'},[inp,el('span',{text:unit})]));
+    if(hasReps(x)){
+      var rv=rvals(a,x)[i];rv=rv==null?'':String(rv);
+      var rin=el('input',{type:'text',class:'rin',inputmode:USE_PAD?'none':'numeric',enterkeyhint:'next',autocomplete:'off',
+        placeholder:r!=null?String(r):'?','aria-label':x.n+' · '+T('set')+' '+(i+1)+' · '+T('reps')});
+      rin.value=rv;
+      var mark=function(){var q=repNum(rin.value);rin.classList.toggle('chg',q!=null&&!isNaN(q)&&q!==r);rin.classList.toggle('bad',q!=null&&isNaN(q));};
+      mark();
+      rin._wr={a:a,x:x,i:i,inputs:rinputs,rep:true};
+      rin.addEventListener('input',function(){
+        var t=rin.value.replace(/\D/g,'').slice(0,3);if(t!==rin.value)rin.value=t;
+        var o=DRAFT.r[a.id]||(DRAFT.r[a.id]={});
+        var arr=(o[exKey(x)]||[]).slice();while(arr.length<n)arr.push('');
+        arr[i]=t;o[exKey(x)]=arr;saveDraft();
+        mark();refreshFoot();onChange();
+      });
+      rin.addEventListener('keydown',function(e){
+        if(e.key==='Enter'){e.preventDefault();var k=rinputs.indexOf(rin);if(k>=0&&rinputs[k+1])rinputs[k+1].focus();else rin.blur();}
+      });
+      rinputs.push(rin);
+      box.appendChild(el('div',{class:'set-r'},[el('span',{text:'×'}),rin,el('span',{text:T('reps_u')})]));
+    }
     setsBox.appendChild(box);
   })(i);
   refreshFoot();
@@ -1341,14 +1414,21 @@ function padOpen(inp){
   var w=inp._wr;
   PAD.inp=inp;PAD.fresh=true;
   PAD.ex.textContent=w.x.n;
-  PAD.unit.textContent=unitOf(w.x);
+  PAD.unit.textContent=w.rep?T('reps_u'):unitOf(w.x);
+  PAD.node.classList.toggle('rep',!!w.rep);
   PAD.set.textContent=T('set')+' '+(w.i+1)+' / '+setsOf(w.x)+(w.x.r?' · '+String(w.x.r)+' '+T('reps').toLowerCase():'');
   PAD.quick.innerHTML='';
+  if(w.rep){
+    var pr=repsOf(w.x);
+    if(pr!=null){PAD.quick.appendChild(padBtn('pq t',null,function(){padSet('');padNext();}));
+      PAD.quick.lastChild.append(el('i',{text:T('pad_plan')}),el('b',{text:pr+' '+T('reps_u')}));}
+  }else{
   var prev=w.i>0?num(vals(w.a,w.x)[w.i-1]):null;
   if(prev!=null&&!isNaN(prev))PAD.quick.appendChild(padBtn('pq',null,function(){padSet(String(prev).replace('.',padSep()));padNext();}));
   if(PAD.quick.lastChild)PAD.quick.lastChild.append(el('i',{text:T('pad_prev')}),el('b',{text:fmtN2(prev)+' kg'}));
   if(w.x.kg!=null){var tg=w.x.kg;PAD.quick.appendChild(padBtn('pq t',null,function(){padSet(String(tg).replace('.',padSep()));padNext();}));
     PAD.quick.lastChild.append(el('i',{text:T('target')}),el('b',{text:fmtN2(tg)+' kg'}));}
+  }
   var last=w.inputs.indexOf(inp)===w.inputs.length-1;
   PAD.nextB.innerHTML='';
   PAD.nextB.append(el('span',{text:last?T('pad_last'):T('pad_next')}));
@@ -1376,6 +1456,12 @@ function padSet(v){
 }
 function padKey(k){
   if(!PAD||!PAD.inp)return;
+  if(PAD.inp._wr.rep){   // tekrar: tam sayı, 1–100
+    if(k==='sep')return padNo();
+    var t=(PAD.fresh?'':PAD.inp.value)+k,rq=repNum(t);
+    if(rq==null||isNaN(rq))return padNo();
+    return padSet(t);
+  }
   var v=PAD.fresh?'':PAD.inp.value,sep=padSep();
   v=v.replace(/[.,]/g,sep);
   if(k==='sep'){if(v.indexOf(sep)>=0)return padNo();v=(v||'0')+sep;}
@@ -1413,9 +1499,9 @@ function fmtN2(v){var r=Math.round(v*100)/100;try{return r.toLocaleString(LANG==
 function buildEx(a){
   var ex=[];
   (a.ex||[]).forEach(function(x){
-    var r=repsOf(x);if(!r)return;
+    if(!hasReps(x))return;
     var v=vals(a,x),sets=[];
-    for(var i=0;i<setsOf(x);i++){var q=num(v[i]);if(q==null||isNaN(q))continue;sets.push({r:r,kg:Math.round(q*100)/100});}
+    for(var i=0;i<setsOf(x);i++){var q=num(v[i]);if(q==null||isNaN(q))continue;var rr=repsAt(a,x,i);if(!rr)continue;sets.push({r:rr,kg:Math.round(q*100)/100});}
     if(!sets.length)return;
     ex.push({k:String(x.k||'').slice(0,24),n:String(x.n||'').slice(0,80),
       pl:{s:String(x.s||'').slice(0,12),r:String(x.r||'').slice(0,16),l:String(x.l||'').slice(0,24),kg:x.kg==null?null:x.kg},s:sets.slice(0,20)});
@@ -1481,7 +1567,7 @@ function submitAll(rows,cb){
 }
 function newTraining(){
   if(!window.confirm(T('confirm_new')))return;
-  DRAFT={v:{},sent:null};saveDraft(true);
+  DRAFT={v:{},r:{},sent:null};saveDraft(true);
   listenPlan();
 }
 

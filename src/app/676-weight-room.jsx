@@ -202,6 +202,62 @@ function wrLifted(a,from,to){
   return{kg:Math.round(kg),n,last};
 }
 
+/* Panodaki "Kaldırılan yük"ün dökümü: gün gün, egzersiz egzersiz, set set; çarpanlar açık.
+   Rakam şaşırttığında koç tahmin yürütmesin, hesabın kendisini görsün. Sayılar wrLifted'la
+   aynı yerden (liftExStats) gelir: dökümün toplamı panodaki rakamla birebir aynıdır. */
+function wrLiftDetail(a,from,to){
+  return(a&&a.liftLog||[]).filter(e=>e&&e.date&&e.date>=from&&e.date<=to)
+    .sort((x,y)=>x.date.localeCompare(y.date))
+    .map(e=>{
+      const ex=(e.ex||[]).map(x=>{
+        const m=liftExMult(x),st=liftExStats(x);
+        const raw=(x.s||[]).reduce((t,[k,r])=>t+k*r,0);
+        return{n:x.n,pl:x.pl||{},s:x.s||[],side:m.side,impl:m.impl,raw,vol:st.vol};
+      });
+      return{date:e.date,ex,vol:liftEntryStats(e).vol};
+    });
+}
+function LiftDetailModal({athlete,from,to,onClose}){
+  const days=wrLiftDetail(athlete,from,to);
+  const total=days.reduce((t,d)=>t+d.vol,0);
+  useEffect(()=>{
+    const k=e=>{if(e.key==='Escape')onClose();};
+    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);
+  },[onClose]);
+  const kgs=v=>Math.round(v).toLocaleString('en-US').replace(/,/g,'.');
+  const rxOf=pl=>[pl.s&&pl.r?`${pl.s} × ${pl.r}`:(pl.r||pl.s||''),pl.l||''].filter(Boolean).join(' · ');
+  return ReactDOM.createPortal(<div className="modal-bg" onClick={onClose}>
+    <div className="modal wrd" role="dialog" aria-modal="true" aria-labelledby="wrd-t" onClick={e=>e.stopPropagation()}>
+      <div className="modal-head">
+        <div style={{minWidth:0}}><h2 id="wrd-t" className="wrd-t">{athlete.name} · {L('Kaldırılan yük','Load lifted')}</h2>
+          <div className="wrd-sub">{fd(from)} – {fd(to)} · {L('toplam dış yük × toplam tekrar','total external load × total reps')}</div></div>
+        <div className="wrd-tot">{kgs(total)}<small> kg</small></div>
+        <button type="button" className="x-btn" onClick={onClose} aria-label={L('Kapat','Close')}>✕</button>
+      </div>
+      <div className="wrd-b">
+        {!days.length&&<div className="wrd-empty">{L('Bu 7 günde girilmiş set yok.','No sets entered in these 7 days.')}</div>}
+        {days.map((d,di)=><section key={di} className="wrd-day">
+          <div className="wrd-dh"><span>{fd(d.date)}</span><b>{kgs(d.vol)} kg</b></div>
+          {d.ex.map((x,xi)=><div key={xi} className="wrd-ex">
+            <div className="wrd-n"><span>{x.n}</span>{rxOf(x.pl)&&<em>{rxOf(x.pl)}</em>}</div>
+            <div className="wrd-sets">{x.s.map(([k,r],si)=><span key={si}>{k>0?liftFmtKg(k):'BW'}×{r}</span>)}</div>
+            <div className="wrd-f">
+              {x.raw>0?<>
+                <span>Σ kg × {L('tekrar','reps')} = {kgs(x.raw)}</span>
+                {x.impl>1&&<span className="m">× 2 {L('alet','implements')}</span>}
+                {x.side>1&&<span className="m">× 2 {L('taraf','sides')}</span>}
+                <b>= {kgs(x.vol)} kg</b>
+              </>:<span>{L('Vücut ağırlığı: hacme girmez','Bodyweight: not counted')}</span>}
+            </div>
+          </div>)}
+        </section>)}
+        <p className="wrd-note">{L('Tekrar taraf başına ("8 e/s"), kg alet başına girilir. "× 2 taraf": programda e/s, each, /bacak, her taraf, 8/8 gibi yazımlar. "× 2 alet": DBs, KBs, 2×16, x2, çift dambıl gibi yazımlar. Vücut ağırlığı hacme girmez.',
+          'Reps are entered per side ("8 e/s"), kg per implement. "× 2 sides": the programme says e/s, each, /leg, per side, 8/8 and the like. "× 2 implements": DBs, KBs, 2×16, x2 and the like. Bodyweight is not counted.')}</p>
+      </div>
+    </div>
+  </div>,document.body);
+}
+
 /* ---- Takvim başlığındaki düğme ---- */
 function WeightRoomButton({team,sync,setData}){
   const user=sync&&sync.user,status=sync&&sync.status;

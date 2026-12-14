@@ -386,7 +386,9 @@ function MonoBar({value}){
    load in the 28-day window. */
 function AthleteLoadBoard({athletes,refDate,teamId}){
   const[lbSort,setLbSort]=useState('load');
+  const[liftOf,setLiftOf]=useState(null);   // dökümü açık sporcu (676 → LiftDetailModal)
   const ref=refDate||fmt(today);
+  const liftFrom=fmt(addD(parseD(ref),-6));
   const days7=Array.from({length:7},(_,i)=>fmt(addD(sow(parseD(ref)),i)));
   const PZ=usePolarTeamRange(teamId,days7[0],days7[6],['exercises']);
   const pById=new Map((PZ.athletes||[]).map(p=>[String(p.athleteId),p]));
@@ -398,7 +400,7 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
       hrz:pwAthZoneWeek(pById.get(String(a.id)),days7),
       /* Kaldırılan yük: aynı 7 günde antrenman günlüğüne (Ağırlık Salonu Modu / lift.html)
          işlenen setlerin hacim yükü: toplam dış yük × toplam tekrar, tek taraf / çift alet çarpanlarıyla (676 → wrLifted). AU değil, kilogram. */
-      lift:wrLifted(a,fmt(addD(parseD(ref),-6)),ref)};
+      lift:wrLifted(a,liftFrom,ref)};
   });
   const maxL7=Math.max(1,...rows.map(r=>r.l7));
   const maxKg=Math.max(1,...rows.map(r=>r.lift.kg));
@@ -418,7 +420,7 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
       <table className="lb-tbl">
         <thead><tr>
           <th>{L('Sporcu','Athlete')}</th><th>{L('7 günlük yük','7-day load')}</th>
-          <th title={L('Ağırlık Salonu Modu\'nda (ve antrenman günlüğünde) girilen setlerden: son 7 günde kaldırılan toplam yük, kg × tekrar','From the sets entered in Weight Room Mode (and the training log): total load lifted in the last 7 days, kg × reps')}>{L('Kaldırılan yük (kg)','Load lifted (kg)')}</th>
+          <th title={L('Ağırlık Salonu Modu\'nda (ve antrenman günlüğünde) girilen setlerden: son 7 günde kaldırılan toplam yük, toplam dış yük × toplam tekrar. Dökümü görmek için rakama tıkla','From the sets entered in Weight Room Mode (and the training log): total load lifted in the last 7 days, total external load × total reps. Click a number for the breakdown')}>{L('Kaldırılan yük (kg)','Load lifted (kg)')}</th>
           {/* Day initials sit under the column label, on the same 27px grid as the
               squares below, so a coach can read which weekday a value belongs to. */}
           <th><div className="lb-rpe-hd">{L('7 günlük RPE','7-day RPE')}
@@ -434,7 +436,9 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
         <tbody>{sorted.map((r,ri)=>{const z=acwrZoneOf(r.acwr,r.has);return(<tr key={ri}>
           <td><div className="lb-ath"><div className="lb-av">{r.a.photo?<img src={mediaSrc(r.a.photo)} alt=""/>:initials(r.name)}</div><div className="lb-nm"><span className="lb-name">{r.name}</span>{r.pos&&<span className="lb-pos">{r.pos}</span>}</div></div></td>
           <td><div className="lb-load"><span className="v">{r.l7?r.l7.toLocaleString('en-US').replace(/,/g,'.'):'·'}</span><span className="lb-bar"><i style={{width:`${Math.min(100,r.l7/maxL7*100)}%`}}/></span></div></td>
-          <td><div className="lb-load lb-lift" title={r.lift.last?L(`${r.lift.n} seans · son: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg`,`${r.lift.n} session(s) · last: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg`):L('Son 7 günde girilmiş set yok','No sets entered in the last 7 days')}>
+          <td><div className={'lb-load lb-lift'+(r.lift.n?' has':'')}
+            {...(r.lift.n?{role:'button',tabIndex:0,onClick:()=>setLiftOf(r.a),onKeyDown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setLiftOf(r.a);}}}:{})}
+            title={r.lift.last?L(`${r.lift.n} seans · son: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg · döküm için tıkla`,`${r.lift.n} session(s) · last: ${fd(r.lift.last.date)} — ${fmtKg(r.lift.last.kg)} kg · click for the breakdown`):L('Son 7 günde girilmiş set yok','No sets entered in the last 7 days')}>
             <span className="v">{fmtKg(r.lift.kg)}{r.lift.kg>0&&<small> kg</small>}</span>
             <span className="lb-bar"><i style={{width:`${Math.min(100,r.lift.kg/maxKg*100)}%`}}/></span></div></td>
           <td><RpeWeekStrip athlete={r.a} refDate={ref}/></td>
@@ -444,6 +448,7 @@ function AthleteLoadBoard({athletes,refDate,teamId}){
         </tr>);})}</tbody>
       </table>
     </div>}
+    {liftOf&&<LiftDetailModal athlete={liftOf} from={liftFrom} to={ref} onClose={()=>setLiftOf(null)}/>}
   </div>);
 }
 

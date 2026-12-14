@@ -96,7 +96,7 @@ function loadApp() {
     'nightSleepMin', 'athLatestTests', 'scRead', 'SC_TECH', 'weekMono', 'athWeekLoads', 'cardCol', 'CARD_COLORS', 'CardColorMenu', 'sesTypeColor', 'sesCardColor', 'SPRESETS',
     'phvOffset', 'phvCompute', 'phvStatus', 'phvAgeAt', 'phvGrowthVelocity', 'isxAnalyse', 'isxSeverity', 'isxDaysLost', 'isxExposure',
     'fvVertical', 'fvSprint', 'fvOptSlope', 'fvJumpHeight', 'phEntries', 'phFilter', 'phTemplates', 'phNorm',
-    'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMult', 'liftExStats', 'liftKgRange', 'liftBestMap', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
+    'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMult', 'liftExStats', 'liftKgRange', 'liftBestMap', 'wrLifted', 'wrLiftDetail', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
     'guardSessions', 'restoreSessionsFrom', 'sesCount', 'liftLocalMedia', 'swapStrings', 'indivSig', 'indivSigRaw', 'indivSigCompact', 'indivHandEdited', 'hasPendingMedia', 'syncSizeReport', 'fmsReadPdf',
     'MV_CATS', 'mvGuessType', 'mvGuessDir', 'mvNormType', 'mvNormDir', 'mvMigrateLibCard', 'mvLibCat', 'aggSessions', 'exTagsFromLib', 'EX_TYPES', 'SUB_TYPES', 'EX_EXTRA_FILTERS', 'ptLibFiling', 'ptAlignToLib', 'setExerciseTags', 'registerLibTags', 'getLibItems', 'tdItems', 'TEST_CATALOG', 'CMP_METRICS', 'CMP_METRIC_TEST',
     'tryoutTestRecord', 'tryoutPicked', 'tryoutHas', 'tryoutReadout', 'tryoutValText', 'tryoutTestCatalog', 'tryoutTestDef', 'testTook', 'tryoutFmsObj', 'fmsCalc'];
@@ -2088,6 +2088,17 @@ group('16 — Seçilen model gerçekten tele gidiyor');
         { name: 'DB Bench Press', sets: '3', reps: '8', load: '70% 1RM DBs' },
         { name: 'Back Squat', sets: '3', reps: '5', load: '100 kg' }] }] }] } } };
     const p2 = A.liftPlanForDay(ath2, D2).items;
+    {
+      const a3 = { liftLog: [
+        { id: '1', date: '2026-09-20', ex: [rfess, { n: 'Back Squat', pl: { s: '2', r: '5', l: '100 kg' }, s: [[100, 5], [100, 4]] }] },
+        { id: '2', date: '2026-09-22', ex: [{ n: 'Push-up', pl: { s: '2', r: '10' }, s: [[0, 10], [0, 12]] }] },
+        { id: '3', date: '2026-09-01', ex: [rfess] }] };
+      const dt = A.wrLiftDetail(a3, '2026-09-16', '2026-09-22'), lf = A.wrLifted(a3, '2026-09-16', '2026-09-22');
+      const sum = dt.reduce((t, d) => t + d.vol, 0), r0 = dt[0] && dt[0].ex[0];
+      check('pano dökümü: pencere dışı gün yok, toplam panodaki rakamla aynı, çarpanlar ve ham Σ kg×tekrar açık',
+        dt.length === 2 && sum === lf.kg && lf.kg === 2048 + 900 && r0.raw === 512 && r0.side === 2 && r0.impl === 2 && r0.vol === 2048
+        && dt[1].ex[0].raw === 0 && dt[1].vol === 0, JSON.stringify({ sum, lf, dt }));
+    }
     check('plan: aralıkta kg yok + "kr" ipucu; %1RM dambıl başına; düz kg satırında "kr" alanı yok (damga değişmez)',
       p2[0].kg === null && p2[0].kr === '14–18' && p2[1].kg === 20 && p2[2].kg === 100 && !('kr' in p2[2]), JSON.stringify(p2));
   }
