@@ -4,8 +4,10 @@
    Kuvvet antrenmanında salonda tek bir tablet durur. Sporcu setini bitirince tablete gelir,
    kendi kartına dokunur, o günkü programında yazan egzersizlerin altına set set kaldırdığı
    kiloyu girer. Antrenman bitince koç "Antrenmanı sonlandır"a basar: her sporcunun girdiği
-   setler tek bir günlük kaydı olarak gönderilir ve kaldırılan toplam yük (kg × tekrar)
-   Sporcu Yük Panosu'nda görünür.
+   setler tek bir günlük kaydı olarak gönderilir ve kaldırılan toplam yük (toplam dış yük ×
+   toplam tekrar) Sporcu Yük Panosu'nda görünür. Tek taraflı ("8 e/s") ve çift aletli
+   ("14-18 kg DBs") egzersizlerde sporcu taraf başına tekrarı ve dambıl başına kiloyu görür
+   ve girer; çarpanlar hesapta uygulanır (675 → liftMult).
 
      1) YAYIN    Takvim'deki "Ağırlık Salonu Modu" düğmesi o günün (2 gün öncesinden 6 gün sonrasına)
                  programını TEK bir dokümana yazar: `lift_plans/<token>__wr_<tarih>`.
@@ -25,7 +27,8 @@
                  LiftInbox) bunu sporcunun `liftLog` kaydına işler; aynı gün + aynı plan için
                  ikinci gönderim birincinin ÜZERİNE yazar, yeni satır açmaz.
      4) PANO     AthleteLoadBoard (080) "Kaldırılan yük" sütunu: tahtadaki 7 günde
-                 liftLog'daki setlerin kg × tekrar toplamı (wrLifted).
+                 liftLog'daki setlerin hacim yükü (wrLifted → liftEntryStats; tek taraf ve
+                 çift alet çarpanlarıyla).
 
    Otomatik yayın (WeightRoomSync) yalnızca koç düğmeye bir kez bastıktan sonra açılır
    (`team.checkin.wr`); değişmeyen doküman yeniden yazılmaz (içerik damgası).
@@ -125,6 +128,7 @@ async function wrBuildDoc(uid,team,token,date){
         ik=imgKey.get(raw);
       }
       const row={k:it.k,n:it.n,b:it.b,ss:it.ss,s:it.s,r:it.r,l:it.l,kg:it.kg,note:it.note,img:ik};
+      if(it.kr)row.kr=it.kr;
       if(ph){row.ph=ph;if(pn)row.pn=pn;}
       rows.push(row);
     }
@@ -186,7 +190,7 @@ async function publishWeightRoom(uid,team,token,opts){
 }
 
 /* ---- Pano: kaldırılan yük ---- */
-/* [from, to] aralığında liftLog'daki setlerin kg × tekrar toplamı, seans sayısı ve son seans. */
+/* [from, to] aralığında liftLog'daki setlerin hacim yükü (toplam dış yük × toplam tekrar), seans sayısı ve son seans. */
 function wrLifted(a,from,to){
   let kg=0,n=0,last=null;
   (a&&a.liftLog||[]).forEach(e=>{

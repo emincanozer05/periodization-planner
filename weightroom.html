@@ -282,6 +282,8 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .rx span i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .rx span.t{background:var(--accent-bg);box-shadow:inset 0 0 0 1px rgba(0,147,231,.45)}
 .rx span.t i{color:var(--accent2)}
+.rx span.u{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--green);background:rgba(31,223,106,.10)}
+.ex-hint{margin-top:9px;font-size:12.5px;line-height:1.45;font-weight:600;color:var(--muted)}
 .cnote{margin-top:12px;padding:10px 13px 11px;border-radius:10px;background:rgba(255,255,255,.035);box-shadow:inset 3px 0 0 var(--accent)}
 .cnote-l{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2)}
 .cnote-t{margin-top:3px;font-size:14px;color:var(--text2);line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
@@ -295,7 +297,7 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
   font-family:inherit;font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
 .set input::-webkit-outer-spin-button,.set input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .set input::placeholder{color:rgba(255,255,255,.22);font-weight:700}
-.set-in span{font-size:12px;font-weight:800;color:var(--muted)}
+.set-in span{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
 .set:focus-within{background:#323c45;box-shadow:0 0 0 2px var(--accent)}
 .set.on{background:rgba(31,223,106,.10);box-shadow:inset 0 0 0 1.5px rgba(31,223,106,.6)}
 .set.on .set-l{color:var(--green)}
@@ -629,7 +631,8 @@ var I18N={
     k_ath:'Sporcu',k_sets:'Girilen set',k_kg:'Toplam yük',squad:'Kadro',squad_s:'Kartına dokun',
     sets_of:'{a}/{b} set',noprog:'Program yok',done:'Tamam',back:'Kadro',
     total:'Toplam yük',sets:'Set',set:'Set',reps:'Tekrar',target:'Hedef',note:'Koçun notu',noimg:'Görsel yok',
-    blk:'Blok',ex_foot:'Bu egzersizde {kg} kg',ex_norep:'Programda tekrar sayısı yazmıyor: bu setler toplam yüke katılmıyor.',
+    blk:'Blok',ex_foot:'Bu egzersizde {kg} kg',kg_each:'kg/adet',per_side:'Her taraf',
+    hint_side:'Tekrar her taraf için: toplam yüke iki taraf da sayılır.',hint_impl:'Tek dambılın / kettlebell\'ın kilosunu gir: toplam yüke ikisi de sayılır.',ex_norep:'Programda tekrar sayısı yazmıyor: bu setler toplam yüke katılmıyor.',
     save_back:'Kaydet · kadroya dön',saved_auto:'Girdiğin her kilo bu tablette hemen saklanıyor.',
     end:'Antrenmanı sonlandır',end_t:'Antrenmanı sonlandır',end_s:'Her sporcunun girdiği setler kaydedilir; kaldırılan toplam yük CoachOS\'ta Sporcu Yük Panosu\'na yazılır.',
     cancel:'Vazgeç',send:'Kaydet ve gönder',sending:'Gönderiliyor…',nothing:'Henüz hiçbir sete kilo girilmedi.',
@@ -658,7 +661,8 @@ var I18N={
     k_ath:'Athletes',k_sets:'Sets logged',k_kg:'Total load',squad:'Squad',squad_s:'Tap your card',
     sets_of:'{a}/{b} sets',noprog:'No programme',done:'Done',back:'Squad',
     total:'Total load',sets:'Sets',set:'Set',reps:'Reps',target:'Target',note:'Coach\'s note',noimg:'No image',
-    blk:'Block',ex_foot:'{kg} kg on this exercise',ex_norep:'The programme has no rep count here: these sets are not added to the total load.',
+    blk:'Block',ex_foot:'{kg} kg on this exercise',kg_each:'kg each',per_side:'Each side',
+    hint_side:'Reps are per side: both sides count toward the total load.',hint_impl:'Enter the load of one dumbbell / kettlebell: both count toward the total load.',ex_norep:'The programme has no rep count here: these sets are not added to the total load.',
     save_back:'Save · back to squad',saved_auto:'Every load you type is stored on this tablet right away.',
     end:'End training',end_t:'End training',end_s:'Each athlete\'s sets are saved; the total load lifted is written to the Athlete Load Board in CoachOS.',
     cancel:'Cancel',send:'Save and send',sending:'Sending…',nothing:'No load has been entered on any set yet.',
@@ -802,12 +806,27 @@ function repsOf(x){
   if(/^(s\b|sn|sec|saniye|dk|min|m\b|mt|metre|meter|yd|"|')/.test(rest))return null;
   var n=parseInt(m[1],10);return n>=1&&n<=100?n:null;
 }
+/* Tek taraflı ("8 e/s") ve çift aletli ("14-18 kg DBs") egzersizler: sporcu taraf başına
+   tekrarı ve alet başına kiloyu girer, hacim = toplam dış yük × toplam tekrar. CoachOS'taki
+   liftMult (src/app/675-lift-log.jsx) ile BİREBİR aynı; validator-test ikisini karşılaştırır. */
+function liftMult(r,l){
+  var t=String(r==null?'':r).trim().toLowerCase(),u=String(l==null?'':l).trim().toLowerCase();
+  var side=1,impl=1,m=t.match(/^(\d+)\s*[\/+]\s*(\d+)(?!\d)/);
+  if(m&&m[1]===m[2])side=2;
+  else if(/(^|[^a-z])(e\s*\/\s*[slah]|each|ea|es|per\s*(side|leg|arm|hand)|l\s*\/\s*r|r\s*\/\s*l)([^a-z]|$)/.test(t)
+    ||/\/\s*(taraf|bacak|kol|yan|side|leg|arm)|her\s+(bir\s+)?(taraf|bacak|kol|yan|el)|sa[gğ]\s*\/\s*sol|sol\s*\/\s*sa[gğ]/.test(t))side=2;
+  if(/(^|[^a-z])(dbs|kbs|dumbbells|kettlebells|pair)([^a-z]|$)|damb[ıi]llar|(^|[^\d.])2\s*[x×*]\s*\d|(^|[^\d.])2\s*(db|kb|damb[ıi]l|dumbbell|kettlebell)|\d\s*(kg)?\s*[x×*]\s*2(?!\d)|[çc]ift\s*(damb[ıi]l|dumbbell|db|kb|kettlebell)|her\s+el(de)?([^a-zığüşöç]|$)|(each|per)\s+hand|e\s*\/\s*h([^a-z]|$)|\/\s*el([^a-zığüşöç]|$)/.test(u))impl=2;
+  return{side:side,impl:impl};
+}
+function multOf(x){return liftMult(x&&x.r,x&&x.l);}
+function unitOf(x){return multOf(x).impl>1?T('kg_each'):'kg';}
 /* Girilen değer: boş → null, geçersiz → NaN (gönderilmez), 0–1000 kg. */
 function num(v){if(v==null)return null;var t=String(v).trim().replace(',','.');if(t==='')return null;var n=Number(t);return isFinite(n)&&n>=0&&n<=1000?n:NaN;}
 function vals(a,x){var o=DRAFT.v[a.id];return (o&&o[exKey(x)])||[];}
 function exStats(a,x){
   var n=setsOf(x),r=repsOf(x),v=vals(a,x),done=0,kg=0;
-  for(var i=0;i<n;i++){var q=num(v[i]);if(q!=null&&!isNaN(q)){done++;if(r)kg+=q*r;}}
+  var mu=multOf(x);
+  for(var i=0;i<n;i++){var q=num(v[i]);if(q!=null&&!isNaN(q)){done++;if(r)kg+=q*mu.impl*r*mu.side;}}
   return{n:n,r:r,done:done,kg:kg};
 }
 function athStats(a){
@@ -1059,7 +1078,7 @@ function backBtn(label){return el('button',{type:'button',class:'back',onclick:b
 
 /* Bir egzersiz kartı: solda görsel, sağda reçete, koçun notu ve setler. onChange: her girişte. */
 function exCard(a,x,xi,inputs,onChange){
-  var src=imgOf(x),n=setsOf(x),r=repsOf(x);
+  var src=imgOf(x),n=setsOf(x),r=repsOf(x),mu=multOf(x),unit=unitOf(x);
   var imgBox;
   var noImg=function(){return el('div',{class:'ex-img none'},[el('b',{text:initials(x.n)}),el('em',{text:T('noimg')})]);};
   if(src){
@@ -1072,6 +1091,7 @@ function exCard(a,x,xi,inputs,onChange){
   var rx=el('div',{class:'rx'},[
     el('span',null,[el('i',{text:T('sets')}),String(x.s||n)]),
     x.r?el('span',null,[el('i',{text:T('reps')}),String(x.r)]):null,
+    mu.side>1?el('span',{class:'u'},[T('per_side')]):null,
     (x.kg!=null||x.l)?el('span',{class:'t'},[el('i',{text:T('target')}),x.kg!=null?fmtN(x.kg)+' kg':String(x.l)]):null
   ]);
   var setsBox=el('div',{class:'sets'});
@@ -1080,6 +1100,7 @@ function exCard(a,x,xi,inputs,onChange){
     x.b&&!x.ph?el('div',{class:'ex-b',text:x.b}):null,
     el('div',{class:'ex-n',text:x.n}),rx,
     x.note?el('div',{class:'cnote'},[el('div',{class:'cnote-l',text:T('note')}),el('div',{class:'cnote-t',text:x.note})]):null,
+    (mu.side>1||mu.impl>1)?el('div',{class:'ex-hint',text:[mu.side>1?T('hint_side'):'',mu.impl>1?T('hint_impl'):''].filter(Boolean).join(' ')}):null,
     setsBox,foot])]);
   function refreshFoot(){
     var es=exStats(a,x);
@@ -1093,7 +1114,7 @@ function exCard(a,x,xi,inputs,onChange){
     var q=num(v);
     var box=el('label',{class:'set'+(q!=null&&!isNaN(q)?' on':'')+(q!=null&&isNaN(q)?' bad':'')});
     var inp=el('input',{type:'text',inputmode:USE_PAD?'none':'decimal',enterkeyhint:'next',autocomplete:'off',
-      placeholder:x.kg!=null?fmtN(x.kg):'—','aria-label':x.n+' · '+T('set')+' '+(i+1)+' · kg'});
+      placeholder:x.kg!=null?fmtN(x.kg):(x.kr||'—'),'aria-label':x.n+' · '+T('set')+' '+(i+1)+' · '+unit});
     inp.value=v;
     inp._wr={a:a,x:x,i:i,inputs:inputs};
     inp.addEventListener('input',function(){
@@ -1111,7 +1132,7 @@ function exCard(a,x,xi,inputs,onChange){
     });
     inputs.push(inp);
     box.appendChild(el('div',{class:'set-l'},[el('span',{text:T('set')+' '+(i+1)}),el('span',{class:'ok'})]));
-    box.appendChild(el('div',{class:'set-in'},[inp,el('span',{text:'kg'})]));
+    box.appendChild(el('div',{class:'set-in'},[inp,el('span',{text:unit})]));
     setsBox.appendChild(box);
   })(i);
   refreshFoot();
@@ -1296,7 +1317,7 @@ function padBtn(cls,label,fn,aria){
   return b;
 }
 function padBuild(){
-  var val=el('b'),ex=el('div',{class:'pad-ex'}),set=el('div',{class:'pad-set'}),quick=el('div',{class:'pad-q'});
+  var val=el('b'),unit=el('span',{text:'kg'}),ex=el('div',{class:'pad-ex'}),set=el('div',{class:'pad-set'}),quick=el('div',{class:'pad-q'});
   var keys=el('div',{class:'pad-keys'});
   ['1','2','3','4','5','6','7','8','9','sep','0','del'].forEach(function(k){
     if(k==='del'){var ic=el('span',{'aria-hidden':'true'});
@@ -1308,11 +1329,11 @@ function padBuild(){
   var nextB=padBtn('pa next','',padNext);
   var doneB=padBtn('pa done',T('pad_done'),padClose);
   var node=el('div',{class:'pad',role:'group','aria-label':T('pad_lbl')},[el('div',{class:'pad-in'},[
-    el('div',{class:'pad-ctx'},[ex,set,el('div',{class:'pad-val'},[val,el('span',{text:'kg'})]),quick]),
+    el('div',{class:'pad-ctx'},[ex,set,el('div',{class:'pad-val'},[val,unit]),quick]),
     keys,
     el('div',{class:'pad-act'},[nextB,doneB])])]);
   document.body.appendChild(node);
-  return{node:node,val:val,ex:ex,set:set,quick:quick,nextB:nextB,inp:null,fresh:true};
+  return{node:node,val:val,unit:unit,ex:ex,set:set,quick:quick,nextB:nextB,inp:null,fresh:true};
 }
 function padOpen(inp){
   if(!USE_PAD||!inp||!inp._wr)return;
@@ -1320,6 +1341,7 @@ function padOpen(inp){
   var w=inp._wr;
   PAD.inp=inp;PAD.fresh=true;
   PAD.ex.textContent=w.x.n;
+  PAD.unit.textContent=unitOf(w.x);
   PAD.set.textContent=T('set')+' '+(w.i+1)+' / '+setsOf(w.x)+(w.x.r?' · '+String(w.x.r)+' '+T('reps').toLowerCase():'');
   PAD.quick.innerHTML='';
   var prev=w.i>0?num(vals(w.a,w.x)[w.i-1]):null;
