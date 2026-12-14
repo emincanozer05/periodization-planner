@@ -496,7 +496,10 @@ function PgJump({items,curId,isTpl,onPick}){
 
 /* ---- Sekme ---------------------------------------------------------------------- */
 /* ---- Yazdır: küçük seçim menüsü (görselsiz / görsel ile) ---------------------------- */
-function PgPrintBtn({onPrint}){
+/* Also used by the Individualization sheet's bar (640): `label` / `title` / `disabled`
+   for its own wording, `right` to open the box leftwards from the button's right edge
+   where the button sits at the right end of a row. */
+function PgPrintBtn({onPrint,label,title,disabled,right}){
   const[open,setOpen]=useState(false);
   const ref=useRef(null);
   useEffect(()=>{
@@ -507,10 +510,12 @@ function PgPrintBtn({onPrint}){
     return()=>{document.removeEventListener('mousedown',out);document.removeEventListener('touchstart',out);document.removeEventListener('keydown',esc);};
   },[open]);
   const go=w=>{setOpen(false);onPrint(w);};
+  useEffect(()=>{if(disabled)setOpen(false);},[disabled]);
   return(<div className={'pg-pr'+(open?' open':'')} ref={ref}>
-    <button type="button" className="btn sec sm" aria-haspopup="menu" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
-      <PgIc d={PG_IC.print} size={14}/>{L('Yazdır','Print')}</button>
-    {open&&<div className="pg-pr-m" role="menu">
+    <button type="button" className="btn sec sm" aria-haspopup="menu" aria-expanded={open} disabled={disabled} title={title}
+      onClick={()=>setOpen(o=>!o)}>
+      <PgIc d={PG_IC.print} size={14}/>{label||L('Yazdır','Print')}</button>
+    {open&&<div className={'pg-pr-m'+(right?' right':'')} role="menu">
       <button type="button" role="menuitem" onClick={()=>go(false)}>{L('Görselsiz','Without images')}</button>
       <button type="button" role="menuitem" onClick={()=>go(true)}>{L('Görsel ile','With images')}</button>
     </div>}

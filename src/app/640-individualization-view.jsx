@@ -182,6 +182,10 @@ function IndividualizationView({data,team,updateTeam,weeks}){
     return{...ses,blocks:(ses.blocks||[]).map(b=>({...b,exercises:(b.exercises||[]).map(e=>
       e.image?e:{...e,image:pics[String(e.name||'').trim().toLowerCase()]||''})}))};
   };
+  /* Stepping a day back or forward goes through the same door as the date box: the
+     source pick and the athlete selection belong to the day and are dropped with it. */
+  const goTo=d=>{setDate(d);setSrcKey('');setSel(null);};
+  const goDay=n=>goTo(fmt(addD(parseD(date),n)));
   const printSquad=withImages=>{
     if(!printable.length){setToast(L('Takvime yazılmış program yok — önce programları onaylayıp takvime yaz.','No programme has been written to a calendar yet — approve and write them first.'));return;}
     const missing=athletes.filter(a=>chosen.includes(a.id)&&!written[a.id]).map(a=>a.name||a.id);
@@ -425,7 +429,15 @@ function IndividualizationView({data,team,updateTeam,weeks}){
       {/* Moving to another day drops the source pick with it: the program belongs to the
           day, and a template chosen for Monday must not still be sitting in the box —
           ready for the button — when the coach steps onto a Tuesday that has no plan. */}
-      <div className="iv-f"><label>{L('Tarih','Date')}</label><input type="date" value={date} onChange={e=>{setDate(e.target.value);setSrcKey('');setSel(null);}}/></div>
+      <div className="iv-f"><label>{L('Tarih','Date')}</label>
+        <div className="iv-datenav">
+          <button type="button" className="iv-daybtn" onClick={()=>goDay(-1)}
+            aria-label={L('Önceki gün','Previous day')} title={L('Önceki gün','Previous day')}>‹</button>
+          <input type="date" value={date} onChange={e=>{if(e.target.value)goTo(e.target.value);}}/>
+          <button type="button" className="iv-daybtn" onClick={()=>goDay(1)}
+            aria-label={L('Sonraki gün','Next day')} title={L('Sonraki gün','Next day')}>›</button>
+        </div>
+      </div>
       <div className="iv-f grow"><label>{L('Kaynak program','Source program')}</label>
         <select value={activeKey} onChange={e=>{setSrcKey(e.target.value);setSel(null);}}>
           {/* With a team session on the date the box holds it and needs no placeholder.
@@ -448,13 +460,10 @@ function IndividualizationView({data,team,updateTeam,weeks}){
           {src&&src.ath?<>↺ {L('Bireyselleştirmeyi geri al','Undo individualization')}</>:<>✕ {L('Takvimden kaldır','Remove from calendars')}</>}</button>}
         {/* Everyone selected above, as one printout: each athlete's programme from their own
             calendar, one document. Counts only the athletes who have one written. */}
-        <button className="btn sec sm" onClick={()=>printSquad(false)} disabled={!printable.length}
-          title={L('Seçili sporcuların takvimine yazılmış programlarını tek belgede yazdırır ya da PDF olarak kaydeder (her sporcu ayrı sayfada).',
-            'Prints the programmes written to the selected athletes\' calendars as one document, or saves it as a PDF (one athlete per page).')}>
-          🖨 {L(`Sporcuların Antrenman Çıktısını Al (${printable.length})`,`Print all athletes' programmes (${printable.length})`)}</button>
-        <button className="btn sec sm" onClick={()=>printSquad(true)} disabled={!printable.length}
-          title={L('Aynı çıktı, egzersiz görselleriyle (küçük).','The same printout, with the exercise pictures (small).')}>
-          🖨 {L('Yazdır (Görselli)','Print (with images)')}</button>
+        <PgPrintBtn right onPrint={printSquad} disabled={!printable.length}
+          label={L(`Yazdır (${printable.length})`,`Print (${printable.length})`)}
+          title={L('Seçili sporcuların takvimine yazılmış programlarını tek belgede yazdırır ya da PDF olarak kaydeder (her sporcu ayrı sayfada) — görsel ile ya da görselsiz.',
+            'Prints the programmes written to the selected athletes\' calendars as one document, or saves it as a PDF (one athlete per page) — with or without the exercise pictures.')}/>
       </div>
       {toast&&<div className="iv-toast">{toast}</div>}
       <div className="help" style={{width:'100%',margin:0}}>

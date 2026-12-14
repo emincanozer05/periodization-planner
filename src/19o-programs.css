@@ -329,6 +329,7 @@
 .pg-pr-m{position:absolute;z-index:40;top:calc(100% + 4px);left:0;min-width:150px;display:flex;flex-direction:column;padding:4px;
   background:var(--elevated,var(--panel));border:1px solid var(--pg-line2,var(--border2));border-radius:var(--pg-r,8px);
   box-shadow:0 14px 34px -10px rgba(0,0,0,.55);animation:pgDdIn .14s var(--ease-out,ease) both}
+.pg-pr-m.right{left:auto;right:0}
 .pg-pr-m button{display:flex;align-items:center;min-height:30px;padding:0 10px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;
   color:var(--text2);text-align:left;white-space:nowrap;background:transparent;border:0;border-radius:var(--pg-rs,6px)}
 .pg-pr-m button:hover,.pg-pr-m button:focus-visible{background:var(--hover);color:var(--text);outline:none}
