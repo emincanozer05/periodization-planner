@@ -52059,6 +52059,8 @@ function buildIndivPlan(src,ath,ctx){
          same way, so one athlete can be pointed at a different clip without the
          template — or anyone else's sheet — moving. */
       link:pick('link',base.link||''),
+      /* Kaldırılan yükün çarpan seçimi (Alet / Tekrar, 675 → liftMultFor): şablonun satırından gelir. */
+      liftImpl:pick('liftImpl',base.liftImpl||''),liftSide:pick('liftSide',base.liftSide||''),
       // Which phase of the session the row belongs to — the source block's answer.
       phase:exPhase(base),
       description:base.description,image:base.image,
@@ -52372,6 +52374,7 @@ function planToSession(plan,src,dateKey,srcKey){
          individualized, and an approved substitution had nowhere to record the option
          the coach kept beside it. */
       ...(r.alt&&typeof r.alt==='object'?{alt:r.alt}:{}),
+      ...(r.liftImpl==='1'||r.liftImpl==='2'?{liftImpl:r.liftImpl}:{}),...(r.liftSide==='1'||r.liftSide==='2'?{liftSide:r.liftSide}:{}),
       changed:!!r.changedName,fromName:r.base.name||''};});
   /* The session's own line comes off the athlete's sheet — the coach may have rewritten
      any of the six fields for this athlete — and falls back to the source session's
@@ -55514,6 +55517,9 @@ function diMovePatterns(v){
     /* The coach took the category off this row on purpose: it stays uncategorised even when the
        library files its exercise (the table aligns every other row to the library). */
     if(id===''&&obj.noCat===true)o.noCat=true;
+    /* Kaldırılan yükün çarpan seçimi (kartın Alet / Tekrar düğmeleri, 675 → liftMultFor): '1' | '2', yoksa yok. */
+    if(obj.liftImpl==='1'||obj.liftImpl==='2')o.liftImpl=obj.liftImpl;
+    if(obj.liftSide==='1'||obj.liftSide==='2')o.liftSide=obj.liftSide;
     const ar=(obj.alt&&typeof obj.alt==='object')?obj.alt:{name:obj.alt};
     o.alt={name:txt(ar.name,120)};
     DI_MOVE_DOSE.forEach(k=>{o.alt[k]=txt(ar[k],40);});
@@ -56136,6 +56142,7 @@ function diManualProgram(instr,libMap,sessionName){
       why:t(p.note),basis:[],exPattern:exPat,exPlane:exPlane,exDir:exDir,noPat:!row,superset:p.superset||'',link:t(p.link),
       /* The picture put on the row, so the calendar and the printout show that one and not the library's. */
       image:p.image||'',
+      ...(p.liftImpl?{liftImpl:p.liftImpl}:{}),...(p.liftSide?{liftSide:p.liftSide}:{}),
       ...(altName?{alt:{name:altName,pattern:exPat,plane:exPlane,
         sets:String(al.sets||'').trim(),reps:String(al.reps||'').trim(),duration:String(al.duration||'').trim(),
         tempo:String(al.tempo||'').trim(),rpe:String(al.rpe||'').trim(),load:String(al.load||'').trim(),
@@ -56655,6 +56662,7 @@ function diProgramPlan(plan,program,pct){
       dir:e.noPat?'':(e.exDir||''),noPat:!!e.noPat,link:e.link||'',
       description:why,image:e.image||'',changedName:false,
       ...(e.alt?{alt:e.alt}:{}),
+      ...(e.liftImpl?{liftImpl:e.liftImpl}:{}),...(e.liftSide?{liftSide:e.liftSide}:{}),
       note:e.distance?String(e.distance):''};
   };
   const name=String((program&&program.session_name)||'').trim();
@@ -56901,7 +56909,10 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
             a_name:a.name,a_sets:a.sets,a_reps:a.reps,a_duration:a.duration,a_tempo:a.tempo,a_rpe:a.rpe,a_load:a.load,
             a_rest:a.rest,a_link:a.link,tagP:ck,tagS:(p.type||[])[0]||'',tagD:(p.direction||[])[0]||'',
             typeOpts:ptTypeOpts(ck),typeVal:(p.type||[])[0]||'',
-            canUp:n>0,canDown:n<at.length-1};})};
+            canUp:n>0,canDown:n<at.length-1,
+            /* Kartın Alet / Tekrar seçimi (242 → PtSeg, 675 → liftMultFor); takvimdeki kartla aynı. */
+            ...(String(p.exercise||'').trim()?(()=>{const mu=liftMultFor(p.exercise,p.reps,p.load,p);
+              return{li:String(p.liftImpl||''),ls:String(p.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side};})():{})};})};
       return g;
     });
     /* What a library exercise says about the row it lands on: its category, type and direction.

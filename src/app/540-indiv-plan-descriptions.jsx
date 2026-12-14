@@ -58,6 +58,8 @@ function buildIndivPlan(src,ath,ctx){
          same way, so one athlete can be pointed at a different clip without the
          template — or anyone else's sheet — moving. */
       link:pick('link',base.link||''),
+      /* Kaldırılan yükün çarpan seçimi (Alet / Tekrar, 675 → liftMultFor): şablonun satırından gelir. */
+      liftImpl:pick('liftImpl',base.liftImpl||''),liftSide:pick('liftSide',base.liftSide||''),
       // Which phase of the session the row belongs to — the source block's answer.
       phase:exPhase(base),
       description:base.description,image:base.image,
@@ -371,6 +373,7 @@ function planToSession(plan,src,dateKey,srcKey){
          individualized, and an approved substitution had nowhere to record the option
          the coach kept beside it. */
       ...(r.alt&&typeof r.alt==='object'?{alt:r.alt}:{}),
+      ...(r.liftImpl==='1'||r.liftImpl==='2'?{liftImpl:r.liftImpl}:{}),...(r.liftSide==='1'||r.liftSide==='2'?{liftSide:r.liftSide}:{}),
       changed:!!r.changedName,fromName:r.base.name||''};});
   /* The session's own line comes off the athlete's sheet — the coach may have rewritten
      any of the six fields for this athlete — and falls back to the source session's

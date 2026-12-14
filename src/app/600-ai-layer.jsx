@@ -358,6 +358,9 @@ function diMovePatterns(v){
     /* The coach took the category off this row on purpose: it stays uncategorised even when the
        library files its exercise (the table aligns every other row to the library). */
     if(id===''&&obj.noCat===true)o.noCat=true;
+    /* Kaldırılan yükün çarpan seçimi (kartın Alet / Tekrar düğmeleri, 675 → liftMultFor): '1' | '2', yoksa yok. */
+    if(obj.liftImpl==='1'||obj.liftImpl==='2')o.liftImpl=obj.liftImpl;
+    if(obj.liftSide==='1'||obj.liftSide==='2')o.liftSide=obj.liftSide;
     const ar=(obj.alt&&typeof obj.alt==='object')?obj.alt:{name:obj.alt};
     o.alt={name:txt(ar.name,120)};
     DI_MOVE_DOSE.forEach(k=>{o.alt[k]=txt(ar[k],40);});
@@ -980,6 +983,7 @@ function diManualProgram(instr,libMap,sessionName){
       why:t(p.note),basis:[],exPattern:exPat,exPlane:exPlane,exDir:exDir,noPat:!row,superset:p.superset||'',link:t(p.link),
       /* The picture put on the row, so the calendar and the printout show that one and not the library's. */
       image:p.image||'',
+      ...(p.liftImpl?{liftImpl:p.liftImpl}:{}),...(p.liftSide?{liftSide:p.liftSide}:{}),
       ...(altName?{alt:{name:altName,pattern:exPat,plane:exPlane,
         sets:String(al.sets||'').trim(),reps:String(al.reps||'').trim(),duration:String(al.duration||'').trim(),
         tempo:String(al.tempo||'').trim(),rpe:String(al.rpe||'').trim(),load:String(al.load||'').trim(),
@@ -1499,6 +1503,7 @@ function diProgramPlan(plan,program,pct){
       dir:e.noPat?'':(e.exDir||''),noPat:!!e.noPat,link:e.link||'',
       description:why,image:e.image||'',changedName:false,
       ...(e.alt?{alt:e.alt}:{}),
+      ...(e.liftImpl?{liftImpl:e.liftImpl}:{}),...(e.liftSide?{liftSide:e.liftSide}:{}),
       note:e.distance?String(e.distance):''};
   };
   const name=String((program&&program.session_name)||'').trim();

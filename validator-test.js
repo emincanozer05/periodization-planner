@@ -1587,6 +1587,18 @@ group('16 — Seçilen model gerçekten tele gidiyor');
       e[0].description === 'Derinlik kontrollü' && e[0].alt.sets === '3' && e[0].alt.reps === '8' && e[0].alt.load === '60% 1RM' &&
       e[0].link === 'https://x.test/s', JSON.stringify(e.map(x => [x.name, x.pattern, x.plane, x.superset])));
 
+    {
+      /* Bireyselleştirme tablosundaki Alet / Tekrar seçimi takvime kadar gidiyor; geçersiz değer düşüyor. */
+      const lr = A.diMovePatterns([row('knee_dominant', 'Bulgarian Split Squat', { sets: '3', reps: '8', load: '16 kg', liftImpl: '2', liftSide: '2' }),
+        row('hip_dominant', 'Romanian Deadlift', { liftImpl: '3', liftSide: '' })]);
+      check('tablo: Alet / Tekrar seçimi ("1" / "2") saklanıyor, geçersizi ve boşu düşüyor',
+        lr[0].liftImpl === '2' && lr[0].liftSide === '2' && !('liftImpl' in lr[1]) && !('liftSide' in lr[1]), JSON.stringify(lr.map(x => [x.liftImpl, x.liftSide])));
+      const lp = A.diProgramPlan({ blocks: [], meta: { name: 'X' }, rd: { score: 4 }, band: null, posGroup: '', changed: 0 }, A.diManualProgram({ patterns: lr }, libMap, 'X'), 0);
+      const le = A.planToSession(lp, { name: 'S', time: '09:00', blocks: [] }, TODAY, 'k').blocks[0].exercises;
+      check('takvime gidince Alet / Tekrar seçimi satırda; seçilmeyende alan yok',
+        le[0].liftImpl === '2' && le[0].liftSide === '2' && !('liftImpl' in le[1]) && !('liftSide' in le[1]), JSON.stringify(le.map(x => [x.name, x.liftImpl, x.liftSide])));
+    }
+
     /* Parmak izi: programın kendisi değil, kısa bir özet (bir hesapta verinin %81'i bu alandı).
        Elle düzenleme algısı eski uzun izde de, özette de aynı kararı vermeli. */
     {
