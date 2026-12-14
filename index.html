@@ -4813,6 +4813,13 @@ header{background:var(--bg2)!important}
 .iv-f{display:flex;flex-direction:column;gap:5px;min-width:0}
 .iv-f>label{font-size:10px;font-family:'IBM Plex Mono',ui-monospace,monospace;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
 .iv-f.grow{flex:1 1 260px}
+.iv-datenav{display:flex;align-items:stretch;gap:4px}
+.iv-datenav>input{min-width:0}
+.iv-daybtn{flex:0 0 auto;width:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  background:var(--elevated);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text2);
+  font-family:inherit;font-size:20px;font-weight:600;line-height:1;padding:0 0 2px;transition:background .12s,border-color .12s,color .12s}
+.iv-daybtn:hover{border-color:var(--dim);color:var(--text)}
+.iv-daybtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .iv-static{font-size:13px;color:var(--text);font-weight:600;padding:8px 0}
 .iv-frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
 
@@ -11983,6 +11990,7 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .pg-pr-m{position:absolute;z-index:40;top:calc(100% + 4px);left:0;min-width:150px;display:flex;flex-direction:column;padding:4px;
   background:var(--elevated,var(--panel));border:1px solid var(--pg-line2,var(--border2));border-radius:var(--pg-r,8px);
   box-shadow:0 14px 34px -10px rgba(0,0,0,.55);animation:pgDdIn .14s var(--ease-out,ease) both}
+.pg-pr-m.right{left:auto;right:0}
 .pg-pr-m button{display:flex;align-items:center;min-height:30px;padding:0 10px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;
   color:var(--text2);text-align:left;white-space:nowrap;background:transparent;border:0;border-radius:var(--pg-rs,6px)}
 .pg-pr-m button:hover,.pg-pr-m button:focus-visible{background:var(--hover);color:var(--text);outline:none}
@@ -28905,7 +28913,10 @@ function PgJump({items,curId,isTpl,onPick}){
 
 /* ---- Sekme ---------------------------------------------------------------------- */
 /* ---- Yazdır: küçük seçim menüsü (görselsiz / görsel ile) ---------------------------- */
-function PgPrintBtn({onPrint}){
+/* Also used by the Individualization sheet's bar (640): `label` / `title` / `disabled`
+   for its own wording, `right` to open the box leftwards from the button's right edge
+   where the button sits at the right end of a row. */
+function PgPrintBtn({onPrint,label,title,disabled,right}){
   const[open,setOpen]=useState(false);
   const ref=useRef(null);
   useEffect(()=>{
@@ -28916,10 +28927,12 @@ function PgPrintBtn({onPrint}){
     return()=>{document.removeEventListener('mousedown',out);document.removeEventListener('touchstart',out);document.removeEventListener('keydown',esc);};
   },[open]);
   const go=w=>{setOpen(false);onPrint(w);};
+  useEffect(()=>{if(disabled)setOpen(false);},[disabled]);
   return(<div className={'pg-pr'+(open?' open':'')} ref={ref}>
-    <button type="button" className="btn sec sm" aria-haspopup="menu" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
-      <PgIc d={PG_IC.print} size={14}/>{L('Yazdır','Print')}</button>
-    {open&&<div className="pg-pr-m" role="menu">
+    <button type="button" className="btn sec sm" aria-haspopup="menu" aria-expanded={open} disabled={disabled} title={title}
+      onClick={()=>setOpen(o=>!o)}>
+      <PgIc d={PG_IC.print} size={14}/>{label||L('Yazdır','Print')}</button>
+    {open&&<div className={'pg-pr-m'+(right?' right':'')} role="menu">
       <button type="button" role="menuitem" onClick={()=>go(false)}>{L('Görselsiz','Without images')}</button>
       <button type="button" role="menuitem" onClick={()=>go(true)}>{L('Görsel ile','With images')}</button>
     </div>}
@@ -57913,6 +57926,10 @@ function IndividualizationView({data,team,updateTeam,weeks}){
     return{...ses,blocks:(ses.blocks||[]).map(b=>({...b,exercises:(b.exercises||[]).map(e=>
       e.image?e:{...e,image:pics[String(e.name||'').trim().toLowerCase()]||''})}))};
   };
+  /* Stepping a day back or forward goes through the same door as the date box: the
+     source pick and the athlete selection belong to the day and are dropped with it. */
+  const goTo=d=>{setDate(d);setSrcKey('');setSel(null);};
+  const goDay=n=>goTo(fmt(addD(parseD(date),n)));
   const printSquad=withImages=>{
     if(!printable.length){setToast(L('Takvime yazılmış program yok — önce programları onaylayıp takvime yaz.','No programme has been written to a calendar yet — approve and write them first.'));return;}
     const missing=athletes.filter(a=>chosen.includes(a.id)&&!written[a.id]).map(a=>a.name||a.id);
@@ -58156,7 +58173,15 @@ function IndividualizationView({data,team,updateTeam,weeks}){
       {/* Moving to another day drops the source pick with it: the program belongs to the
           day, and a template chosen for Monday must not still be sitting in the box —
           ready for the button — when the coach steps onto a Tuesday that has no plan. */}
-      <div className="iv-f"><label>{L('Tarih','Date')}</label><input type="date" value={date} onChange={e=>{setDate(e.target.value);setSrcKey('');setSel(null);}}/></div>
+      <div className="iv-f"><label>{L('Tarih','Date')}</label>
+        <div className="iv-datenav">
+          <button type="button" className="iv-daybtn" onClick={()=>goDay(-1)}
+            aria-label={L('Önceki gün','Previous day')} title={L('Önceki gün','Previous day')}>‹</button>
+          <input type="date" value={date} onChange={e=>{if(e.target.value)goTo(e.target.value);}}/>
+          <button type="button" className="iv-daybtn" onClick={()=>goDay(1)}
+            aria-label={L('Sonraki gün','Next day')} title={L('Sonraki gün','Next day')}>›</button>
+        </div>
+      </div>
       <div className="iv-f grow"><label>{L('Kaynak program','Source program')}</label>
         <select value={activeKey} onChange={e=>{setSrcKey(e.target.value);setSel(null);}}>
           {/* With a team session on the date the box holds it and needs no placeholder.
@@ -58179,13 +58204,10 @@ function IndividualizationView({data,team,updateTeam,weeks}){
           {src&&src.ath?<>↺ {L('Bireyselleştirmeyi geri al','Undo individualization')}</>:<>✕ {L('Takvimden kaldır','Remove from calendars')}</>}</button>}
         {/* Everyone selected above, as one printout: each athlete's programme from their own
             calendar, one document. Counts only the athletes who have one written. */}
-        <button className="btn sec sm" onClick={()=>printSquad(false)} disabled={!printable.length}
-          title={L('Seçili sporcuların takvimine yazılmış programlarını tek belgede yazdırır ya da PDF olarak kaydeder (her sporcu ayrı sayfada).',
-            'Prints the programmes written to the selected athletes\' calendars as one document, or saves it as a PDF (one athlete per page).')}>
-          🖨 {L(`Sporcuların Antrenman Çıktısını Al (${printable.length})`,`Print all athletes' programmes (${printable.length})`)}</button>
-        <button className="btn sec sm" onClick={()=>printSquad(true)} disabled={!printable.length}
-          title={L('Aynı çıktı, egzersiz görselleriyle (küçük).','The same printout, with the exercise pictures (small).')}>
-          🖨 {L('Yazdır (Görselli)','Print (with images)')}</button>
+        <PgPrintBtn right onPrint={printSquad} disabled={!printable.length}
+          label={L(`Yazdır (${printable.length})`,`Print (${printable.length})`)}
+          title={L('Seçili sporcuların takvimine yazılmış programlarını tek belgede yazdırır ya da PDF olarak kaydeder (her sporcu ayrı sayfada) — görsel ile ya da görselsiz.',
+            'Prints the programmes written to the selected athletes\' calendars as one document, or saves it as a PDF (one athlete per page) — with or without the exercise pictures.')}/>
       </div>
       {toast&&<div className="iv-toast">{toast}</div>}
       <div className="help" style={{width:'100%',margin:0}}>

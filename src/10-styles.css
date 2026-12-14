@@ -4666,6 +4666,13 @@ header{background:var(--bg2)!important}
 .iv-f{display:flex;flex-direction:column;gap:5px;min-width:0}
 .iv-f>label{font-size:10px;font-family:'IBM Plex Mono',ui-monospace,monospace;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
 .iv-f.grow{flex:1 1 260px}
+.iv-datenav{display:flex;align-items:stretch;gap:4px}
+.iv-datenav>input{min-width:0}
+.iv-daybtn{flex:0 0 auto;width:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  background:var(--elevated);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text2);
+  font-family:inherit;font-size:20px;font-weight:600;line-height:1;padding:0 0 2px;transition:background .12s,border-color .12s,color .12s}
+.iv-daybtn:hover{border-color:var(--dim);color:var(--text)}
+.iv-daybtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .iv-static{font-size:13px;color:var(--text);font-weight:600;padding:8px 0}
 .iv-frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
 
