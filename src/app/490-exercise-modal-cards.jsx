@@ -129,6 +129,9 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
         {ball&&metaBox(L('Oyuncu','Players'),ex.players)}
         {!ball&&(EX_EXTRA_FILTERS[ex.type]||[]).some(d=>d.key==='equipment')
           &&metaBox(exLabel('Equipment'),exMulti(ex.equipment).map(exLabel).join(', ')||'—')}
+        {!ball&&(ex.liftSide||ex.liftImpl)&&metaBox(L('Yük hesabı','Load total'),[
+          ex.liftSide==='2'?L('Tek taraflı ×2','Unilateral ×2'):ex.liftSide==='1'?L('Çift taraflı ×1','Bilateral ×1'):'',
+          ex.liftImpl==='2'?L('Çift alet ×2','Two implements ×2'):ex.liftImpl==='1'?L('Tek alet ×1','One implement ×1'):''].filter(Boolean).join(' · '))}
         {metaBox(L('Zorluk','Difficulty'),exLabel(ex.difficulty),ex.difficulty&&<span style={{width:8,height:8,borderRadius:'50%',background:DIFF_COLOR[ex.difficulty]||'var(--dim)',display:'inline-block'}}/>)}
       </div>
       {ball&&!sceneIsEmpty(ex.court)&&<div style={{marginBottom:14}}>
@@ -213,6 +216,24 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
             {DIFFICULTIES.map(d=><option key={d} value={d}>{exLabel(d)}</option>)}
           </select>
         </div>
+        {/* Kaldırılan yükün çarpanları (Ağırlık Salonu / antrenman günlüğü, 675 → liftMultFor).
+            Otomatik: programdaki yazıdan ("8 e/s", "DBs"). İşaretlenirse yazının önüne geçer. */}
+        {!ball&&<div title={L('Kaldırılan yük hesabında tekrar her taraf için mi sayılır? Otomatik: programdaki yazıdan (8 e/s, each, /bacak…)','Are reps counted per side in the load-lifted total? Automatic: from the programme text (8 e/s, each, per leg…)')}>
+          <label>{L('Taraf (yük hesabı)','Sides (load total)')}</label>
+          <select value={ex.liftSide||''} onChange={e=>set('liftSide',e.target.value)}>
+            <option value="">{L('Otomatik','Automatic')}</option>
+            <option value="1">{L('Çift taraflı · ×1','Bilateral · ×1')}</option>
+            <option value="2">{L('Tek taraflı, tekrar her taraf · ×2','Unilateral, reps per side · ×2')}</option>
+          </select>
+        </div>}
+        {!ball&&<div title={L('Kaldırılan yük hesabında kaç alet sayılır? Sporcu bir aletin kilosunu girer. Otomatik: programdaki yazıdan (DBs, 2×16, çift dambıl…)','How many implements count in the load-lifted total? The athlete enters one implement\'s load. Automatic: from the programme text (DBs, 2×16, x2…)')}>
+          <label>{L('Alet (yük hesabı)','Implements (load total)')}</label>
+          <select value={ex.liftImpl||''} onChange={e=>set('liftImpl',e.target.value)}>
+            <option value="">{L('Otomatik','Automatic')}</option>
+            <option value="1">{L('Tek alet / halter · ×1','One implement / barbell · ×1')}</option>
+            <option value="2">{L('Çift dambıl / kettlebell · ×2','Two dumbbells / kettlebells · ×2')}</option>
+          </select>
+        </div>}
       </div>
       <div style={{marginTop:14}}>
         <label>{L('Amaç / Açıklama','Purpose / Description')}</label>

@@ -96,7 +96,7 @@ function loadApp() {
     'nightSleepMin', 'athLatestTests', 'scRead', 'SC_TECH', 'weekMono', 'athWeekLoads', 'cardCol', 'CARD_COLORS', 'CardColorMenu', 'sesTypeColor', 'sesCardColor', 'SPRESETS',
     'phvOffset', 'phvCompute', 'phvStatus', 'phvAgeAt', 'phvGrowthVelocity', 'isxAnalyse', 'isxSeverity', 'isxDaysLost', 'isxExposure',
     'fvVertical', 'fvSprint', 'fvOptSlope', 'fvJumpHeight', 'phEntries', 'phFilter', 'phTemplates', 'phNorm',
-    'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMult', 'liftExStats', 'liftKgRange', 'liftBestMap', 'wrLifted', 'wrLiftDetail', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
+    'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMult', 'liftExStats', 'liftKgRange', 'liftBestMap', 'wrLifted', 'wrLiftDetail', 'liftMultFor', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
     'guardSessions', 'restoreSessionsFrom', 'sesCount', 'liftLocalMedia', 'swapStrings', 'indivSig', 'indivSigRaw', 'indivSigCompact', 'indivHandEdited', 'hasPendingMedia', 'syncSizeReport', 'fmsReadPdf',
     'MV_CATS', 'mvGuessType', 'mvGuessDir', 'mvNormType', 'mvNormDir', 'mvMigrateLibCard', 'mvLibCat', 'aggSessions', 'exTagsFromLib', 'EX_TYPES', 'SUB_TYPES', 'EX_EXTRA_FILTERS', 'ptLibFiling', 'ptAlignToLib', 'setExerciseTags', 'registerLibTags', 'getLibItems', 'tdItems', 'TEST_CATALOG', 'CMP_METRICS', 'CMP_METRIC_TEST',
     'tryoutTestRecord', 'tryoutPicked', 'tryoutHas', 'tryoutReadout', 'tryoutValText', 'tryoutTestCatalog', 'tryoutTestDef', 'testTook', 'tryoutFmsObj', 'fmsCalc'];
@@ -2098,6 +2098,31 @@ group('16 — Seçilen model gerçekten tele gidiyor');
       check('pano dökümü: pencere dışı gün yok, toplam panodaki rakamla aynı, çarpanlar ve ham Σ kg×tekrar açık',
         dt.length === 2 && sum === lf.kg && lf.kg === 2048 + 900 && r0.raw === 512 && r0.side === 2 && r0.impl === 2 && r0.vol === 2048
         && dt[1].ex[0].raw === 0 && dt[1].vol === 0, JSON.stringify({ sum, lf, dt }));
+    }
+    {
+      /* Kütüphane işareti yazının önüne geçer; çarpanlar plana ve kayda yazılır. */
+      const D3 = '2026-09-30';
+      const row = (name, reps, load) => ({ name, sets: '3', reps, load });
+      const ath3 = { id: 'a3', name: 'C', days: { [D3]: { date: D3, sessions: [{ name: 'Kuvvet', blocks: [{ name: 'Ana', kind: 'sc', exercises: [
+        row('RFESS', '8 e/s', '16 kg DBs'), row('Back Squat', '5', '100 kg'), row('Single-Leg RDL', '8', '20 kg'),
+        row('Cluster Squat', '5+5', '80 kg'), row('DB Bench Press', '10', '24 kg')] }] }] } } };
+      const it0 = A.liftPlanForDay(ath3, D3).items.map(i => [i.n, i.u, i.m]);
+      check('plan: kütüphane işareti yokken çarpan yazıdan, plana u / m olarak yazılıyor',
+        JSON.stringify(it0) === JSON.stringify([['RFESS', 2, 2], ['Back Squat', 1, 1], ['Single-Leg RDL', 1, 1], ['Cluster Squat', 2, 1], ['DB Bench Press', 1, 1]]), JSON.stringify(it0));
+      const prev = A.getLibItems();
+      A.setLibItems([{ name: 'Single-Leg RDL', liftSide: '2', liftImpl: '' }, { name: 'cluster squat', liftSide: '1' },
+        { name: 'DB Bench Press', liftImpl: '2' }, { name: 'RFESS', liftSide: '', liftImpl: '1' }]);
+      const it1 = A.liftPlanForDay(ath3, D3).items.map(i => [i.n, i.u, i.m]);
+      A.setLibItems(prev);
+      check('plan: kütüphanede işaretlenen Taraf / Alet yazının önüne geçiyor, boş bırakılan yazıdan',
+        JSON.stringify(it1) === JSON.stringify([['RFESS', 2, 1], ['Back Squat', 1, 1], ['Single-Leg RDL', 2, 1], ['Cluster Squat', 1, 1], ['DB Bench Press', 1, 2]]), JSON.stringify(it1));
+      const ent = A.liftEntryFromDoc({ _docId: 'u1', date: D3, at: '2026-09-30T10:00:00Z', ex: [
+        { k: '1', n: 'RFESS', pl: { s: '3', r: '8 e/s', l: '16 kg DBs', u: 1, m: 2 }, s: [{ kg: 16, r: 8 }] },
+        { k: '2', n: 'X', pl: { s: '3', r: '8 e/s', l: '', u: 5, m: '2' }, s: [{ kg: 10, r: 8 }] }] });
+      check('kayıt: geçerli pl.u / pl.m saklanıyor, geçersizi atılıyor',
+        ent.ex[0].pl.u === 1 && ent.ex[0].pl.m === 2 && !('u' in ent.ex[1].pl) && !('m' in ent.ex[1].pl), JSON.stringify(ent.ex.map(x => x.pl)));
+      check('hesap: kayıttaki çarpan yazının önüne geçiyor; çarpansız (eski) kayıt yazıdan',
+        A.liftExStats(ent.ex[0]).vol === 16 * 2 * 8 && A.liftExStats(ent.ex[1]).vol === 10 * 8 * 2, JSON.stringify([A.liftExStats(ent.ex[0]), A.liftExStats(ent.ex[1])]));
     }
     check('plan: aralıkta kg yok + "kr" ipucu; %1RM dambıl başına; düz kg satırında "kr" alanı yok (damga değişmez)',
       p2[0].kg === null && p2[0].kr === '14–18' && p2[1].kg === 20 && p2[2].kg === 100 && !('kr' in p2[2]), JSON.stringify(p2));

@@ -284,7 +284,7 @@ function plannedReps(r){var t=String(r==null?'':r).trim();return /^\d+$/.test(t)
 function rowFromItem(it){
   var n=plannedSets(it.s),sets=[];
   for(var i=0;i<n;i++)sets.push({kg:'',r:'',p:''});
-  return {k:it.k,n:it.n,b:it.b||'',ss:it.ss||'',pl:{s:it.s||'',r:it.r||'',l:it.l||'',kg:it.kg==null?null:it.kg,p:it.p||''},pv:it.pv||'',note:it.note||'',tempo:it.t||'',sets:sets,free:false};
+  return {k:it.k,n:it.n,b:it.b||'',ss:it.ss||'',pl:{s:it.s||'',r:it.r||'',l:it.l||'',kg:it.kg==null?null:it.kg,p:it.p||'',u:it.u===1||it.u===2?it.u:0,m:it.m===1||it.m===2?it.m:0},pv:it.pv||'',note:it.note||'',tempo:it.t||'',sets:sets,free:false};
 }
 function draftKey(){return LS_DRAFT+TOKEN+'.'+S.athleteId+'.'+S.date;}
 function saveDraft(){
@@ -475,7 +475,9 @@ function buildLog(){
     });
     var name=String(r.n||'').trim();
     if(!sets.length||!name)return;
-    ex.push({k:String(r.k||''),n:name.slice(0,80),pl:{s:String(r.pl.s||''),r:String(r.pl.r||''),l:String(r.pl.l||''),kg:r.pl.kg==null?null:r.pl.kg},s:sets.slice(0,20)});
+    var pl={s:String(r.pl.s||''),r:String(r.pl.r||''),l:String(r.pl.l||''),kg:r.pl.kg==null?null:r.pl.kg};
+    if(r.pl.u===1||r.pl.u===2)pl.u=r.pl.u;if(r.pl.m===1||r.pl.m===2)pl.m=r.pl.m;   // çarpanlar kayda (CoachOS liftExMult)
+    ex.push({k:String(r.k||''),n:name.slice(0,80),pl:pl,s:sets.slice(0,20)});
   });
   return ex.slice(0,40);
 }
