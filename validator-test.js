@@ -2116,6 +2116,21 @@ group('16 — Seçilen model gerçekten tele gidiyor');
       A.setLibItems(prev);
       check('plan: kütüphanede işaretlenen Taraf / Alet yazının önüne geçiyor, boş bırakılan yazıdan',
         JSON.stringify(it1) === JSON.stringify([['RFESS', 2, 1], ['Back Squat', 1, 1], ['Single-Leg RDL', 2, 1], ['Cluster Squat', 1, 1], ['DB Bench Press', 1, 2]]), JSON.stringify(it1));
+      /* Programın egzersiz kartındaki seçim (liftImpl / liftSide) kütüphanenin ve yazının önüne geçer. */
+      A.setLibItems([{ name: 'RFESS', liftSide: '', liftImpl: '1' }]);
+      const r1 = A.liftMultFor('RFESS', '8', '16 kg', { liftImpl: '2', liftSide: '2' });
+      const r2 = A.liftMultFor('RFESS', '8 e/s', '16 kg DBs', { liftImpl: '', liftSide: '' });
+      const r3 = A.liftMultFor('Goblet Squat', '10', '24 kg DBs', { liftImpl: '1' });
+      A.setLibItems(prev);
+      check('çarpan: kartın seçimi kütüphaneden ve yazıdan önce; seçim yoksa kütüphane, o da yoksa yazı (kaynağıyla)',
+        r1.side === 2 && r1.impl === 2 && r1.src.side === 'row' && r1.src.impl === 'row'
+        && r2.side === 2 && r2.src.side === 'text' && r2.impl === 1 && r2.src.impl === 'lib'
+        && r3.impl === 1 && r3.src.impl === 'row' && r3.side === 1 && r3.src.side === 'text', JSON.stringify([r1, r2, r3]));
+      const ath5 = { id: 'a5', name: 'E', days: { [D3]: { date: D3, sessions: [{ name: 'Kuvvet', blocks: [{ name: 'Ana', kind: 'sc', exercises: [
+        { name: 'Bulgarian Split Squat', sets: '3', reps: '8', load: '16 kg', liftImpl: '2', liftSide: '2' }, row('Back Squat', '5', '100 kg')] }] }] } } };
+      const it5 = A.liftPlanForDay(ath5, D3).items.map(i => [i.n, i.u, i.m]);
+      check('plan: karttaki "Çift / Her taraf" seçimi yazıda DBs / e/s olmasa da tablete u / m olarak gidiyor',
+        JSON.stringify(it5) === JSON.stringify([['Bulgarian Split Squat', 2, 2], ['Back Squat', 1, 1]]), JSON.stringify(it5));
       const ent = A.liftEntryFromDoc({ _docId: 'u1', date: D3, at: '2026-09-30T10:00:00Z', ex: [
         { k: '1', n: 'RFESS', pl: { s: '3', r: '8 e/s', l: '16 kg DBs', u: 1, m: 2 }, s: [{ kg: 16, r: 8 }] },
         { k: '2', n: 'X', pl: { s: '3', r: '8 e/s', l: '', u: 5, m: '2' }, s: [{ kg: 10, r: 8 }] }] });

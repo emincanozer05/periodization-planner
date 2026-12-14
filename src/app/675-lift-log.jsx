@@ -90,12 +90,18 @@ function liftMult(r,l){
   if(/(^|[^a-z])(dbs|kbs|dumbbells|kettlebells|pair)([^a-z]|$)|damb[ıi]llar|(^|[^\d.])2\s*[x×*]\s*\d|(^|[^\d.])2\s*(db|kb|damb[ıi]l|dumbbell|kettlebell)|\d\s*(kg)?\s*[x×*]\s*2(?!\d)|[çc]ift\s*(damb[ıi]l|dumbbell|db|kb|kettlebell)|her\s+el(de)?([^a-zığüşöç]|$)|(each|per)\s+hand|e\s*\/\s*h([^a-z]|$)|\/\s*el([^a-zığüşöç]|$)/.test(u))impl=2;
   return{side:side,impl:impl};
 }
-/* Programdaki bir satırın çarpanları: kütüphanede açıkça işaretlendiyse o (Taraf / Alet:
-   '1' ya da '2'), işaretlenmediyse satırın yazısı (liftMult). */
-function liftMultFor(name,reps,load){
-  const lib=exLibHit(name)||{},t=liftMult(reps,load);
-  const pick=(v,d)=>v==='2'||v===2?2:v==='1'||v===1?1:d;
-  return{side:pick(lib.liftSide,t.side),impl:pick(lib.liftImpl,t.impl)};
+/* Programdaki bir satırın çarpanları, öncelik sırasıyla:
+     1) satırın kendi seçimi (programın egzersiz kartındaki Alet / Tekrar düğmeleri: row.liftImpl,
+        row.liftSide, '1' ya da '2'): koç açıkça seçtiyse o;
+     2) kütüphanedeki işaret (Taraf / Alet: '1' ya da '2');
+     3) satırın yazısı (liftMult): "8 e/s", "DBs" gibi.
+   `src` her biri için kararın nereden geldiğini söyler: 'row' | 'lib' | 'text' (kartta "oto"). */
+const liftM12s=v=>v==='2'||v===2?2:v==='1'||v===1?1:0;
+function liftMultFor(name,reps,load,row){
+  const lib=exLibHit(name)||{},t=liftMult(reps,load),r=row||{};
+  const one=(rv,lv,tv)=>liftM12s(rv)?[liftM12s(rv),'row']:liftM12s(lv)?[liftM12s(lv),'lib']:[tv,'text'];
+  const s=one(r.liftSide,lib.liftSide,t.side),m=one(r.liftImpl,lib.liftImpl,t.impl);
+  return{side:s[0],impl:m[0],src:{side:s[1],impl:m[1]}};
 }
 const liftRmOf=(ath,name)=>{const r=ath&&ath.rm&&ath.rm[liftNorm(name)];return r&&r.kg>0?r.kg:null;};
 /* Epley; tek tekrarda kg'ın kendisi, 12 tekrardan sonrası güvenilmez sayılıp kesilir. */
@@ -120,7 +126,7 @@ function liftPlanForDay(ath,date){
         const name=String((x&&x.name)||'').trim();
         if(!name||!(String(x.sets||'').trim()||String(x.reps||'').trim()))return;
         any=true;
-        const rm=liftRmOf(ath,name),mu=liftMultFor(name,x.reps,x.load);
+        const rm=liftRmOf(ath,name),mu=liftMultFor(name,x.reps,x.load,x);
         const kg=liftResolveKg(x.load,rm,mu.impl);
         const kr=kg==null?liftKgRange(x.load):'';
         items.push({k:`${si}.${bi}.${ei}`,n:name.slice(0,80),b:String(b.name||'').slice(0,40),ss:String(x.superset||'').slice(0,4),

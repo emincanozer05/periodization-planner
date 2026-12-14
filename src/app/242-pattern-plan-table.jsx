@@ -225,6 +225,20 @@ const PT_ALT_KEYS=['sets','reps','duration','tempo','rpe','load','rest','link'];
    load) — takes the same lines under them.
    Memoised on what it draws: a table of twenty rows is two hundred inputs, and a keystroke
    in one of them must not rebuild the other nineteen. */
+/* Kaldırılan yükün hesabı için iki küçük seçim: kaç alet (tek / çift dambıl), tekrar toplam mı her taraf
+   için mi. Yazıya ("DBs", "8 e/s") güvenmek yerine koç açıkça seçer; seçmezse geçerli olan (kütüphaneden
+   ya da yazıdan çıkan) soluk gösterilir ve "oto" yazar. Seçili düğmeye yeniden basmak otomatiğe döndürür. */
+function PtSeg({label,val,eff,src,opts,onChange,tip}){
+  const auto=!(val==='1'||val==='2');
+  const srcTx=src==='lib'?L('kütüphanedeki işaretten','from the library setting'):L('programın yazısından','from the programme text');
+  return(<span className={'pt-seg'+(auto?' auto':'')} role="group" aria-label={label}
+    title={auto?L(`${tip} Şu an otomatik (${srcTx}); düğmeyle sabitle.`,`${tip} Automatic for now (${srcTx}); pick a button to fix it.`):L(`${tip} Seçili düğmeye yeniden basınca otomatiğe döner.`,`${tip} Click the selected button again to go back to automatic.`)}>
+    <span className="pt-segk">{label}{auto&&<i>{L('oto','auto')}</i>}</span>
+    <span className="pt-segb">{opts.map(([v,t])=>{const on=eff===v;
+      return <button key={v} type="button" className={on?'on':''} aria-pressed={on&&!auto}
+        onClick={()=>onChange(!auto&&String(v)===val?'':String(v))}>{t}</button>;})}</span>
+  </span>);
+}
 const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detailOpen}){
   const k=slot.key;
   const[altOn,setAltOn]=useState(false);
@@ -304,8 +318,16 @@ const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detai
       </div>
     </div>
     {dose('',lab)}
-    <div className="pt-foot" role="row">
+    <div className={'pt-foot'+(slot.mi?' calc':'')} role="row">
       <div className="pt-td pt-link" role="cell">{link('',lab)}</div>
+      {slot.mi?<div className="pt-calc" role="cell">
+        <PtSeg label={L('Alet','Implement')} val={slot.li} eff={slot.mi} src={slot.mis} onChange={v=>f('liftImpl',v)}
+          opts={[[1,L('Tek','One')],[2,L('Çift','Two')]]}
+          tip={L('Ağırlık Salonu\'nda sporcu her zaman TEK dambılın / kettlebell\'ın kilosunu girer; Çift seçiliyse toplam yükte iki alet sayılır.','In Weight Room Mode the athlete always enters the weight of ONE dumbbell / kettlebell; with Two, both count in the load lifted.')}/>
+        <PtSeg label={L('Tekrar','Reps')} val={slot.ls} eff={slot.ms} src={slot.mss} onChange={v=>f('liftSide',v)}
+          opts={[[1,L('Toplam','Total')],[2,L('Her taraf','Each side')]]}
+          tip={L('Her taraf: tekrar her bacak / kol için (8 e/s); toplam yükte iki taraf da sayılır.','Each side: reps per leg / arm (8 e/s); both sides count in the load lifted.')}/>
+      </div>:null}
       {!showAlt&&<button type="button" className="pt-altadd" onClick={()=>setAltOn(true)}
         title={L('Bu egzersiz yapılamazsa yerine ne yapılacağını yaz','Write what is done instead of this exercise')}>
         <i aria-hidden="true"/>{L('Alternatif Ekle','Add Alternative')}</button>}
@@ -604,7 +626,11 @@ function CalPlanGrid({rows,labels,fns,phase,loose,onAdd,onRemoveIdx}){
         a_rpe:a.rpe||'',a_load:a.load||'',a_rest:a.rest||'',a_link:a.link||'',
         typeOpts:ptTypeOpts(run.pat),typeVal:ty,
         canUp:posOf[r.i]>0,canDown:posOf[r.i]<rows.length-1,
-        tagP:run.pat,tagS:ty,tagD:ex.dir||''};})}));
+        tagP:run.pat,tagS:ty,tagD:ex.dir||'',
+        /* Kaldırılan yükün çarpanları (675 → liftMultFor): kartın Alet / Tekrar düğmeleri. li / ls satırın
+           kendi seçimi ('' = otomatik), mi / ms geçerli olan, mis / mss kararın kaynağı. */
+        ...(String(ex.name||'').trim()?(()=>{const mu=liftMultFor(ex.name,ex.reps,ex.load,ex);
+          return{li:String(ex.liftImpl||''),ls:String(ex.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side};})():{})};})}));
   const named=ex=>!!(String(ex.name||'').trim()||String(ex.sets||'').trim()||String(ex.reps||'').trim());
   const confirmDrop=list=>!list.some(r=>named(r.ex))||confirm(L(
     `${list.length} egzersiz silinecek. Devam edilsin mi?`,`${list.length} exercise${list.length>1?'s':''} will be deleted. Continue?`));
