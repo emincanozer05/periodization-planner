@@ -136,6 +136,8 @@ function App(){
         /* The pattern / execution pair the entry was last tagged with, on either program
            screen or on the library card itself — picking the exercise carries it over. */
         exPattern:e.exPattern||'',exPlane:e.exPlane||'',dir:e.dir||'',
+        /* Kaldırılan yükün çarpanları (675 → liftMultFor): '' = programdaki yazıdan. */
+        liftSide:e.liftSide||'',liftImpl:e.liftImpl||'',
         desc:(e.purpose||'').trim()});
     }
     setLibItems(items);

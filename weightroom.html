@@ -838,7 +838,9 @@ function liftMult(r,l){
   if(/(^|[^a-z])(dbs|kbs|dumbbells|kettlebells|pair)([^a-z]|$)|damb[ıi]llar|(^|[^\d.])2\s*[x×*]\s*\d|(^|[^\d.])2\s*(db|kb|damb[ıi]l|dumbbell|kettlebell)|\d\s*(kg)?\s*[x×*]\s*2(?!\d)|[çc]ift\s*(damb[ıi]l|dumbbell|db|kb|kettlebell)|her\s+el(de)?([^a-zığüşöç]|$)|(each|per)\s+hand|e\s*\/\s*h([^a-z]|$)|\/\s*el([^a-zığüşöç]|$)/.test(u))impl=2;
   return{side:side,impl:impl};
 }
-function multOf(x){return liftMult(x&&x.r,x&&x.l);}
+/* Plan çarpanları taşıyorsa (u, m: kütüphane işareti ya da yazı, koçun uygulamasında
+   çözülmüş) o; eski plan dokümanında yazıdan. */
+function multOf(x){var t=liftMult(x&&x.r,x&&x.l),u=x&&x.u,m=x&&x.m;return{side:u===1||u===2?u:t.side,impl:m===1||m===2?m:t.impl};}
 function unitOf(x){return multOf(x).impl>1?T('kg_each'):'kg';}
 /* Girilen değer: boş → null, geçersiz → NaN (gönderilmez), 0–1000 kg. */
 function num(v){if(v==null)return null;var t=String(v).trim().replace(',','.');if(t==='')return null;var n=Number(t);return isFinite(n)&&n>=0&&n<=1000?n:NaN;}
@@ -1504,7 +1506,7 @@ function buildEx(a){
     for(var i=0;i<setsOf(x);i++){var q=num(v[i]);if(q==null||isNaN(q))continue;var rr=repsAt(a,x,i);if(!rr)continue;sets.push({r:rr,kg:Math.round(q*100)/100});}
     if(!sets.length)return;
     ex.push({k:String(x.k||'').slice(0,24),n:String(x.n||'').slice(0,80),
-      pl:{s:String(x.s||'').slice(0,12),r:String(x.r||'').slice(0,16),l:String(x.l||'').slice(0,24),kg:x.kg==null?null:x.kg},s:sets.slice(0,20)});
+      pl:{s:String(x.s||'').slice(0,12),r:String(x.r||'').slice(0,16),l:String(x.l||'').slice(0,24),kg:x.kg==null?null:x.kg,u:multOf(x).side,m:multOf(x).impl},s:sets.slice(0,20)});
   });
   return ex.slice(0,40);
 }

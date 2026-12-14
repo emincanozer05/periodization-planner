@@ -127,7 +127,7 @@ async function wrBuildDoc(uid,team,token,date){
         }
         ik=imgKey.get(raw);
       }
-      const row={k:it.k,n:it.n,b:it.b,ss:it.ss,s:it.s,r:it.r,l:it.l,kg:it.kg,note:it.note,img:ik};
+      const row={k:it.k,n:it.n,b:it.b,ss:it.ss,s:it.s,r:it.r,l:it.l,kg:it.kg,u:it.u,m:it.m,note:it.note,img:ik};
       if(it.kr)row.kr=it.kr;
       if(ph){row.ph=ph;if(pn)row.pn=pn;}
       rows.push(row);

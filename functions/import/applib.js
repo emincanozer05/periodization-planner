@@ -559,8 +559,9 @@ function liftEntryFromDoc(d){
     });
     if(!n||!s.length)return;
     const pl=x.pl&&typeof x.pl==='object'?x.pl:{};
+    const u=pl.u===1||pl.u===2?pl.u:0,m=pl.m===1||pl.m===2?pl.m:0;
     ex.push({k:String(x.k||'').slice(0,24),n,
-      pl:{s:String(pl.s||'').slice(0,12),r:String(pl.r||'').slice(0,16),l:String(pl.l||'').slice(0,24),kg:liftClamp(pl.kg,0,1000)},s});
+      pl:{s:String(pl.s||'').slice(0,12),r:String(pl.r||'').slice(0,16),l:String(pl.l||'').slice(0,24),kg:liftClamp(pl.kg,0,1000),...(u?{u}:{}),...(m?{m}:{})},s});
   });
   return{id:String(d._docId||''),date:String(d.date||''),at:liftAtIso(d),pid:String(d.planId||''),
     note:String(d.note||'').slice(0,500),ex};

@@ -75,6 +75,10 @@ const liftKgRange=load=>{const p=liftParseLoad(load);return p&&p.kind==='kgr'&&p
    Hiçbiri yoksa ×1 (bugünkü hesap): yanlış tahminle hacmi şişirmektense eksik saymak.
    Vücut ağırlığı hacme girmez (uygulamanın her yerinde yalnızca dış yük sayılır).
    e1RM: yük toplam dış yük (kg × impl), tekrar taraf başına (yoğunluğu belirleyen o).
+   Kütüphanede açıkça işaretlenmiş egzersizde (liftSide / liftImpl) işaret yazının önüne geçer
+   (liftMultFor). Çözülen çarpanlar plana (u, m) ve gönderilen kayda (pl.u, pl.m) yazılır:
+   kayıt kendi çarpanını taşır, kural ya da kütüphane sonradan değişse de geçmiş değişmez.
+   pl.u / pl.m'si olmayan (eski) kayıtlar yazıdan hesaplanır.
    Bu işlev weightroom.html'de BİREBİR aynı yazılı (tablet kendi başına çalışan bir sayfa);
    validator-test ikisinin aynı sonucu verdiğini sınar. */
 function liftMult(r,l){
@@ -85,6 +89,13 @@ function liftMult(r,l){
     ||/\/\s*(taraf|bacak|kol|yan|side|leg|arm)|her\s+(bir\s+)?(taraf|bacak|kol|yan|el)|sa[gğ]\s*\/\s*sol|sol\s*\/\s*sa[gğ]/.test(t))side=2;
   if(/(^|[^a-z])(dbs|kbs|dumbbells|kettlebells|pair)([^a-z]|$)|damb[ıi]llar|(^|[^\d.])2\s*[x×*]\s*\d|(^|[^\d.])2\s*(db|kb|damb[ıi]l|dumbbell|kettlebell)|\d\s*(kg)?\s*[x×*]\s*2(?!\d)|[çc]ift\s*(damb[ıi]l|dumbbell|db|kb|kettlebell)|her\s+el(de)?([^a-zığüşöç]|$)|(each|per)\s+hand|e\s*\/\s*h([^a-z]|$)|\/\s*el([^a-zığüşöç]|$)/.test(u))impl=2;
   return{side:side,impl:impl};
+}
+/* Programdaki bir satırın çarpanları: kütüphanede açıkça işaretlendiyse o (Taraf / Alet:
+   '1' ya da '2'), işaretlenmediyse satırın yazısı (liftMult). */
+function liftMultFor(name,reps,load){
+  const lib=exLibHit(name)||{},t=liftMult(reps,load);
+  const pick=(v,d)=>v==='2'||v===2?2:v==='1'||v===1?1:d;
+  return{side:pick(lib.liftSide,t.side),impl:pick(lib.liftImpl,t.impl)};
 }
 const liftRmOf=(ath,name)=>{const r=ath&&ath.rm&&ath.rm[liftNorm(name)];return r&&r.kg>0?r.kg:null;};
 /* Epley; tek tekrarda kg'ın kendisi, 12 tekrardan sonrası güvenilmez sayılıp kesilir. */
@@ -109,13 +120,13 @@ function liftPlanForDay(ath,date){
         const name=String((x&&x.name)||'').trim();
         if(!name||!(String(x.sets||'').trim()||String(x.reps||'').trim()))return;
         any=true;
-        const rm=liftRmOf(ath,name);
-        const kg=liftResolveKg(x.load,rm,liftMult(x.reps,x.load).impl);
+        const rm=liftRmOf(ath,name),mu=liftMultFor(name,x.reps,x.load);
+        const kg=liftResolveKg(x.load,rm,mu.impl);
         const kr=kg==null?liftKgRange(x.load):'';
         items.push({k:`${si}.${bi}.${ei}`,n:name.slice(0,80),b:String(b.name||'').slice(0,40),ss:String(x.superset||'').slice(0,4),
           s:String(x.sets||'').slice(0,12),r:String(x.reps||'').slice(0,16),l:String(x.load||'').slice(0,24),
           kg:kg==null?null:kg,p:String(x.rpe||'').slice(0,8),t:String(x.tempo||'').slice(0,12),
-          pv:liftPrevHint(ath,name,date),note:String(x.notes||x.description||'').slice(0,160),...(kr?{kr}:{})});
+          pv:liftPrevHint(ath,name,date),note:String(x.notes||x.description||'').slice(0,160),...(kr?{kr}:{}),u:mu.side,m:mu.impl});
       });
     });
     if(any&&s.name)titles.push(String(s.name).slice(0,40));
@@ -209,8 +220,9 @@ function liftEntryFromDoc(d){
     });
     if(!n||!s.length)return;
     const pl=x.pl&&typeof x.pl==='object'?x.pl:{};
+    const u=pl.u===1||pl.u===2?pl.u:0,m=pl.m===1||pl.m===2?pl.m:0;
     ex.push({k:String(x.k||'').slice(0,24),n,
-      pl:{s:String(pl.s||'').slice(0,12),r:String(pl.r||'').slice(0,16),l:String(pl.l||'').slice(0,24),kg:liftClamp(pl.kg,0,1000)},s});
+      pl:{s:String(pl.s||'').slice(0,12),r:String(pl.r||'').slice(0,16),l:String(pl.l||'').slice(0,24),kg:liftClamp(pl.kg,0,1000),...(u?{u}:{}),...(m?{m}:{})},s});
   });
   return{id:String(d._docId||''),date:String(d.date||''),at:liftAtIso(d),pid:String(d.planId||''),
     note:String(d.note||'').slice(0,500),ex};
@@ -242,8 +254,13 @@ function liftMerge(team,docs){
 }
 
 /* ---- Hesaplar ---- */
-/* Kayıttaki bir egzersizin çarpanları (liftMult, programın kayda geçen metninden). */
-const liftExMult=x=>liftMult(x&&x.pl&&x.pl.r,x&&x.pl&&x.pl.l);
+const liftM12=v=>v===1||v===2?v:0;
+/* Kayıttaki bir egzersizin çarpanları: kayda yazılmışsa o (pl.u / pl.m), yoksa programın
+   kayda geçen metninden (liftMult). */
+function liftExMult(x){
+  const pl=(x&&x.pl)||{},t=liftMult(pl.r,pl.l);
+  return{side:liftM12(pl.u)||t.side,impl:liftM12(pl.m)||t.impl};
+}
 /* kg'lı değerler (vol, top, e1, avgKg) TOPLAM dış yükte; reps toplam tekrar (iki taraf). */
 function liftExStats(x){
   const{side,impl}=liftExMult(x);
