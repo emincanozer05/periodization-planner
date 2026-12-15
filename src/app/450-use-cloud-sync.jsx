@@ -819,13 +819,32 @@ function useCloudSync(data,setData,getData){
   const healWaits=useRef(0);
   const HEAL_FRESH_MS=3*60*1000, HEAL_MAX_WAITS=20;
 
+  /* ONARIM OKUMASI DÜŞTÜYSE VERİ DEĞİL BAĞLANTI SORUNLUDUR (iPad). Onarımın ilk adımı buluta tam
+     okuma. Tablet uykudan yeni döndüyse ya da ağ gidip geliyorsa o okuma Firestore'un çevrimdışı
+     hatasıyla (unavailable) hemen düşer ya da hiç dönmez. Eskiden her hata kırmızı "Buluttaki veri
+     parçaları tutarsız" olarak gösteriliyordu ve onarım bir daha denenmiyordu: koç verisinin
+     bozulduğunu sanıyordu, oysa bağlantı gelince onarım kendiliğinden biterdi. Artık bu hatalarda
+     gösterge sarıda kalır, bağlantı yeniden açılır (bkz. kickNetwork) ve onarım HEAL_RETRY_MS sonra
+     tekrarlanır. Tutarlı bir hâl gelirse bekleyen deneme iptal olur (clearSettle). */
+  const HEAL_RETRY_MS=30000;
+  const HEAL_NET_ERR=['timeout','unavailable','deadline-exceeded','cancelled','aborted'];
+  const healNetErr=e=>HEAL_NET_ERR.indexOf(e&&e.code)>=0||(typeof navigator!=='undefined'&&navigator.onLine===false);
+  const healLater=(fb,uid)=>{
+    setStatus('syncing');setSyncErr('');
+    if(settle.current)return;
+    settle.current=setTimeout(()=>{settle.current=null;healInconsistent(fb,uid);},HEAL_RETRY_MS);
+  };
+
   // Tutarsız ara durum: sunucuya tekrar bak → düzeldiyse uygula, düzelmediyse yerelden geri yaz.
   const healInconsistent=async(fb,uid)=>{
     if(healing.current||offRef.current)return;
     if(writing.current||queued.current){waitThenHeal(fb,uid);return;}   // yazımımız sürüyor → ara durum bizim, tekrar bekle
     healing.current=true;
+    let retry=false;
     try{
-      const sv=await readServer(fb,uid);
+      /* Süre sınırı: ölü bağlantıda okuma hiç dönmezse `healing` sonsuza kadar açık kalır ve
+         bundan sonraki hiçbir onarım turu başlayamazdı. */
+      const sv=await withTimeout(readServer(fb,uid),FULL_READ_MS);
       if(offRef.current||legacyHandOff(sv.migratedTo))return;   // (finally: healing bırakılır)
       const{json,n,rev,at,byRev,mrev}=sv;
       if(json!=null){
@@ -899,9 +918,19 @@ function useCloudSync(data,setData,getData){
         return;
       }
 
+      slog('onarım: BAŞARISIZ, bulut hiçbir yoldan kurulamadı');
       setStatus('error');setSyncErr(INCONSISTENT_MSG);
-    }catch(e){console.warn('heal',e);setStatus('error');setSyncErr(INCONSISTENT_MSG);}
+    }catch(e){
+      console.warn('heal',e);
+      const code=(e&&e.code)||(e&&e.message)||'?';
+      if(healNetErr(e)){
+        slog('onarım: buluta ulaşılamadı → bağlantı yeniden açılıyor, '+Math.round(HEAL_RETRY_MS/1000)+' sn sonra tekrar',code);
+        kickNetwork('onarım okuması düştü');
+        retry=true;
+      }else{slog('onarım: HATA',code);setStatus('error');setSyncErr(INCONSISTENT_MSG);}
+    }
     finally{healing.current=false;}
+    if(retry)healLater(fb,uid);
   };
 
   // Ara durumu hemen hata sayma: sarıda bekle, SETTLE_MS sonra sunucuya bak.

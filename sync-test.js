@@ -110,6 +110,11 @@ function fakeFirestore() {
     wedge(kicksToHeal) { api.wedged = true; api.server = new Map(docs); api.kicksToHeal = kicksToHeal || 1; },
   };
   const never = () => new Promise(() => {});
+  /* SUNUCU OKUMASI DÜŞÜYOR. Bağlantı uykudan sonra ölü ya da ağ gidip geliyorken
+     `get({source:'server'})` beklemez, Firestore'un çevrimdışı hatasıyla hemen reddedilir
+     ("Failed to get documents from server", kod: unavailable). */
+  api.readFail = false;
+  const unavailable = () => Object.assign(new Error('Failed to get documents from server.'), { code: 'unavailable' });
   /* firestore.rules → syncHeadOk: manifest, buluttakinin rev'ini `base` olarak taşımıyorsa
      reddedilir. Batch atomiktir: hiçbir işlem uygulanmaz. */
   const ruleBlocks = (ops, store) => api.rules && ops.some(([kind, id, v]) => kind === 'set' && id === 'coach1' && v && v.base !== undefined
@@ -151,10 +156,10 @@ function fakeFirestore() {
     },
     collection: () => ({
       doc: id => ({ __id: id,
-        get: async o => { if (api.wedged && fromServerOpt(o)) return never(); return { exists: docs.has(id), data: () => docs.get(id) }; },
+        get: async o => { if (api.readFail && fromServerOpt(o)) throw unavailable(); if (api.wedged && fromServerOpt(o)) return never(); return { exists: docs.has(id), data: () => docs.get(id) }; },
         set: async v => { docs.set(id, stamp(v)); emit({}); } }),
       where: (f, op, uid) => ({
-        get: async o => { if (api.wedged && fromServerOpt(o)) return never(); return snapshotOf(uid, {}); },
+        get: async o => { if (api.readFail && fromServerOpt(o)) throw unavailable(); if (api.wedged && fromServerOpt(o)) return never(); return snapshotOf(uid, {}); },
         onSnapshot: (o, next, err) => {
           api.listens++;
           const s = { uid, next, err };
@@ -717,6 +722,36 @@ async function scenarioMissingChunkRepaired() {
   endScene(); h.unmount();
 }
 
+/* "BULUTTAKİ VERİ PARÇALARI TUTARSIZ" — AMA SORUN VERİ DEĞİL, BAĞLANTI (iPad).
+   Dinleyici buluttaki manifesti birleştiremedi (başka cihazın yazımı yarıda ya da bir parça eksik)
+   ve onarım turu buluta tam okuma için gitti. Tablet uykudan yeni dönmüşse o okuma Firestore'un
+   çevrimdışı hatasıyla (unavailable) düşer. Onarım bu hatayı "veri bozuk" sanıp kırmızı
+   "Buluttaki veri parçaları tutarsız" yakıyor ve bir daha denemiyordu: koç verisinin bozulduğunu
+   düşünüyor, oysa bağlantı geri gelince onarım saniyesinde biterdi.
+   Beklenen: okuma düşerken gösterge sarıda kalır (bağlantı yeniden açılır), ağ dönünce onarım
+   kendiliğinden tekrarlanır ve bulut okunabilir hâle gelir. */
+async function scenarioHealReadFails() {
+  scene('onarım okuması bağlantı yüzünden düşerse: kırmızı "tutarsız" yok, bağlantı gelince onarılıyor');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const { out, h } = mountApp();
+  await sleep(400);
+  out.setData(realState(5));
+  await sleep(1500);
+  check('cihaz senkron', out.sync.status === 'synced', 'status=' + out.sync.status);
+  const m = w.fake.docs.get('coach1');
+  w.fake.readFail = true;                                       // tablet uykudan döndü: sunucu okuması düşüyor
+  w.fake.docs.set('coach1', { ...m, rev: m.rev + 1, ids: ['yok1'] });   // bulutta okunamayan bir manifest
+  w.fake.emit({});
+  await sleep(10000);                                           // onarım turu (SETTLE_MS) koştu
+  check('"tutarsız" diye kırmızı yanmadı', out.sync.status !== 'error', 'status=' + out.sync.status + ' err=' + out.sync.syncErr);
+  check('bağlantı yeniden açılmaya çalışıldı', w.fake.kicks > 0, 'kicks=' + w.fake.kicks);
+  w.fake.readFail = false;                                      // bağlantı geri geldi
+  await sleep(40000);
+  check('bulut yeniden okunabiliyor', cloudState(w).includes('"n5"'), 'buluttaki: ' + cloudState(w).slice(0, 160));
+  check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status + ' err=' + out.sync.syncErr);
+  endScene(); h.unmount();
+}
+
 /* "TABLETTE SARIDA KALIYOR" — TAKILI BAĞLANTI.
    Tablet bir süre kullanılmadı (ekran kapandı, Wi-Fi el değiştirdi). Ağ ayakta, ama Firestore'un
    sunucuyla açtığı bağlantı ölü: koç tablette bir şey yazıyor, yazım hiç onaylanmıyor. Önceki
@@ -1086,7 +1121,7 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioPendingWriteBlindness, scenarioSilentStream, scenarioSilenceCostsNothing,
     scenarioNeverReachesServer, scenarioStaleOverwrite, scenarioSingleDeleteSyncs,
     scenarioBlindWriteMerged, scenarioBlindWriteNoAncestor, scenarioConcurrentWriteRejected,
-    scenarioMissingChunkRepaired, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
+    scenarioMissingChunkRepaired, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
     scenarioNoNeedlessKick, scenarioSlowAckNoLoss, scenarioCloseDuringPreRead, scenarioAutoWriteLoop, scenarioLogSurvivesCrash, scenarioSigCompactWritten,
     scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags, scenarioUnrenderedEditStore,
   ];
