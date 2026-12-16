@@ -45,7 +45,8 @@ function agentTopics(){
 
 function AgentChat({team,chat,todayKey}){
   const {messages,draft,setDraft,send,scope,setScope,busy}=chat;
-  const scroll=useRef(null),field=useRef(null);
+  const scroll=useRef(null),field=useRef(null),follow=useRef(true);
+  useEffect(()=>{chat.warm();},[chat.provider,chat.model]);
   const [more,setMore]=useState(false);
   const roster=team.athletes||[];
   const selected=roster.find(a=>a.id===scope);
@@ -56,11 +57,19 @@ function AgentChat({team,chat,todayKey}){
     const el=scroll.current;
     if(!messages.length)return;
     const last=el.querySelector('article:last-of-type');
+    follow.current=true;
     if(last)el.scrollTop=last.offsetTop-12;
-  },[messages.at(-1)?.key,messages.at(-1)?.wait]);
+  },[messages.at(-1)?.key]);
+  useEffect(()=>{
+    const el=scroll.current;
+    if(!follow.current||!messages.length)return;
+    const last=el.querySelector('article:last-of-type');
+    // Reveal the reply as it grows, keeping the question in view on long answers.
+    if(last)el.scrollTop=last.offsetTop-12;
+  },[messages.at(-1)?.partial,messages.at(-1)?.wait]);
   useEffect(()=>{const t=field.current;t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px';},[draft]);
   return <>
-    <div className="ag-body" ref={scroll}>
+    <div className="ag-body" ref={scroll} onWheel={()=>{follow.current=false;}} onTouchMove={()=>{follow.current=false;}}>
       {!messages.length?<div className="ag-home">
         <div className="ag-hero">
           <div className="ag-today">{parseD(todayKey).toLocaleDateString(L('tr-TR','en-GB'),{weekday:'long',day:'numeric',month:'long'})}</div>
@@ -116,8 +125,8 @@ function AgentReply({m,chat}){
     catch(e){setCopied(L('Metni seçip kopyala','Select text to copy'));}
   };
   return <div className="ag-answer">
-    {m.wait&&<div className="ag-loading" role="status">{L('Yazıyor…','Typing…')}</div>}
-    {m.ai&&<div className="ag-comment" dangerouslySetInnerHTML={{__html:recMd(m.ai)}}/>}
+    {m.wait&&!m.partial&&<div className="ag-loading" role="status">{L('Yazıyor…','Typing…')}</div>}
+    {(m.ai||m.partial)&&<div className="ag-comment" aria-busy={!!m.wait} dangerouslySetInnerHTML={{__html:recMd(m.ai||m.partial)}}/>}
     {m.offline&&<div className="ag-text">{m.offline}</div>}
     {m.error&&<div className="ag-error" role="status">{m.error}
       <button disabled={chat.busy} onClick={()=>chat.retry(m)}><AgentIcon k="refresh" size={14}/>{L('Tekrar dene','Retry')}</button></div>}
@@ -169,21 +178,23 @@ function AgentProposal({m,chat}){
 
 function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
   const [messages,setMessages]=useState([]),[draft,setDraft]=useState(''),[scope,setScope]=useState('');
-  const serial=useRef(0),pending=useRef(null),catalog=useRef(null);
+  const serial=useRef(0),pending=useRef(null),catalog=useRef(null),polarCache=useRef(null);
+  const engine=asAiEngine(ai);
+  const warm=()=>agWarmChat(ai,catalog);
   const roster=team.athletes||[];
   const busy=messages.some(m=>m.wait);
   const patch=(key,delta)=>setMessages(ms=>ms.map(m=>m.key===key?{...m,...delta}:m));
   const cancel=()=>{
     const item=pending.current;
-    if(item){pending.current=null;clearTimeout(item.timer);item.controller.abort();}
+    if(item){pending.current=null;clearTimeout(item.timer);clearTimeout(item.paint);item.controller.abort();}
     return item;
   };
   useEffect(()=>()=>{cancel();},[]);
   const stop=()=>{
     const item=cancel();
-    if(item)patch(item.key,{wait:false,error:L('Yanıt durduruldu.','Response stopped.')});
+    if(item)patch(item.key,{wait:false,partial:null,error:L('Yanıt durduruldu.','Response stopped.')});
   };
-  const reset=()=>{cancel();setMessages([]);setDraft('');setScope('');};
+  const reset=()=>{cancel();polarCache.current=null;setMessages([]);setDraft('');setScope('');};
 
   // Retry only ever re-runs this read-only path, even if the roster or selection changed.
   const answer=async(m,history)=>{
@@ -191,15 +202,27 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
     const {q,key,ids,date}=m;
     const people=roster.filter(a=>ids.includes(a.id));
     if(people.length!==ids.length){
-      patch(key,{wait:false,error:L('Kadro değişti. Sporcuyu yeniden seç.','Roster changed. Select the athlete again.')});return;
+      patch(key,{wait:false,partial:null,error:L('Kadro değişti. Sporcuyu yeniden seç.','Roster changed. Select the athlete again.')});return;
     }
     const controller=new AbortController(),signal=controller.signal;
     const timer=setTimeout(()=>{
       if(pending.current?.key!==key)return;
       cancel();
-      patch(key,{wait:false,error:L('Yanıt gecikti. Mesajını yeniden deneyebilirsin.','The response timed out. Try again.')});
+      patch(key,{wait:false,partial:null,error:L('Yanıt gecikti. Mesajını yeniden deneyebilirsin.','The response timed out. Try again.')});
     },45000);
-    pending.current={key,controller,timer};
+    const item={key,controller,timer};
+    pending.current=item;
+    const ready=warm();
+    let latest='';
+    const onText=text=>{
+      if(signal.aborted)return;
+      latest=text;
+      if(item.paint)return;
+      item.paint=setTimeout(()=>{
+        item.paint=null;
+        if(!signal.aborted)patch(key,{partial:cb.restore(latest.replace(/```\s*coachos[\s\S]*$/i,'').replace(/`{1,3}[a-z]*\s*$/i,'').replace(/\[A?\d*$/,''))});
+      },40);
+    };
     const now=fmt(new Date()),cb=asCodebook(roster);
     let facts=null;
     try{
@@ -209,9 +232,17 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
         if(people.length===1)args.athleteId=String(people[0].id);
         let polar=[];
         if(people.length&&/polar|hrv|mesafe|uyku|toparlan|wellness|yuk|load|srpe|sleep|recovery|distance|fatigue/.test(agNorm(q))){
-          const p=await Promise.race([polarCall('/team-data',args).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),4000))]);
-          if(signal.aborted)return;
-          polar=p?.athletes||[];
+          const cacheKey=JSON.stringify(args),cached=polarCache.current;
+          if(cached?.key===cacheKey&&cached.expires>Date.now()&&!/yenile|guncel|refresh|latest/.test(agNorm(q))){
+            polar=cached.athletes;
+          }else{
+            let timeout;
+            const p=await Promise.race([polarCall('/team-data',args).catch(()=>null),new Promise(r=>{timeout=setTimeout(()=>r(null),4000);})]);
+            clearTimeout(timeout);
+            if(signal.aborted)return;
+            polar=p?.athletes||[];
+            polarCache.current=polar.length?{key:cacheKey,athletes:polar,expires:Date.now()+30000}:null;
+          }
           if(!polar.length)patch(key,{polarNote:L('Polar verisi alınamadı.','Polar data unavailable.')});
         }
         const report=agReport({team,people,customTests,q,now,date,polar});
@@ -220,20 +251,20 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
       }
       const editable=agEditable({team,people,now,q});
       const turns=agDialogue(history,q,ids,roster,cb,facts,editable?.block);
-      const response=await agAskChat(ai,turns,signal,catalog);
+      const response=await agAskChat(ai,turns,signal,catalog,ready,!editable&&agQuickChat(q,m.withData),onText);
       if(signal.aborted)return;
       const split=agSplit(response.text);
       const plan=agProposal(split.spec,{team,now,refs:editable?.refs,cb,restore:cb.restore});
-      patch(key,{wait:false,source:response.label,ai:cb.restore(split.text)||L('Değişikliği hazırladım. Onayını bekliyor.','I prepared the change. It waits for your approval.'),
+      patch(key,{wait:false,partial:null,source:response.label,ai:cb.restore(split.text)||L('Değişikliği hazırladım. Onayını bekliyor.','I prepared the change. It waits for your approval.'),
         proposal:plan.items.length?{items:plan.items,skipped:plan.skipped,status:'pending',
           notice:plan.skipped?L(plan.skipped+' öneri doğrulanamadığı için listede yok.',plan.skipped+' proposal(s) failed validation and are not listed.'):''}:null,
         notice:!plan.items.length&&plan.skipped?L('Önerilen değişiklik doğrulanamadı. Kayıt yapılmadı.','The proposed change failed validation. Nothing saved.'):''});
     }catch(e){
       if(signal.aborted)return;
       const offline=agLocalReply(q,facts,people,date);
-      patch(key,{wait:false,error:agFailure(e),offline});
+      patch(key,{wait:false,partial:null,error:agFailure(e),offline});
     }finally{
-      clearTimeout(timer);
+      clearTimeout(timer);clearTimeout(item.paint);
       if(pending.current?.controller===controller)pending.current=null;
     }
   };
@@ -294,5 +325,5 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
     const error=agCommitAll(actionsOf(m),edit,true);
     patch(m.key,{proposal:{...m.proposal,status:error?'applied':'undone',notice:error||''}});
   };
-  return {messages,draft,setDraft,scope,setScope,send,stop,reset,busy,edit,visit,undo,approve,reject,choose,retry};
+  return {warm,provider:engine.p,model:engine.model,messages,draft,setDraft,scope,setScope,send,stop,reset,busy,edit,visit,undo,approve,reject,choose,retry};
 }

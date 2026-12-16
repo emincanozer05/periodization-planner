@@ -61,6 +61,21 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
+      # Keep the existing v1 endpoint available if the v2 rollout fails.
+      - name: Deploy streaming coach chat
+        id: deploy_chat
+        if: env.HAS_CREDENTIALS == 'true'
+        continue-on-error: true
+        run: >
+          npx --yes firebase-tools@15 deploy
+          --only functions:coachChat
+          --project periodization-planner
+          --non-interactive
+
+      - name: Chat deployment warning
+        if: steps.deploy_chat.outcome == 'failure'
+        run: echo "::warning::coachChat deploy failed. Chat will use geminiProxy."
+
       # Firestore kuralları KENDİ adımında. Eskiden yapay zekâ adımının içindeydi ve
       # o adım GEMINI_API_KEY sırrına erişemeyince (403) kurallar da hiç
       # yayınlanmıyordu — telefon sayfasının RPE sekmesi "okunamadı" diyordu.

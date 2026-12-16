@@ -12,7 +12,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 const { loadApp } = require('./tools/load-app.js');
 
-const A = loadApp(['agSplit','agProposal','agEditable','agCommitAll','agCommandItem','agSystem','agNeedsData','agModelOrder','agDialogue','agFailure','agCommand','agCommit','agDate','agReport','agMask','agentTopics','asActiveInjuries','makeDefaultTeam','agDays',
+const A = loadApp(['agSplit','agProposal','agEditable','agCommitAll','agCommandItem','agSystem','agNeedsData','agQuickChat','agModelOrder','agDialogue','agFailure','agCommand','agCommit','agDate','agReport','agMask','agentTopics','asActiveInjuries','makeDefaultTeam','agDays',
   'asEvaluateDay', 'asDailyReport', 'asSesLoad', 'asMdOf', 'asMatches', 'asLoadStats', 'asCodebook',
   'asDailyFacts', 'asEvalFacts', 'asVerdict', 'asLoader', 'asSquadState', 'asEvaluateWeek', 'asWeekFacts',
   'asSesBrief', 'asMatchPlay', 'asAthDay', 'asRegionOf', 'asSesTests', 'asDayHardness', 'asSystemDaily', 'asSystemWeek', 'asSystemEval']);
