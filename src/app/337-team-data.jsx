@@ -102,10 +102,11 @@ function TdSplit({up,same,dn}){
 /* Bütün model tek yerde: her testte her sporcunun serisi, ilk/son değeri ve gelişimi.
    cnt: gelişim toplamlarına giren test (yönü belli, antropometri değil). Ekran (TeamData) ve
    Excel çıktısı (338-team-data-excel) aynı hesabı okusun diye işlevin dışında: Excel'e yalnızca
-   seçilen testler (items) verilir, toplamlar o seçime göre kurulur. */
-function tdBuild(roster,items){
+   seçilen testler (items) verilir, toplamlar o seçime göre kurulur. pick (isteğe bağlı): her
+   sporcunun serisinden hangi ölçümlerin kalacağı (Excel'de ilk / ara / son test seçimi). */
+function tdBuild(roster,items,pick){
   const M=items.map(m=>{
-    const per=roster.map(a=>{const s=tdSeries(a,m);return{a,s,g:tdGain(s,m.dir),first:s[0]||null,last:s[s.length-1]||null};}).filter(r=>r.s.length);
+    const per=roster.map(a=>{const s=pick?pick(tdSeries(a,m)):tdSeries(a,m);return{a,s,g:tdGain(s,m.dir),first:s[0]||null,last:s[s.length-1]||null};}).filter(r=>r.s.length);
     const gs=per.filter(r=>r.g!=null);
     return{m,per,by:new Map(per.map(r=>[r.a.id,r])),n:per.length,cmp:gs.length,up:gs.filter(r=>r.g>0).length,dn:gs.filter(r=>r.g<0).length,
       avg:gs.length?+(gs.reduce((x,r)=>x+r.g,0)/gs.length).toFixed(1):null,cnt:!!m.dir&&m.g!=='anthro'};

@@ -420,12 +420,8 @@
 :is(:root,:root[data-theme]) .tdx-in:focus{border-color:var(--tile-lime);outline:none}
 :is(:root,:root[data-theme]) .tdx-in[aria-invalid="true"]{border-color:color-mix(in srgb,var(--red,#e5322d) 70%,transparent)}
 :is(:root,:root[data-theme]) .tdx-hint{margin-top:6px;font-size:11.5px;color:var(--dim)}
-/* İlk test → son test: iki tarih seçicisi yan yana, aralarında ok. */
-:is(:root,:root[data-theme]) .tdx-dates{display:flex;align-items:flex-end;gap:var(--tile-gap)}
-:is(:root,:root[data-theme]) .tdx-date{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
-:is(:root,:root[data-theme]) .tdx-date>span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tile-lbl)}
-:is(:root,:root[data-theme]) .tdx-date .tdx-in{max-width:none;cursor:pointer}
-:is(:root,:root[data-theme]) .tdx-arrow{padding:0 10px 12px;font-weight:700;color:var(--tile-lime)}
+/* Test aşamaları (ilk / ara / son test): üç eşit kutucuk. */
+:is(:root,:root[data-theme]) .tdx-grid.tdx-grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
 :is(:root,:root[data-theme]) .tdx-err{padding:10px 12px;background:color-mix(in srgb,var(--red,#e5322d) 14%,transparent);color:var(--text);font-size:12.5px;line-height:1.5}
 :is(:root,:root[data-theme]) .tdx-foot{align-items:center;flex-wrap:wrap;padding:14px 20px}
 :is(:root,:root[data-theme]) .tdx-sum{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -437,8 +433,7 @@
 @media (max-width:640px){
   :is(:root,:root[data-theme]) .tdx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   :is(:root,:root[data-theme]) .tdx-count{margin-left:0;width:100%}
-  :is(:root,:root[data-theme]) .tdx-dates{flex-direction:column;align-items:stretch}
-  :is(:root,:root[data-theme]) .tdx-arrow{display:none}
+  :is(:root,:root[data-theme]) .tdx-grid.tdx-grid3{grid-template-columns:minmax(0,1fr)}
 }
 
 /* ═════════════ AZ HAREKET ═════════════ */
