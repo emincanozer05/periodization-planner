@@ -12,7 +12,8 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 const { loadApp } = require('./tools/load-app.js');
 
-const A = loadApp(['asEvaluateDay', 'asDailyReport', 'asSesLoad', 'asMdOf', 'asMatches', 'asLoadStats', 'asCodebook',
+const A = loadApp(['agCommand','agCommit','agDate','agReport','agMask','agentTopics','asActiveInjuries','makeDefaultTeam','agDays',
+  'asEvaluateDay', 'asDailyReport', 'asSesLoad', 'asMdOf', 'asMatches', 'asLoadStats', 'asCodebook',
   'asDailyFacts', 'asEvalFacts', 'asVerdict', 'asLoader', 'asSquadState', 'asEvaluateWeek', 'asWeekFacts',
   'asSesBrief', 'asMatchPlay', 'asAthDay', 'asRegionOf', 'asSesTests', 'asDayHardness', 'asSystemDaily', 'asSystemWeek', 'asSystemEval']);
 A.setLang('tr');
@@ -375,6 +376,9 @@ group('Asistanın kuralları (istemler)');
   check('eklem ağrısı → yönlendirme, teşhis/risk puanı yok', /sits in a joint/.test(all) && /never give an injury probability or risk score/.test(all));
   check('18 yaş altı kuralı', /under-18 athletes/.test(all));
 }
+
+group('Asistan koç · sohbet, komut ve analiz');
+require('./tools/agent-test')(A);
 
 console.log(`\n${pass} geçti, ${fail} kaldı`);
 process.exit(fail ? 1 : 0);

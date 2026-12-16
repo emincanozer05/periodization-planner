@@ -1,7 +1,9 @@
 /* =========================================================
    S&C ASİSTANI — koçun kişisel asistanı
 
-   İki işi var:
+   SOHBET. 686 yerel araçlar, 687 sayısal analiz ve kodlama, 688 sohbet arayüzü.
+   Model kayıt yazamaz. Yalnızca doğrudan koç komutları uygulamanın yazım yoluna girer.
+   Diğer sekmeler:
      1) GÜNLÜK RAPOR. Siteye girildiğinde açılır: sezonun evresi, maça kaç gün kaldığı,
         bugünün ve yarının seansları, son 7 günün yükü, ACWR, haftanın monotonisi,
         check-in'ler, hazır oluşu düşük / ağrı bildiren / sakat sporcular.
@@ -236,7 +238,7 @@ function asLoadStats(days,dk,loader){
 
 /* ---- Sporcuların bugünkü durumu ------------------------------------------------ */
 function asActiveInjuries(a,dk){
-  return((a&&a.injuries)||[]).filter(i=>i&&i.sidelinedDate&&i.sidelinedDate<=dk&&(!i.actualReturn||i.actualReturn>dk));
+  return((a&&a.injuries)||[]).filter(i=>i&&(i.sidelinedDate||(i.status==='Active'&&i.date))&&(i.sidelinedDate||i.date)<=dk&&(!i.actualReturn||i.actualReturn>dk));
 }
 /* Serbest metinden vücut bölgesi (Bireyselleştirme'nin bölge listesi, 520 CONSTRAINT_TAGS):
    "Sağ diz", "ankle sprain", "arka bacak" → knee / ankle / hamstring. Tanınmazsa null. */
@@ -281,7 +283,7 @@ function asSquadState(athletes,dk){
     const inj=asActiveInjuries(a,dk);
     if(inj.length){const i=inj[0];const where=String(i.location||i.area||i.diagnosis||'').trim();
       out.injured.push({id:a.id,where,region:asRegionOf([i.location,i.area,i.diagnosis,i.type].filter(Boolean).join(' ')),
-        since:i.sidelinedDate,ret:i.estimatedReturn||''});}
+        since:i.sidelinedDate||i.date,ret:i.estimatedReturn||''});}
   });
   out.avg=rs.length?asR1(asMean(rs)):null;
   return out;
@@ -1078,7 +1080,7 @@ function useAsAi({cacheKey,facts,system,ai,auto}){
 /* ---- Paylaşılan durum: açık mı, hangi sekme, hangi gün -------------------------
    Panel App'in altında, Planner'daki küçük kart ve Ayarlar'daki kart başka ağaçlarda:
    hepsi bu küçük depodan okur (useSessionClipboard'ın yaklaşımı). */
-let _asState={pref:null,enabled:false,open:false,tab:'daily',evalDate:null,uid:null};
+let _asState={pref:null,enabled:false,open:false,tab:'chat',evalDate:null,uid:null};
 const _asSubs=new Set();
 function asSet(p){_asState={..._asState,...p};_asSubs.forEach(f=>{try{f();}catch(e){}});}
 function asGet(){return _asState;}
@@ -1464,53 +1466,59 @@ function AsEval({team,user,ai,dateKey,setDate,openDay,todayKey}){
 
 /* Paneli açan düğme (panel kapalıyken köşede). Öncelikli uyarı varsa üstünde sayı. */
 function AsLauncher({count,onOpen}){
-  return(<button type="button" className="as-fab" onClick={onOpen} aria-label={L('Asistanı aç','Open the assistant')}>
-    <span className="as-fab-i"><AsIcon k="spark" size={18}/></span>
-    <span className="as-fab-l">{L('Asistan','Assistant')}</span>
-    {count>0&&<span className="as-fab-c" aria-label={L(`${count} öncelikli uyarı`,`${count} priority flag(s)`)}>{count}</span>}
-  </button>);
+  return <button type="button" className="ag-launch" onClick={onOpen} aria-label={L('Asistan koçu aç','Open assistant coach')} title={L('Asistan koç','Assistant coach')}>
+    <AgentMark/>{count>0?<b>{count}</b>:<i><AgentIcon k="chat" size={15}/></i>}
+  </button>;
 }
 
-function AsPanel({team,user,ai,ctxDate,openDay,onClose}){
+function AsPanel({team,user,ai,ctxDate,openDay,onClose,chat}){
   const st=useAsStore();
-  const todayKey=fmt(today);
+  const todayKey=fmt(new Date());
   const evalDate=st.evalDate||ctxDate||todayKey;
   const ref=useRef(null);
+  const [closing,setClosing]=useState(false);
+  const close=()=>setClosing(true);
   useEffect(()=>{
-    const esc=e=>{if(e.key==='Escape'&&!document.querySelector('.modal-bg'))onClose();};
+    if(!closing)return;
+    const timer=setTimeout(onClose,window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:180);
+    return()=>clearTimeout(timer);
+  },[closing]);
+  useEffect(()=>{
+    const esc=e=>{if(e.key==='Escape'&&!document.querySelector('.modal-bg'))close();};
     window.addEventListener('keydown',esc);
-    const t=setTimeout(()=>{try{ref.current&&ref.current.focus();}catch(e){}},30);
-    return()=>{window.removeEventListener('keydown',esc);clearTimeout(t);};
+    ref.current?.focus();
+    return()=>window.removeEventListener('keydown',esc);
   },[]);
-  const turnOff=async()=>{
-    if(!confirm(L('Asistan kapatılsın mı? Ayarlar → S&C Asistanı\'ndan yeniden açabilirsin.','Turn the assistant off? You can turn it back on in Settings → S&C Assistant.')))return;
-    try{await asSavePref(user.uid,{on:false});}catch(e){alert(String((e&&e.message)||e));}
-  };
-  return(<aside className="as-panel" role="dialog" aria-modal="false" aria-label={L('S&C Asistanı','S&C Assistant')} tabIndex={-1} ref={ref}>
-    <div className="as-head">
-      <span className="as-mark"><AsIcon k="spark" size={18}/></span>
-      <div className="as-head-t"><b>{L('S&C Asistanı','S&C Assistant')}</b><span>{team.setup.teamName}</span></div>
-      <button type="button" className="as-ib" onClick={turnOff} title={L('Asistanı kapat','Turn the assistant off')} aria-label={L('Asistanı kapat','Turn the assistant off')}><AsIcon k="power"/></button>
-      <button type="button" className="as-ib" onClick={onClose} title={L('Küçült','Minimize')} aria-label={L('Küçült','Minimize')}><AsIcon k="close"/></button>
+  return(<aside className={'as-panel ag-panel'+(closing?' ag-out':'')} role="dialog" aria-modal="false" aria-label={L('Asistan koç','Assistant coach')} tabIndex={-1} ref={ref}>
+    <div className="ag-head">
+      <AgentMark/>
+      <div><b>{L('Asistan Koç','Assistant Coach')}</b><small>{team.setup.teamName||'CoachOS'}</small></div>
+      {chat.messages.length>0&&<button onClick={()=>{chat.reset();asSet({tab:'chat'});}} className="as-ib" title={L('Yeni sohbet','New chat')} aria-label={L('Yeni sohbet','New chat')}><AgentIcon k="plus"/></button>}
+      <button type="button" className="as-ib" onClick={close} title={L('Küçült','Minimize')} aria-label={L('Küçült','Minimize')}><AgentIcon k="minus"/></button>
     </div>
-    <div className="as-tabs" role="tablist">
-      <button type="button" role="tab" aria-selected={st.tab==='daily'} className={st.tab==='daily'?'on':''} onClick={()=>asSet({tab:'daily'})}>
-        <AsIcon k="sun" size={14}/> {L('Günlük Rapor','Daily Report')}</button>
-      <button type="button" role="tab" aria-selected={st.tab==='eval'} className={st.tab==='eval'?'on':''} onClick={()=>asSet({tab:'eval'})}>
-        <AsIcon k="check" size={14}/> {L('Program Uygunluğu','Program Fit')}</button>
+    <div className="ag-tabs">
+      {[[ 'chat','chat',L('Sohbet','Chat') ],['daily','sun',L('Günlük rapor','Daily report')],['eval','check',L('Plan kontrolü','Plan review')]].map(([id,icon,title])=>
+        <button key={id} type="button" aria-pressed={st.tab===id} onClick={()=>asSet({tab:id})}><AgentIcon k={icon} size={16}/>{title}</button>)}
     </div>
+    {st.tab==='chat'?<AgentChat team={team} todayKey={todayKey} chat={chat}/>:
     <div className="as-scroll">
       {st.tab==='daily'
         ?<AsDaily team={team} user={user} ai={ai} todayKey={todayKey} goEval={d=>asSet({tab:'eval',evalDate:d})}/>
         :<AsEval team={team} user={user} ai={ai} todayKey={todayKey} dateKey={evalDate} setDate={d=>asSet({evalDate:d})} openDay={openDay}/>}
-    </div>
+    </div>}
   </aside>);
+}
+
+function AgentDock(props){
+  const st=useAsStore(),chat=useAgentChat(props);
+  return st.open?<AsPanel {...props} chat={chat} onClose={()=>{asSet({open:false});requestAnimationFrame(()=>document.querySelector('.ag-launch')?.focus());}}/>
+    :<AsLauncher count={props.count} onOpen={()=>asOpen('chat')}/>;
 }
 
 /* App'in altına bir kez. Ayar kapalıysa hiçbir şey çizmez (yalnızca ayarı dinler).
    Açıksa: siteye her girişte (tarayıcı sekmesi başına bir kez) günlük raporla açılır —
    koç "girişte otomatik aç"ı kapatmadıysa. Panel kapalıyken köşede düğme durur. */
-function AssistantRoot({sync,data,team,view,dayKey,calDate,openDay}){
+function AssistantRoot({sync,data,team,view,dayKey,calDate,openDay,edit,visit}){
   useAssistantPref(sync.user);
   const st=useAsStore();
   const user=sync.user;
@@ -1538,9 +1546,8 @@ function AssistantRoot({sync,data,team,view,dayKey,calDate,openDay}){
   const goDay=k=>{asSet({evalDate:null});openDay(k);if((window.innerWidth||1200)<760)asSet({open:false});};
   /* Değerlendirilen gün, koçun baktığı güne eşlik eder: Planner'da açık gün, Takvim'de seçili gün. */
   const ctxDate=view==='program'?dayKey:view==='calendar'?calDate:todayKey;
-  return(st.open
-    ?<AsPanel team={team} user={user} ai={data.ai} ctxDate={ctxDate} openDay={goDay} onClose={()=>asSet({open:false})}/>
-    :<AsLauncher count={flags} onOpen={()=>asOpen(st.tab)}/>);
+  return <AgentDock key={JSON.stringify([uid,sync.v2?.ws,team.id,team.activeSeasonId])} team={team} user={user} ai={data.ai} customTests={data.customTests}
+    ctxDate={ctxDate} openDay={goDay} count={flags} edit={edit} visit={visit}/>;
 }
 
 /* Planner'da günün başlığının altında: programı yazarken uygunluk canlı değişir. */
@@ -1634,8 +1641,8 @@ function AssistantSettingsCard({sync}){
     <div className="as-set-top">
       <div className="as-set-intro">
         <h2><span className="as-mark as-mark-sm"><AsIcon k="spark" size={12}/></span> {L('S&C Asistanı','S&C Assistant')}</h2>
-        <p className="su-lead">{L('Kişisel antrenör asistanın: siteye girdiğinde günün raporunu verir, takvime yazdığın programın o güne ne kadar uygun olduğunu söyler.',
-          'Your personal coaching assistant: it gives you the day\'s report when you open the site and tells you how well the program you write fits that day of the calendar.')}</p>
+        <p className="su-lead">{L('Koç simgesinden sohbeti aç. Takımını analiz et, sporcu takvimine seans ekle veya sakatlık bildir.',
+          'Open the coach icon to review your team, add individual sessions or log an injury.')}</p>
       </div>
       <div className="as-set-side">
         <div className="as-set-row">
@@ -1652,9 +1659,9 @@ function AssistantSettingsCard({sync}){
     <div className="as-feat">
       <div><AsIcon k="sun"/><b>{L('Günlük rapor','Daily report')}</b><span>{L('Maça kalan gün, yük, ACWR, check-in\'ler, sakat ve ağrılı sporcular, bugünün öncelikleri.','Days to the match, load, ACWR, check-ins, injured and sore athletes, today\'s priorities.')}</span></div>
       <div><AsIcon k="check"/><b>{L('Program uygunluğu','Program fit')}</b><span>{L('Programı takvime göre 0–100 puanlar: maça yakınlık, günün yükü, üst üste zor günler, taper.','Scores the program 0–100 against the calendar: match proximity, day load, hard days in a row, taper.')}</span></div>
-      <div><AsIcon k="shield"/><b>{L('Gizlilik ve maliyet','Privacy and cost')}</b><span>{L(`Sayıları CoachOS hesaplar; yapay zekâ (${eng.label}, ücretsiz kota) yalnızca yorum yazar. Sporcu adları yapay zekâya gönderilmez.`,`CoachOS computes the numbers; the AI (${eng.label}, free quota) only writes the commentary. Athlete names are never sent to the AI.`)}</span></div>
+      <div><AsIcon k="shield"/><b>{L('Gizlilik ve maliyet','Privacy and cost')}</b><span>{L(`Komutlar cihazda işlenir. AI yorumu için mesajın ve seçili verilerin özeti ${eng.label} modeline gider. Kadro adları kodlanır. Kimlik bilgisi yazma.`,`Commands run locally. AI commentary sends your message and selected summaries to ${eng.label} with roster names coded. Avoid identifying details.`)}</span></div>
     </div>
     {err&&<div className="as-err" role="alert">{err}</div>}
-    {modal&&<AsEnableModal user={user} onClose={()=>setModal(false)} onDone={()=>{setModal(false);asOpen('daily');}}/>}
+    {modal&&<AsEnableModal user={user} onClose={()=>setModal(false)} onDone={()=>{setModal(false);asOpen('chat');}}/>}
   </div>);
 }
