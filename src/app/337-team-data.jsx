@@ -74,9 +74,19 @@ function tdItems(){
     return{...base,...main,parts,note:sp.both?['sağ-sol ortalaması','mean of right and left']:(sp.note||null)};
   });
 }
-/* Bir sporcunun bu testteki tarihli değerleri, eskiden yeniye (parçalar için kaydın kendisiyle). */
-function tdSeries(ath,m){
-  return(ath.tests||[]).filter(t=>t.date).map(t=>({d:t.date,v:tdVal(m,t),t})).filter(x=>x.v!=null)
+/* Sporcunun tarihli kayıtları. meas: Ölçümler defteri de (athlete.measurements — boy, kilo, yağ
+   oranı, kulaç… testten bağımsız da girilir; antropometri testi oraya srcTest ile yansır, o
+   yansıma testin kendisiyle aynı olduğu için atlanır). */
+function tdRecords(ath,meas){
+  const ts=(ath.tests||[]).filter(t=>t&&t.date);
+  if(!meas)return ts;
+  const ids=new Set(ts.map(t=>t.id).filter(Boolean));
+  return[...ts,...(ath.measurements||[]).filter(x=>x&&x.date&&!(x.srcTest&&ids.has(x.srcTest)))];
+}
+/* Bir sporcunun bu testteki tarihli değerleri, eskiden yeniye (parçalar için kaydın kendisiyle).
+   meas: antropometride Ölçümler defterindeki kayıtlar da seriye girer (Excel çıktısı). */
+function tdSeries(ath,m,meas){
+  return tdRecords(ath,meas&&m.g==='anthro').map(t=>({d:t.date,v:tdVal(m,t),t})).filter(x=>x.v!=null)
     .sort((a,b)=>a.d.localeCompare(b.d));
 }
 /* İlk → son % değişim, yön düzeltilmiş: pozitif her zaman gelişme (yönsüz ölçüde artış). */
@@ -103,10 +113,11 @@ function TdSplit({up,same,dn}){
    cnt: gelişim toplamlarına giren test (yönü belli, antropometri değil). Ekran (TeamData) ve
    Excel çıktısı (338-team-data-excel) aynı hesabı okusun diye işlevin dışında: Excel'e yalnızca
    seçilen testler (items) verilir, toplamlar o seçime göre kurulur. pick (isteğe bağlı): her
-   sporcunun serisinden hangi ölçümlerin kalacağı (Excel'de ilk / ara / son test seçimi). */
-function tdBuild(roster,items,pick){
+   sporcunun serisinden hangi ölçümlerin kalacağı (Excel'de sezon aralığındaki ilk ve son test).
+   meas (isteğe bağlı): antropometride Ölçümler defteri de okunur (tdSeries). */
+function tdBuild(roster,items,pick,meas){
   const M=items.map(m=>{
-    const per=roster.map(a=>{const s=pick?pick(tdSeries(a,m)):tdSeries(a,m);return{a,s,g:tdGain(s,m.dir),first:s[0]||null,last:s[s.length-1]||null};}).filter(r=>r.s.length);
+    const per=roster.map(a=>{const s=pick?pick(tdSeries(a,m,meas)):tdSeries(a,m,meas);return{a,s,g:tdGain(s,m.dir),first:s[0]||null,last:s[s.length-1]||null};}).filter(r=>r.s.length);
     const gs=per.filter(r=>r.g!=null);
     return{m,per,by:new Map(per.map(r=>[r.a.id,r])),n:per.length,cmp:gs.length,up:gs.filter(r=>r.g>0).length,dn:gs.filter(r=>r.g<0).length,
       avg:gs.length?+(gs.reduce((x,r)=>x+r.g,0)/gs.length).toFixed(1):null,cnt:!!m.dir&&m.g!=='anthro'};

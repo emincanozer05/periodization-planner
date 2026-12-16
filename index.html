@@ -33737,9 +33737,19 @@ function tdItems(){
     return{...base,...main,parts,note:sp.both?['sağ-sol ortalaması','mean of right and left']:(sp.note||null)};
   });
 }
-/* Bir sporcunun bu testteki tarihli değerleri, eskiden yeniye (parçalar için kaydın kendisiyle). */
-function tdSeries(ath,m){
-  return(ath.tests||[]).filter(t=>t.date).map(t=>({d:t.date,v:tdVal(m,t),t})).filter(x=>x.v!=null)
+/* Sporcunun tarihli kayıtları. meas: Ölçümler defteri de (athlete.measurements — boy, kilo, yağ
+   oranı, kulaç… testten bağımsız da girilir; antropometri testi oraya srcTest ile yansır, o
+   yansıma testin kendisiyle aynı olduğu için atlanır). */
+function tdRecords(ath,meas){
+  const ts=(ath.tests||[]).filter(t=>t&&t.date);
+  if(!meas)return ts;
+  const ids=new Set(ts.map(t=>t.id).filter(Boolean));
+  return[...ts,...(ath.measurements||[]).filter(x=>x&&x.date&&!(x.srcTest&&ids.has(x.srcTest)))];
+}
+/* Bir sporcunun bu testteki tarihli değerleri, eskiden yeniye (parçalar için kaydın kendisiyle).
+   meas: antropometride Ölçümler defterindeki kayıtlar da seriye girer (Excel çıktısı). */
+function tdSeries(ath,m,meas){
+  return tdRecords(ath,meas&&m.g==='anthro').map(t=>({d:t.date,v:tdVal(m,t),t})).filter(x=>x.v!=null)
     .sort((a,b)=>a.d.localeCompare(b.d));
 }
 /* İlk → son % değişim, yön düzeltilmiş: pozitif her zaman gelişme (yönsüz ölçüde artış). */
@@ -33766,10 +33776,11 @@ function TdSplit({up,same,dn}){
    cnt: gelişim toplamlarına giren test (yönü belli, antropometri değil). Ekran (TeamData) ve
    Excel çıktısı (338-team-data-excel) aynı hesabı okusun diye işlevin dışında: Excel'e yalnızca
    seçilen testler (items) verilir, toplamlar o seçime göre kurulur. pick (isteğe bağlı): her
-   sporcunun serisinden hangi ölçümlerin kalacağı (Excel'de ilk / ara / son test seçimi). */
-function tdBuild(roster,items,pick){
+   sporcunun serisinden hangi ölçümlerin kalacağı (Excel'de sezon aralığındaki ilk ve son test).
+   meas (isteğe bağlı): antropometride Ölçümler defteri de okunur (tdSeries). */
+function tdBuild(roster,items,pick,meas){
   const M=items.map(m=>{
-    const per=roster.map(a=>{const s=pick?pick(tdSeries(a,m)):tdSeries(a,m);return{a,s,g:tdGain(s,m.dir),first:s[0]||null,last:s[s.length-1]||null};}).filter(r=>r.s.length);
+    const per=roster.map(a=>{const s=pick?pick(tdSeries(a,m,meas)):tdSeries(a,m,meas);return{a,s,g:tdGain(s,m.dir),first:s[0]||null,last:s[s.length-1]||null};}).filter(r=>r.s.length);
     const gs=per.filter(r=>r.g!=null);
     return{m,per,by:new Map(per.map(r=>[r.a.id,r])),n:per.length,cmp:gs.length,up:gs.filter(r=>r.g>0).length,dn:gs.filter(r=>r.g<0).length,
       avg:gs.length?+(gs.reduce((x,r)=>x+r.g,0)/gs.length).toFixed(1):null,cnt:!!m.dir&&m.g!=='anthro'};
@@ -34103,7 +34114,9 @@ function TeamData({athletes,setup,Lx}){
 
    İLK VE SON TEST — SEZON ARALIĞI (tdxSeason / tdxPick): Sezon sekmesindeki faz tarihleri
    referanstır; sezon ilk fazın başlangıcından (Genel Hazırlık) son fazın bitişine (Geçiş) kadar
-   sürer. Her sporcunun her ölçüsünde bu aralıkta yapılmış İLK test ile SON test karşılaştırılır;
+   sürer. Her sporcunun her ölçüsünde bu aralıkta yapılmış İLK test ile SON test karşılaştırılır
+   (antropometride test kayıtlarıyla birlikte Ölçümler defteri — athlete.measurements — da okunur:
+   boy, kilo, yağ oranı, kulaç çoğu zaman testten bağımsız oraya girilir; tdRecords, 337);
    aralığın dışındaki kayıtlar (önceki sezon, gelecek tarih) çıktıya girmez. Aralıkta tek test
    günü olan sporcunun değeri İlk test sütununda görünür, değişime girmez. Faz tarihi yoksa bütün
    kayıtlar kullanılır (pencere bunu söyler).
@@ -34374,9 +34387,10 @@ function tdxPick(win){
     if(nd<2)return[{...b,n0:1,stg:'F'}];
     return[{...a,n0:nd,stg:'F'},{...b,n0:nd,stg:'L'}];};
 }
-/* Bir sporcunun sezon aralığındaki test günleri ve aralık dışında kalan kayıt sayısı. */
+/* Bir sporcunun sezon aralığındaki test / ölçüm günleri (Ölçümler defteri dahil) ve aralık dışında
+   kalan kayıt sayısı. */
 function tdxDays(a,win){
-  const all=(a.tests||[]).filter(t=>t&&t.date);
+  const all=tdRecords(a,true);
   const inn=all.filter(t=>!win||(t.date>=win.a&&t.date<=win.b));
   return{ds:[...new Set(inn.map(t=>t.date))].sort(),out:all.length-inn.length};
 }
@@ -34402,7 +34416,7 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,Lx}){
   const sel=new Set(ids);
   const win=tdxSeason(setup);
   const roster=[...athletes].sort(byAthleteName);
-  const model=tdBuild(roster,tdItems().filter(m=>sel.has(m.id)),tdxPick(win));
+  const model=tdBuild(roster,tdItems().filter(m=>sel.has(m.id)),tdxPick(win),true);
   const moLong=mo=>{const[y,m]=mo.split('-').map(Number);return`${ML[m-1]} ${y}`;};
   const moOf=d=>String(d||'').slice(0,7);
   const ddot=d=>fd(d).replace(/\//g,'.');
@@ -34460,7 +34474,7 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,Lx}){
   const tag=a=>[a.number!=null&&a.number!==''?`#${a.number}`:'',a.position||''].filter(Boolean).join(' ');
   const athCell=(a,sz=11.5)=>tdxRich({text:a.name||'—',b:true,sz},{text:tag(a)?`  ${tag(a)}`:'',fc:TDX.dim,sz:sz-1});
   const athNote=a=>{const{ds,out}=tdxDays(a,win);
-    return[a.name||'—',L(`Sezondaki test günü: ${ds.length}`,`Test days this season: ${ds.length}`),
+    return[a.name||'—',L(`Sezondaki test / ölçüm günü: ${ds.length}`,`Test / measurement days this season: ${ds.length}`),
       ds.length?L(`İlk test: ${ddot(ds[0])}`,`First test: ${ddot(ds[0])}`):'',
       ds.length>1?L(`Son test: ${ddot(ds[ds.length-1])}`,`Latest test: ${ddot(ds[ds.length-1])}`):'',
       out?L(`Sezon dışı ${out} kayıt çıktıya girmedi.`,`${out} records outside the season are not included.`):''].filter(Boolean).join('\n');};
@@ -34553,8 +34567,8 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,Lx}){
     /* Hesap notları */
     r=tdxSection(ws,r,L('Yüzdeler nasıl hesaplandı?','How the percentages are calculated'));
     const notes=[
-      win?L(`İlk ve son test, Sezon sekmesindeki faz tarihlerinin belirlediği sezon aralığından (${longDate(win.a)} → ${longDate(win.b)}) alınır: sporcunun o ölçüdeki aralık içindeki ilk kaydı ilk test, en son kaydı son testtir. Aralık dışındaki kayıtlar (önceki sezon ya da ileri tarih) çıktıya girmez; aralıkta tek test günü olan sporcunun değeri yalnız İlk test sütununda görünür.`,
-          `The first and latest test are taken from the season window set by the phase dates on the Season tab (${longDate(win.a)} → ${longDate(win.b)}): the athlete's first record of the measure inside the window is the first test, the most recent the latest. Records outside the window (an earlier season or a future date) are left out; an athlete with a single test day in the window shows only in the First test column.`)
+      win?L(`İlk ve son test, Sezon sekmesindeki faz tarihlerinin belirlediği sezon aralığından (${longDate(win.a)} → ${longDate(win.b)}) alınır: sporcunun o ölçüdeki aralık içindeki ilk kaydı ilk test, en son kaydı son testtir. Antropometride (boy, kilo, yağ oranı, kulaç…) test kayıtlarıyla birlikte Ölçümler defterindeki kayıtlar da okunur. Aralık dışındaki kayıtlar (önceki sezon ya da ileri tarih) çıktıya girmez; aralıkta tek test günü olan sporcunun değeri yalnız İlk test sütununda görünür.`,
+          `The first and latest test are taken from the season window set by the phase dates on the Season tab (${longDate(win.a)} → ${longDate(win.b)}): the athlete's first record of the measure inside the window is the first test, the most recent the latest. For anthropometry (height, weight, body fat, wingspan…) the Measurements log is read along with the test records. Records outside the window (an earlier season or a future date) are left out; an athlete with a single test day in the window shows only in the First test column.`)
         :L('Sezon sekmesinde faz tarihi olmadığı için bütün test kayıtları kullanıldı: sporcunun o ölçüdeki ilk kaydı ilk test, en son kaydı son testtir.','The Season tab has no phase dates, so every test record was used: the athlete\'s first record of the measure is the first test, the most recent the latest.'),
       L('Değişim % = (son − ilk) ÷ |ilk| × 100 — gerçek değişimdir, işareti çevrilmez (yağ oranı 25,3 → 18,1 = −%28,5). Renk yönü söyler: yeşil gelişme, kırmızı gerileme. Düşük değerin daha iyi olduğu (↓) testlerde — sprint ve çeviklik süreleri, fark / asimetri, yağ oranı — düşüş yeşildir; boy, kilo ve kulaçta artış yeşil gösterilir. Tonun koyuluğu değişimin büyüklüğüdür: en koyu ton %5\'te dolar, değişimleri büyük testlerde (yağ oranı gibi) testin olağan değişiminin 1,5 katında.',
         'Change % = (latest − first) ÷ |first| × 100 — the actual change, its sign is not flipped (body fat 25.3 → 18.1 = −28.5%). The colour gives the direction: green improvement, red decline. Where lower is better (↓) — sprint and agility times, gaps / asymmetry, body fat — a fall is green; for height, weight and wingspan a rise shows green. The shade is the size of the change: darkest at 5%, or on tests with large changes (like body fat) at 1.5× the test\'s typical change.'),
@@ -34658,7 +34672,7 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,Lx}){
       tdxPut(ws,r,cS,s.cmp?`${s.up} / ${s.cmp}`:'—',{bg:TDX.ink,fc:TDX.onInk,al:'center',b:true,sz:12});
       tdxPut(ws,r,cT,s.cmp?s.up/s.cmp:'—',{bg:s.cmp?TDX.lime:TDX.coach,fc:s.cmp?TDX.ink:TDX.onInk,al:'center',b:true,sz:13,fmt:'0%'});
       r++;tdxRow(ws,r,19);
-      tdxArea(ws,r,2,r,n,[L(`Sezonda ${ds.length} test günü`,`${ds.length} test days this season`),ds.length?L(`ilk ${ddot(ds[0])}`,`first ${ddot(ds[0])}`):'',ds.length>1?L(`son ${ddot(ds[ds.length-1])}`,`latest ${ddot(ds[ds.length-1])}`):'',
+      tdxArea(ws,r,2,r,n,[L(`Sezonda ${ds.length} test / ölçüm günü`,`${ds.length} test / measurement days this season`),ds.length?L(`ilk ${ddot(ds[0])}`,`first ${ddot(ds[0])}`):'',ds.length>1?L(`son ${ddot(ds[ds.length-1])}`,`latest ${ddot(ds[ds.length-1])}`):'',
         s.cmp?L(`${s.up} gelişti · ${s.cmp-s.up-s.dn} aynı · ${s.dn} geriledi`,`${s.up} up · ${s.cmp-s.up-s.dn} same · ${s.dn} down`):'',
         out?L(`sezon dışı ${out} kayıt hariç`,`${out} records outside the season left out`):''].filter(Boolean).join('   ·   '),{bg:TDX.soft,fc:TDX.text2,sz:8.5,ind:1});
       r++;
@@ -34801,8 +34815,11 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,Lx}){
     const SN={F:nameA,L:nameB};
     let zi=0;
     roster.forEach(a=>{
-      const ts=(a.tests||[]).filter(t=>t&&t.date&&(!win||(t.date>=win.a&&t.date<=win.b))).sort((x,y)=>x.date.localeCompare(y.date));
-      ts.forEach(t=>M.forEach(X=>{const m=X.m,rr=X.by.get(a.id),v=tdVal(m,t);if(!rr||v==null)return;
+      /* Test kayıtları ve Ölçümler defteri (yalnız antropometri) birlikte, tarih sırasıyla. */
+      const own=new Set(a.tests||[]);
+      const ts=tdRecords(a,true).filter(t=>!win||(t.date>=win.a&&t.date<=win.b)).sort((x,y)=>x.date.localeCompare(y.date));
+      ts.forEach(t=>M.forEach(X=>{const m=X.m,rr=X.by.get(a.id),isM=!own.has(t);if(isM&&m.g!=='anthro')return;
+        const v=tdVal(m,t);if(!rr||v==null)return;
         const pick=rr.s.find(q=>q.t===t);
         const stL=pick?(rr.s.length<2?L('Tek test','Single test'):SN[pick.stg]):(t.date===rr.first.d||t.date===rr.last.d)?L('Aynı gün kaydı','Same-day record'):L('Ara test','Mid test');
         const I=info.get(m.id),ct=catOf(m.g),bg=tdxZebra(zi++),D={...TDX_D,bg};
@@ -34812,7 +34829,7 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,Lx}){
           tdxPut(ws,r,4,a.position?(POS_FULL[posOf(a.position)]||a.position):'',{...D,fc:TDX.muted,sz:9,ind:1});
           tdxPut(ws,r,5,tdxDateOf(t.date),{...D,al:'center',fmt:TDX_DATE,sz:9});
           tdxPut(ws,r,6,stL,{...D,fc:pick?TDX.navy:TDX.muted,b:!!pick&&main,sz:9,ind:1,i:!pick});
-          tdxPut(ws,r,7,periodLbl(t.period),{...D,fc:TDX.muted,sz:9,ind:1});
+          tdxPut(ws,r,7,isM?L('Ölçüm defteri','Measurement log'):periodLbl(t.period),{...D,fc:TDX.muted,sz:9,ind:1,i:isM});
           tdxPut(ws,r,8,ct?catLbl(ct.g):'',{...D,fc:TDX.text2,sz:9,ind:1});
           tdxPut(ws,r,9,nm(m),{...D,sz:9,ind:1,b:main});
           tdxPut(ws,r,10,label,{...D,sz:9,ind:1,fc:main?TDX.navy:TDX.text2});
@@ -34864,7 +34881,7 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
   const win=useMemo(()=>tdxSeason(setup),[setup]);
   const sinfo=useMemo(()=>tdxSeasonInfo(athletes,win),[athletes,win]);
   const roster=useMemo(()=>[...athletes].sort(byAthleteName),[athletes]);
-  const model=useMemo(()=>tdBuild(roster,tdItems(),tdxPick(win)),[roster,win]);
+  const model=useMemo(()=>tdBuild(roster,tdItems(),tdxPick(win),true),[roster,win]);
   const avail=useMemo(()=>new Set(model.M.filter(x=>x.n>0).map(x=>x.m.id)),[model]);
   const saved=useMemo(tdxLoad,[]);
   const[sel,setSel]=useState(()=>{const s=Array.isArray(saved.ids)?saved.ids.filter(id=>avail.has(id)):[];return new Set(s.length?s:[...avail]);});
