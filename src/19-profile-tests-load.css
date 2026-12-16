@@ -236,7 +236,7 @@
 :is(:root,:root[data-theme]) .lb-rpe-cell.empty{opacity:1;background:transparent;border:1px dashed var(--border);color:var(--dim);box-shadow:none}
 .lb-rpe-days span{width:28px}
 .lb-rpe-row,.lb-rpe-days{gap:5px}
-.lb-rd,.lb-acwr{font-family:inherit;font-variant-numeric:tabular-nums}
+.lb-rd{font-family:inherit;font-variant-numeric:tabular-nums}
 /* HR Zone (Polar) — gün gün: RPE kutularının dilinde ama biraz geniş (34px), içinde günün
    bölgedeki toplam dakikası. Renk (--zc) günün ortalama bölgesi: yazı o renkte, zemin onun
    hafif tonu; altta 3px Z1→Z5 dağılım şeridi. Kayıtsız gün kesik çizgili "·".

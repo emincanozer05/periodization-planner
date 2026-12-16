@@ -118,14 +118,12 @@
 }
 
 /* ═════════════ TAKVİM — HAFTA GÖRÜNÜMÜ: seans kutucukları ═════════════ */
-/* Günün seans alanı sabit bir yüksekliği paylaştırır: tek seans alanın tamamını kaplar, iki
-   seans yarı yarıya. Yeni eklenen seans (`wt-new`) sıfırdan büyüyerek gelir; flex-grow'u 0'dan
-   1'e çıktıkça yanındaki seans aynı hareketle daralır. */
+/* Kartlar içerikleri kadar büyür ve kalan alanı paylaşır. */
 :is(:root,:root[data-theme]) .calw-grid{border-radius:0}
 :is(:root,:root[data-theme]) .calw-grid :is(.calw-empty,.calw-avg,.calw-daytot,.dtrow){border-radius:0}
 :is(:root,:root[data-theme]) .wt-zone{flex:1 0 auto;display:flex;flex-direction:column;gap:var(--tile-gap);min-height:214px}
 :is(:root,:root[data-theme]) .wt-zone>.calw-empty{flex:1}
-:is(:root,:root[data-theme]) .wt{position:relative;z-index:0;flex:1 1 0;min-height:104px;display:flex;flex-direction:column;min-width:0;
+:is(:root,:root[data-theme]) .wt{position:relative;z-index:0;flex:1 0 auto;min-height:104px;display:flex;flex-direction:column;min-width:0;
   padding:10px 10px 9px;background:var(--tc);color:var(--ti);border:0;border-radius:0;cursor:pointer;overflow:hidden;
   transition:transform var(--tile-dur) var(--tile-ease),box-shadow var(--tile-dur) var(--tile-ease),opacity .2s}
 :is(:root,:root[data-theme]) .wt.dragging{opacity:.4}
@@ -135,7 +133,7 @@
 :is(:root,:root[data-theme]) .wt-when svg,:is(:root,:root[data-theme]) .wt-arr{flex:none}
 :is(:root,:root[data-theme]) .wt-arr{transition:transform var(--tile-dur) var(--tile-ease),opacity .18s}
 :is(:root,:root[data-theme]) .wt-nm{font-family:var(--f-wide)!important;font-stretch:125%;font-size:12.5px;font-weight:800;line-height:1.12;
-  letter-spacing:.005em;text-transform:uppercase;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  letter-spacing:.005em;text-transform:uppercase;overflow-wrap:anywhere;flex:none}
 :is(:root,:root[data-theme]) .wt-sub{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:10.5px;font-weight:600;line-height:1.2;min-width:0;opacity:.9}
 :is(:root,:root[data-theme]) .wt-sub span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :is(:root,:root[data-theme]) .wt-bot{margin-top:auto;padding-top:7px;border-top:1px solid color-mix(in srgb,currentColor 40%,transparent);
@@ -295,10 +293,6 @@
 :is(:root,:root[data-theme]) .lm-mini{gap:var(--tile-gap)}
 :is(:root,:root[data-theme]) .lm-mini .m{background:var(--tile-bg);border:0;transition:background var(--tile-dur) var(--tile-ease)}
 :is(:root,:root[data-theme]) .lm-mini .m:hover{background:var(--tile-bg-h);transform:none}
-:is(:root,:root[data-theme]) .sk-dur{gap:var(--tile-gap)}
-:is(:root,:root[data-theme]) .sk-dur-b{background:var(--tile-bg);border-color:transparent}
-:is(:root,:root[data-theme]) .sk-dur-b:hover{background:var(--tile-bg-h)}
-:is(:root,:root[data-theme]) .sk-dur-b.on{background:var(--tile-lime);border-color:var(--tile-lime);color:#0b0b0c}
 
 /* ═════════════ EGZERSİZ KÜTÜPHANESİ KARTLARI VE SEANS BÖLÜMLERİ ═════════════ */
 /* Kütüphane kartları birleşik, köşesiz kutucuklar (2px aralık). Seans bölümleri (Hazırlık,

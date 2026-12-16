@@ -2660,7 +2660,6 @@ input.sk-score-n:focus{border-color:var(--accent)!important}
 .lb-zone{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text2);white-space:nowrap}
 .lb-zdot{width:8px;height:8px;border-radius:50%;flex:none}
 .lb-rd{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:14px;font-weight:700}
-.lb-acwr{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:14px;font-weight:700;color:var(--text2)}
 /* Mon–Sun RPE strip (replaces the old 21-day trend sparkline) */
 .lb-rpe-row{display:flex;gap:4px;align-items:center}
 /* Weekday initials in the column header — same 27px/4px grid as .lb-rpe-cell */

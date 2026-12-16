@@ -589,9 +589,7 @@ function SessionDetails({session,u,athletes,showPicker,isTemplate,coach,block,bl
             sub={<span className="sk-st-sub">{skEnd(session)?L(`bitiş ${skEnd(session)}`,`ends ${skEnd(session)}`):L('başlangıç saati','start time')}</span>}>
             <input type="time" className="dw-inp sk-st-in" value={session.time||''} onChange={e=>u({time:e.target.value})}/>
           </SkStat>}
-          <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}
-            sub={<><span className="sk-st-sub">{Number(session.duration)>0?skHrs(Number(session.duration)):L('dakika','minutes')}</span>
-              <SkDurPick value={session.duration} onPick={setDur}/></>}>
+          <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}>
             <div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={session.duration??''}
               onChange={e=>setDur(e.target.value)} aria-label={L('Süre (dk)','Duration (min)')}/><span className="dw-unit">{L('dk','min')}</span></div>
           </SkStat>
