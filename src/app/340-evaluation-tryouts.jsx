@@ -776,6 +776,7 @@ function EvaluationView({team,updateTeam,data,setData}){
   const[selId,setSelId]=useState(athletes[0]?.id||null);
   const[editingId,setEditingId]=useState(null);
   const[compare,setCompare]=useState(false);    // the whole-roster comparison table
+  const[xlsOpen,setXlsOpen]=useState(false);    // Takım Verileri → Excel çıktısı seçim penceresi
   const[devId,setDevId]=useState(null);         // athlete whose development report page is open
   const[addBatId,setAddBatId]=useState(null);   // test whose battery is being extended
   const[pick,setPick]=useState(()=>new Set(['anthro','circ']));
@@ -930,10 +931,16 @@ function EvaluationView({team,updateTeam,data,setData}){
       stats={[{v:seasonLabel,l:Lx('Sezon','Season'),hi:true},
               {v:athletes.length,l:Lx('Sporcu','Athletes')},
               {v:totalTests,l:Lx('Tamamlanan Test','Tests Recorded')}]}>
+      {compare&&athletes.length>0&&<button className="btn sm white tdx-open" onClick={()=>setXlsOpen(true)}
+        disabled={!athletes.some(a=>(a.tests||[]).some(t=>t.date))}
+        title={Lx('Seçtiğin metriklerle takımın ve sporcuların gelişimini Excel dosyası olarak indir','Download the squad\'s and athletes\' development for the metrics you pick as an Excel file')}>
+        <TdxIcon/>{Lx('Excel Çıktısı Al','Export to Excel')}
+      </button>}
       {athletes.length>0&&<button className={'btn sm'+(compare?'':' white')} onClick={()=>setCompare(v=>!v)}>
         {compare?Lx('Testlere dön','Back to tests'):Lx('Takım Verileri','Team Data')}
       </button>}
     </PageHero>
+    {xlsOpen&&<TdExcelDialog athletes={athletes} setup={setup} staff={team.staff||[]} Lx={Lx} onClose={()=>setXlsOpen(false)}/>}
 
     {athletes.length===0&&<div className="empty-st">{Lx('Henüz sporcu yok — Kadro sekmesinden ekle.','No athletes yet — add them in the Roster tab.')}</div>}
 

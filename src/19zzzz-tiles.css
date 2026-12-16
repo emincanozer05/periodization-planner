@@ -374,10 +374,70 @@
 :is(:root,:root[data-theme]) .ccm-sws{grid-template-columns:repeat(7,24px);gap:6px}
 :is(:root,:root[data-theme]) :is(.ccm-sw,.ccm-custom){border-radius:0}
 
+/* ═════════════ TAKIM VERİLERİ — EXCEL ÇIKTISI (seçim penceresi) ═════════════ */
+/* "Excel Çıktısı Al": metrikler ve sayfalar birleşik, köşesiz kutucuklar; seçili limon, koyu yazı.
+   Üzerine gelince kutucuk hafifçe büyüyüp komşularının önüne çıkar. Pencere de köşesiz. */
+:is(:root,:root[data-theme]) .tdx-open{display:inline-flex;align-items:center;gap:7px}
+:is(:root,:root[data-theme]) .tdx-ic{flex:none}
+:is(:root,:root[data-theme]) .tdx-modal{max-width:920px;border-radius:0;overflow:hidden}
+:is(:root,:root[data-theme]) .tdx-modal .btn{border-radius:0}
+:is(:root,:root[data-theme]) .tdx-head{align-items:flex-start;padding:18px 20px 16px}
+:is(:root,:root[data-theme]) .tdx-head-t{flex:1;min-width:0}
+:is(:root,:root[data-theme]) .tdx-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2)}
+:is(:root,:root[data-theme]) .tdx-head h2{margin:5px 0 0;font-family:var(--f-wide);font-stretch:125%;font-size:20px;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+:is(:root,:root[data-theme]) .tdx-head p{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted);max-width:640px}
+:is(:root,:root[data-theme]) .tdx-head .x-btn{border-radius:0}
+:is(:root,:root[data-theme]) .tdx-body{padding:16px 20px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:20px;min-height:0}
+:is(:root,:root[data-theme]) .tdx-tools{display:flex;align-items:center;gap:var(--tile-gap);flex-wrap:wrap}
+:is(:root,:root[data-theme]) .tdx-tools button,:is(:root,:root[data-theme]) .tdx-all{appearance:none;border:0;border-radius:0;margin:0;
+  background:var(--tile-bg);color:var(--text2);font:inherit;font-size:12px;font-weight:600;padding:8px 13px;cursor:pointer;
+  transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .tdx-tools button:hover:not(:disabled),:is(:root,:root[data-theme]) .tdx-all:hover:not(:disabled){background:var(--tile-bg-h);color:var(--text)}
+:is(:root,:root[data-theme]) .tdx-all{padding:5px 10px;font-size:11px}
+:is(:root,:root[data-theme]) .tdx-count{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .tdx-sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+:is(:root,:root[data-theme]) .tdx-sec-h h3{margin:0;display:flex;align-items:baseline;gap:8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+:is(:root,:root[data-theme]) .tdx-sec-h h3 span{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--tile-num-dim);letter-spacing:0}
+:is(:root,:root[data-theme]) .tdx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .tdx-t{position:relative;z-index:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:0;min-height:68px;
+  appearance:none;border:0;border-radius:0;margin:0;padding:11px 12px 10px;text-align:left;font:inherit;cursor:pointer;
+  background:var(--tile-bg);color:var(--text);box-shadow:none;
+  transition:transform var(--tile-dur) var(--tile-ease),box-shadow var(--tile-dur) var(--tile-ease),background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .tdx-t:hover:not(:disabled){z-index:2;transform:scale(1.035);background:var(--tile-bg-h);box-shadow:0 18px 36px -14px rgba(0,0,0,.75)}
+:is(:root,:root[data-theme]) .tdx-t.on,:is(:root,:root[data-theme]) .tdx-t.on:hover:not(:disabled){background:var(--tile-lime);color:#0b0b0c}
+:is(:root,:root[data-theme]) .tdx-t:disabled:not(.on){opacity:.38;cursor:not-allowed}
+:is(:root,:root[data-theme]) .tdx-t.on:disabled{cursor:default}
+:is(:root,:root[data-theme]) .tdx-t:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+:is(:root,:root[data-theme]) .tdx-t.on:focus-visible{outline-color:#0b0b0c}
+:is(:root,:root[data-theme]) .tdx-t-n{font-size:13px;font-weight:700;line-height:1.25;padding-right:22px;overflow-wrap:anywhere}
+:is(:root,:root[data-theme]) .tdx-t-n em{font-style:normal;font-weight:600;font-size:11px;margin-left:6px;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .tdx-t-m{font-size:11px;line-height:1.3;color:var(--tile-lbl);font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .tdx-t.on :is(.tdx-t-m,.tdx-t-n em){color:rgba(11,11,12,.66)}
+:is(:root,:root[data-theme]) .tdx-t-c{position:absolute;top:11px;right:11px;width:13px;height:13px;border:1.5px solid var(--tile-num-dim);border-radius:0;box-sizing:border-box}
+:is(:root,:root[data-theme]) .tdx-t.on .tdx-t-c{border-color:#0b0b0c;background:#0b0b0c}
+:is(:root,:root[data-theme]) .tdx-t.on .tdx-t-c::after{content:'';position:absolute;left:3px;top:0;width:3px;height:7px;border:solid var(--tile-lime);border-width:0 2px 2px 0;transform:rotate(45deg)}
+:is(:root,:root[data-theme]) .tdx-in{width:100%;max-width:420px;border-radius:0;background:var(--tile-bg);border:1px solid transparent;font-size:14px;font-weight:600;padding:11px 13px}
+:is(:root,:root[data-theme]) .tdx-in:focus{border-color:var(--tile-lime);outline:none}
+:is(:root,:root[data-theme]) .tdx-in[aria-invalid="true"]{border-color:color-mix(in srgb,var(--red,#e5322d) 70%,transparent)}
+:is(:root,:root[data-theme]) .tdx-hint{margin-top:6px;font-size:11.5px;color:var(--dim)}
+:is(:root,:root[data-theme]) .tdx-err{padding:10px 12px;background:color-mix(in srgb,var(--red,#e5322d) 14%,transparent);color:var(--text);font-size:12.5px;line-height:1.5}
+:is(:root,:root[data-theme]) .tdx-foot{align-items:center;flex-wrap:wrap;padding:14px 20px}
+:is(:root,:root[data-theme]) .tdx-sum{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .tdx-foot-b{display:flex;gap:var(--tile-gap);margin-left:auto}
+:is(:root,:root[data-theme]) .tdx-foot .btn.tdx-go:not(.sec):not(.white):not(.outline):not(.ghost):not(.danger){display:inline-flex;align-items:center;gap:8px;
+  background:var(--tile-lime);border-color:var(--tile-lime);color:#0b0b0c;font-weight:700}
+:is(:root,:root[data-theme]) .tdx-foot .btn.tdx-go:not(.sec):not(.white):not(.outline):not(.ghost):not(.danger):hover:not(:disabled){background:#e2ff5c;border-color:#e2ff5c;color:#0b0b0c}
+:is(:root,:root[data-theme]) .tdx-foot .btn.tdx-go:disabled{opacity:.45}
+@media (max-width:640px){
+  :is(:root,:root[data-theme]) .tdx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(:root,:root[data-theme]) .tdx-count{margin-left:0;width:100%}
+}
+
 /* ═════════════ AZ HAREKET ═════════════ */
 @media (prefers-reduced-motion:reduce){
   :is(:root,:root[data-theme]) :is(.mt-cell,.rt,.wt,.mt-arr,.rt-arr){transition:background .01s,color .01s}
   :is(:root,:root[data-theme]) :is(.mt-cell,.mt-cell.has,.rt,.wt,.lb-rpe-cell,.ex-card,.iv-card):hover{transform:none}
+  :is(:root,:root[data-theme]) .tdx-t:hover:not(:disabled){transform:none}
   :is(:root,:root[data-theme]) :is(.wt.wt-new,.wt.wt-new>*){animation:none}
   :is(:root,:root[data-theme]) :is(.mt-arr,.rt-arr){transform:none!important}
 }

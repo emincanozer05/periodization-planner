@@ -99,30 +99,73 @@ function TdSplit({up,same,dn}){
   return(<span className="td-split" aria-hidden="true">{t>0&&<>
     {up>0&&<i className="td-s-up" style={{flexGrow:up}}/>}{same>0&&<i className="td-s-same" style={{flexGrow:same}}/>}{dn>0&&<i className="td-s-dn" style={{flexGrow:dn}}/>}</>}</span>);
 }
+/* Bütün model tek yerde: her testte her sporcunun serisi, ilk/son değeri ve gelişimi.
+   cnt: gelişim toplamlarına giren test (yönü belli, antropometri değil). Ekran (TeamData) ve
+   Excel çıktısı (338-team-data-excel) aynı hesabı okusun diye işlevin dışında: Excel'e yalnızca
+   seçilen testler (items) verilir, toplamlar o seçime göre kurulur. */
+function tdBuild(roster,items){
+  const M=items.map(m=>{
+    const per=roster.map(a=>{const s=tdSeries(a,m);return{a,s,g:tdGain(s,m.dir),first:s[0]||null,last:s[s.length-1]||null};}).filter(r=>r.s.length);
+    const gs=per.filter(r=>r.g!=null);
+    return{m,per,by:new Map(per.map(r=>[r.a.id,r])),n:per.length,cmp:gs.length,up:gs.filter(r=>r.g>0).length,dn:gs.filter(r=>r.g<0).length,
+      avg:gs.length?+(gs.reduce((x,r)=>x+r.g,0)/gs.length).toFixed(1):null,cnt:!!m.dir&&m.g!=='anthro'};
+  });
+  const sum=(xs,k)=>xs.reduce((t,x)=>t+x[k],0);
+  const cats=CMP_GROUPS.map(g=>{const ms=M.filter(x=>x.m.g===g.id),sc=ms.filter(x=>x.cnt);
+    const cmp=sum(sc,'cmp'),up=sum(sc,'up'),dn=sum(sc,'dn');
+    const who=new Set(ms.flatMap(x=>x.per.map(r=>r.a.id)));
+    return{g,ms,cmp,up,dn,same:cmp-up-dn,pct:cmp?Math.round(up/cmp*100):null,n:sum(ms,'n'),ath:who.size,scored:g.id!=='anthro'};}).filter(c=>c.ms.length);
+  const S=M.filter(x=>x.cnt);
+  const ath=roster.map(a=>{let cmp=0,up=0,dn=0;S.forEach(x=>{const r=x.by.get(a.id);if(r&&r.g!=null){cmp++;if(r.g>0)up++;else if(r.g<0)dn++;}});return{a,cmp,up,dn};});
+  const cmp=sum(S,'cmp'),up=sum(S,'up'),dn=sum(S,'dn');
+  const dates=roster.flatMap(a=>(a.tests||[]).filter(t=>t.date).map(t=>t.date)).sort();
+  return{M,cats,ath,cmp,up,dn,same:cmp-up-dn,dates,any:M.some(x=>x.n>0),
+    multi:roster.filter(a=>(a.tests||[]).filter(t=>t.date).length>1).length};
+}
+/* Başlık bandının dört göstergesi: gelişen ölçüm oranı, en güçlü alan, gelişim alanı,
+   en çok gelişen sporcu (en az 3 — ya da takımda olan en çok — karşılaştırması olanlar arasında). */
+function tdHeadline(model){
+  const rated=model.cats.filter(c=>c.cmp>0);
+  const bestCat=rated.length?rated.reduce((b,c)=>c.pct>b.pct?c:b):null;
+  const weakCat=rated.length>1?rated.reduce((b,c)=>c.pct<b.pct?c:b):null;
+  const minCmp=Math.min(3,Math.max(1,...model.ath.map(x=>x.cmp)));
+  const topAth=model.ath.filter(x=>x.cmp>=minCmp&&x.up>0).sort((x,y)=>(y.up/y.cmp-x.up/x.cmp)||(y.up-x.up))[0]||null;
+  const allPct=model.cmp?Math.round(model.up/model.cmp*100):null;
+  return{bestCat,weakCat,topAth,allPct};
+}
+/* Bir testin görünümü: sıra (son değere ya da gelişime göre), eksen, dönem tablosu, parçalar. */
+function tdView(X,sort){
+  if(!X||!X.n)return null;
+  const m=X.m;
+  const lo=m.dir==='lo';
+  const better=(a,b)=>lo?a-b:b-a;
+  const rows=[...X.per].sort((x,y)=>sort==='gain'
+    ?((y.g==null?-1e9:y.g)-(x.g==null?-1e9:x.g))||better(x.last.v,y.last.v)
+    :better(x.last.v,y.last.v)||(x.a.name||'').localeCompare(y.a.name||'','tr'));
+  const all=X.per.flatMap(r=>[r.first.v,r.last.v]);
+  let a=Math.min(...all),b=Math.max(...all);if(a===b){a-=1;b+=1;}
+  const pad=(b-a)*.07;a-=pad;b+=pad;
+  const pos=v=>(v-a)/(b-a)*100;
+  const lastAvg=X.per.reduce((t,r)=>t+r.last.v,0)/X.per.length;
+  const best=X.per.reduce((t,r)=>better(r.last.v,t.last.v)<0?r:t);
+  const months=[...new Set(X.per.flatMap(r=>r.s.map(x=>x.d.slice(0,7))))].sort();
+  /* Bir sporcunun o dönemdeki kaydı: o ayın son testi. */
+  const entry=(r,mo)=>{const h=r.s.filter(x=>x.d.slice(0,7)===mo);return h.length?h[h.length-1]:null;};
+  const at=(r,mo)=>{const e=entry(r,mo);return e?e.v:null;};
+  const parts=m.parts||[];
+  const mean=v=>v.length?+(v.reduce((t,x)=>t+x,0)/v.length).toFixed(2):null;
+  const per=months.map(mo=>{const es=X.per.map(r=>entry(r,mo)).filter(Boolean),v=es.map(e=>e.v);
+    return{mo,n:v.length,avg:mean(v),min:v.length?Math.min(...v):null,max:v.length?Math.max(...v):null,
+      p:parts.map(p=>mean(es.map(e=>tdVal(p.m,e.t)).filter(x=>x!=null)))};});
+  /* Ayrıntı grafiğine aynı birim ve yöndeki parçalar girer (fark/asimetri tabloda kalır). */
+  const draw=parts.map((p,i)=>({p,i})).filter(({p})=>p.m.u===m.u&&p.m.dir===m.dir);
+  const partAt=(r,mo,i)=>{const e=entry(r,mo);return e?tdVal(parts[i].m,e.t):null;};
+  return{rows,pos,lo:a,hi:b,lastAvg,best,months,per,at,parts,draw,partAt};
+}
 function TeamData({athletes,setup,Lx}){
   const theme=useAppTheme();
   const roster=useMemo(()=>[...athletes].sort(byAthleteName),[athletes]);
-  /* Bütün model tek yerde: her testte her sporcunun serisi, ilk/son değeri ve gelişimi.
-     cnt: gelişim toplamlarına giren test (yönü belli, antropometri değil). */
-  const model=useMemo(()=>{
-    const M=tdItems().map(m=>{
-      const per=roster.map(a=>{const s=tdSeries(a,m);return{a,s,g:tdGain(s,m.dir),first:s[0]||null,last:s[s.length-1]||null};}).filter(r=>r.s.length);
-      const gs=per.filter(r=>r.g!=null);
-      return{m,per,by:new Map(per.map(r=>[r.a.id,r])),n:per.length,cmp:gs.length,up:gs.filter(r=>r.g>0).length,dn:gs.filter(r=>r.g<0).length,
-        avg:gs.length?+(gs.reduce((x,r)=>x+r.g,0)/gs.length).toFixed(1):null,cnt:!!m.dir&&m.g!=='anthro'};
-    });
-    const sum=(xs,k)=>xs.reduce((t,x)=>t+x[k],0);
-    const cats=CMP_GROUPS.map(g=>{const ms=M.filter(x=>x.m.g===g.id),sc=ms.filter(x=>x.cnt);
-      const cmp=sum(sc,'cmp'),up=sum(sc,'up'),dn=sum(sc,'dn');
-      const who=new Set(ms.flatMap(x=>x.per.map(r=>r.a.id)));
-      return{g,ms,cmp,up,dn,same:cmp-up-dn,pct:cmp?Math.round(up/cmp*100):null,n:sum(ms,'n'),ath:who.size,scored:g.id!=='anthro'};}).filter(c=>c.ms.length);
-    const S=M.filter(x=>x.cnt);
-    const ath=roster.map(a=>{let cmp=0,up=0;S.forEach(x=>{const r=x.by.get(a.id);if(r&&r.g!=null){cmp++;if(r.g>0)up++;}});return{a,cmp,up};});
-    const cmp=sum(S,'cmp'),up=sum(S,'up'),dn=sum(S,'dn');
-    const dates=roster.flatMap(a=>(a.tests||[]).filter(t=>t.date).map(t=>t.date)).sort();
-    return{M,cats,ath,cmp,up,dn,same:cmp-up-dn,dates,any:M.some(x=>x.n>0),
-      multi:roster.filter(a=>(a.tests||[]).filter(t=>t.date).length>1).length};
-  },[roster]);
+  const model=useMemo(()=>tdBuild(roster,tdItems()),[roster]);
 
   const[catId,setCatId]=useState(null);
   const[mid,setMid]=useState(null);
@@ -143,43 +186,12 @@ function TeamData({athletes,setup,Lx}){
   const pUnit=p=>p.m.u?` ${p.m.u}`:'';
 
   /* Başlık göstergeleri. */
-  const rated=model.cats.filter(c=>c.cmp>0);
-  const bestCat=rated.length?rated.reduce((b,c)=>c.pct>b.pct?c:b):null;
-  const weakCat=rated.length>1?rated.reduce((b,c)=>c.pct<b.pct?c:b):null;
-  const minCmp=Math.min(3,Math.max(1,...model.ath.map(x=>x.cmp)));
-  const topAth=model.ath.filter(x=>x.cmp>=minCmp&&x.up>0).sort((x,y)=>(y.up/y.cmp-x.up/x.cmp)||(y.up-x.up))[0]||null;
-  const allPct=model.cmp?Math.round(model.up/model.cmp*100):null;
+  const{bestCat,weakCat,topAth,allPct}=tdHeadline(model);
   const span=model.dates.length?(()=>{const a=model.dates[0].slice(0,7),b=model.dates[model.dates.length-1].slice(0,7);return a===b?monLbl(a):`${monLbl(a)} → ${monLbl(b)}`;})():'';
   const nTests=model.dates.length;
 
   /* Seçili testin görünümü: sıra, eksen, dönem eğrisi, parçalar. */
-  const view=useMemo(()=>{
-    if(!X||!X.n)return null;
-    const lo=m.dir==='lo';
-    const better=(a,b)=>lo?a-b:b-a;
-    const rows=[...X.per].sort((x,y)=>sort==='gain'
-      ?((y.g==null?-1e9:y.g)-(x.g==null?-1e9:x.g))||better(x.last.v,y.last.v)
-      :better(x.last.v,y.last.v)||(x.a.name||'').localeCompare(y.a.name||'','tr'));
-    const all=X.per.flatMap(r=>[r.first.v,r.last.v]);
-    let a=Math.min(...all),b=Math.max(...all);if(a===b){a-=1;b+=1;}
-    const pad=(b-a)*.07;a-=pad;b+=pad;
-    const pos=v=>(v-a)/(b-a)*100;
-    const lastAvg=X.per.reduce((t,r)=>t+r.last.v,0)/X.per.length;
-    const best=X.per.reduce((t,r)=>better(r.last.v,t.last.v)<0?r:t);
-    const months=[...new Set(X.per.flatMap(r=>r.s.map(x=>x.d.slice(0,7))))].sort();
-    /* Bir sporcunun o dönemdeki kaydı: o ayın son testi. */
-    const entry=(r,mo)=>{const h=r.s.filter(x=>x.d.slice(0,7)===mo);return h.length?h[h.length-1]:null;};
-    const at=(r,mo)=>{const e=entry(r,mo);return e?e.v:null;};
-    const parts=m.parts||[];
-    const mean=v=>v.length?+(v.reduce((t,x)=>t+x,0)/v.length).toFixed(2):null;
-    const per=months.map(mo=>{const es=X.per.map(r=>entry(r,mo)).filter(Boolean),v=es.map(e=>e.v);
-      return{mo,n:v.length,avg:mean(v),min:v.length?Math.min(...v):null,max:v.length?Math.max(...v):null,
-        p:parts.map(p=>mean(es.map(e=>tdVal(p.m,e.t)).filter(x=>x!=null)))};});
-    /* Ayrıntı grafiğine aynı birim ve yöndeki parçalar girer (fark/asimetri tabloda kalır). */
-    const draw=parts.map((p,i)=>({p,i})).filter(({p})=>p.m.u===m.u&&p.m.dir===m.dir);
-    const partAt=(r,mo,i)=>{const e=entry(r,mo);return e?tdVal(parts[i].m,e.t):null;};
-    return{rows,pos,lo:a,hi:b,lastAvg,best,months,per,at,parts,draw,partAt};
-  },[X,sort]);
+  const view=useMemo(()=>tdView(X,sort),[X,sort]);
 
   const dark=theme!=='light';
   const grid=dark?'rgba(255,255,255,.07)':'rgba(0,0,0,.08)',tick=dark?'rgba(255,255,255,.6)':'#5d6570';
