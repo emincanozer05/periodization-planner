@@ -30,7 +30,7 @@ const PICK = {
   sleep: ['date', 'sleepStart', 'sleepEnd', 'asleepSec', 'lightSec', 'deepSec', 'remSec', 'interruptionSec', 'sleepScore', 'continuity', 'sleepCharge', 'hrMin'],
   recharge: ['date', 'hrvMs', 'hrAvg', 'beatToBeatMs', 'breathingRate', 'ansCharge', 'nightlyRechargeStatus'],
   activity: ['date', 'steps', 'calories', 'activeCalories', 'durationSec'],
-  exercises: ['exerciseId', 'date', 'startTime', 'durationSec', 'hrAvg', 'hrMax', 'calories', 'sport', 'detailedSport', 'trainingLoad', 'cardioLoad', 'zones'],
+  exercises: ['exerciseId', 'date', 'startTime', 'durationSec', 'distanceM', 'hrAvg', 'hrMax', 'calories', 'sport', 'detailedSport', 'trainingLoad', 'cardioLoad', 'zones'],
   hr: ['date', 'hrMin', 'hrMinAt', 'hrMax', 'hrAvg', 'samples'],
 };
 /* Okuma anında tamamlanan alan: bu alan eklenmeden önce yazılmış uyku dokümanlarında

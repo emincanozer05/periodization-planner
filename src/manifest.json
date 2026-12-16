@@ -25,6 +25,7 @@
   "19zzz-weight-room.css",
   "19zzzz-tiles.css",
   "19zzzz-ui-scale.css",
+  "19zzzzz-coach.css",
   "20-app-open.html",
   "app/010-prelude.jsx",
   "app/020-constants-session-focus.jsx",
@@ -127,6 +128,9 @@
   "app/676-weight-room.jsx",
   "app/680-wellness-alerts-coach.jsx",
   "app/685-sc-assistant.jsx",
+  "app/686-coach-tools.jsx",
+  "app/687-coach-analysis.jsx",
+  "app/688-coach-chat.jsx",
   "app/690-app.jsx",
   "app/700-boot.jsx",
   "99-app-close.html"

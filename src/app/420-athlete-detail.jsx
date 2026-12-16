@@ -234,7 +234,7 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
   </div>);
 }
 const ATH_TAB_IDS=['profile','training','calendar','body','injuries'];
-function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,teamId}){
+function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId}){
   const[tab,setTab]=useState(ATH_TAB_IDS.includes(initialTab)?initialTab:'profile');
   const[editProfileOpen,setEditProfileOpen]=useState(false);
   const[rpeOpen,setRpeOpen]=useState(false);
@@ -251,8 +251,8 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
     (ath.measurements||[]).forEach(m=>{if(m.date)all.add(m.date);});
     const arr=[...all].sort();return arr.length?arr[arr.length-1]:fmt(today);
   },[ath.id]); // only recompute when switching athletes
-  const recentParsed=parseD(recentDate);
-  const[athSel,setAthSel]=useState({year:recentParsed.getFullYear(),month:recentParsed.getMonth()+1,date:recentDate});
+  const recentParsed=parseD(initialDate||recentDate);
+  const[athSel,setAthSel]=useState({year:recentParsed.getFullYear(),month:recentParsed.getMonth()+1,date:initialDate||recentDate});
   const photoRef=useRef(null);
   // Let a copied image be pasted straight onto the athlete photo with Ctrl/Cmd+V.
   // Only images are consumed, so pasting text into inputs is unaffected.
@@ -488,6 +488,7 @@ function InjMissStats({m,title}){
       <div className="k">{L(k.tr,k.en)}</div><div className="v">{m[k.id]!=null?m[k.id]:'—'}</div></div>)}</div>
   </div>);
 }
+const AG_RTP=()=>[['symptoms',L('Semptom kontrolü','Symptom review')],['function',L('Fonksiyon testleri','Functional testing')],['training',L('Antrenman toleransı','Training tolerance')],['medical',L('Sağlık ekibi onayı','Medical clearance')]];
 function AthInjuries({ath,updAth,setup,teamDays}){
   const[open,setOpen]=useState(null);
   const oneAth=useMemo(()=>[ath],[ath]);
@@ -527,7 +528,7 @@ function AthInjuries({ath,updAth,setup,teamDays}){
             <div><label>{L('Sakatlık Tarihi','Injury Date')}</label><input type="date" value={inj.date||''} onChange={e=>ui('date',e.target.value)}/></div>
             <div><label>{L('Bağlam','Context')}</label><select value={inj.context||'Training'} onChange={e=>ui('context',e.target.value)}><option value="Training">{L('Antrenman','Training')}</option><option value="Match">{L('Maç','Match')}</option><option value="Other">{L('Diğer','Other')}</option></select></div>
             <div><label>{L('Taraf','Side')}</label><select value={inj.side||''} onChange={e=>ui('side',e.target.value)}><option value="">—</option><option value="Right">{L('Sağ','Right')}</option><option value="Left">{L('Sol','Left')}</option><option value="Bilateral">{L('Çift taraflı','Bilateral')}</option><option value="N/A">{L('Yok','N/A')}</option></select></div>
-            <div><label>{L('Şiddet Derecesi','Severity Grade')}</label><select value={inj.grade||'1'} onChange={e=>ui('grade',e.target.value)}><option value="1">{L('Derece 1','Grade 1')}</option><option value="2">{L('Derece 2','Grade 2')}</option><option value="3">{L('Derece 3','Grade 3')}</option><option value="4">{L('Derece 4','Grade 4')}</option></select></div>
+            <div><label>{L('Şiddet Derecesi','Severity Grade')}</label><select value={inj.grade||''} onChange={e=>ui('grade',e.target.value)}><option value="">—</option><option value="1">{L('Derece 1','Grade 1')}</option><option value="2">{L('Derece 2','Grade 2')}</option><option value="3">{L('Derece 3','Grade 3')}</option><option value="4">{L('Derece 4','Grade 4')}</option></select></div>
           </div>
           <div className="grid cols-4" style={{marginBottom:10}}>
             <div><label>{L('Anatomik Bölge','Anatomical Location')}</label><input value={inj.location||''} onChange={e=>ui('location',e.target.value)} placeholder={L('Diz, Ayak bileği…','Knee, Ankle…')}/></div>
@@ -542,6 +543,15 @@ function AthInjuries({ath,updAth,setup,teamDays}){
             <div><label>{L('Gerçekleşen Dönüş','Actual Return')}</label><input type="date" value={inj.actualReturn||''} onChange={e=>ui('actualReturn',e.target.value)}/></div>
           </div>
           <div style={{marginBottom:10}}><label>{L('Notlar','Notes')}</label><textarea value={inj.notes||''} onChange={e=>ui('notes',e.target.value)} rows={2} placeholder={L('Tedavi, rehabilitasyon, dönüş kriterleri…','Treatment, rehabilitation, return criteria…')}/></div>
+          <div className="grid cols-2" style={{marginBottom:10}}>
+            <div><label>{L('Aktif antrenman kısıtları','Active training restrictions')}</label>
+              <input value={inj.restrictions||''} onChange={e=>ui('restrictions',e.target.value)}/></div>
+            <div><label>{L('Dönüş aşaması','Return stage')}</label>
+              <select value={inj.rtpStage||''} onChange={e=>ui('rtpStage',e.target.value)}><option value="">—</option>
+                {DI_RTP_STAGES.map(x=><option key={x.id} value={x.id}>{L(...x.label)}</option>)}</select></div>
+          </div>
+          <div className="ag-rtp">{AG_RTP().map(([k,label])=><label key={k}><input type="checkbox" checked={!!inj.returnChecks?.[k]}
+            onChange={e=>ui('returnChecks',{...inj.returnChecks,[k]:e.target.checked})}/>{label}</label>)}</div>
           <div className="inj-foot">
             <div className="inj-stat"><div className="k">{L('Kadro Dışı','Days Out')}</div><div className="v">{miss.days!=null?miss.days:'—'}<span className="u">{L('gün','days')}</span></div></div>
             {INJ_MISS_KINDS.map(k=><div key={k.id} className={`inj-stat inj-k-${k.id}`}><div className="k">{L(`Kaçırılan ${k.tr}`,`Missed ${k.en}`)}</div><div className="v">{miss[k.id]!=null?miss[k.id]:'—'}</div></div>)}

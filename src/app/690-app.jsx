@@ -413,7 +413,8 @@ function App(){
         One list for the whole app, so no two blocks can claim the same id. */}
     <datalist id="bp-lib-names">{ballNameOptions}</datalist>
     {/* S&C Asistanı (685): kapalıysa yalnızca hesabın ayarını dinler, hiçbir şey çizmez. */}
-    <AssistantRoot sync={sync} data={data} team={team} view={view} dayKey={dayKey} calDate={selected.date} openDay={goDayView}/>
+    <AssistantRoot sync={sync} data={data} team={team} view={view} dayKey={dayKey} calDate={selected.date} openDay={goDayView}
+      edit={readOnly?null:updateTeam} visit={(athleteId,tab,date)=>{setAthFocus({athleteId,tab,date,at:Date.now()});setView('athletes');asSet({open:false});}}/>
     {/* Aynı sebeple burada: sporcuların check-in gönderimleri, koç hangi ekranda olursa
         olsun dinlenir ve günlüğe işlenir. */}
     {!clubMember&&<CheckinInbox sync={sync} setData={setData}/>}
