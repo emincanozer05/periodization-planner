@@ -102,6 +102,82 @@ for(const lang of ['tr','en']){
     for(const people of [[],[c],[c,k]])assert.ok(report(prompt,people).text,prompt);
   }
 }
-console.log('Agent commands, undo, injury, monitoring, performance, masking and all topic reports passed.');
+A.setLang('tr');
+
+/* Proposals from the model: parsed, validated and written only by agCommitAll. */
+const b=ath('b','Bartu Yılmaz');
+team={...A.makeDefaultTeam('T'),athletes:[c,k,b]};
+const cb=A.asCodebook(team.athletes);
+assert.match(A.agSystem(),/coachos/);
+const q2='Bartu dizinden sakatlandı bir gün önce bunu kaydetmeni istiyorum, MR sonuçları gelmediği için ne olduğunu bilmiyoruz.';
+assert.ok(!cmd(q2)?.record);
+const ed=A.agEditable({team,people:[b],now,q:q2});
+assert.equal(ed.block.today,now);
+const masked2=A.agMask(ed.block,team.athletes,cb);
+assert.doesNotMatch(JSON.stringify(masked2),/Bartu/);
+const reply='Kaydı hazırladım, onayını bekliyor.\n```coachos\n{"actions":[{"op":"add_injury","athlete":"A3","date":"2026-12-15","location":"Diz","side":"","context":"Other","type":"Sakatlık bildirimi","diagnosis":"","note":"[A3] için MR sonucu bekleniyor"}]}\n```';
+const split=A.agSplit(reply);
+assert.equal(split.text,'Kaydı hazırladım, onayını bekliyor.');
+const o=refs=>({team,now,refs,cb,restore:cb.restore}),opts=o(ed.refs);
+const plan=A.agProposal(split.spec,opts);
+assert.equal(plan.items.length,1);
+assert.equal(plan.skipped,0);
+const injAct=plan.items[0].actions[0];
+assert.equal(injAct.id,'b');
+assert.equal(injAct.record.date,'2026-12-15');
+assert.equal(injAct.record.location,'Diz');
+assert.equal(injAct.record.diagnosis,'');
+assert.equal(injAct.record.notes,'Bartu Yılmaz için MR sonucu bekleniyor');
+assert.equal(team.athletes[2].injuries.length,0); // proposing never writes
+assert.equal(A.agCommitAll(plan.items[0].actions,write),'');
+assert.equal(team.athletes[2].injuries.length,1);
+assert.ok(A.agCommitAll(plan.items[0].actions,null));
+// Future injury, unknown athlete, unknown op and broken JSON are dropped.
+for(const bad of ['{"actions":[{"op":"add_injury","athlete":"A3","date":"2026-12-20"}]}','{"actions":[{"op":"add_injury","athlete":"A9","date":"2026-12-15"}]}',
+  '{"actions":[{"op":"rm_rf","ref":"S1"}]}','{"actions":[{"op":"add_session","athlete":"A1","date":"2026-12-18","type":"strength","time":"25:00"}]}','not json']){
+  const p=A.agProposal(A.agSplit('x\n```coachos\n'+bad+'\n```').spec,o(ed.refs));
+  assert.equal(p.items.length,0,bad);assert.equal(p.skipped,1,bad);
+}
+// Update via refs: the MR result arrives.
+const ed2=A.agEditable({team:{...team},people:[team.athletes[2]],now,q:'Bartu MR sonucu geldi, güncelle'});
+const iref=ed2.refs.find(r=>r.kind==='injury').ref;
+const upd=A.agProposal({actions:[{op:'update_injury',ref:iref,diagnosis:'Menisküs yırtığı',estimatedReturn:'2027-01-20'}]},o(ed2.refs));
+assert.equal(upd.items.length,1);
+assert.match(upd.items[0].detail,/Menisküs/);
+assert.equal(A.agCommitAll(upd.items[0].actions,write),'');
+assert.equal(team.athletes[2].injuries[0].diagnosis,'Menisküs yırtığı');
+assert.equal(A.agCommitAll(upd.items[0].actions,write,true),'');
+assert.equal(team.athletes[2].injuries[0].diagnosis,'');
+// Sessions: add for an athlete and the team, move, delete, all or nothing.
+const add2=A.agProposal({actions:[{op:'add_session',athlete:'A1',date:'2026-12-18',type:'speed',time:'10:00',duration:40,title:'Sürat'},
+  {op:'add_session',athlete:'team',date:'2026-12-18',type:'practice',time:'18:00'}]},o([]));
+assert.equal(add2.items.length,2);
+assert.equal(A.agCommitAll(add2.items.flatMap(i=>i.actions),write),'');
+assert.equal(team.athletes[0].days['2026-12-18'].sessions[0].name,'Sürat');
+assert.equal(team.days['2026-12-18'].sessions[0].duration,90);
+const ed3=A.agEditable({team,people:[team.athletes[0]],now,q:'Cenk seansını cumaya taşı'});
+const sref=ed3.refs.find(r=>r.kind==='session'&&r.owner==='c').ref;
+const tref=ed3.refs.find(r=>r.kind==='session'&&r.owner==='team').ref;
+const mv=A.agProposal({actions:[{op:'update_session',ref:sref,date:'2026-12-19',time:'11:00'},{op:'delete_session',ref:tref}]},o(ed3.refs));
+assert.equal(mv.items.length,2);
+assert.equal(A.agCommitAll(mv.items.flatMap(i=>i.actions),write),'');
+assert.equal(team.athletes[0].days['2026-12-18'].sessions.length,0);
+assert.equal(team.athletes[0].days['2026-12-19'].sessions[0].time,'11:00');
+assert.equal(team.days['2026-12-18'].sessions.length,0);
+assert.equal(A.agCommitAll(mv.items.flatMap(i=>i.actions),write,true),'');
+assert.equal(team.athletes[0].days['2026-12-18'].sessions[0].time,'10:00');
+assert.equal(team.athletes[0].days['2026-12-19'].sessions.length,0);
+assert.equal(team.days['2026-12-18'].sessions.length,1);
+// Two edits on one record are refused as a pair; a stale proposal changes nothing.
+assert.equal(A.agProposal({actions:[{op:'delete_session',ref:sref},{op:'update_session',ref:sref,time:'12:00'}]},o(ed3.refs)).items.length,1);
+const stale=A.agProposal({actions:[{op:'add_session',athlete:'A2',date:'2026-12-18',type:'recovery'},{op:'update_session',ref:sref,time:'12:00'}]},o(ed3.refs));
+team.athletes[0].days['2026-12-18'].sessions[0]={...team.athletes[0].days['2026-12-18'].sessions[0],notes:'koç değiştirdi'};
+assert.ok(A.agCommitAll(stale.items.flatMap(i=>i.actions),write));
+assert.equal(team.athletes[1].days['2026-12-18'].sessions.length,0);
+// Typed commands take the same approval path.
+const item=A.agCommandItem(cmd("Cenk'in takvimine pazartesi kuvvet seansı ekle"));
+assert.equal(item.actions.length,1);
+assert.equal(team.athletes[0].days['2026-12-21'],undefined);
+console.log('Agent commands, proposals, approval, undo, injury, monitoring, performance, masking and all topic reports passed.');
 
 };

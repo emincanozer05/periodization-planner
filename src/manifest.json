@@ -131,6 +131,7 @@
   "app/686-coach-tools.jsx",
   "app/687-coach-analysis.jsx",
   "app/687b-conversation.jsx",
+  "app/687c-coach-actions.jsx",
   "app/688-coach-chat.jsx",
   "app/690-app.jsx",
   "app/700-boot.jsx",

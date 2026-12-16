@@ -9,19 +9,21 @@ function agNeedsData(q,hasAthlete){
   return !!(hasAthlete||/analiz|analys|karsilastir|compare|takim|kadro|squad|team|son \d+|hafta|week|yarin|bugun|dun|today|tomorrow|sezon|season|sporcu|mevcut|kimler/.test(n))&&relevant.test(n);
 }
 
-function agDialogue(messages,q,ids,roster,cb,facts){
+function agDialogue(messages,q,ids,roster,cb,facts,editable){
   // Same target only. Keep complete turns, never pair a failed request with another answer.
   const history=[];
   const current=smCanon(ids);
   for(const m of messages.slice(-16)){
     if(m.wait||m.error||!m.ai||smCanon(m.ids)!==current||!!m.management!==!!facts?.management)continue;
-    history.push({role:'user',content:m.q},{role:'assistant',content:m.ai.slice(0,4500)});
+    const state=m.proposal&&{pending:'waiting for approval',applied:'approved and saved',rejected:'rejected by the coach',undone:'saved, then undone',failed:'not saved'}[m.proposal.status];
+    history.push({role:'user',content:m.q},{role:'assistant',content:m.ai.slice(0,4500)+(state?'\n[App: proposal '+state+']':'')});
   }
   // Keep private measurements out of history. Only the text the coach saw is reused.
   const turns=agMask(history.slice(-12),roster,cb);
   const question=agMask(q,roster,cb);
   const data=facts?'\n\nCoachOS data (JSON)\n'+JSON.stringify(agMask(facts,roster,cb)):'';
-  turns.push({role:'user',content:question+data});
+  const records=editable?'\n\nEditable records (JSON)\n'+JSON.stringify(agMask(editable,roster,cb)):'';
+  turns.push({role:'user',content:question+data+records});
   return turns;
 }
 
