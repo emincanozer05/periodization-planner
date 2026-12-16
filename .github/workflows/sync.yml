@@ -21,7 +21,8 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Senaryolardaki gerçek zamanlı beklemeler tek başına 10 dakikayı aşıyor.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
