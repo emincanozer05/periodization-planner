@@ -67,6 +67,7 @@
   "app/330-test-progression-compare.jsx",
   "app/335-fv-profile.jsx",
   "app/337-team-data.jsx",
+  "app/338-team-data-excel.jsx",
   "app/340-evaluation-tryouts.jsx",
   "app/345-tryout-print.jsx",
   "app/350-athlete-detail-snapshot.jsx",

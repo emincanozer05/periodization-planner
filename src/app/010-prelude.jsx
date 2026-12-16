@@ -6,15 +6,17 @@ const{useState,useEffect,useLayoutEffect,useMemo,useRef,useCallback,useSyncExter
    Uygulama açıldıktan sonra boşta bir kez arka planda ÇEKİLİYOR (çalıştırılmadan): service
    worker kopyasını saklıyor, yani dışa aktarma çevrimdışıyken de çalışıyor ve ilk tıklamada
    beklenmiyor. pdf.js: yüklenen FMS puan kâğıdı bir PDF; sayfaları yüklemede resme çevrilip
-   rapora o resimler basılıyor. */
+   rapora o resimler basılıyor. ExcelJS: Takım Verileri'nin Excel çıktısı (338-team-data-excel). */
 const LIB_SRC={
   jspdf:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
   autotable:'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.7.1/dist/jspdf.plugin.autotable.min.js',
   html2canvas:'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
   pdfjs:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+  exceljs:'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
 };
 const LIB_READY={jspdf:()=>!!window.jspdf,autotable:()=>!!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable),
-  html2canvas:()=>typeof window.html2canvas==='function',pdfjs:()=>!!window.pdfjsLib};
+  html2canvas:()=>typeof window.html2canvas==='function',pdfjs:()=>!!window.pdfjsLib,
+  exceljs:()=>!!(window.ExcelJS&&window.ExcelJS.Workbook)};
 const _libLoading={};
 function loadLib(key){
   if(LIB_READY[key]())return Promise.resolve();
