@@ -50,6 +50,10 @@ function agCommand(input,team,now,scope,chosen){
   const add=/\b(ekle|koy|olustur|yaz|isle|planla|add|schedule|book)\b/.test(q);
   const revise=/\b(guncelle|degistir|kisalt|uzat|update|shorten|reschedule)\b/.test(q)&&/seans|session|workout/.test(q);
   if(!injury&&!add&&!revise)return null;
+  // Requests for advice and drafts belong in the conversation. Only explicit
+  // calendar instructions may turn "write / plan" into a site edit.
+  if(!injury&&!revise&&!/takvim|calendar|\b(ekle|koy|isle|add|schedule|book)\b/.test(q))return null;
+  if(/[?]|(?:ne yap|nasil|oner|acikla|yorumla|anlat|sence|ornek|what should|can you explain)/.test(q))return null;
   const fail=text=>({text});
   // A mention of a write verb (example, negation, question, quote) isn't authorization.
   const imperative=/\b(ekle|koy|olustur|yaz|isle|planla|guncelle|degistir|kisalt|uzat|kaydet|gir|bildir|burktu|burkuldu|sakatlandi|incitti|incindi)[.!]?$/.test(q);

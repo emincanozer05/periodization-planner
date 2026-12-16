@@ -91,3 +91,15 @@
 .ag-rtp{display:flex;flex-wrap:wrap;gap:8px 20px;margin:14px 0}
 .ag-rtp label{display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer}
 .ag-rtp input[type=checkbox]{width:16px;height:16px;accent-color:var(--tile-lime)}
+.ag-evidence{margin-top:12px;border-block:1px solid var(--edge)}
+.ag-evidence summary{cursor:pointer;color:var(--text2);font-size:12px;font-weight:600;padding:12px 0}
+.ag-evidence summary:hover{color:var(--text)}
+.ag-evidence .ag-text{color:var(--text2);font-size:13px}
+.ag-error{font-size:13px;line-height:1.5;color:var(--text2);margin-top:8px}
+.ag-error button{display:flex;align-items:center;gap:6px;padding:8px 12px;margin-top:9px;background:var(--tile-bg);border:0;color:var(--text);cursor:pointer}
+.ag-error button:hover{background:var(--tile-bg-h)}
+.ag-comment{font-size:15px}
+.ag-answer .ag-loading{font-size:14px;color:var(--text2);padding:4px 0}
+.ag-links.ag-tools{margin:6px 0 0;gap:12px}
+.ag-links.ag-tools button{background:none;color:var(--muted);font-weight:450;min-height:30px;padding:3px 0}
+.ag-links.ag-tools button:hover{color:var(--text)}

@@ -48,7 +48,7 @@ const AI_FN_BASE=`https://${AI_FN_REGION}-periodization-planner.cloudfunctions.n
 /* What the key field holds for Gemini now: a marker that the key is the server's. The
    gates that used to read "is there a key?" read it as "yes", because there is one. */
 const AI_SERVER_KEY='server-managed';
-async function aiProxyCall(data){
+async function aiProxyCall(data,signal){
   const fb=FB();
   const u=fb&&fb.auth&&fb.auth().currentUser;
   if(!u)throw new Error(L('AI için oturum açman gerekiyor.','Sign in to use the AI.'));
@@ -56,7 +56,7 @@ async function aiProxyCall(data){
   try{tok=await u.getIdToken();}catch(e){throw new Error(L('Oturum doğrulanamadı — sayfayı yenile.','The session could not be verified — reload the page.'));}
   let r;
   try{
-    r=await fetch(AI_FN_BASE+'/geminiProxy',{method:'POST',
+    r=await fetch(AI_FN_BASE+'/geminiProxy',{method:'POST',signal,
       headers:{'content-type':'application/json',authorization:'Bearer '+tok},
       body:JSON.stringify({data})});
   }catch(e){throw new Error(L('Ağ hatası — internet bağlantını kontrol et.','Network error — check your connection.'));}
@@ -64,12 +64,12 @@ async function aiProxyCall(data){
   if(!r.ok||!j||j.error){
     /* The function words its own errors for a coach; a stack trace never reaches here. */
     const m=(j&&j.error&&j.error.message)||L(`AI servisine ulaşılamadı (${r.status}).`,`The AI service could not be reached (${r.status}).`);
-    throw new Error(m);
+    throw Object.assign(new Error(m),{code:j?.error?.details?.code||j?.error?.status,status:r.status});
   }
   return j.result;
 }
-async function geminiListModels(){
-  const res=await aiProxyCall({op:'listModels'});
+async function geminiListModels(signal){
+  const res=await aiProxyCall({op:'listModels'},signal);
   const out=[];
   ((res&&res.models)||[]).forEach(m=>{
     const id=String((m&&m.id)||'').trim();
@@ -156,7 +156,7 @@ async function askCoach(apiKey,model,system,messages,opts){
        sent without the block rather than with one it would reject. */
     if(model!=='claude-haiku-4-5'){body.thinking={type:'adaptive'};body.output_config={effort:o.effort||'medium'};}
     aiDebugLog('anthropic',model,'https://api.anthropic.com/v1/messages');
-    r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+    r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,
       headers:{'content-type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
       body:JSON.stringify(body)});
   }catch(e){throw new Error('Ağ hatası — internet bağlantını kontrol et.');}
@@ -196,7 +196,7 @@ async function askGemini(apiKey,model,system,messages,opts){
   const res=await aiProxyCall({op:'generate',model,system,
     messages:(messages||[]).map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})),
     generation:{maxOutputTokens:o.maxTokens||6000,temperature:o.temperature!=null?o.temperature:0.6,
-      json:!!o.json,thinkingBudget:o.thinkingBudget!=null?o.thinkingBudget:null}});
+      json:!!o.json,thinkingBudget:o.thinkingBudget!=null?o.thinkingBudget:null}},o.signal);
   const text=String((res&&res.text)||'').trim();
   if(!text)throw new Error(L('Model boş yanıt döndürdü — tekrar dene.','The model returned an empty reply — try again.'));
   return text;
