@@ -715,7 +715,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   return(<PlanLoadCtx.Provider value={loadCtx}>
   {/* Controls only. The screen is named once, by the masthead above it — the calendar
       used to title itself as well, so the tab opened with the word "Calendar" twice. */}
-  {!inlineOpen&&<div className="cal-head">
+  {!inlineOpen&&<div className={athMode?'cal-head ath-cal-head':'cal-head'}>
     {/* The bar's left end: whatever the screen that owns this calendar puts there — the team
         calendar's "Ağırlık Salonu Modu" (676). The controls stay pushed to the right. */}
     {headLeft&&<div className="cal-head-l">{headLeft}</div>}

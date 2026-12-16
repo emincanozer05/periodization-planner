@@ -13093,6 +13093,89 @@ button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
   :is(:root,:root[data-theme]) :is(.wt.wt-new,.wt.wt-new>*){animation:none}
   :is(:root,:root[data-theme]) :is(.mt-arr,.rt-arr){transform:none!important}
 }
+
+/* Sporcu sekmeleri, kişisel takvim, gelişim raporu ve takım Wellness ekranı.
+   Baskı şablonları kendi renklerini ve boşluklarını korur. */
+@media screen{
+  :is(:root,:root[data-theme]) :is(.ath-tabs.ath-tabs2,.ath-cal-head .calm-seg,.dr .dr-tabs,.dr .dr-mtabs){
+    gap:var(--tile-gap);background:transparent!important;border:0!important;border-radius:0!important;padding:0!important}
+  .ath-cal-head :is(.calm-ctrl,.calm-nav),.wv-team .wv-cal-nav{gap:var(--tile-gap)}
+  :is(:root,:root[data-theme]) :is(.ath-tabs.ath-tabs2,.ath-cal-head,.dr .dr-tabs,.dr .dr-mtabs,.dr .dr-nav,.wv-team .wv-cal-nav) button,
+  :is(:root,:root[data-theme]) :is(.dr .dr-btn,.pw .pw-tools .btn){
+    border:0!important;border-radius:0!important;box-shadow:none!important;
+    background:var(--tile-bg)!important;color:var(--text2)!important;font-weight:700}
+  .ath-cal-head .calm-ctrl button,.wv-team .wv-cal-nav button{min-height:36px;min-width:36px}
+  :is(:root,:root[data-theme]) :is(.ath-tabs.ath-tabs2,.ath-cal-head,.dr .dr-tabs,.dr .dr-mtabs,.dr .dr-nav,.wv-team .wv-cal-nav) button:hover,
+  :is(:root,:root[data-theme]) .dr .dr-btn:hover{
+    background:var(--tile-bg-h)!important;color:var(--text)!important}
+  :is(:root,:root[data-theme]) :is(.ath-tabs.ath-tabs2,.ath-cal-head,.dr .dr-tabs,.dr .dr-mtabs) button.on,
+  :is(:root,:root[data-theme]) :is(.ath-cal-head .calm-share,.dr .dr-btn.primary,.pw .pw-tools .btn,.wv-team .wv-wk.on){
+    background:var(--tile-lime)!important;color:#101107!important}
+  :is(:root,:root[data-theme]) .ath-tabs.ath-tabs2 button.on svg{color:inherit!important}
+  :is(:root,:root[data-theme]) :is(.ath-cal-head .calm-share,.dr .dr-btn.primary,.pw .pw-tools .btn):hover:not(:disabled){
+    background:var(--tile-violet)!important;color:white!important}
+  :is(.ath-tabs2,.ath-cal-head,.dr,.wv-team,.pw) button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+
+  /* Gelişim raporu */
+  :is(:root,:root[data-theme]) :is(.dr,.dr-hl,.dr-kpis,.dr-tags,.dr-tl,.dr-nav,.dr-pg,.wv-team,.wv-team .wv-tiles,.wv-team .wv-wks){
+    gap:var(--tile-gap)}
+  :is(:root,:root[data-theme]) :is(.dr .dr-hero,.dr .dr-card,.dr .dr-fc,.dr .dr-tbl,.wv-team>.panel,.panel.pw){
+    border:0;border-radius:0;box-shadow:none;background:var(--panel);min-width:0}
+  .dr .dr-hero-glow{display:none}
+  .dr .dr-fc::before{display:none}
+  .dr :is(.dr-av,.dr-pill,.dr-hl-bar,.dr-hl-bar i,.dr-sec-n,.dr-nav,.dr-nav i,.dr-pg-ph,.dr-ba-tag,.dr-ba-stage,.dr-note,.dr-mtabs i,.dr-lg i){
+    border-radius:0;box-shadow:none}
+  .dr .dr-av{outline:none;border:0}
+  .dr .dr-nav{background:var(--bg);margin:0;padding:var(--tile-gap) 0;backdrop-filter:none}
+  .dr .dr-sec{padding-top:14px;gap:var(--tile-gap)}
+  .dr .dr-sec-h{margin-bottom:8px}
+  .dr :is(.dr-kpi,.dr-tags span,.dr-tl-i,.dr-hl-r){
+    background:var(--tile-bg);border:0;border-radius:0;box-shadow:none;backdrop-filter:none;color:var(--text2)}
+  .dr :is(.dr-name,.dr-ring-tx b,.dr-kpi b){color:var(--text)}
+  .dr .dr-name,.dr .dr-kpi b,.wv-team .wv-tile>b{font-family:var(--f-wide);font-stretch:125%;overflow-wrap:anywhere}
+  .dr :is(.dr-kpi span,.dr-ring-tx span){color:var(--muted)}
+  .dr .dr-ring-bg{stroke:var(--tile-line)}
+  .dr .dr-ring-fg{filter:none;stroke-linecap:butt}
+  .dr .dr-eyebrow,.dr .dr-tags .dr-tag-date{color:var(--accent)}
+  .dr .dr-kpi.up{background:#49dba4}
+  .dr .dr-kpi.down{background:#ff7788}
+  .dr .dr-kpi:is(.up,.down) :is(b,span){color:#151516}
+  .dr .dr-tl{padding:0}
+  .dr .dr-tl-i{padding:12px;border-top:3px solid var(--tile-line)}
+  .dr .dr-tl-i::before,.dr .dr-tl-dot{display:none}
+  .dr .dr-tl-i.cur{border-color:var(--accent);background:var(--tile-bg-h)}
+  .dr .dr-hl-r{padding:10px 12px;margin-top:var(--tile-gap)}
+  .dr .dr-hl-n{overflow-wrap:anywhere}
+  .dr .dr-pill.up{background:#49dba4;color:#101510}
+  .dr .dr-pill.down{background:#ff7788;color:#210d10}
+  .dr .dr-big-bar,.wv-team :is(.wv-wkb-hit,.wv-wkb-r,.wv-wkb-none){rx:0}
+
+  /* Takım ortalaması ve haftalık trend */
+  .wv-team :is(.wv-meters,.wv-tm-side){gap:var(--tile-gap)}
+  .wv-team :is(.wv-meter,.wv-tile,.wv-wk,.wv-tm-ring,.wv-plbl){
+    border:0;border-radius:0;box-shadow:none;background:var(--tile-bg)}
+  .wv-team .wv-meter{padding:8px 12px}
+  .wv-team .wv-tm-ring{padding:12px;align-self:stretch;display:grid;place-items:center}
+  .wv-team .wv-tm{gap:var(--tile-gap)}
+  .wv-team .wv-plbl{padding:9px}
+  .wv-team .wv-tile[data-alert="1"]{background:color-mix(in srgb,#ef4444 13%,var(--tile-bg))}
+  .wv-team :is(.wv-meter-bar,.wv-meter-bar em,.wv-dist-bar,.wv-dist-leg i,.wv-wk-bar,.wv-wk-bar em){border-radius:0}
+  .wv-team .wv-wk:hover{background:var(--tile-bg-h)}
+  .wv-team .wv-wk.on{opacity:1}
+  .wv-team .wv-wk.on :is(b,.wv-wk-d){color:inherit!important}
+  .wv-team .wv-wk.on .wv-wk-bar{background:#0002}
+  .wv-team .wv-wk.on .wv-wk-bar em{background:currentColor!important}
+
+  /* Polar ve gelişim raporu tabloları */
+  .pw .pw-tw{border:0;border-radius:0}
+  .pw .pw-team,.dr .dr-tbl table{border-collapse:separate;border-spacing:0 var(--tile-gap)}
+  .pw .pw-team th,.dr .dr-tbl th{background:var(--tile-bg-wk);color:var(--text2);border:0}
+  .pw .pw-team td,.dr .dr-tbl td{background:var(--tile-bg);border:0}
+  .pw .pw-team tr:is(.pw-click:hover,.on) td,.dr .dr-tbl tbody tr:hover td{background:var(--tile-bg-h)}
+  .pw .pw-team tr.on .pw-name{box-shadow:inset 3px 0 var(--accent)}
+  .pw .pw-team .pw-st{display:inline-block;border:0;border-radius:0;background:color-mix(in srgb,currentColor 13%,transparent)}
+  .pw .pw-team .pw-name{font-weight:800}
+}
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
 
@@ -24347,7 +24430,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   return(<PlanLoadCtx.Provider value={loadCtx}>
   {/* Controls only. The screen is named once, by the masthead above it — the calendar
       used to title itself as well, so the tab opened with the word "Calendar" twice. */}
-  {!inlineOpen&&<div className="cal-head">
+  {!inlineOpen&&<div className={athMode?'cal-head ath-cal-head':'cal-head'}>
     {/* The bar's left end: whatever the screen that owns this calendar puts there — the team
         calendar's "Ağırlık Salonu Modu" (676). The controls stay pushed to the right. */}
     {headLeft&&<div className="cal-head-l">{headLeft}</div>}
