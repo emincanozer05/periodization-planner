@@ -161,8 +161,19 @@ reddedilir.
   yapılmaz; veri Polar'da kalır ve bir sonraki transaction'da yeniden gelir.
 - **Uydurma yok:** gelmeyen alan `null`. Tek hesaplanan değer uyku süresi (`asleepSec` = evrelerin
   toplamı, `derived` listesinde); evrelerden biri yoksa o da `null`.
-- **Hatalar:** 429 ve geçici hatalar 1-2-4 sn (ya da `Retry-After`, en çok 10 sn) bekleyerek 4 kez
-  denenir; kalıcı 429 o adımı ve sonrasını durdurur, kısmi sonuç raporlanır. 404/403 olan veri türü
+- **Hız:** bir sporcunun veri türleri (uyku, recharge, antrenman, kardiyo yükü, aktivite, nabız)
+  **aynı anda** çekilir; senkron en yavaş isteğin süresi kadar sürer. Mevcut dokümanların yalnızca
+  `hash` alanı okunur; `/team-data` yalnızca gösterilen alanları okur (`select`, ham kayıt yok).
+  Polar'da olmayan tür (404/403) bir gün, hesap bilgisi bir hafta yeniden sorulmaz.
+- **Hatalar:** geçici hatalar (ağ, 5xx) 1-2-4 sn bekleyerek 4 kez denenir. **429 (istek sınırı)**
+  bütün client için ortak 15 dk / 24 sa penceresi (500 + 20 × kullanıcı / 15 dk): en çok bir kez,
+  yalnızca kısa bekleme söylenmişse denenir; sonra `polar_meta/rate` kaydına pencerenin açılacağı
+  an yazılır ve o ana kadar hiçbir sporcunun senkronu Polar'a gitmez (`RATE_LIMITED`, `retryAt`).
+  Wellness → "Verileri güncelle" sınır dolunca kalan sporcuları başlatmaz, kaç dakika sonra
+  alınabileceğini söyler. Firestore partileri bayt sınırlı (büyük nabız günleri kod 3 ile düşüyordu).
+- **Gelmeyen gece:** `polar_links.latest` her tür için Polar'dan gelen en yeni kaydın tarihi.
+  Tam senkron o geceden günler sonra yapıldıysa (Polar'a soruldu, yeni gece yok) tablo ve sporcu
+  paneli "son gece 10/12" der: sorun sporcunun saatinde / Polar Flow eşitlemesinde. 404/403 olan veri türü
   "Polar'dan gelmeyen" olarak raporlanır. **401** → bağlantı `revoked`, token silinir, panel
   "Yeniden bağla" gösterir.
 - Son senkronun özeti `polar_links.lastSyncReport`'ta (tür başına durum, kayıt sayısı, yazılan,

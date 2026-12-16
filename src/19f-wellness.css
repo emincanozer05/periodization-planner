@@ -271,6 +271,7 @@
 .pw-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pw-prog{margin-top:12px;font-size:13px;color:var(--text2)}
 .pw-fail{margin-top:4px;font-size:12px;color:var(--high-t)}
+.pw-stale{font-size:11px;color:var(--muted);white-space:nowrap;cursor:help}
 .pw-err{margin-top:12px;font-size:13px;color:var(--high-t)}
 .pw-empty{margin-top:14px;font-size:13px;line-height:1.55;color:var(--dim)}
 .pw-tw{margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:var(--r-sm)}

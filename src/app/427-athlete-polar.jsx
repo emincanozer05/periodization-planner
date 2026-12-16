@@ -34,8 +34,16 @@ async function polarCall(path,body){
   }
   let j=null;try{j=await r.json();}catch(e){}
   if(!r.ok||!j||j.error){
-    const err=new Error((j&&j.error&&j.error.message)||L(`Polar servisine ulaşılamadı (${r.status}).`,`The Polar service could not be reached (${r.status}).`));
-    err.code=(j&&j.error&&j.error.code)||'HTTP_'+r.status;   // ör. TOO_SOON: toplu senkron bunu "güncel" sayar
+    /* Gövdesi bizim JSON hatamız olmayan yanıt (5xx, 429): Google'ın önündeki katman
+       (function soğuk başlarken / aynı anda çok istek gelince "Service Unavailable",
+       "Rate exceeded") — sunucunun kendisi değil ve geçici. Senkron bunu ağ hatası
+       gibi bekleyip yeniden sorar (polarSyncAthlete). */
+    const ours=!!(j&&j.error&&j.error.code);
+    const err=new Error(ours&&j.error.message?j.error.message
+      :r.status>=500||r.status===429?L(`Polar sunucusu şu anda meşgul (${r.status}). Biraz sonra yeniden denenir.`,`The Polar server is busy right now (${r.status}). It will be retried shortly.`)
+      :L(`Polar servisine ulaşılamadı (${r.status}).`,`The Polar service could not be reached (${r.status}).`));
+    err.code=ours?j.error.code:(r.status>=500||r.status===429?'BUSY':'HTTP_'+r.status);   // ör. TOO_SOON: toplu senkron bunu "güncel" sayar
+    if(ours&&j.error.retryAt)err.retryAt=j.error.retryAt;
     throw err;
   }
   return j;
@@ -57,6 +65,10 @@ async function polarCallRetry(path,body,tries=3){
      SYNC_IN_PROGRESS   → sunucuda hâlâ çalışıyor: bekle, yeniden sor
      TOO_SOON (yeniden) → az önceki senkron TAMAMLANMIŞ (sunucu bu kodu yalnızca tamamlanmış
                           senkrondan sonra veriyor): veri yazıldı, iş bitti
+     BUSY               → Google'ın önündeki katman geçici olarak reddetti (5xx / 429, gövdesi
+                          bizim değil): NETWORK gibi bekle, yeniden sor
+     RATE_LIMITED       → Polar'ın istek sınırı (bütün client için ortak): beklemek bu sporcuya
+                          yetmez, hata hemen döner; toplu senkron kalan sporcuları başlatmaz
    İlk istekte gelen TOO_SOON / SYNC_IN_PROGRESS de aynı şekilde ele alınır; `quiet`
    değilse ilk TOO_SOON hata olarak döner (tek sporcu düğmesi "az önce alındı" desin).
    Döner: sunucunun yanıtı ({ok, report, lastSyncAt}) ya da {ok:true, settled:true}. */
@@ -68,15 +80,15 @@ async function polarSyncAthlete(athleteId,{quiet=true,path='/sync'}={}){
     try{return await polarCall(path,{athleteId});}
     catch(e){
       if(e.code==='TOO_SOON'&&(tries>1||quiet))return{ok:true,settled:true,report:null};
-      if(e.code!=='NETWORK'&&e.code!=='SYNC_IN_PROGRESS')throw e;
+      if(e.code!=='NETWORK'&&e.code!=='SYNC_IN_PROGRESS'&&e.code!=='BUSY')throw e;
       lastErr=e;
     }
     if(Date.now()-t0>POLAR_SYNC_WAIT_MS){
-      if(lastErr&&lastErr.code==='SYNC_IN_PROGRESS')throw lastErr;
+      if(lastErr&&(lastErr.code==='SYNC_IN_PROGRESS'||lastErr.code==='BUSY'))throw lastErr;
       const err=new Error(L('Polar sunucusu dakikalardır yanıt vermiyor. Veri arka planda gelmiş olabilir; biraz sonra "Verileri güncelle"ye bas.','The Polar server has not answered for minutes. The data may still arrive in the background; press "Update data" again shortly.'));
       err.code='NETWORK';throw err;
     }
-    await new Promise(r=>setTimeout(r,Math.min(15000,4000*tries)));
+    await new Promise(r=>setTimeout(r,Math.min(10000,2500*tries)));
   }
 }
 
@@ -114,6 +126,7 @@ const POLAR_ERR_TXT={
   COOKIE_MISSING:()=>L('Sporcu işlemi başladığı tarayıcıda tamamlamadı.','The athlete did not finish in the browser they started in.'),
   REVOKED:()=>L('Sporcu Polar iznini kaldırmış. Yeniden bağlamak için yeni davet gönder.','The athlete revoked Polar access. Send a new invite to reconnect.'),
   SYNC_PARTIAL:()=>L('Son senkron kısmen tamamlandı (ayrıntı aşağıda).','The last sync was partial (details below).'),
+  RATE_LIMITED:()=>L('Polar\'ın istek sınırı doldu; kalan veri birkaç dakika sonra alınabilir.','Polar\'s request limit was reached; the rest can be fetched in a few minutes.'),
   TOKEN_UNAVAILABLE:()=>L('Polar erişim bilgisi okunamadı. Bağlantıyı kesip yeniden bağla.','Polar credentials could not be read. Disconnect and reconnect.'),
 };
 
@@ -136,6 +149,19 @@ function polarReportLines(rep){
     else err.push(lbl());
   });
   return{ok,off,err};
+}
+/* Bağlı sporcunun Polar'a en son gelen gecesi, iki günden eskiyse (yoksa null). Senkron
+   başarılı ama gece verisi gelmiyorsa sorun saatte / Polar Flow eşitlemesinde: ekran bunu
+   "veri yok" diye sessiz bırakmasın. `link` polar_links satırı ya da /team-data sporcusu. */
+function polarStaleNight(link){
+  if(!link)return null;
+  const lt=link.latest||{},rp=link.lastSyncReport||{};
+  const pickD=k=>[lt[k],rp[k]&&rp[k].latest].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||''))).sort().pop()||null;
+  const last=[pickD('sleep'),pickD('recharge')].filter(Boolean).sort().pop()||null;
+  /* Yalnızca TAM bir senkron o geceden günler sonra yapıldıysa: Polar'a sorduk, yeni gece yoktu.
+     (Senkron yarım kaldıysa — istek sınırı, süre — eksiklik bizim tarafta olabilir; o zaman sus.) */
+  if(!last||!link.lastSyncAt)return null;
+  return (Number(link.lastSyncAt)-Date.parse(last+'T12:00:00'))/86400000>2.5?last:null;
 }
 const polarErrText=e=>e&&e.code?((POLAR_ERR_TXT[e.code]&&POLAR_ERR_TXT[e.code]())||L(`Son deneme başarısız (${e.code}).`,`Last attempt failed (${e.code}).`)):'';
 
@@ -237,7 +263,10 @@ function PolarConnect({ath,teamId}){
     link&&link.lastSyncAt&&L(`son senkron ${polarWhen(link.lastSyncAt)}`,`last sync ${polarWhen(link.lastSyncAt)}`),
     (status==='pending'||status==='expired')&&L(`davet geçerliliği ${polarWhen(link.inviteExpiresAt)}`,`invite valid until ${polarWhen(link.inviteExpiresAt)}`),
   ].filter(Boolean);
-  const warn=[link&&link.lastError&&(status!=='active'||link.lastError.code==='SYNC_PARTIAL')&&polarErrText(link.lastError),
+  const stale=status==='active'?polarStaleNight(link):null;
+  const warn=[link&&link.lastError&&(status!=='active'||link.lastError.code==='SYNC_PARTIAL'||link.lastError.code==='RATE_LIMITED')&&polarErrText(link.lastError),
+    stale&&L(`Polar'a en son gelen gece: ${fd(stale)}. Polar o geceden sonra uyku / HRV kaydı göndermiyor: sporcunun saati Polar Flow'la eşitlenmiyor ya da gece takılmıyor olabilir (CoachOS tarafında sorun yok). Sporcu Polar Flow uygulamasını açıp saati eşitlesin; olmazsa bağlantıyı kesip yeniden bağlayın.`,
+      `Last night received from Polar: ${fd(stale)}. Polar has sent no sleep / HRV since: the athlete's device may not be syncing with Polar Flow or not worn at night (nothing is wrong on the CoachOS side). Ask the athlete to open Polar Flow and sync; otherwise disconnect and reconnect.`),
     rl&&rl.err.length>0&&L(`Alınamayan: ${rl.err.join(', ')}`,`Failed: ${rl.err.join(', ')}`)].filter(Boolean);
   /* Faz 5: Polar bağlantıları kulüp sahibinin hesabına bağlı; başka bir kulübü açan üye yönetemez. */
   if(CLUB_MEMBER)return(<div className="pl-mini"><label>{L('Polar bağlantısı','Polar connection')}</label>

@@ -22,6 +22,17 @@
 
    Uyku, recharge, antrenman ve kardiyo yükü transaction'sız uç noktalardan:
    commit yok, aynı veri tekrar çekilebilir, kayıp riski yok.
+
+   Hız: veri türleri birbirinden bağımsız; AYNI ANDA çekiliyor (eskiden sırayla:
+   bir sporcunun senkronu altı isteğin TOPLAMI kadar sürüyordu, şimdi en yavaşı kadar).
+   Mevcut dokümanların yalnızca `hash` alanı okunuyor (sürekli nabız dokümanları yüzlerce
+   KB; tamamını okuyup karşılaştırmak senkronu yavaşlatıyordu).
+
+   Polar'ın istek sınırı (429) bütün client için ortak bir pencere. Bir sporcuda 429
+   gelince `polar_meta/rate` kaydına pencerenin açılacağı an yazılıyor; o ana kadar
+   hiçbir sporcunun senkronu Polar'a gitmiyor (RATE_LIMITED, ne zaman yeniden
+   denenebileceğiyle). Eskiden her sporcu sınıra ayrı ayrı çarpıp üçer kez daha
+   deniyordu: hem süre hem 24 saatlik kota boşa gidiyordu.
    ═══════════════════════════════════════════════════════════════════════════ */
 const { COL } = require('./config');
 const { decrypt } = require('./crypto');
@@ -53,26 +64,42 @@ const SYNC_BUDGET_MS = 100 * 1000;
    sporcu saatini eşitledikten sonra koç hemen yeniden alabilsin. */
 const MANUAL_MIN_GAP_MS = 60 * 1000;
 const BATCH = 400;
+/* Firestore tek yazım isteğinde en çok 10 MiB kabul ediyor. 28 günlük sürekli nabız
+   dokümanları (ham örneklerle gün başına yüzlerce KB) tek partide buna çarpıyor ve
+   adım INVALID_ARGUMENT (kod 3) ile düşüyordu: parti boyutu bayta göre de sınırlı. */
+const BATCH_BYTES = 4 * 1024 * 1024;
+/* Polar'ın istek sınırı penceresi bilinmiyorsa bu kadar beklenir (pencere 15 dk). */
+const RATE_DEFAULT_MS = 5 * 60 * 1000;
+const RATE_MAX_MS = 16 * 60 * 1000;
+/* Polar'da olmayan veri türü (404/403) bir gün yeniden sorulmuyor: her senkronda boşa istek. */
+const UNAVAILABLE_RECHECK_MS = 24 * 3600 * 1000;
+/* Polar hesap bilgisi (ad, kayıt tarihi) haftada bir yenilenir. */
+const ACCOUNT_REFRESH_MS = 7 * 24 * 3600 * 1000;
+const RATE_DOC = ['polar_meta', 'rate'];
+const HASH_ONLY = { fieldMask: ['hash'] };
 const SUMMARY_PAR = 3;                   // aktivite özetleri: aynı anda en çok bu kadar istek
 
 /* Yalnızca değişen dokümanları yaz. Döner: { written, unchanged }. */
 async function writeChanged(db, col, docs) {
   if (!docs.length) return { written: 0, unchanged: 0 };
   const refs = docs.map(d => db.collection(col).doc(d.id));
-  const snaps = await db.getAll(...refs);
+  const snaps = await db.getAll(...refs, HASH_ONLY);
   const changed = docs.filter((d, i) => !(snaps[i].exists && (snaps[i].data() || {}).hash === d.data.hash));
-  for (let i = 0; i < changed.length; i += BATCH) {
-    const b = db.batch();
-    for (const d of changed.slice(i, i + BATCH)) b.set(db.collection(col).doc(d.id), d.data);
-    await b.commit();
+  let b = null, n = 0, bytes = 0;
+  for (const d of changed) {
+    const size = JSON.stringify(d.data).length + 200;
+    if (b && (n >= BATCH || bytes + size > BATCH_BYTES)) { await b.commit(); b = null; }
+    if (!b) { b = db.batch(); n = 0; bytes = 0; }
+    b.set(db.collection(col).doc(d.id), d.data); n++; bytes += size;
   }
+  if (b) await b.commit();
   return { written: changed.length, unchanged: docs.length - changed.length, ids: changed.map(d => d.id) };
 }
 
 /* Yazılan dokümanların gerçekten durduğunu geri okuyarak doğrula (commit öncesi). */
 async function verifyWritten(db, col, docs) {
   if (!docs.length) return true;
-  const snaps = await db.getAll(...docs.map(d => db.collection(col).doc(d.id)));
+  const snaps = await db.getAll(...docs.map(d => db.collection(col).doc(d.id)), HASH_ONLY);
   return docs.every((d, i) => snaps[i].exists && (snaps[i].data() || {}).hash === d.data.hash);
 }
 
@@ -94,12 +121,13 @@ function docFor(ctx, kind, raw, norm, key) {
   };
 }
 
-/* 404 / 403: bu veri türü bu kullanıcı ya da client için yok — hata değil, rapor. */
-const unavailable = code => ({ status: 'unavailable', code, count: 0, written: 0 });
+/* 404 / 403: bu veri türü bu kullanıcı ya da client için yok — hata değil, rapor.
+   `at`: ne zaman soruldu (bir gün yeniden sorulmuyor). */
+const unavailable = (ctx, code) => ({ status: 'unavailable', code, count: 0, written: 0, at: ctx.now });
 
 async function syncList(ctx, kind, path, listKeys, normFn, keyFn) {
   const r = await ctx.client.get(path);
-  if (r.status === 404 || r.status === 403) return unavailable(r.status === 404 ? 'NOT_FOUND' : 'FORBIDDEN');
+  if (r.status === 404 || r.status === 403) return unavailable(ctx, r.status === 404 ? 'NOT_FOUND' : 'FORBIDDEN');
   if (r.status === 204 || r.json == null) return { status: 'ok', count: 0, written: 0, missing: {} };
   if (r.status < 200 || r.status >= 300) return { status: 'error', code: 'HTTP_' + r.status, count: 0, written: 0 };
   const items = N.listOf(r.json, listKeys);
@@ -144,7 +172,7 @@ async function syncContinuousHr(ctx) {
   const from = hrFrom(ctx);
   let items = null;
   const r = await ctx.client.get(`/users/continuous-heart-rate?from=${from}&to=${to}`);
-  if (r.status === 403) return unavailable('FORBIDDEN');
+  if (r.status === 403) return unavailable(ctx, 'FORBIDDEN');
   if (r.status === 204) items = [];
   else if (r.status >= 200 && r.status < 300 && r.json != null) {
     items = r.json && Array.isArray(r.json.heart_rate_samples) ? [r.json] : N.listOf(r.json, ['heart_rates', 'heart-rates', 'days']);
@@ -162,7 +190,7 @@ async function syncContinuousHr(ctx) {
       if (g.status < 200 || g.status >= 300 || !g.json) { errors++; continue; }
       items.push(Object.assign({ date: d }, g.json));
     }
-    if (forbidden) return unavailable('FORBIDDEN');
+    if (forbidden) return unavailable(ctx, 'FORBIDDEN');
     if (errors && !items.length) return { status: 'error', code: 'HR_FETCH', count: 0, written: 0 };
   }
   const docs = [], norms = [];
@@ -184,7 +212,7 @@ async function syncContinuousHr(ctx) {
 async function syncActivity(ctx) {
   const t = await ctx.client.post(`/users/${encodeURIComponent(ctx.polarUserId)}/activity-transactions`);
   if (t.status === 204) return { status: 'ok', count: 0, written: 0, missing: {}, committed: false };
-  if (t.status === 404 || t.status === 403) return unavailable(t.status === 404 ? 'NOT_FOUND' : 'FORBIDDEN');
+  if (t.status === 404 || t.status === 403) return unavailable(ctx, t.status === 404 ? 'NOT_FOUND' : 'FORBIDDEN');
   if (t.status < 200 || t.status >= 300 || !t.json || !t.json['resource-uri']) {
     return { status: 'error', code: 'TRANSACTION_' + t.status, count: 0, written: 0 };
   }
@@ -238,6 +266,8 @@ async function syncActivity(ctx) {
   const committed = c.status >= 200 && c.status < 300;
   if (!committed) ctx.log('warn', 'activity_commit_failed', { linkId: ctx.linkId, status: c.status });
   const out = { status: committed ? 'ok' : 'error', count: docs.length, written: w.written, missing: missingSummary(docs.map(d => d.data)), committed };
+  const latest = docs.map(d => d.data.date).filter(Boolean).sort().pop();
+  if (latest) out.latest = latest;
   if (!committed) out.code = 'COMMIT_' + c.status;   // Firestore undefined kabul etmiyor: alan ya var ya yok
   return out;
 }
@@ -273,12 +303,36 @@ async function acquire(db, linkRef, now, manual) {
   });
 }
 
+/* Ortak istek sınırı kapısı: Polar 429 verdiyse pencere açılana kadar kimse gitmez. */
+async function rateGate(db, now) {
+  try {
+    const g = await db.collection(RATE_DOC[0]).doc(RATE_DOC[1]).get();
+    const until = g.exists ? Number((g.data() || {}).until) : 0;
+    return until > now() ? until : 0;
+  } catch (e) { return 0; }   // kapı okunamazsa senkron engellenmez
+}
+
+/* Bir veri türünün en yeni kaydının tarihi, senkronlar boyunca (yalnızca ileri gider).
+   Ekran "bu sporcunun Polar'a en son gelen gecesi 10 Ara" diyebilsin: senkron
+   başarılı ama Polar'da yeni veri yoksa sorun sporcunun saatinde / Polar Flow
+   eşitlemesinde, CoachOS'ta değil. */
+function mergeLatest(prev, report) {
+  const out = Object.assign({}, prev && typeof prev === 'object' ? prev : {});
+  for (const k of Object.keys(report)) {
+    const d = report[k] && report[k].latest;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && !(String(out[k] || '') >= d)) out[k] = d;
+  }
+  return out;
+}
+
 /* deps: { db, fetch, cfg, now, log, sleep } — opts: { coachUid, athleteId, manual } */
 async function syncLink(deps, { coachUid, athleteId, manual }) {
   const { db, now } = deps;
   const log = deps.log || (() => {});
   const linkId = linkIdOf(coachUid, athleteId);
   const linkRef = db.collection(COL.LINKS).doc(linkId);
+  const gate = await rateGate(db, now);
+  if (gate) { const e = new LinkError('RATE_LIMITED'); e.retryAt = gate; throw e; }
   const lock = await acquire(db, linkRef, now, manual);
   if (lock.err) { const e = new LinkError(lock.err); e.retryAt = lock.retryAt; throw e; }
   const l = lock.link;
@@ -313,29 +367,57 @@ async function syncLink(deps, { coachUid, athleteId, manual }) {
     ['activity', () => syncActivity(ctx)],
     ['hr', () => syncContinuousHr(ctx)],
   ];
-  /* Bir önceki senkronda süre bütçesine sığmayan adımlar bu sefer EN ÖNCE: sıra hep aynı
-     kalsaydı Polar yavaşken sondaki adımlar (aktivite, nabız) hiç gelmeyebilirdi. */
+  /* Bir önceki senkronda süre bütçesine sığmayan adımlar bu sefer EN ÖNCE başlar. */
   const wasDeferred = k => (ctx.prev[k] || {}).status === 'deferred';
   steps.sort((a, b) => wasDeferred(b[0]) - wasDeferred(a[0]));
-  try {
-    let outOfTime = false;
-    for (const [kind, run] of steps) {
-      if (outOfTime) { report[kind] = { status: 'deferred', code: 'TIME_BUDGET', count: 0, written: 0 }; continue; }
-      try {
-        report[kind] = await run();
-      } catch (e) {
-        if (e instanceof PolarError && e.code === 'UNAUTHORIZED') throw e;            // tüm senkronu durdur
-        if (e instanceof PolarError && e.code === 'TIME_BUDGET') {
-          outOfTime = true; report[kind] = { status: 'deferred', code: 'TIME_BUDGET', count: 0, written: 0 };
-          log('warn', 'sync_time_budget', { linkId, kind });
-          continue;
-        }
-        if (e instanceof PolarError && e.code === 'RATE_LIMITED') { report[kind] = { status: 'error', code: 'RATE_LIMITED', count: 0, written: 0 }; break; }
-        report[kind] = { status: 'error', code: (e && e.code) || 'ERROR', count: 0, written: 0 };
-        log('warn', 'sync_step_failed', { linkId, kind, code: e && e.code, error: String((e && e.message) || e).slice(0, 160) });
+  /* Polar'da olmadığı yakın zamanda öğrenilen tür yeniden sorulmuyor (rapor taşınıyor). */
+  const skip = k => {
+    const p = ctx.prev[k];
+    return p && p.status === 'unavailable' && Number(p.at) > ctx.now - UNAVAILABLE_RECHECK_MS;
+  };
+  /* Bağlı Polar hesabının sahibi (ad, kayıt tarihi): koç doğru hesabın bağlandığını görebilsin.
+     Yalnızca bilgi — alınamazsa senkron etkilenmez; haftada bir yenilenir (her senkronda bir istek). */
+  const wantAccount = !(l.polarAccount && Number(l.polarAccountAt) > ctx.now - ACCOUNT_REFRESH_MS);
+  let unauthorized = false, rateReset = null, rateHit = false;
+  const runStep = async (kind, run) => {
+    if (skip(kind)) { report[kind] = Object.assign({}, ctx.prev[kind]); return; }
+    try {
+      report[kind] = await run();
+    } catch (e) {
+      if (e instanceof PolarError && e.code === 'UNAUTHORIZED') { unauthorized = true; report[kind] = { status: 'error', code: 'UNAUTHORIZED', count: 0, written: 0 }; return; }
+      if (e instanceof PolarError && e.code === 'TIME_BUDGET') {
+        report[kind] = { status: 'deferred', code: 'TIME_BUDGET', count: 0, written: 0 };
+        log('warn', 'sync_time_budget', { linkId, kind });
+        return;
       }
+      if (e instanceof PolarError && e.code === 'RATE_LIMITED') {
+        rateHit = true;
+        if (e.resetMs != null) rateReset = Math.max(rateReset || 0, e.resetMs);
+        report[kind] = { status: 'error', code: 'RATE_LIMITED', count: 0, written: 0 };
+        return;
+      }
+      report[kind] = { status: 'error', code: (e && e.code) || 'ERROR', count: 0, written: 0 };
+      log('warn', 'sync_step_failed', { linkId, kind, code: e && e.code, error: String((e && e.message) || e).slice(0, 160) });
     }
-  } catch (e) {
+  };
+  let account = null;
+  const accountTask = wantAccount
+    ? fetchAccount(ctx).then(a => { account = a; }, e => {
+      if (e instanceof PolarError && e.code === 'RATE_LIMITED') { rateHit = true; if (e.resetMs != null) rateReset = Math.max(rateReset || 0, e.resetMs); }
+    })
+    : Promise.resolve();
+  await Promise.all(steps.map(([kind, run]) => runStep(kind, run)).concat([accountTask]));
+
+  if (rateHit) {
+    // Bütün sporcular için ortak kapı: pencere açılana kadar kimse Polar'a gitmesin.
+    const until = now() + Math.min(RATE_MAX_MS, Math.max(30 * 1000, rateReset == null ? RATE_DEFAULT_MS : rateReset));
+    try {
+      await db.collection(RATE_DOC[0]).doc(RATE_DOC[1]).set({ until, at: now(), linkId, usage: ctx.client.rate.usage, limit: ctx.client.rate.limit }, { merge: true });
+    } catch (e) { /* kapı yazılamazsa yalnızca bu sporcu etkilenir */ }
+    log('warn', 'rate_limited', { linkId, until, usage: ctx.client.rate.usage, limit: ctx.client.rate.limit });
+  }
+
+  if (unauthorized) {
     // 401: sporcu izni kaldırmış ya da token iptal. Bağlantı geçersiz işaretlenir;
     // koç panelde "Yeniden bağla" görür. Token artık işe yaramıyor, silinir.
     await db.collection(COL.TOKENS).doc(pid).delete().catch(() => {});
@@ -345,13 +427,6 @@ async function syncLink(deps, { coachUid, athleteId, manual }) {
     throw new LinkError('REVOKED');
   }
 
-  // Bağlı Polar hesabının sahibi (ad, Polar'a kayıt tarihi): koç doğru hesabın
-  // bağlandığını görebilsin. Yalnızca bilgi — alınamazsa senkron etkilenmez.
-  let account = null;
-  if (!Object.values(report).some(r => r && (r.code === 'RATE_LIMITED' || r.code === 'TIME_BUDGET'))) {
-    try { account = await fetchAccount(ctx); } catch (e) { account = null; }
-  }
-
   const kinds = Object.keys(report);
   const failed = kinds.filter(k => report[k].status === 'error');
   const deferred = kinds.filter(k => report[k].status === 'deferred');
@@ -359,13 +434,13 @@ async function syncLink(deps, { coachUid, athleteId, manual }) {
   // senkron beklemeden başlayabilir ve o adımlarla başlar.
   const ok = failed.length === 0 && deferred.length === 0;
   const t = now();
-  const fields = { lastSyncReport: report, lastSyncResult: { ok, at: t, failed, deferred } };
-  if (account) fields.polarAccount = account;
+  const fields = { lastSyncReport: report, lastSyncResult: { ok, at: t, failed, deferred }, latest: mergeLatest(l.latest, report) };
+  if (account) Object.assign(fields, { polarAccount: account, polarAccountAt: t });
   if (ok) Object.assign(fields, { lastSyncAt: t, lastError: null });
-  else fields.lastError = { code: 'SYNC_PARTIAL', at: t };
+  else fields.lastError = { code: rateHit ? 'RATE_LIMITED' : 'SYNC_PARTIAL', at: t };
   await finish(fields);
-  log('info', 'synced', { linkId, ok, failed, deferred, ms: t - ctx.now, counts: kinds.reduce((o, k) => (o[k] = report[k].written || 0, o), {}) });
-  return { ok, report, lastSyncAt: ok ? t : (l.lastSyncAt || null) };
+  log('info', 'synced', { linkId, ok, failed, deferred, ms: t - ctx.now, rate: ctx.client.rate.usage, counts: kinds.reduce((o, k) => (o[k] = report[k].written || 0, o), {}) });
+  return { ok, report, lastSyncAt: ok ? t : (l.lastSyncAt || null), rateLimited: rateHit || undefined };
 }
 
-module.exports = { syncLink, DATA_COL, MANUAL_MIN_GAP_MS, LOCK_MS, SYNC_BUDGET_MS };
+module.exports = { syncLink, DATA_COL, MANUAL_MIN_GAP_MS, LOCK_MS, SYNC_BUDGET_MS, RATE_DOC, UNAVAILABLE_RECHECK_MS };
