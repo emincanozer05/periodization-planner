@@ -530,48 +530,29 @@ exports.aiGenerationJob = functions
     return null;
   });
 
-/* The v1 callable remains available to existing clients. Streaming requires
-   a v2 callable. Keep it near Firestore and use the very same access, quota
-   and secret handling as the original endpoint. */
-const chatHttps = require('firebase-functions/v2/https');
-exports.coachChat = chatHttps.onCall({
-  region: 'europe-west1', secrets: [AI_SECRET], timeoutSeconds: 60,
-  // Reuse the v1 proxy's runtime identity and its existing secret access.
-  serviceAccount: 'periodization-planner@appspot.gserviceaccount.com',
-  memory: '256MiB', maxInstances: 5, concurrency: 16,
-}, async (request, response) => {
-  const data = request.data;
-  if (!['generate', 'listModels'].includes(data?.op)) throw new chatHttps.HttpsError('invalid-argument', 'Invalid operation');
+// Both endpoints use the same subscription and per-user quota. Keep the
+// original URL for old clients and run chat near the eur3 database on Gen 1.
+async function handleGemini(data, context) {
   try {
-    const result = await aiProxy.handle(data, request.auth, {
+    return await aiProxy.handle(data, context.auth, {
       db: db(), gemini, apiKey: process.env[AI_SECRET] || '', log: aiLog, hasAccess: aiHasAccess,
-      signal: response?.signal,
-      onText: request.acceptsStreaming ? text => response.sendChunk({ text }) : undefined,
     });
-    // A single terminal event confirms a complete response.
-    if (request.acceptsStreaming && data.op === 'generate') return { finishReason: result.finishReason };
-    return result;
   } catch (e) {
-    if (e instanceof aiProxy.ProxyError) throw new chatHttps.HttpsError(e.httpsCode, e.message, { code: e.code });
-    throw new chatHttps.HttpsError('internal', aiProxy.USER_MSG.DEFAULT, { code: 'INTERNAL' });
-  }
-});
-
-exports.geminiProxy = functions
-  .region(REGION)
-  .runWith({ secrets: [AI_SECRET], timeoutSeconds: 120, memory: '256MB' })
-  .https.onCall(async (data, context) => {
-    try {
-      return await aiProxy.handle(data, context.auth, {
-        db: db(), gemini, apiKey: process.env[AI_SECRET] || '', log: aiLog, hasAccess: aiHasAccess,
-      });
-    } catch (e) {
-      if (e instanceof aiProxy.ProxyError) {
-        throw new functions.https.HttpsError(e.httpsCode, e.message, { code: e.code });
-      }
-      aiLog('error', 'ai_proxy_internal', { error: String((e && e.message) || e).slice(0, 300) });
-      throw new functions.https.HttpsError('internal', aiProxy.USER_MSG.DEFAULT, { code: 'INTERNAL' });
+    if (e instanceof aiProxy.ProxyError) {
+      throw new functions.https.HttpsError(e.httpsCode, e.message, { code: e.code });
     }
+    aiLog('error', 'ai_proxy_internal', { error: String((e && e.message) || e).slice(0, 300) });
+    throw new functions.https.HttpsError('internal', aiProxy.USER_MSG.DEFAULT, { code: 'INTERNAL' });
+  }
+}
+const proxyOptions = { secrets: [AI_SECRET], timeoutSeconds: 120, memory: '256MB' };
+exports.geminiProxy = functions.region(REGION).runWith(proxyOptions).https.onCall(handleGemini);
+exports.coachChatEU = functions.region('europe-west1').runWith({ ...proxyOptions, maxInstances: 20 })
+  .https.onCall((data, context) => {
+    if (!['generate', 'listModels'].includes(data?.op)) {
+      throw new functions.https.HttpsError('invalid-argument', 'Invalid operation');
+    }
+    return handleGemini(data, context);
   });
 
 /* ═══════════════════════════════════════════════════════════════════════════

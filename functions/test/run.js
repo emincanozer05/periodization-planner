@@ -11,7 +11,7 @@ require('./rpe-report.test.js');       // RPE · telefonun RPE sekmesinin kaydı
 require('./pending.test.js');          // HTTPS kapısı · tetikleyicinin kaçırdığı gönderimler
 require('./alerts-parity.test.js');    // Telefon sayfası · formdan kurulan kayıt sunucununkiyle aynı
 require('./ai-router.test.js');        // AI · model zinciri, bütçe, retry, fallback, doğrulama
-require('./ai-stream.test.js');
+require('./ai-chat.test.js');
 require('./ai-job.test.js');           // AI · arka plan işi, çift üretim, kilit, takvim güvenliği
 require('./polar.test.js');            // Polar · davet, OAuth, token saklama, bağlantı kesme
 require('./polar-sync.test.js');       // Polar · veri senkronu, commit sırası, tekrar önleme

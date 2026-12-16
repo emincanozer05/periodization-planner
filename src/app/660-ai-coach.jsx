@@ -48,8 +48,8 @@ const AI_FN_BASE=`https://${AI_FN_REGION}-periodization-planner.cloudfunctions.n
 /* What the key field holds for Gemini now: a marker that the key is the server's. The
    gates that used to read "is there a key?" read it as "yes", because there is one. */
 const AI_SERVER_KEY='server-managed';
-const AI_CHAT_URL='https://europe-west1-periodization-planner.cloudfunctions.net/coachChat';
-// Firebase callable and Claude both send one JSON object per SSE event.
+const AI_CHAT_URL='https://europe-west1-periodization-planner.cloudfunctions.net/coachChatEU';
+// Claude sends one JSON object per SSE event.
 async function aiReadEvents(body,receive){
   const reader=body.getReader(),decoder=new TextDecoder();
   let rest='',data=[];
@@ -74,7 +74,7 @@ async function aiReadEvents(body,receive){
   finally{reader.releaseLock();}
 }
 
-async function aiProxyCall(data,signal,chat=false,onText){
+async function aiProxyCall(data,signal,chat=false){
   const fb=FB();
   const u=fb&&fb.auth&&fb.auth().currentUser;
   if(!u)throw new Error(L('AI için oturum açman gerekiyor.','Sign in to use the AI.'));
@@ -83,19 +83,10 @@ async function aiProxyCall(data,signal,chat=false,onText){
   let r;
   try{
     r=await fetch(chat?AI_CHAT_URL:AI_FN_BASE+'/geminiProxy',{method:'POST',signal,
-      headers:{'content-type':'application/json',authorization:'Bearer '+tok,...(onText?{accept:'text/event-stream'}:{})},
+      headers:{'content-type':'application/json',authorization:'Bearer '+tok},
       body:JSON.stringify({data})});
   }catch(e){throw new Error(L('Ağ hatası — internet bağlantını kontrol et.','Network error — check your connection.'));}
-  let j=null;
-  if(onText&&r.ok&&!r.headers.get('content-type')?.includes('application/json')){
-    let text='';
-    await aiReadEvents(r.body,event=>{
-      if(event.error||event.result)j=event;
-      else if(event.message?.text){text+=event.message.text;onText(text);}
-    });
-    if(!j)throw new Error('STREAM_INTERRUPTED');
-    if(j.result)return {...j.result,text};
-  }else{try{j=await r.json();}catch(e){}}
+  let j=null;try{j=await r.json();}catch(e){}
   if(!r.ok||!j||j.error){
     /* The function words its own errors for a coach; a stack trace never reaches here. */
     const m=(j&&j.error&&j.error.message)||L(`AI servisine ulaşılamadı (${r.status}).`,`The AI service could not be reached (${r.status}).`);
@@ -238,11 +229,11 @@ function aiDebugLog(provider,model,url){
    through here; it runs as a background job with its own retry / fallback budget. */
 async function askGemini(apiKey,model,system,messages,opts){
   const o=opts||{};
-  aiDebugLog('gemini',model,o.onText?AI_CHAT_URL:AI_FN_BASE+'/geminiProxy');
+  aiDebugLog('gemini',model,o.chatEU?AI_CHAT_URL:AI_FN_BASE+'/geminiProxy');
   const res=await aiProxyCall({op:'generate',model,system,
     messages:(messages||[]).map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})),
     generation:{maxOutputTokens:o.maxTokens||6000,temperature:o.temperature!=null?o.temperature:0.6,
-      json:!!o.json,quickChat:!!o.quickChat,thinkingBudget:o.thinkingBudget!=null?o.thinkingBudget:null}},o.signal,!!o.onText,o.onText);
+      json:!!o.json,quickChat:!!o.quickChat,thinkingBudget:o.thinkingBudget!=null?o.thinkingBudget:null}},o.signal,!!o.chatEU);
   const text=String((res&&res.text)||'').trim();
   if(!text)throw new Error(L('Model boş yanıt döndürdü — tekrar dene.','The model returned an empty reply — try again.'));
   return text;
