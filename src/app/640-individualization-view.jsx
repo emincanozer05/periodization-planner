@@ -26,16 +26,27 @@ function IndividualizationView({data,team,updateTeam,weeks}){
       ((((a.days||{})[date])||{}).sessions||[]).forEach(s=>{
         if(!s||!s.id||s.sourceId||sesKind(s))return;
         const key=indivAthSrcKey(date,a.id,s.id);
-        if(s.indiv&&s.indiv.srcKey!==key)return;
-        const base=indivAthBase(s);
+        /* A session carrying another DAY's stamp was copied or moved here on the calendar
+           (the copy keeps `indiv`): it belongs to no source of this date, so it is the
+           athlete's own session of this day. Skipping it left the sheet nothing to write
+           over, and the coach's update landed on a second session instead — two
+           programmes on one day, two "Hazırlık" and two "Ana Bölüm" on the weight-room
+           tablet. Its own content is the base (indivAthBase drops the stale stamp). */
+        const stale=!!(s.indiv&&s.indiv.date&&s.indiv.date!==date);
+        if(s.indiv&&!stale&&s.indiv.srcKey!==key)return;
+        const base=stale?indivAthBase({...s,indiv:null}):indivAthBase(s);
         out.push({key,group:'ath',ath:a.id,sesId:s.id,base,session:base,
           label:`${a.name||'—'} · ${s.name||base.name||L('Antrenman','Session')}${s.time?' · '+s.time:''}`});
       });
     });
     return out;
   },[athletes,date]);
+  /* A match, a team practice or a test day is not a source either: the sheet writes an
+     S&C session, and written over the athlete's copy of a match it dropped the match
+     (kind, opponent, score) and put a second programme on the day beside the athlete's
+     own strength session. On a match day the athlete's own sessions are the sources. */
   const sources=useMemo(()=>[
-    ...daySessions.map(s=>({key:`team:${date}:${s.id}`,group:'Team plan',label:`${s.name||'Session'} · ${s.time||''}`,session:s,team:s})),
+    ...daySessions.filter(s=>s&&!sesKind(s)).map(s=>({key:`team:${date}:${s.id}`,group:'Team plan',label:`${s.name||'Session'} · ${s.time||''}`,session:s,team:s})),
     ...athSources,
   ],[daySessions,date,athSources]);
   /* THE SOURCE THE SHEET OPENS ON IS THE DAY'S OWN PLAN — NEVER A TEMPLATE.
