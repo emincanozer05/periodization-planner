@@ -5,8 +5,9 @@
    YALNIZCA `x-goog-api-key` başlığına yazılır: URL'ye, loga, hata metnine ya da
    Firestore'a hiçbir zaman girmez (Madde 17, 20).
 
-   Üç uç kullanılıyor, üçü de Gemini API'nin belgelenmiş REST yüzeyi:
+   Kullanılan uçlar Gemini API'nin belgelenmiş REST yüzeyi:
      POST /v1beta/models/{id}:generateContent   — üretim (bütçeden düşer)
+     POST /v1beta/models/{id}:streamGenerateContent — sohbet
      GET  /v1beta/models                        — model listesi (üretim değil)
      POST /v1beta/cachedContents                — bağlam önbelleği (üretim değil)
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -28,7 +29,13 @@ function buildGenerationConfig(model, gen) {
     temperature: Number.isFinite(Number(g.temperature)) ? Math.max(0, Math.min(Number(g.temperature), 1.5)) : 0.6,
   };
   if (g.json) gc.responseMimeType = 'application/json';
-  if (g.thinkingBudget != null) {
+  // Fast mode applies to short, ordinary chat turns only. Program generation
+  // and analysis retain their own settings. Do not guess the generation of aliases.
+  if (g.quickChat && /^gemini-3(?:\.\d+)?-flash(?:-|$)/.test(model)) {
+    gc.thinkingConfig = { thinkingLevel: 'minimal' };
+  } else if (g.quickChat && /^gemini-2\.5-flash(?:-|$)/.test(model)) {
+    gc.thinkingConfig = { thinkingBudget: 0 };
+  } else if (g.thinkingBudget != null) {
     const tb = Number(g.thinkingBudget) || 0;
     gc.thinkingConfig = { thinkingBudget: (/pro/i.test(model) && tb < 128) ? 128 : tb };
   }
@@ -46,7 +53,7 @@ function toContents(messages) {
    başarısızlık sınıflandırılmış bir AiCallError fırlatır. Boş aday / güvenlik
    engeli API açısından başarılı sayılır ve boş metin döner — onu reddetmek
    doğrulayıcının işi (şema hatası olarak sayılır). */
-async function generate({ apiKey, model, system, messages, generation, signal, cachedContent, fetchImpl, now }) {
+async function generate({ apiKey, model, system, messages, generation, signal, cachedContent, fetchImpl, now, onText }) {
   const f = fetchImpl || fetch;
   const body = {
     contents: toContents(messages),
@@ -56,7 +63,8 @@ async function generate({ apiKey, model, system, messages, generation, signal, c
   else body.systemInstruction = { parts: [{ text: String(system || '') }] };
   let r;
   try {
-    r = await f(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
+    const method = onText ? 'streamGenerateContent?alt=sse' : 'generateContent';
+    r = await f(`${API}/models/${encodeURIComponent(model)}:${method}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify(body),
@@ -72,15 +80,63 @@ async function generate({ apiKey, model, system, messages, generation, signal, c
     if (cachedContent && /cachedContent|cached content/i.test((j && j.error && j.error.message) || '')) err.cacheRejected = true;
     throw err;
   }
+  if (onText) return readStream(r.body, onText);
   const j = await readJson(r);
   if (!j) throw new AiCallError('transient', 'EMPTY_BODY', { code: 'EMPTY_BODY', status: r.status });
+  const result = readCandidate(j);
+  return { ...result, text: result.text.trim() };
+}
+
+function readCandidate(j) {
   const cand = (j.candidates || [])[0];
   if (!cand) {
     const br = j.promptFeedback && j.promptFeedback.blockReason;
     return { text: '', finishReason: br ? 'BLOCKED:' + br : 'NO_CANDIDATE', usage: j.usageMetadata || null };
   }
-  const text = (((cand.content || {}).parts) || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+  const text = (((cand.content || {}).parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
   return { text, finishReason: cand.finishReason || null, usage: j.usageMetadata || null };
+}
+
+// Each Gemini SSE event is a JSON envelope. Network chunks may split a
+// Unicode codepoint, a line or an entire event. Never forward thought parts.
+async function readStream(body, onText) {
+  const decoder = new TextDecoder();
+  let pending = '', data = [], text = '', finishReason = null, usage = null;
+  const incomplete = () => new AiCallError('transient', 'STREAM_INTERRUPTED', { code: 'STREAM_INTERRUPTED' });
+  async function line(raw) {
+    const value = raw.replace(/\r$/, '');
+    if (value.startsWith('data:')) data.push(value.slice(5).trimStart());
+    if (value || !data.length) return;
+    const event = data.join('\n');
+    data = [];
+    if (event === '[DONE]') return;
+    const obj = JSON.parse(event);
+    if (obj.error) throw incomplete();
+    const part = readCandidate(obj);
+    if (part.usage) usage = part.usage;
+    if (part.finishReason && part.finishReason !== 'NO_CANDIDATE') finishReason = part.finishReason;
+    if (finishReason && !['STOP', 'MAX_TOKENS'].includes(finishReason)) {
+      throw new AiCallError('permanent', 'BLOCKED', { code: 'BLOCKED' });
+    }
+    if (part.text) {
+      text += part.text;
+      await onText(part.text);
+    }
+  }
+  try {
+    for await (const bytes of body) {
+      const lines = (pending + decoder.decode(bytes, { stream: true })).split('\n');
+      pending = lines.pop();
+      for (const raw of lines) await line(raw);
+    }
+    await line(pending + decoder.decode());
+    await line('');
+  } catch (err) {
+    if (err instanceof AiCallError) throw err;
+    throw incomplete();
+  }
+  if (!finishReason) throw incomplete();
+  return { text: text.trim(), finishReason, usage };
 }
 
 /* Anahtarın çağırabildiği modeller (yalnızca generateContent destekleyenler),

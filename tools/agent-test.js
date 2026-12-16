@@ -19,6 +19,9 @@ for(const q of ['Selam, nasılsın?', 'Bana bir hikaye anlat', 'HRV nedir?', 'Pe
 }
 assert.equal(A.agNeedsData('Yarın ne çalışalım?',false),true);
 assert.equal(A.agNeedsData('Cenk bugün nasıl?',true),true);
+assert.equal(A.agQuickChat('Selam, nasılsın?', false),true);
+assert.equal(A.agQuickChat('Bugün nasıl?', true),false);
+assert.equal(A.agQuickChat('Haftalık antrenman planı hazırla', false),false);
 assert.deepEqual(A.agModelOrder('retired',[{id:'gemini-2.5-flash'},{id:'gemini-embedding-001'}]),['gemini-2.5-flash']);
 assert.match(A.agFailure({code:'RATE_LIMITED_USER',status:429}),/sınır/);
 const turns=[
