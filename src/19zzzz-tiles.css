@@ -420,8 +420,6 @@
 :is(:root,:root[data-theme]) .tdx-in:focus{border-color:var(--tile-lime);outline:none}
 :is(:root,:root[data-theme]) .tdx-in[aria-invalid="true"]{border-color:color-mix(in srgb,var(--red,#e5322d) 70%,transparent)}
 :is(:root,:root[data-theme]) .tdx-hint{margin-top:6px;font-size:11.5px;color:var(--dim)}
-/* Test aşamaları (ilk / ara / son test): üç eşit kutucuk. */
-:is(:root,:root[data-theme]) .tdx-grid.tdx-grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
 :is(:root,:root[data-theme]) .tdx-err{padding:10px 12px;background:color-mix(in srgb,var(--red,#e5322d) 14%,transparent);color:var(--text);font-size:12.5px;line-height:1.5}
 :is(:root,:root[data-theme]) .tdx-foot{align-items:center;flex-wrap:wrap;padding:14px 20px}
 :is(:root,:root[data-theme]) .tdx-sum{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -433,7 +431,6 @@
 @media (max-width:640px){
   :is(:root,:root[data-theme]) .tdx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   :is(:root,:root[data-theme]) .tdx-count{margin-left:0;width:100%}
-  :is(:root,:root[data-theme]) .tdx-grid.tdx-grid3{grid-template-columns:minmax(0,1fr)}
 }
 
 /* ═════════════ AZ HAREKET ═════════════ */

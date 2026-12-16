@@ -244,7 +244,7 @@ async function tdxLogo(setup){
    aşamalar kalır. Tek ölçümü olan sporcunun ölçümü hem ilk hem son sayılır: kalır, değişimi yok. */
 function tdxStagePick(stg){
   return s=>{const n=s.length;
-    if(n<2)return s.map(e=>({...e,n0:n,stg:stg.L?'L':stg.F?'F':'I'}));
+    if(n<2)return s.map(e=>({...e,n0:n,stg:stg.F?'F':stg.L?'L':'I'}));
     return s.map((e,i)=>({...e,n0:n,stg:i===0?'F':i===n-1?'L':'I'})).filter(e=>stg[e.stg]);};
 }
 /* Pencere için aşamaların özeti: ilk / son ölçümün en sık tarihi, ara testlerin ayları. */
@@ -539,7 +539,7 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,stg,Lx}){
      bölünür; her bant yeni basılı sayfada başlar ve sporcu sütununu yineler. */
   if(sheets.tests){
     const grp=M.map(X=>{const TC=colsFor(X.per.flatMap(rr=>rr.s));
-      const view=tdView(X,'level'),best=X.m.dir?view.rows.filter(atEnd)[0]:null;
+      const view=tdView(X,'level'),best=X.m.dir?view.rows.filter(rr=>rr.last.stg===sB)[0]:null;
       return{X,TC,w:TC.length+1,bestId:best?best.a.id:null};});
     /* Bant başına en çok MAXC veri sütunu; bant sayısı aynı kalacak en dengeli bölüş. */
     const MAXC=20;
@@ -588,8 +588,7 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,stg,Lx}){
         band.forEach(g=>{const m=g.X.m,I=info.get(m.id),rr=g.X.by.get(a.id);
           g.TC.forEach((x,k)=>tdxPut(ws,r,g.c0+k,null,{al:'center',fmt:tdxNumFmt(I.dec),fc:TDX.text2,sz:9}));
           if(!rr||!rr.s.length){tdxPut(ws,r,g.cP,null,{bg:TDX.panel});return;}
-          const end=atEnd(rr);
-          rr.s.forEach(e=>{const ci=colIx(g.TC,e);if(ci<0)return;const isEnd=e===rr.last&&end,top=isEnd&&a.id===g.bestId;
+          rr.s.forEach(e=>{const ci=colIx(g.TC,e);if(ci<0)return;const isEnd=e===rr.last&&e.stg===sB,top=isEnd&&a.id===g.bestId;
             tdxPut(ws,r,g.c0+ci,e.v,{al:'center',fmt:tdxNumFmt(I.dec),b:isEnd,sz:9,fc:top?TDX.ink:isEnd?TDX.text:TDX.text2,bg:top?TDX.lime:undefined});});
           const ra=`${ws.getColumn(g.c0+colIx(g.TC,rr.first)).letter}${r}`,rb=`${ws.getColumn(g.c0+colIx(g.TC,rr.last)).letter}${r}`;
           tdxPut(ws,r,g.cP,rr.g==null?null:tdxPctF(m,ra,rb,rr.g),{al:'center',fmt:TDX_PCT,b:true,sz:9,bg:tdxTierBg(m,rr.g)});});
@@ -696,6 +695,7 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,stg,Lx}){
    hatırlanır (bir sonraki çıktı aynı seçimle açılır). Antrenör adı zorunlu: çıktının başlığında
    "Testi alan antrenör" olarak yazar; ekip listesindeki adlar öneri olarak gelir. */
 const TDX_STORE='coachos_tdx_v1';
+const TDX_FL={F:true,I:false,L:true};
 const tdxLoad=()=>{try{return JSON.parse(localStorage.getItem(TDX_STORE)||'null')||{};}catch(e){return{};}};
 const TDX_SHEETS=[
   {id:'map',tr:'Gelişim Haritası',en:'Development Map',dtr:'Sporcu × test ısı tablosu',den:'Athlete × test heat table'},
@@ -704,23 +704,15 @@ const TDX_SHEETS=[
   {id:'raw',tr:'Ham Veri',en:'Raw Data',dtr:'Seçilen aşamaların kayıtları, süzülebilir',den:'Records of the selected stages, filterable'}];
 function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
   const sinfo=useMemo(()=>tdxStageInfo(athletes),[athletes]);
-  const[stg,setStg]=useState(()=>{const x=tdxLoad().stg;return x&&typeof x==='object'?{F:!!x.F,I:!!x.I,L:!!x.L}:{F:true,I:true,L:true};});
   /* Ara testi olmayan takımda "Ara testler" seçilemez; seçili kalsa da sayılmaz. */
-  const eff=useMemo(()=>({...stg,I:!!stg.I&&sinfo.mids.length>0}),[stg,sinfo]);
-  const nStg=['F','I','L'].filter(k=>eff[k]).length;
-  const okDates=nStg>=2;
+  /* Her sporcunun ilk ve son testi; tek testi olanın değeri İlk test sütununda. */
+  const eff=TDX_FL;
   const roster=useMemo(()=>[...athletes].sort(byAthleteName),[athletes]);
   const model=useMemo(()=>tdBuild(roster,tdItems(),tdxStagePick(eff)),[roster,eff]);
   const avail=useMemo(()=>new Set(model.M.filter(x=>x.n>0).map(x=>x.m.id)),[model]);
   const saved=useMemo(tdxLoad,[]);
   const[sel,setSel]=useState(()=>{const s=Array.isArray(saved.ids)?saved.ids.filter(id=>avail.has(id)):[];return new Set(s.length?s:[...avail]);});
-  const ML=Lx('tr','en')==='tr'?MN_TR:MN_EN;
-  const moL=mo=>{const[y,m]=mo.split('-').map(Number);return`${ML[m-1]} ${y}`;};
   const dd=d=>d?fd(d).replace(/\//g,'.'):'';
-  const STAGES=[
-    {k:'F',t:Lx('İlk test','First test'),d:sinfo.first?Lx(`Her sporcunun ilk ölçümü · çoğu ${dd(sinfo.first)}`,`Each athlete's first record · mostly ${dd(sinfo.first)}`):Lx('Her sporcunun ilk ölçümü','Each athlete\'s first record')},
-    {k:'I',t:Lx('Ara testler','Mid tests'),d:sinfo.mids.length?Lx(`İlk ile son arasındakiler · ${sinfo.mids.map(moL).join(', ')}`,`Those between first and latest · ${sinfo.mids.map(moL).join(', ')}`):Lx('Ara test yok','No mid tests'),off:!sinfo.mids.length},
-    {k:'L',t:Lx('Son test','Latest test'),d:sinfo.last?Lx(`Her sporcunun en son ölçümü · çoğu ${dd(sinfo.last)}`,`Each athlete's latest record · mostly ${dd(sinfo.last)}`):Lx('Her sporcunun en son ölçümü','Each athlete\'s latest record')}];
   const[sheets,setSheets]=useState(()=>({map:true,ath:true,tests:true,raw:true,...(saved.sheets||{})}));
   const names=useMemo(()=>[...new Set((staff||[]).map(s=>(s&&s.name||'').trim()).filter(Boolean))],[staff]);
   const[coach,setCoach]=useState(()=>{
@@ -736,10 +728,10 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
   const okCoach=coach.trim().length>0;
   const nSheets=1+TDX_SHEETS.filter(s=>sheets[s.id]).length;
   const run=async()=>{
-    if(!nSel||!okCoach||!okDates||busy)return;
+    if(!nSel||!okCoach||busy)return;
     setBusy(true);setErr('');
     const ids=[...sel].filter(id=>avail.has(id));
-    try{localStorage.setItem(TDX_STORE,JSON.stringify({ids,sheets,coach:coach.trim(),stg}));}catch(e){}
+    try{localStorage.setItem(TDX_STORE,JSON.stringify({ids,sheets,coach:coach.trim()}));}catch(e){}
     try{await tdExcelExport({athletes,setup,ids,sheets,coach:coach.trim(),stg:eff,Lx});onClose();}
     catch(e){console.error(e);setErr(String((e&&e.message)||e));setBusy(false);}
   };
@@ -750,19 +742,16 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
         <div className="tdx-head-t">
           <div className="tdx-eyebrow">{Lx('Takım Verileri','Team Data')} · {setup.teamName}</div>
           <h2 id="tdx-title">{Lx('Excel Çıktısı Al','Export to Excel')}</h2>
-          <p>{Lx('Çıktıya girecek test aşamalarını (ilk, ara, son test) ve metrikleri seç. Her sporcunun ve takımın değişim yüzdesi, gelişim oranları ve test sıralamaları hazırlanır.','Pick the test stages (first, mid, latest test) and the metrics. Each athlete\'s and the squad\'s change percentages, development rates and test rankings are prepared.')}</p>
+          <p>{Lx('Çıktıya girecek metrikleri seç. Her sporcunun ilk ve son testi karşılaştırılır; sporcunun ve takımın değişim yüzdesi ve gelişim oranları hazırlanır.','Pick the metrics. Each athlete\'s first and latest test are compared; the athlete\'s and the squad\'s change percentages and development rates are prepared.')}</p>
         </div>
         <button type="button" className="x-btn" onClick={onClose} disabled={busy} aria-label={Lx('Kapat','Close')}>✕</button>
       </div>
       <div className="tdx-body">
         <section className="tdx-sec">
-          <div className="tdx-sec-h"><h3>{Lx('Test aşamaları','Test stages')}<span>{nStg}/3</span></h3></div>
+          <div className="tdx-sec-h"><h3>{Lx('İlk test → Son test','First test → Latest test')}</h3></div>
           {sinfo.multi<1?<div className="tdx-err" role="alert">{Lx('Karşılaştırma için en az bir sporcunun iki farklı tarihte test kaydı olmalı.','A comparison needs at least one athlete with tests on two different dates.')}</div>
-          :<div className="tdx-grid tdx-grid3">{STAGES.map(x=>{const is=!!eff[x.k];
-            return(<button key={x.k} type="button" className={'tdx-t'+(is?' on':'')} disabled={busy||x.off} aria-pressed={is}
-              onClick={()=>setStg(o=>({...o,[x.k]:!o[x.k]}))}><span className="tdx-t-c" aria-hidden="true"/>
-              <span className="tdx-t-n">{x.t}</span><span className="tdx-t-m">{x.d}</span></button>);})}</div>}
-          <div className="tdx-hint">{Lx(`Seçilen aşamalar tablolarda sütun olur (ara testler ay ay). Değişim % seçilen ilk aşamadan son aşamaya hesaplanır. ${model.multi} sporcunun birden çok test kaydı var.`,`The selected stages become table columns (mid tests month by month). Change % runs from the earliest to the latest selected stage. ${model.multi} athletes have more than one test record.`)}</div>
+          :<div className="tdx-hint">{Lx(`Her sporcunun ilk testi${sinfo.first?` (çoğu ${dd(sinfo.first)})`:''} ile son testi${sinfo.last?` (çoğu ${dd(sinfo.last)})`:''} karşılaştırılır. Tek testi olan sporcunun değeri İlk test sütununa yazılır. ${model.multi} sporcunun birden çok test kaydı var.`,
+            `Each athlete's first test${sinfo.first?` (mostly ${dd(sinfo.first)})`:''} is compared with their latest${sinfo.last?` (mostly ${dd(sinfo.last)})`:''}. A single test goes in the First test column. ${model.multi} athletes have more than one test record.`)}</div>}
         </section>
         <div className="tdx-tools">
           <button type="button" onClick={()=>setSel(new Set(avail))} disabled={busy}>{Lx('Tümünü seç','Select all')}</button>
@@ -803,11 +792,11 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
         {err&&<div className="tdx-err" role="alert">{err}</div>}
       </div>
       <div className="modal-foot tdx-foot">
-        <span className="tdx-sum">{!okDates?Lx('Değişim için en az iki aşama seç.','Pick at least two stages for a change.'):!nSel?Lx('En az bir metrik seç.','Pick at least one metric.'):!okCoach?Lx('Testi alan antrenörün adını yaz.','Enter the name of the coach who ran the tests.')
+        <span className="tdx-sum">{!nSel?Lx('En az bir metrik seç.','Pick at least one metric.'):!okCoach?Lx('Testi alan antrenörün adını yaz.','Enter the name of the coach who ran the tests.')
           :Lx(`${nSel} metrik · ${nSheets} sayfa`,`${nSel} metrics · ${nSheets} sheets`)}</span>
         <div className="tdx-foot-b">
           <button type="button" className="btn sec" onClick={onClose} disabled={busy}>{Lx('Vazgeç','Cancel')}</button>
-          <button type="button" className="btn tdx-go" onClick={run} disabled={!nSel||!okCoach||!okDates||busy}>
+          <button type="button" className="btn tdx-go" onClick={run} disabled={!nSel||!okCoach||busy}>
             {busy?Lx('Hazırlanıyor…','Preparing…'):<><TdxIcon/>{Lx('Excel\'i indir','Download Excel')}</>}</button>
         </div>
       </div>
