@@ -25,13 +25,17 @@ function agDialogue(messages,q,ids,roster,cb,facts){
   return turns;
 }
 
-function agModelOrder(first,models){
+function agModelOrder(first,models,quickChat=false){
   // Use the actual generateContent catalogue, including Flash versions outside
   // the program writer's fixed generation. Never switch providers.
   const live=(models||[]).map(m=>m.id).filter(id=>/^gemini-[a-z0-9.-]+$/i.test(id)&&!GEMINI_NON_TEXT.test(id));
   const flash=live.filter(id=>/flash/.test(id)&&!/experiment|robot|computer-use|deep-research/.test(id));
   const seeds=GEMINI_SEED_MODELS.map(m=>m.id).filter(id=>id.includes('flash'));
-  const order=live.length?[first,...seeds,...flash].filter(id=>live.includes(id)):
+  // Prefer a stable Flash-Lite for everyday chat when using the default
+  // or when the configured model has been retired. Respect an explicit pick.
+  const lite=quickChat&&(first===GEMINI_SEED_MODELS[0].id||!live.includes(first))
+    ?flash.find(id=>/^gemini-\d+(?:\.\d+)?-flash-lite$/.test(id)):null;
+  const order=live.length?[lite,first,...seeds,...flash].filter(id=>live.includes(id)):
     [first,'gemini-flash-latest',...seeds.slice(-1)];
   return [...new Set(order.length?order:[first])].slice(0,3);
 }
@@ -46,13 +50,13 @@ function agWarmChat(ai,catalog){
   const entry={model:engine.model,expires:Infinity};
   catalog.current=entry;
   entry.ready=(async()=>{
-    for(const stream of [true,false]){
+    for(const chatEU of [true,false]){
       const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),4000);
       try{
-        const models=await geminiListModels(ctrl.signal,stream);
+        const models=await geminiListModels(ctrl.signal,chatEU);
         if(models.length){
-          entry.expires=Date.now()+(stream?600000:60000);
-          return {models,stream};
+          entry.expires=Date.now()+(chatEU?600000:60000);
+          return {models,chatEU};
         }
       }catch(e){
         if(e.code==='UNAUTHENTICATED')break;
@@ -82,20 +86,21 @@ async function agAskChat(ai,turns,signal,catalog,ready,quickChat,onText){
   clearTimeout(timer);
   const slot=quickChat?'quick':'regular';
   const preferred=catalog.current?.[slot]||engine.model;
-  const first=!live&&preferred===GEMINI_SEED_MODELS[0].id?'gemini-flash-latest':preferred;
-  const candidates=agModelOrder(first,live?.models);
-  let error,started=false;
+  const first=!live&&preferred===GEMINI_SEED_MODELS[0].id?
+    (quickChat?'gemini-flash-lite-latest':'gemini-flash-latest'):preferred;
+  const candidates=agModelOrder(first,live?.models,quickChat);
+  let error;
   for(const id of candidates){
     if(signal.aborted)throw new Error('ABORTED');
     try{
       const text=await askGemini(engine.key,id,system,turns,{...opts,
         thinkingBudget:quickChat&&/^gemini-2\.5-flash/.test(id)?0:null,
-        onText:live?.stream?value=>{started=true;onText(value);}:undefined});
+        chatEU:live?.chatEU});
       if(live&&catalog.current?.ready===ready&&!signal.aborted)catalog.current[slot]=id;
       return {text,label:asGeminiLabel(id)};
     }catch(e){
-      // Do not repeat a generation after displaying text or on a user quota error.
-      if(started||signal.aborted||!['MODEL_UNAVAILABLE','RATE_LIMITED','QUOTA_EXHAUSTED_DAILY','UNAVAILABLE','HTTP_500','HTTP_502','HTTP_503','HTTP_504'].includes(e.code))throw e;
+      // Do not retry on a user quota or access error.
+      if(signal.aborted||!['MODEL_UNAVAILABLE','RATE_LIMITED','QUOTA_EXHAUSTED_DAILY','UNAVAILABLE','HTTP_500','HTTP_502','HTTP_503','HTTP_504'].includes(e.code))throw e;
       error=e;
     }
   }

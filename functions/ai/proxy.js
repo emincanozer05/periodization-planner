@@ -80,13 +80,10 @@ async function handle(data, auth, deps) {
   const g = d.generation || {};
   const t0 = now();
   const ctrl = new AbortController();
-  const disconnect = () => ctrl.abort('DISCONNECTED');
-  if (deps.signal?.aborted) disconnect();
-  else deps.signal?.addEventListener('abort', disconnect, { once: true });
   const tm = setTimeout(() => ctrl.abort('CALL_TIMEOUT'), C.PER_CALL_TIMEOUT_MS);
   try {
-    const r = await gemini.generate({ apiKey, model, system, messages, signal: ctrl.signal, now, onText: deps.onText, generation: {
-      quickChat: !!deps.onText && g.quickChat === true,
+    const r = await gemini.generate({ apiKey, model, system, messages, signal: ctrl.signal, now, generation: {
+      quickChat: g.quickChat === true,
       maxOutputTokens: Math.min(Number(g.maxOutputTokens) || 6000, C.MAX_OUTPUT_TOKENS),
       temperature: g.temperature, json: !!g.json, thinkingBudget: g.thinkingBudget,
     } });
@@ -105,7 +102,6 @@ async function handle(data, auth, deps) {
     throw new ProxyError(map[code] || 'unavailable', code, (USER_MSG[code] || USER_MSG.DEFAULT) + why);
   } finally {
     clearTimeout(tm);
-    deps.signal?.removeEventListener('abort', disconnect);
   }
 }
 

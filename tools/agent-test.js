@@ -30,6 +30,10 @@ const turns=[
   {ids:['c'],q:'Yarım kalan',error:'Hata'},
   {ids:['c'],q:'Kısalt',ai:'30 dakikaya düşürdüm'}
 ];
+const choices=[{id:'gemini-2.5-flash'},{id:'gemini-2.5-flash-lite'}];
+assert.equal(A.agModelOrder('retired',choices,true)[0],'gemini-2.5-flash-lite');
+assert.equal(A.agModelOrder('retired',choices,false)[0],'gemini-2.5-flash');
+assert.equal(A.agModelOrder('gemini-2.5-flash',choices,true)[0],'gemini-2.5-flash');
 const dialogue=A.agDialogue(turns,'Peki neden?', ['c'],team.athletes,A.asCodebook(team.athletes),null);
 assert.deepEqual(dialogue.map(x=>x.role),['user','assistant','user','assistant','user']);
 assert.equal(dialogue[1].content,'45 dakikalık program');
