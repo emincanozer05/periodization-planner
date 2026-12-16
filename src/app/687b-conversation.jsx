@@ -36,39 +36,67 @@ function agModelOrder(first,models){
   return [...new Set(order.length?order:[first])].slice(0,3);
 }
 
-async function agAskChat(ai,turns,signal,catalog){
-  const engine=asAiEngine(ai),system=agSystem();
-  const opts={signal,maxTokens:3500,effort:'low',temperature:0.55};
+// Start discovery when the panel opens. Share a single in-flight lookup
+// between the panel and the first question, without sending any chat data.
+function agWarmChat(ai,catalog){
+  const engine=asAiEngine(ai);
+  if(engine.p!=='gemini')return Promise.resolve(null);
+  const cached=catalog.current;
+  if(cached?.model===engine.model&&cached.expires>Date.now())return cached.ready;
+  const entry={model:engine.model,expires:Infinity};
+  catalog.current=entry;
+  entry.ready=(async()=>{
+    for(const stream of [true,false]){
+      const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),4000);
+      try{
+        const models=await geminiListModels(ctrl.signal,stream);
+        if(models.length){
+          entry.expires=Date.now()+(stream?600000:60000);
+          return {models,stream};
+        }
+      }catch(e){
+        if(e.code==='UNAUTHENTICATED')break;
+      }finally{clearTimeout(timer);}
+    }
+    entry.expires=Date.now()+30000;
+    return null;
+  })();
+  return entry.ready;
+}
+
+function agQuickChat(q,withData){
+  return !withData&&q.length<=180&&!/analiz|analys|rapor|report|plan|antrenman|program|egzersiz|training|workout|detailed|detay|ayrinti|sakat|injur|agri|pain|return to play|karsilastir|compare|hesapla|calculate/.test(agNorm(q));
+}
+
+async function agAskChat(ai,turns,signal,catalog,ready,quickChat,onText){
+  const engine=asAiEngine(ai),system=agSystem()+(quickChat?' Respond concisely unless the user requests detail.':'');
+  const opts={signal,maxTokens:3500,effort:'low',temperature:0.55,quickChat};
   if(engine.p==='anthropic'){
-    const text=await askCoach(engine.key,engine.model,system,turns,opts);
+    const text=await askCoach(engine.key,engine.model,system,turns,{...opts,onText});
     if(!text)throw new Error('EMPTY_RESPONSE');
     return {text,label:engine.label};
   }
-  if(!catalog.current||catalog.current.expires<Date.now()){
-    const probe=new AbortController();
-    const cancel=()=>probe.abort();
-    signal.addEventListener('abort',cancel,{once:true});
-    const timer=setTimeout(cancel,4000);
-    try{
-      const models=await geminiListModels(probe.signal);
-      if(models.length&&!signal.aborted)catalog.current={models,expires:Date.now()+600000};
-    }catch(e){
-      if(['UNAUTHENTICATED','SERVER_NOT_CONFIGURED'].includes(e.code))throw e;
-      // A catalogue outage need not prevent generation.
-    }finally{clearTimeout(timer);signal.removeEventListener('abort',cancel);}
-  }
-  const candidates=agModelOrder(catalog.current?.recent||engine.model,catalog.current?.models);
-  let error;
+  // Never hold a question behind a slow cold start or a catalogue outage.
+  let timer;
+  const live=await Promise.race([ready,new Promise(done=>{timer=setTimeout(()=>done(null),350);})]);
+  clearTimeout(timer);
+  const slot=quickChat?'quick':'regular';
+  const preferred=catalog.current?.[slot]||engine.model;
+  const first=!live&&preferred===GEMINI_SEED_MODELS[0].id?'gemini-flash-latest':preferred;
+  const candidates=agModelOrder(first,live?.models);
+  let error,started=false;
   for(const id of candidates){
     if(signal.aborted)throw new Error('ABORTED');
     try{
-      const text=await askGemini(engine.key,id,system,turns,opts);
-      if(catalog.current&&!signal.aborted)catalog.current.recent=id;
+      const text=await askGemini(engine.key,id,system,turns,{...opts,
+        thinkingBudget:quickChat&&/^gemini-2\.5-flash/.test(id)?0:null,
+        onText:live?.stream?value=>{started=true;onText(value);}:undefined});
+      if(live&&catalog.current?.ready===ready&&!signal.aborted)catalog.current[slot]=id;
       return {text,label:asGeminiLabel(id)};
     }catch(e){
+      // Do not repeat a generation after displaying text or on a user quota error.
+      if(started||signal.aborted||!['MODEL_UNAVAILABLE','RATE_LIMITED','QUOTA_EXHAUSTED_DAILY','UNAVAILABLE','HTTP_500','HTTP_502','HTTP_503','HTTP_504'].includes(e.code))throw e;
       error=e;
-      if(!['MODEL_UNAVAILABLE','RATE_LIMITED','QUOTA_EXHAUSTED_DAILY','UNAVAILABLE'].includes(e.code)&&
-         !String(e.message).includes('('+id+' ·'))throw e;
     }
   }
   throw error;
@@ -78,7 +106,7 @@ function agFailure(e){
   const msg=String(e?.message||'');
   if(e?.code==='UNAUTHENTICATED'||e?.status===401||/oturum/i.test(msg))return L('Oturumunu doğrulayamadım. Yeniden giriş yapıp mesajı tekrar gönder.','Sign in again and resend your message.');
   if(e?.code==='SUBSCRIPTION_REQUIRED')return L('AI sohbeti için aktif abonelik gerekiyor. Ayarlar → Abonelik bölümünü kontrol et.','Chat needs an active subscription. Check Settings → Subscription.');
-  if(e?.status===429||/kota|429/.test(msg))return L('Şu an AI kullanım sınırına ulaşıldı. Biraz sonra yeniden deneyebilirsin.','AI usage limit reached. Try again later.');
+  if(e?.status===429||['RATE_LIMITED_USER','RATE_LIMITED','QUOTA_EXHAUSTED_DAILY'].includes(e?.code)||/kota|429/.test(msg))return L('Şu an AI kullanım sınırına ulaşıldı. Biraz sonra yeniden deneyebilirsin.','AI usage limit reached. Try again later.');
   if(e?.code==='REQUEST_TOO_LARGE')return L('Veriler tek mesaja sığmadı. Bir sporcu veya daha kısa bir dönem seç.','Try one athlete or a shorter period.');
   if(['AUTH_ERROR','SERVER_NOT_CONFIGURED','PERMISSION_DENIED','MODEL_UNAVAILABLE'].includes(e?.code))return L('Sohbet modeline erişilemiyor. Sunucudaki model ve API erişimi kontrol edilmeli.','The chat model is unavailable. Check server configuration and model access.');
   if(/Ağ hatası|Network error/.test(msg))return L('Bağlantı kurulamadı. Mesajını kaybetmeden tekrar deneyebilirsin.','Connection failed. Retry without retyping.');
