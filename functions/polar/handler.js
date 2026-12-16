@@ -60,7 +60,7 @@ function sendJson(res, status, obj) {
   res.send(JSON.stringify(obj));
 }
 
-const jsonError = (res, status, code, message) => sendJson(res, status, { error: { code, message } });
+const jsonError = (res, status, code, message, extra) => sendJson(res, status, { error: Object.assign({ code, message }, extra || {}) });
 
 function readCookie(req, name) {
   const raw = String((req.headers && req.headers.cookie) || '');
@@ -134,6 +134,7 @@ const INVITE_MSG = {
   TOO_SOON: [429, 'Son senkron az önce tamamlandı. Bir dakika sonra tekrar dene.'],
   TOKEN_UNAVAILABLE: [409, 'Polar erişim bilgisi okunamadı. Bağlantıyı kesip sporcuyu yeniden bağla.'],
   REVOKED: [409, 'Sporcu Polar iznini kaldırmış. Yeniden bağlamak için yeni bir davet linki gönder.'],
+  RATE_LIMITED: [429, 'Polar\'ın istek sınırı doldu. Şimdiye kadar alınan veriler görünüyor; kalanı birkaç dakika sonra alınabilir.'],
   NOT_STAFF: [403, 'Bu cihaz bir takıma eşleşmemiş ya da ekip linki geçersiz. Kişisel linki yeniden aç.'],
 };
 const STAFF_ROUTES = ['/staff-sleep', '/staff-sync'];
@@ -173,7 +174,7 @@ async function jsonRoute(route, req, res, deps) {
     }
     if (route === '/sync') {
       const r = await sync.syncLink(deps, { coachUid, athleteId: links.cleanAthleteId(body.athleteId), manual: true });
-      return sendJson(res, 200, { ok: r.ok, report: r.report, lastSyncAt: r.lastSyncAt });
+      return sendJson(res, 200, Object.assign({ ok: r.ok, report: r.report, lastSyncAt: r.lastSyncAt }, r.rateLimited ? { rateLimited: true } : {}));
     }
     // /disconnect
     const r = await links.disconnect({
@@ -184,12 +185,20 @@ async function jsonRoute(route, req, res, deps) {
     return sendJson(res, 200, { remote: r.remote, wasActive: r.wasActive });
   } catch (e) {
     if (e instanceof links.LinkError && INVITE_MSG[e.code]) {
-      const [st, msg] = INVITE_MSG[e.code];
-      return jsonError(res, st, e.code, msg);
+      const [st, msg0] = INVITE_MSG[e.code];
+      let msg = msg0;
+      const retryAt = Number(e.retryAt) || null;
+      if (e.code === 'RATE_LIMITED' && retryAt) {
+        const min = Math.max(1, Math.ceil((retryAt - deps.now()) / 60000));
+        msg = `Polar'ın istek sınırı doldu; yaklaşık ${min} dakika sonra yeniden dene. Şimdiye kadar alınan veriler görünüyor.`;
+      }
+      return jsonError(res, st, e.code, msg, retryAt ? { retryAt } : null);
     }
     if (e instanceof api.PolarError) {
-      deps.log('warn', 'disconnect_polar_error', { code: e.code, status: e.status });
-      return jsonError(res, 502, e.code, 'Polar\'a şu anda ulaşılamadı; bağlantı kesilmedi. Biraz sonra tekrar dene.');
+      deps.log('warn', 'route_polar_error', { route, code: e.code, status: e.status });
+      return jsonError(res, 502, e.code, route === '/disconnect'
+        ? 'Polar\'a şu anda ulaşılamadı; bağlantı kesilmedi. Biraz sonra tekrar dene.'
+        : 'Polar\'a şu anda ulaşılamadı. Biraz sonra tekrar dene.');
     }
     deps.log('error', 'json_route_failed', { route, error: String((e && e.message) || e).slice(0, 200) });
     return jsonError(res, 500, 'INTERNAL', 'Beklenmeyen bir hata oluştu.');

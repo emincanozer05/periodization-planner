@@ -14,7 +14,9 @@
    yeniden süzülüyor.
 
    Ham kayıt (`raw`) yanıta girmiyor: ekran yalnızca normalleştirilmiş alanları
-   kullanıyor, yanıt küçük kalıyor.
+   kullanıyor, yanıt küçük kalıyor. Firestore'dan da OKUNMUYOR (`select`): sürekli
+   nabız dokümanı ham örneklerle gün başına yüzlerce KB; takım tablosu her açılışta
+   bunları baştan sona indirdiği için yavaştı. Yalnızca gösterilen alanlar okunuyor.
    ═══════════════════════════════════════════════════════════════════════════ */
 const { COL } = require('./config');
 const { linkIdOf, LinkError, cleanAthleteId } = require('./links');
@@ -36,6 +38,9 @@ const PICK = {
    için senkron o dokümanı yeniden yazmıyor). */
 const FILL = { sleep: x => (x.hrMin == null ? Object.assign({}, x, { hrMin: N.sleepHrMin(x.raw) }) : x) };
 const KINDS = Object.keys(PICK);
+/* Okunan alanlar: gösterilenler + sahiplik süzgeci; eski uyku dokümanları için ham
+   kayıttan yalnızca nabız örnekleri (FILL). */
+const FIELDS = Object.fromEntries(KINDS.map(k => [k, PICK[k].concat(['coachUid'], k === 'sleep' ? ['raw.heart_rate_samples'] : [])]));
 const pick = (o, keys) => keys.reduce((a, k) => (a[k] = o[k] == null ? null : o[k], a), {});
 
 /* Son senkronun özeti (ekranda "neden veri yok" açıklaması için): her veri türü
@@ -52,6 +57,16 @@ function reportOf(rep) {
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
+function latestOf(l) {
+  const out = {};
+  for (const k of ['sleep', 'recharge', 'activity', 'exercises', 'hr']) {
+    for (const o of [l.latest, l.lastSyncReport]) {
+      const v = o && o[k] != null ? (typeof o[k] === 'object' ? o[k].latest : o[k]) : null;
+      if (ISO.test(String(v || '')) && !(String(out[k] || '') >= v)) out[k] = v;
+    }
+  }
+  return out;
+}
 const MAX_SPAN_DAYS = 92;
 
 /* Aralık: ya açık { from, to } (Wellness'ın seçili günü: from = to = o gün), ya da
@@ -85,6 +100,9 @@ async function loadTeamData(deps, opts) {
       athleteId: String(l.athleteId), athleteName: l.athleteName || '', status: l.status || 'none',
       connectedAt: l.connectedAt || null, lastSyncAt: l.lastSyncAt || null,
       lastSyncReport: reportOf(l.lastSyncReport),
+      // Polar'dan gelen en yeni kaydın tarihi, tür başına (senkronlar boyunca). Bu alan
+      // eklenmeden önce senkronlanan bağlantılarda son raporun tarihine düşülür.
+      latest: latestOf(l),
       polarAccount: l.polarAccount && typeof l.polarAccount === 'object'
         ? { name: l.polarAccount.name || null, registeredAt: l.polarAccount.registeredAt || null } : null,
     };
@@ -92,6 +110,7 @@ async function loadTeamData(deps, opts) {
       const q = await db.collection(DATA_COL[kind])
         .where(docIdField, '>=', `${linkId}__${from}`)
         .where(docIdField, '<=', `${linkId}__${to}`)
+        .select(...FIELDS[kind])
         .get();
       out[kind] = q.docs.map(d => d.data() || {})
         .filter(x => x.coachUid === uid && x.date && x.date >= from && x.date <= to)

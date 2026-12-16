@@ -533,7 +533,12 @@ function pwNight(p,day){
    Sekme değiştirip geri gelince tablo hemen bu kopyadan çizilir; arkada aynı gün
    sessizce yeniden okunur. */
 const PW_DAY_CACHE=new Map();
-const PW_SYNC_PAR=5;
+/* Aynı anda kaç sporcu. Polar'ın sınırı istek SAYISI (15 dk / 24 sa penceresi), eşzamanlılık
+   değil: aynı sayıda istek daha kısa sürede biter. Sunucu her sporcunun veri türlerini de
+   aynı anda çekiyor. */
+const PW_SYNC_PAR=8;
+/* Senkron sürerken tablo bu aralıkla yeniden okunur: biten sporcunun verisi hemen görünür. */
+const PW_LIVE_MS=2500;
 function PolarWellness({team,dayKey,onOpen,onSynced}){
   const theme=useAppTheme();
   const day=dayKey||fmt(new Date());
@@ -567,31 +572,39 @@ function PolarWellness({team,dayKey,onOpen,onSynced}){
 
   const fetchAll=async()=>{
     setErr('');setBusy(true);setProg(null);
+    let liveT=null,liveRun=null;
     try{
-      const first=await load(day);
+      /* Önbellekte bugünün tablosu varsa sporcu listesi ondan: senkron beklemeden başlar. */
+      const first=PW_DAY_CACHE.get(ck)||await load(day);
       const act=(first.athletes||[]).filter(a=>a.status==='active');
-      const fails=[];let done=0;
+      const fails=[];let done=0,rate=null,skipped=0;
       setProg({done,total:act.length,fails:[]});
       const queue=act.slice();
+      /* Biten sporcunun verisi tabloda hemen görünsün: en çok PW_LIVE_MS'de bir sessiz okuma. */
+      const live=()=>{if(liveT)return;liveT=setTimeout(()=>{liveT=null;liveRun=load(day).catch(()=>{});},PW_LIVE_MS);};
       const worker=async()=>{
         while(queue.length){
           const a=queue.shift();
           // Yanıt koparsa ya da senkron sunucuda sürüyorsa bitene kadar bekler (polarSyncAthlete);
           // "güncel" yalnızca sunucu az önceki senkronun TAMAMLANDIĞINI söylediğinde.
-          try{await polarSyncAthlete(a.athleteId);}
-          catch(e){fails.push({name:nameOf(a.athleteId)||a.athleteName,msg:e.message});}
-          done++;setProg({done,total:act.length,fails:fails.slice()});
+          try{const j=await polarSyncAthlete(a.athleteId);if(j&&j.rateLimited&&!rate)rate={msg:L('Polar\'ın istek sınırı doldu.','Polar\'s request limit was reached.')};}
+          catch(e){
+            if(e.code==='RATE_LIMITED'){if(!rate)rate={msg:e.message,at:e.retryAt};}
+            else fails.push({name:nameOf(a.athleteId)||a.athleteName,msg:e.message});
+          }
+          /* Polar'ın sınırı bütün sporcular için ortak: dolduysa sıradakiler de reddedilir,
+             başlatmanın anlamı yok. Kalanlar sınır açılınca alınır. */
+          if(rate){skipped+=queue.length;queue.length=0;}
+          done++;setProg({done,total:act.length,fails:fails.slice(),rate:rate&&rate.msg,skipped});live();
         }
       };
-      /* Aynı anda PW_SYNC_PAR sporcu. Polar'ın sınırı istek SAYISI (15 dk / 24 sa
-         penceresi), eşzamanlılık değil: aynı sayıda istek daha kısa sürede biter. Her
-         sporcunun senkronu sunucuda yine sırayla ve kendi kilidiyle çalışır; 429'da
-         sunucu bekleyip yeniden dener, o sporcunun kalan adımlarını durdurur. */
       await Promise.all(Array.from({length:Math.min(PW_SYNC_PAR,act.length)},worker));
+      if(liveT){clearTimeout(liveT);liveT=null;}
+      if(liveRun)await liveRun;
       await load(day);
       if(typeof onSynced==='function')onSynced();
     }catch(e){setErr(e.message||String(e));}
-    finally{setBusy(false);}
+    finally{if(liveT)clearTimeout(liveT);setBusy(false);}
   };
 
   const isToday=day===fmt(new Date());
@@ -612,7 +625,8 @@ function PolarWellness({team,dayKey,onOpen,onSynced}){
     </div>
     {prog&&prog.total>0&&<div className="pw-prog" role="status">
       {busy?L(`Polar'dan alınıyor: ${prog.done}/${prog.total} sporcu`,`Fetching from Polar: ${prog.done}/${prog.total} athletes`)
-        :L(`${prog.total-prog.fails.length}/${prog.total} sporcunun verisi güncellendi.`,`Updated ${prog.total-prog.fails.length}/${prog.total} athletes.`)}
+        :L(`${prog.total-prog.fails.length-(prog.skipped||0)}/${prog.total} sporcunun verisi güncellendi.`,`Updated ${prog.total-prog.fails.length-(prog.skipped||0)}/${prog.total} athletes.`)}
+      {prog.rate&&<div className="pw-fail">{prog.rate}{prog.skipped?L(` ${prog.skipped} sporcu sonra alınacak.`,` ${prog.skipped} athletes will be fetched later.`):''}</div>}
       {prog.fails.map(f=><div key={f.name} className="pw-fail">{f.name}: {f.msg}</div>)}
     </div>}
     {err&&<div className="pw-err" role="alert">{err}</div>}
@@ -631,11 +645,14 @@ function PolarWellness({team,dayKey,onOpen,onSynced}){
           const ex=p?(p.exercises||[]).filter(e=>e.date===day):[];
           const exDur=ex.map(e=>e.durationSec).filter(pwNum),exLoad=ex.map(e=>e.trainingLoad).filter(pwNum);
           const canOpen=!!p&&typeof onOpen==='function';
+          /* Bu günün gecesi yok ve Polar'a son gelen gece günler önce: "—" yerine son gecenin
+             tarihi — sorun saatte / Polar Flow eşitlemesinde (bkz. polarStaleNight). */
+          const stale=!s&&p&&p.status==='active'?polarStaleNight(p):null;
           return(<tr key={a.id} className={canOpen?'pw-click':''} onClick={canOpen?()=>onOpen(a.id):undefined}
             tabIndex={canOpen?0:undefined} onKeyDown={canOpen?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onOpen(a.id);}}:undefined}>
             <td className="pw-name">{a.name||'—'}</td>
             <td><span className={'pw-st pw-'+stCls}>{stTxt}</span></td>
-            <td>{s?pwDur(s.asleepSec):'—'}</td>
+            <td>{s?pwDur(s.asleepSec):stale&&stale<day?<span className="pw-stale" title={L('Polar o geceden sonra uyku / HRV göndermedi: sporcunun saati Polar Flow\'la eşitlenmiyor olabilir.','Polar has sent no sleep / HRV since: the athlete\'s device may not be syncing with Polar Flow.')}>{L('son gece ','last night ')}{fd(stale)}</span>:'—'}</td>
             <td>{s?pwHm(pwClock(s.sleepStart,12*60)):'—'}</td>
             <td>{s?pwHm(pwClock(s.sleepEnd,-6*60)):'—'}</td>
             <td>{s?pwR(s.sleepScore):'—'}</td>

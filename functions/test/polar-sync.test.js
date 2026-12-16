@@ -39,7 +39,7 @@ function fakeDb(events) {
   };
   let chain = Promise.resolve();
   const db = {
-    data, fail,
+    data, fail, selects: [], masks: [],
     get: (col, id) => clone(data.get(col + '/' + id)),
     put: (col, id, v) => data.set(col + '/' + id, clone(v)),
     ids: col => [...data.keys()].filter(k => k.startsWith(col + '/')).map(k => k.slice(col.length + 1)),
@@ -48,6 +48,7 @@ function fakeDb(events) {
       // where(...).where(...).get() — '__docid__' doküman adını temsil ediyor (FieldPath.documentId()).
       const query = filters => ({
         where: (f, op, v) => query(filters.concat([[f, op, v]])),
+        select: (...fields) => { db.selects.push(fields); return query(filters); },
         async get() {
           const docs = [...data.entries()].filter(([path]) => path.startsWith(col + '/')).filter(([path, d]) => filters.every(([f, op, v]) => {
             const x = f === '__docid__' ? path.slice(col.length + 1) : (d || {})[f];
@@ -58,7 +59,12 @@ function fakeDb(events) {
       });
       return { doc: id => refFor(col, id), where: (f, op, v) => query([[f, op, v]]) };
     },
-    async getAll(...refs) { return Promise.all(refs.map(r => r.get())); },
+    // Son bağımsız değişken ReadOptions olabilir ({ fieldMask }): gerçek SDK gibi kabul et.
+    async getAll(...args) {
+      const opts = args.length && !args[args.length - 1].get ? args.pop() : null;
+      if (opts) db.masks.push(opts.fieldMask);
+      return Promise.all(args.map(r => r.get()));
+    },
     batch() {
       const ops = [];
       return {
@@ -341,14 +347,84 @@ ta('429 sonra başarı: bekleyip yeniden deniyor (Retry-After\'a uyuyor)', async
   assert.ok(env.db.get('polar_sleep', 'coach1__ath1__2026-11-01'));
 });
 
-ta('kalıcı 429: o adım ve sonrası durur, kısmi sonuç raporlanır, kilit açılır', async () => {
+ta('kalıcı 429: tek kısa bekleme, RATE_LIMITED raporlanır, kilit açılır, ortak kapı kurulur', async () => {
   const env = setup({ routes: { 'GET /users/nightly-recharge': () => ({ status: 429 }) } });
   const r = await syncReq(env);
   assert.strictEqual(r.json.ok, false);
+  assert.strictEqual(r.json.rateLimited, true);
   assert.strictEqual(r.json.report.recharge.code, 'RATE_LIMITED');
-  assert.strictEqual(r.json.report.exercises, undefined, '429 sonrası Polar yorulmamalı');
-  assert.ok(env.waits.length >= 3 && env.waits.every(w => w <= 10000));
-  assert.strictEqual(env.db.get('polar_links', 'coach1__ath1').syncLockUntil, null);
+  assert.deepStrictEqual(env.waits, [2000], 'pencere 15 dk: saniyelerce üst üste denemek kotayı boşa harcar');
+  const link = env.db.get('polar_links', 'coach1__ath1');
+  assert.strictEqual(link.syncLockUntil, null);
+  assert.strictEqual(link.lastError.code, 'RATE_LIMITED');
+  const gate = env.db.get('polar_meta', 'rate');
+  assert.ok(gate && gate.until > Date.parse('2026-11-02T08:00:00Z'), 'ortak kapı yazılmalı');
+});
+
+ta('429 + uzun RateLimit-Reset: beklenmez; pencere açılana kadar HİÇBİR sporcu Polar\'a gitmez', async () => {
+  const env = setup({ routes: { 'GET /users/sleep': () => ({ status: 429, headers: { 'ratelimit-reset': '600', 'ratelimit-usage': '901, 2000', 'ratelimit-limit': '900, 7000' } }) } });
+  env.db.put('polar_links', 'coach1__ath2', { coachUid: 'coach1', teamId: 'team1', athleteId: 'ath2', status: 'active', polarUserId: '778' });
+  const r = await syncReq(env);
+  assert.strictEqual(r.json.report.sleep.code, 'RATE_LIMITED');
+  assert.deepStrictEqual(env.waits, []);
+  assert.strictEqual(env.db.get('polar_meta', 'rate').until, Date.parse('2026-11-02T08:00:00Z') + 600 * 1000);
+  const before = env.polar.calls.length;
+  env.tick(60 * 1000);
+  for (const ath of ['ath1', 'ath2']) {
+    const g = await syncReq(env, 'tok-coach1', ath);
+    assert.strictEqual(g.status, 429, ath);
+    assert.strictEqual(g.json.error.code, 'RATE_LIMITED');
+    assert.strictEqual(g.json.error.retryAt, Date.parse('2026-11-02T08:10:00Z'));
+    assert.ok(/9 dakika/.test(g.json.error.message), g.json.error.message);
+  }
+  assert.strictEqual(env.polar.calls.length, before, 'kapı açıkken Polar\'a istek gitmemeli');
+  assert.strictEqual(env.db.get('polar_links', 'coach1__ath2').syncLockUntil, undefined, 'kapı kilidi almadan reddeder');
+  env.tick(10 * 60 * 1000);
+  const after = await syncReq(env);
+  assert.strictEqual(after.status, 200, 'pencere açılınca yeniden alınır');
+});
+
+ta('hız: veri türleri AYNI ANDA istenir (sırayla değil)', async () => {
+  const env = setup();
+  const real = env.deps.fetch;
+  let release; const gate = new Promise(r => { release = r; });
+  let started = 0;
+  env.deps.fetch = async (url, init) => { started++; await gate; return real(url, init); };
+  const p = syncReq(env);
+  for (let i = 0; i < 50 && started < 7; i++) await new Promise(r => setImmediate(r));
+  // uyku, recharge, antrenman, kardiyo yükü, aktivite transaction'ı, sürekli nabız, hesap
+  assert.strictEqual(started, 7, 'ilk yanıt gelmeden yedi istek de açılmış olmalı');
+  release();
+  const r = await p;
+  assert.strictEqual(r.json.ok, true);
+});
+
+ta('gereksiz istek yok: Polar\'da olmayan tür bir gün, hesap bilgisi bir hafta yeniden sorulmaz', async () => {
+  const env = setup();
+  await syncReq(env);
+  const count = p => env.polar.calls.filter(c => c.path === p).length;
+  assert.strictEqual(count('/users/cardio-load/'), 1);
+  assert.strictEqual(count('/users/777'), 1);
+  env.tick(2 * sync.MANUAL_MIN_GAP_MS);
+  const r2 = await syncReq(env);
+  assert.strictEqual(r2.json.ok, true);
+  assert.strictEqual(r2.json.report.cardioLoad.status, 'unavailable', 'rapor taşınır');
+  assert.strictEqual(count('/users/cardio-load/'), 1, 'bir gün içinde yeniden sorulmaz');
+  assert.strictEqual(count('/users/777'), 1, 'hesap bilgisi bir hafta içinde yeniden sorulmaz');
+  assert.ok(env.db.get('polar_links', 'coach1__ath1').polarAccount);
+  env.tick(sync.UNAVAILABLE_RECHECK_MS);
+  await syncReq(env);
+  assert.strictEqual(count('/users/cardio-load/'), 2, 'bir gün sonra yeniden sorulur');
+});
+
+ta('mevcut dokümanların yalnızca özeti okunur; büyük nabız günleri birden çok partiye bölünür', async () => {
+  const big = d => ({ date: d, heart_rate_samples: Array.from({ length: 60000 }, (_, i) => ({ heart_rate: 60 + (i % 40), sample_time: '00:00:' + String(i % 60).padStart(2, '0') })) });
+  const env = setup({ routes: { 'GET /users/continuous-heart-rate?from=2026-10-07&to=2026-11-03': () => ({ status: 200, body: { heart_rates: [big('2026-10-30'), big('2026-10-31'), big('2026-11-01')] } }) } });
+  const r = await syncReq(env);
+  assert.strictEqual(r.json.report.hr.status, 'ok', JSON.stringify(r.json.report.hr));
+  assert.strictEqual(r.json.report.hr.written, 3);
+  assert.ok(env.events.filter(e => e === 'write:polar_hr_daily').length >= 2, 'tek partiye sığmayan yazım bölünmeli');
+  assert.ok(env.db.masks.length > 0 && env.db.masks.every(m => JSON.stringify(m) === '["hash"]'), 'getAll yalnızca hash okumalı');
 });
 
 ta('süre bütçesi: Polar yavaşsa kalan adımlar ertelenir, yanıt function sınırından önce döner', async () => {
@@ -528,6 +604,11 @@ ta('senkron sonrası takım verisi: bağlantı durumu + uyku/recharge/aktivite/a
   assert.strictEqual(a.exercises[0].trainingLoad, 95.5);
   assert.ok(!JSON.stringify(r.json).includes('hypnogram'), 'ham veri yanıta girmemeli');
   assert.ok(!JSON.stringify(r.json).includes('AT-777'));
+  assert.ok(env.db.selects.length > 0 && env.db.selects.every(f => !f.includes('raw')  || f.includes('raw.heart_rate_samples')), 'ham kayıt okunmamalı');
+  assert.ok(env.db.selects.some(f => f.includes('hrMin')));
+  // Polar'dan gelen en yeni kayıt, tür başına: "son gece 10 Ara" açıklaması için.
+  assert.strictEqual(a.latest.sleep, '2026-11-01');
+  assert.strictEqual(a.latest.activity, '2026-11-01');
   // "Uyku neden yok" açıklaması için son senkronun özeti: kaç gece, en yeni tarih.
   assert.deepStrictEqual(a.lastSyncReport.sleep, { status: 'ok', count: 1, latest: '2026-11-01', code: null });
   assert.strictEqual(a.lastSyncReport.cardioLoad, undefined);
