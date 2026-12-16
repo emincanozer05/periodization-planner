@@ -57,7 +57,7 @@ function AgentChat({team,chat,todayKey}){
     if(!messages.length)return;
     const last=el.querySelector('article:last-of-type');
     if(last)el.scrollTop=last.offsetTop-12;
-  },[messages.length]);
+  },[messages.at(-1)?.key,messages.at(-1)?.wait]);
   useEffect(()=>{const t=field.current;t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px';},[draft]);
   return <>
     <div className="ag-body" ref={scroll}>
@@ -81,9 +81,9 @@ function AgentChat({team,chat,todayKey}){
             <button onClick={()=>prompt(L(sample.name+' bugün ','Today '+sample.name+' '))}><AgentIcon k="injury"/>{L('Sakatlık bildir','Log injury')}</button>
           </div></>}
       </div>:<div role="log" aria-label={L('Sohbet','Chat')}>
-        {messages.map((m,i)=><article key={i}>
+        {messages.map(m=><article key={m.key}>
           <div className="ag-user">{m.q}</div>
-          <div className="ag-by"><AgentMark/> {m.target||L('Takım','Team')} <small>{m.source}</small></div>
+          <div className="ag-by"><AgentMark/> {m.target||L('Asistan Koç','Assistant Coach')} <small>{m.source}</small></div>
           <AgentReply m={m} chat={chat}/>
         </article>)}
       </div>}
@@ -91,7 +91,7 @@ function AgentChat({team,chat,todayKey}){
     <form className="ag-form" onSubmit={e=>{e.preventDefault();send(draft);}}>
       <div className="ag-input">
         <textarea rows={2} maxLength={1400} ref={field} value={draft} onChange={e=>setDraft(e.target.value)}
-          aria-label={L('Koça mesaj','Message coach')} placeholder={L('Bir soru sor veya işlem iste…','Ask a question or request an action…')}
+          aria-label={L('Koça mesaj','Message coach')} placeholder={L('Koçla sohbet et…','Message your coach…')}
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send(draft);}}}/>
         <div className="ag-actions">
           <label className="ag-scope"><AgentIcon k="roster" size={16}/><span>{selected?.name||L('Tüm takım','Entire team')}</span><AgentIcon k="down" size={14}/>
@@ -103,7 +103,7 @@ function AgentChat({team,chat,todayKey}){
             <button className="ag-send" disabled={!draft.trim()} aria-label={L('Gönder','Send')}><AgentIcon k="send" size={23}/></button>}
         </div>
       </div>
-      <small>{chat.edit?L('Komutlar kaydedilir ve geri alınabilir.','Commands save immediately and can be undone.'):L('Salt okunur • Kayıt yapılamaz','Read only • Changes disabled')}</small>
+      <small>{chat.edit?L('Mesajların AI ile işlenir. Kayıtları geri alabilirsin.','AI processes your messages. Changes can be undone.'):L('Salt okunur • Kayıt yapılamaz','Read only • Changes disabled')}</small>
     </form>
   </>;
 }
@@ -112,11 +112,16 @@ function AgentReply({m,chat}){
   const [copied,setCopied]=useState('');
   const copy=async()=>{
     const tables=(m.tables||[]).map(t=>[t.title,t.head.join('\t'),...t.rows.map(r=>r.join('\t'))].join('\n'));
-    try{await navigator.clipboard.writeText([m.target,m.text,...tables,m.ai].filter(Boolean).join('\n\n'));setCopied(L('Kopyalandı','Copied'));}
+    try{await navigator.clipboard.writeText((m.ai?[m.ai]:[m.target,m.offline,m.text,...tables]).filter(Boolean).join('\n\n'));setCopied(L('Kopyalandı','Copied'));}
     catch(e){setCopied(L('Metni seçip kopyala','Select text to copy'));}
   };
   return <div className="ag-answer">
-    <div className="ag-text">{m.text}</div>
+    {m.wait&&<div className="ag-loading" role="status">{L('Yazıyor…','Typing…')}</div>}
+    {m.ai&&<div className="ag-comment" dangerouslySetInnerHTML={{__html:recMd(m.ai)}}/>}
+    {m.offline&&<div className="ag-text">{m.offline}</div>}
+    {m.error&&<div className="ag-error" role="status">{m.error}
+      <button disabled={chat.busy} onClick={()=>chat.retry(m)}><AgentIcon k="refresh" size={14}/>{L('Tekrar dene','Retry')}</button></div>}
+    {!m.ids&&<div className="ag-text">{m.text}</div>}
     {m.action&&<div className="ag-links">
       <button onClick={()=>chat.visit(m.action.id,m.action.kind==='injury'?'injuries':'calendar',m.action.date)}>{L('Kaydı aç','View record')} <AgentIcon k="arrow" size={14}/></button>
       {chat.edit&&<button onClick={()=>chat.undo(m)}>{L('Geri al','Undo')}</button>}
@@ -124,7 +129,11 @@ function AgentReply({m,chat}){
     {m.action?.kind==='injury'&&<small>{L('Dönüş takibi için kaydı aç.','Open the record to track return criteria.')}</small>}
     {m.notice&&<small role="status">{m.notice}</small>}
     {m.choices?.map(a=><button className="ag-choice" key={a.id} onClick={()=>chat.choose(m,a.id)}>{a.name} {a.number?'#'+a.number:''}</button>)}
-    {m.tables?.map((t,i)=><div key={i} className="ag-block">
+    {m.tables&&<details className="ag-evidence" open={m.error&&!m.offline?true:undefined}>
+      <summary>{L('CoachOS verileri','CoachOS data')}</summary>
+      <div className="ag-text">{m.text}</div>
+      {m.polarNote&&<small>{m.polarNote}</small>}
+    {m.tables.map((t,i)=><div key={i} className="ag-block">
       <strong>{t.title}</strong>
       {t.chart&&<div className="ag-chart">{t.chart.map(([label,n],j)=><div key={j}>
         <small>{n??'–'}</small><i style={{height:(n==null?0:Math.max(1,n/Math.max(1,...t.chart.map(x=>x[1]||0))*64))+'px'}}/><small>{label}</small>
@@ -132,31 +141,79 @@ function AgentReply({m,chat}){
       <div className="ag-table"><table><thead><tr>{t.head.map((h,j)=><th key={j}>{h}</th>)}</tr></thead>
         <tbody>{t.rows.map((r,j)=><tr key={j}>{r.map((c,k)=><td key={k}>{c??'—'}</td>)}</tr>)}</tbody></table></div>
     </div>)}
-    {m.ai&&<div className="ag-comment" dangerouslySetInnerHTML={{__html:recMd(m.ai)}}/>}
-    {m.wait&&<div className="ag-loading" role="status">{L('Koç yorumu hazırlanıyor…','Preparing commentary…')}</div>}
-    {m.polarNote&&<small>{m.polarNote} </small>}
-    {m.error&&<small>{m.error}</small>}
-    {m.tables&&!m.wait&&<div className="ag-links"><button onClick={copy}><AgentIcon k="copy" size={14}/>{copied||L('Kopyala','Copy')}</button>
-      <button onClick={()=>asSet({tab:'eval',evalDate:m.date})}>{L('Plan kontrolü','Plan review')} <AgentIcon k="right" size={14}/></button></div>}
+    </details>}
+    {m.ids&&!m.wait&&(m.ai||m.tables)&&<div className="ag-links ag-tools"><button onClick={copy}><AgentIcon k="copy" size={14}/>{copied||L('Kopyala','Copy')}</button>
+      {m.withData&&<button onClick={()=>asSet({tab:'eval',evalDate:m.date})}>{L('Plan kontrolü','Plan review')} <AgentIcon k="right" size={14}/></button>}</div>}
   </div>;
 }
 
 function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
   const [messages,setMessages]=useState([]),[draft,setDraft]=useState(''),[scope,setScope]=useState('');
-  const serial=useRef(0),running=useRef(false);
+  const serial=useRef(0),pending=useRef(null),catalog=useRef(null);
   const roster=team.athletes||[];
-  const busy=!!messages.at(-1)?.wait;
-  useEffect(()=>()=>{serial.current++;running.current=false;},[]);
-  const patch=(id,delta)=>setMessages(ms=>ms.map(m=>m.key===id?{...m,...delta}:m));
-  const stop=()=>{
-    const id=serial.current++;
-    running.current=false;
-    patch(id,{wait:false,error:L('Yorum durduruldu.','Commentary stopped.')});
+  const busy=messages.some(m=>m.wait);
+  const patch=(key,delta)=>setMessages(ms=>ms.map(m=>m.key===key?{...m,...delta}:m));
+  const cancel=()=>{
+    const item=pending.current;
+    if(item){pending.current=null;clearTimeout(item.timer);item.controller.abort();}
+    return item;
   };
-  const reset=()=>{stop();setMessages([]);setDraft('');setScope('');};
-  const send=async(value,choice)=>{
+  useEffect(()=>()=>{cancel();},[]);
+  const stop=()=>{
+    const item=cancel();
+    if(item)patch(item.key,{wait:false,error:L('Yanıt durduruldu.','Response stopped.')});
+  };
+  const reset=()=>{cancel();setMessages([]);setDraft('');setScope('');};
+
+  // Retry only ever re-runs this read-only path, even if the roster or selection changed.
+  const answer=async(m,history)=>{
+    if(pending.current)return;
+    const {q,key,ids,date}=m;
+    const people=roster.filter(a=>ids.includes(a.id));
+    if(people.length!==ids.length){
+      patch(key,{wait:false,error:L('Kadro değişti. Sporcuyu yeniden seç.','Roster changed. Select the athlete again.')});return;
+    }
+    const controller=new AbortController(),signal=controller.signal;
+    const timer=setTimeout(()=>{
+      if(pending.current?.key!==key)return;
+      cancel();
+      patch(key,{wait:false,error:L('Yanıt gecikti. Mesajını yeniden deneyebilirsin.','The response timed out. Try again.')});
+    },45000);
+    pending.current={key,controller,timer};
+    const now=fmt(new Date()),cb=asCodebook(roster);
+    let facts=null;
+    try{
+      if(m.withData){
+        const end=date>now?now:date;
+        const args={teamId:team.id,from:asShift(end,-29),to:end,kinds:['sleep','recharge','activity','exercises']};
+        if(people.length===1)args.athleteId=String(people[0].id);
+        let polar=[];
+        if(people.length&&/polar|hrv|mesafe|uyku|toparlan|wellness|yuk|load|srpe|sleep|recovery|distance|fatigue/.test(agNorm(q))){
+          const p=await Promise.race([polarCall('/team-data',args).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),4000))]);
+          if(signal.aborted)return;
+          polar=p?.athletes||[];
+          if(!polar.length)patch(key,{polarNote:L('Polar verisi alınamadı.','Polar data unavailable.')});
+        }
+        const report=agReport({team,people,customTests,q,now,date,polar});
+        facts=report.facts;
+        patch(key,{text:report.text,tables:report.tables,management:!!facts.management});
+      }
+      const turns=agDialogue(history,q,ids,roster,cb,facts);
+      const response=await agAskChat(ai,turns,signal,catalog);
+      if(signal.aborted)return;
+      patch(key,{wait:false,source:response.label,ai:cb.restore(response.text)});
+    }catch(e){
+      if(signal.aborted)return;
+      const offline=agLocalReply(q,facts,people,date);
+      patch(key,{wait:false,error:agFailure(e),offline});
+    }finally{
+      clearTimeout(timer);
+      if(pending.current?.controller===controller)pending.current=null;
+    }
+  };
+  const send=(value,choice)=>{
     const q=value.trim();
-    if(!q||running.current)return;
+    if(!q||pending.current)return;
     const key=++serial.current,now=fmt(new Date());
     const active=roster.find(a=>a.id===scope);
     const add=msg=>setMessages(ms=>[...ms.slice(-39),{key,q,...msg}]);
@@ -177,50 +234,28 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
     if(named.length>1&&new Set(named.map(a=>agNorm(a.name).split(' ')[0])).size===1&&!choice){
       add({text:L('Hangi sporcuyu inceleyelim?','Which athlete?'),choices:named.map(({id,name,number})=>({id,name,number}))});return;
     }
-    const previous=messages.filter(m=>m.tables).slice(-3);
-    const follow=!active&&!named.length&&/^(peki|ayni|bunu|ona |onun |bu sporcu|what about|same|his |her |their )/.test(n)&&previous.at(-1)?.ids;
-    const people=choice?roster.filter(a=>a.id===choice):named.length?named:active?[active]:follow?roster.filter(a=>follow.includes(a.id)):roster;
-    const target=/yonetim|management/.test(n)?L('Yönetim','Management'):people===roster?L('Takım','Team'):people.map(a=>a.name).join(', ');
-    const chosenDay=agDate(n,now);
-    if(chosenDay===false){add({text:L('Tek bir geçerli tarih belirt.','Specify one valid date.')});return;}
-    const date=chosenDay||(/gelecek hafta|next week/.test(n)?asShift(now,7):/gecen hafta|last week/.test(n)?asShift(now,-7):/secili|selected/.test(n)?ctxDate:now);
-    const cb=asCodebook(roster);
-    running.current=true;
-    try{
-      const report=agReport({team,people,customTests,q,now,date});
-      const ids=people.map(a=>a.id);
-      add({target,ids,date,text:report.text,tables:report.tables,wait:true,source:'CoachOS'});
-      const end=date>now?now:date;
-      const args={teamId:team.id,from:asShift(end,-29),to:end,kinds:['sleep','recharge','activity','exercises']};
-      if(people.length===1)args.athleteId=String(people[0].id);
-      let result=report;
-      if(people.length&&/polar|hrv|mesafe|uyku|toparlan|wellness|yuk|load|srpe|sleep|recovery|distance|fatigue/.test(n)){
-        const p=await Promise.race([polarCall('/team-data',args).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),6000))]);
-        if(key!==serial.current)return;
-        if(!p?.athletes?.length)patch(key,{polarNote:L('Polar verisine ulaşılamadı.','Polar data unavailable.')});
-        if(p?.athletes?.length){
-          result=agReport({team,people,customTests,q,now,date,polar:p.athletes});
-          patch(key,{text:result.text,tables:result.tables});
-        }
-      }
-      const relevant=result.facts.management?[]:previous.filter(m=>smCanon(m.ids)===smCanon(ids));
-      const payload=agMask({question:q,context:relevant.map(m=>[m.q,m.ai?.slice(0,800)]),...result.facts},roster,cb);
-      if(!people.length&&!report.facts.microcycle.some(day=>day.plan.length)&&/takim|team|rapor|report/.test(n)){
-        patch(key,{wait:false});return;
-      }
-      if(key!==serial.current)return;
-      const response=await asAsk(ai,agSystem(),payload);
-      if(key!==serial.current)return;
-      patch(key,{wait:false,source:response.label,ai:cb.restore(response.text)});
-    }catch(e){
-      if(key!==serial.current)return;
-      running.current=false;
-      setMessages(ms=>ms.some(m=>m.key===key)?ms.map(m=>m.key===key?{...m,wait:false,error:L('AI yorumuna ulaşılamadı. CoachOS hesapları gösteriliyor.','AI unavailable. Showing CoachOS calculations.')}:m):
-        [...ms,{key,q,text:L('Analiz hazırlanamadı. Tarih ve kayıtları kontrol et.','Review failed. Check dates and records.')}]);
-    }finally{if(key===serial.current)running.current=false;}
+    const last=messages.at(-1);
+    const teamRequest=/tum takim|takimin tamami|entire team|whole squad/.test(n)||(!active&&/takim|kadro|team|squad/.test(n));
+    const follow=last?.scope===scope&&!teamRequest&&!named.length&&!active&&
+      (last.action?[last.action.id]:last.ids);
+    const people=choice?roster.filter(a=>a.id===choice):named.length?named:teamRequest?roster:active?[active]:
+      follow?.length?roster.filter(a=>follow.includes(a.id)):roster;
+    const personal=!!(named.length||choice||!teamRequest&&(active||people.length<roster.length));
+    const target=/yonetim|management/.test(n)?L('Yönetim','Management'):personal?people.map(a=>a.name).join(', '):'';
+    const day=agDate(n,now);
+    const date=day||(/gelecek hafta|next week/.test(n)?asShift(now,7):/gecen hafta|last week/.test(n)?asShift(now,-7):/secili|selected/.test(n)?ctxDate:now);
+    const withData=day!==false&&(agNeedsData(q,personal)||agentTopics().some(t=>t[2]===q));
+    const m={key,q,scope,ids:people.map(a=>a.id),date,withData,wait:true,target};
+    add(m);
+    answer(m,messages);
+  };
+  const retry=m=>{
+    if(!m.error||!m.ids||pending.current)return;
+    patch(m.key,{wait:true,error:null,offline:null,polarNote:null});
+    answer(m,messages.slice(0,messages.indexOf(m)));
   };
   const choose=(m,id)=>{
-    if(running.current)return;
+    if(pending.current)return;
     patch(m.key,{choices:null});
     send(m.q,id);
   };
@@ -228,5 +263,5 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
     const error=agCommit(m.action,edit,true);
     patch(m.key,error?{notice:error}:{action:null,text:L('İşlem geri alındı.','Change undone.')});
   };
-  return {messages,draft,setDraft,scope,setScope,send,stop,reset,busy,edit,visit,undo,choose};
+  return {messages,draft,setDraft,scope,setScope,send,stop,reset,busy,edit,visit,undo,choose,retry};
 }

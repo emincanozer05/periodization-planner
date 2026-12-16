@@ -11,6 +11,29 @@ const write=(id,fn)=>{assert.equal(id,team.id);team={...team,...fn(team)};};
 const cmd=(s,scope,choice)=>A.agCommand(s,team,now,scope,choice);
 const q="Cenk'in takvimine perşembe günü kuvvet seansı ekle";
 const session=cmd(q);
+for(const question of ['Selam, nasılsın?', 'Bana kuvvet antrenmanı yaz','Yarın için bir antrenman planla','Cenk bileğini burktu ne yapmalıyım?','Can you explain how to add a session?']){
+  assert.equal(cmd(question),null,question);
+}
+for(const q of ['Selam, nasılsın?', 'Bana bir hikaye anlat', 'HRV nedir?', 'Peki bunu 30 dakikaya indirsek?']){
+  assert.equal(A.agNeedsData(q,false),false,q);
+}
+assert.equal(A.agNeedsData('Yarın ne çalışalım?',false),true);
+assert.equal(A.agNeedsData('Cenk bugün nasıl?',true),true);
+assert.deepEqual(A.agModelOrder('retired',[{id:'gemini-2.5-flash'},{id:'gemini-embedding-001'}]),['gemini-2.5-flash']);
+assert.match(A.agFailure({code:'RATE_LIMITED_USER',status:429}),/sınır/);
+const turns=[
+  {ids:['c'],q:'Cenk için program yaz',ai:'45 dakikalık program'},
+  {ids:['k'],q:'Kongur için',ai:'Başka sporcunun verileri'},
+  {ids:['c'],q:'Yarım kalan',error:'Hata'},
+  {ids:['c'],q:'Kısalt',ai:'30 dakikaya düşürdüm'}
+];
+const dialogue=A.agDialogue(turns,'Peki neden?', ['c'],team.athletes,A.asCodebook(team.athletes),null);
+assert.deepEqual(dialogue.map(x=>x.role),['user','assistant','user','assistant','user']);
+assert.equal(dialogue[1].content,'45 dakikalık program');
+assert.equal(dialogue.at(-1).content,'Peki neden?');
+assert.doesNotMatch(JSON.stringify(dialogue),/Cenk|Kongur|Yarım|Başka|CoachOS data/);
+assert.equal(A.agDialogue(turns,'Merhaba',[],[],A.asCodebook([]),null).length,1);
+
 assert.equal(cmd('Yarın kuvvet seansı ekle','c').id,'c');
 assert.ok(!cmd('Mert için yarın kuvvet seansı ekle','c').record);
 assert.ok(!cmd('Cenk Demir için yarın kuvvet seansı ekle').record);
