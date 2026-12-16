@@ -318,11 +318,7 @@ function wvPainLevel(d){
   return 0;
 }
 /* ---- Sporcu kartı: o günün wellness'ı ve içsel yükü ----
-   Büyük yuvarlak kart (Check-in Formları'ndaki kartla aynı dil, `ckc-*`): fotoğraf, ad, mevki;
-   İçsel Yük hapları (AU, RPE) ve Wellness noktaları (1–5 renkleri), altta soruların hapları.
-   Karta tıklamak sporcunun sayfasını açar; sağ üst oyuktaki kalem düğmesi ise sporcunun Antrenman
-   Günlüğü'ne yazdıklarını (AthJournalModal, 670). */
-/* Kartın içindeki ölçü parçaları — koçun telefon sayfasındaki (alerts.html) kartla aynı dil:
+   Kart sporcunun sayfasını, sağ üstteki ayrı günlük kutucuğu Antrenman Günlüğü'nü açar.
    Zindelik kutusu (büyük skor, beş parçalı çubuk, durum etiketleri), ağrı bölgesi kutusu ve
    uyku / zihinsel / fiziksel yorgunluk için eşit genişlikte üç kutu. */
 const WX_IC={
@@ -362,7 +358,7 @@ function WvAthCard({a,d,i,onOpen,nhr,srpe,onJournal}){
     <div className="ckc-card" role="button" tabIndex={0} onClick={onOpen}
       onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onOpen();}}}
       aria-label={L(`${a.name}: sporcunun zindelik sayfası`,`${a.name}: athlete wellness page`)}>
-      <span className="ckc-av" style={c?{boxShadow:`0 0 0 2px var(--elevated),0 0 0 4px ${c}`}:undefined}>
+      <span className="ckc-av" style={c?{outline:`2px solid ${c}`,outlineOffset:2}:undefined}>
         {hasMedia(a.photo)?<img src={mediaSrc(a.photo)} alt="" loading="lazy"/>:wvInitials(a.name)}
       </span>
       <div className="ckc-id">
