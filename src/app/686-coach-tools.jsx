@@ -130,35 +130,64 @@ function agCommand(input,team,now,scope,chosen){
   return {...base,kind:'session',record,label:[record.name,record.tests?'CMJ':'',record.time,record.duration+L(' dk',' min')].filter(Boolean).join(' · ')};
 }
 
-/* updateTeam runs synchronously on the latest store snapshot. Undo removes only our
-   still-unchanged object, never an entire snapshot or another edit. */
+/* updateTeam runs synchronously on the latest store snapshot. Every action is one
+   primitive change on one list: add (record), update (old → record) or delete (old).
+   The list is the athlete's injuries, the athlete's day or, for id 'team', the team
+   calendar day. Undo reverses only our still-unchanged object, never a snapshot or
+   another edit. */
 function agCommit(action,edit,undo=false){
-  const {teamId,id,date,name,kind,record}=action;
+  const {teamId,id,date,name,kind}=action;
   let result=L('Kayıt değişti veya erişim yok. İşlem yapılmadı.','Record changed or access denied. No changes.');
   if(!edit)return L('Bu hesap salt okunur.','This account is read only.');
+  const old=action.old||null,record=action.record||null;
+  const [from,to]=undo?[record,old]:[old,record];
+  if(!from&&!to)return result;
   edit(teamId,t=>{
-    const ath=t.athletes.find(a=>a.id===id&&a.name===name);
-    if(!ath)return {};
-    const inj=kind==='injury',day=ath.days?.[date]||EDAY(date);
+    const team=id==='team';
+    const ath=team?null:(t.athletes||[]).find(a=>a.id===id&&a.name===name);
+    if(!team&&!ath)return {};
+    const inj=/^injury/.test(kind);
+    if(inj&&team)return {};
+    const days=(team?t.days:ath.days)||{};
+    const day=days[date]||EDAY(date);
     const rows=(inj?ath.injuries:day.sessions)||[];
-    const revision=kind==='revise';
-    if(revision&&(!rows.some(r=>r.id===record.id&&smCanon(r)===smCanon(undo?record:action.old))||(!undo&&rows.length!==1)))return {};
-    if(!inj&&!undo){
-      const mins=s=>hhmmMin(s.time)??NaN;
-      const overlap=asAthDay(t,ath,date).sessions.some(r=>r.id!==record.id&&mins(r)<mins(record)+Number(record.duration)&&mins(record)<mins(r)+(Number(r.duration)||1));
-      if(overlap){result=L('Seans mevcut programla çakışıyor. Farklı bir saat belirt.','Session overlaps the schedule. Choose another time.');return {};}
+    if(from&&!rows.some(r=>r.id===from.id&&smCanon(r)===smCanon(from)))return {};
+    if(!from&&rows.some(r=>r.id===to.id))return {};
+    if(!undo&&to){
+      if(!inj){
+        const mins=s=>hhmmMin(s.time)??NaN;
+        const list=team?asDaySessions(t.days,date):asAthDay(t,ath,date).sessions;
+        const others=list.filter(r=>r.id!==to.id&&(!from||r.id!==from.id));
+        if(others.some(r=>mins(r)<mins(to)+Number(to.duration)&&mins(to)<mins(r)+(Number(r.duration)||1))){
+          result=L('Seans mevcut programla çakışıyor. Farklı bir saat belirt.','Session overlaps the schedule. Choose another time.');return {};
+        }
+        if(!from&&others.some(r=>r.time===to.time||(!r.time&&r.name===to.name))){
+          result=L('Aynı saatte seans var. Yeni kayıt eklemedim.','A session at that time already exists. Nothing added.');return {};
+        }
+      }else if(!from&&rows.some(r=>r.date===to.date&&agNorm(r.location)===agNorm(to.location)&&(r.side||'')===(to.side||''))){
+        result=L('Aynı gün ve bölgede kayıt var. Yeni kayıt eklemedim.','An injury for this date and area already exists. Nothing added.');
+        return {};
+      }
     }
-    if(undo){
-      if(!rows.some(r=>r.id===record.id&&smCanon(r)===smCanon(record)))return {};
-    }else if(!revision&&(inj?rows.some(r=>r.date===date&&agNorm(r.location)===agNorm(record.location)&&(r.side||'')===record.side)
-      :asAthDay(t,ath,date).sessions.some(r=>r.time===record.time||(!r.time&&r.name===record.name)))){
-      result=L('Aynı gün ve bölgede kayıt veya aynı saatte seans var. Yeni kayıt eklemedim.','An injury for this date and area or a session at that time already exists. Nothing added.');
-      return {};
-    }
-    const next=revision?rows.map(r=>r.id===record.id?(undo?action.old:record):r):undo?rows.filter(r=>r.id!==record.id):[...rows,record];
-    const change=inj?{injuries:next}:{days:{...ath.days,[date]:{...day,sessions:next}}};
+    const next=from&&to?rows.map(r=>r.id===from.id?to:r):from?rows.filter(r=>r.id!==from.id):[...rows,to];
     result='';
-    return {athletes:t.athletes.map(a=>a===ath?{...ath,...change}:a)};
+    if(inj)return {athletes:t.athletes.map(a=>a===ath?{...ath,injuries:next}:a)};
+    const nd={...days,[date]:{...day,sessions:next}};
+    return team?{days:nd}:{athletes:t.athletes.map(a=>a===ath?{...ath,days:nd}:a)};
   });
   return result;
+}
+
+/* All or nothing: on the first refusal the changes already made are reversed. */
+function agCommitAll(actions,edit,undo=false){
+  const list=undo?[...actions].reverse():actions,done=[];
+  for(const a of list){
+    const error=agCommit(a,edit,undo);
+    if(error){
+      for(const d of done.reverse())agCommit(d,edit,!undo);
+      return error;
+    }
+    done.push(a);
+  }
+  return '';
 }

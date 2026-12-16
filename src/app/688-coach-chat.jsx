@@ -112,7 +112,7 @@ function AgentChat({team,chat,todayKey}){
             <button className="ag-send" disabled={!draft.trim()} aria-label={L('Gönder','Send')}><AgentIcon k="send" size={23}/></button>}
         </div>
       </div>
-      <small>{chat.edit?L('Mesajların AI ile işlenir. Kayıtları geri alabilirsin.','AI processes your messages. Changes can be undone.'):L('Salt okunur • Kayıt yapılamaz','Read only • Changes disabled')}</small>
+      <small>{chat.edit?L('Asistanın önerdiği değişiklikler sen onaylamadan kaydedilmez.','Nothing the assistant proposes is saved without your approval.'):L('Salt okunur • Kayıt yapılamaz','Read only • Changes disabled')}</small>
     </form>
   </>;
 }
@@ -130,12 +130,8 @@ function AgentReply({m,chat}){
     {m.offline&&<div className="ag-text">{m.offline}</div>}
     {m.error&&<div className="ag-error" role="status">{m.error}
       <button disabled={chat.busy} onClick={()=>chat.retry(m)}><AgentIcon k="refresh" size={14}/>{L('Tekrar dene','Retry')}</button></div>}
-    {!m.ids&&<div className="ag-text">{m.text}</div>}
-    {m.action&&<div className="ag-links">
-      <button onClick={()=>chat.visit(m.action.id,m.action.kind==='injury'?'injuries':'calendar',m.action.date)}>{L('Kaydı aç','View record')} <AgentIcon k="arrow" size={14}/></button>
-      {chat.edit&&<button onClick={()=>chat.undo(m)}>{L('Geri al','Undo')}</button>}
-    </div>}
-    {m.action?.kind==='injury'&&<small>{L('Dönüş takibi için kaydı aç.','Open the record to track return criteria.')}</small>}
+    {!m.ids&&m.text&&<div className="ag-text">{m.text}</div>}
+    {m.proposal&&<AgentProposal m={m} chat={chat}/>}
     {m.notice&&<small role="status">{m.notice}</small>}
     {m.choices?.map(a=><button className="ag-choice" key={a.id} onClick={()=>chat.choose(m,a.id)}>{a.name} {a.number?'#'+a.number:''}</button>)}
     {m.tables&&<details className="ag-evidence" open={m.error&&!m.offline?true:undefined}>
@@ -153,6 +149,30 @@ function AgentReply({m,chat}){
     </details>}
     {m.ids&&!m.wait&&(m.ai||m.tables)&&<div className="ag-links ag-tools"><button onClick={copy}><AgentIcon k="copy" size={14}/>{copied||L('Kopyala','Copy')}</button>
       {m.withData&&<button onClick={()=>asSet({tab:'eval',evalDate:m.date})}>{L('Plan kontrolü','Plan review')} <AgentIcon k="right" size={14}/></button>}</div>}
+  </div>;
+}
+
+/* What the assistant wants to change, shown before anything is written. */
+function AgentProposal({m,chat}){
+  const p=m.proposal,n=p.items.length;
+  const state={pending:L('Onayını bekliyor','Waiting for your approval'),applied:L('Onaylandı ve kaydedildi','Approved and saved'),
+    rejected:L('Vazgeçildi · Değişiklik yapılmadı','Rejected · Nothing changed'),undone:L('Geri alındı','Undone'),failed:L('Kaydedilmedi','Not saved')}[p.status];
+  const injury=p.items.some(it=>it.actions.some(a=>a.kind==='injury'));
+  return <div className={'ag-proposal is-'+p.status} role="group" aria-label={L('Önerilen değişiklik','Proposed change')}>
+    <div className="ag-proposal-head"><b>{n>1?L(n+' değişiklik',n+' changes'):L('Değişiklik','Change')}</b><small role="status">{state}</small></div>
+    <ul>{p.items.map((it,i)=><li key={i}>
+      <span className="ag-verb">{it.verb}</span>
+      <div><b>{it.who}</b> · {fd(it.date)}<span>{it.detail}</span>{it.note&&<small>{L('Not: ','Note: ')+it.note}</small>}</div>
+      {p.status==='applied'&&it.open&&<button onClick={()=>chat.visit(it.open.id,it.open.tab,it.open.date)} aria-label={L('Kaydı aç','View record')}><AgentIcon k="arrow" size={14}/></button>}
+    </li>)}</ul>
+    {p.error&&<small className="ag-error" role="status">{p.error}</small>}
+    {p.notice&&<small role="status">{p.notice}</small>}
+    {p.status==='pending'&&(chat.edit?<div className="ag-decide">
+      <button className="ag-approve" onClick={()=>chat.approve(m)}>{L('Onayla ve kaydet','Approve & save')}</button>
+      <button onClick={()=>chat.reject(m)}>{L('Vazgeç','Reject')}</button>
+    </div>:<small>{L('Salt okunur hesap · Kaydedilemez','Read only · Cannot be saved')}</small>)}
+    {p.status==='applied'&&chat.edit&&<div className="ag-links"><button onClick={()=>chat.undo(m)}>{L('Geri al','Undo')}</button></div>}
+    {p.status==='applied'&&injury&&<small>{L('Taraf, bölge, kısıt ve kadro dışı tarihini sağlık ekibiyle kontrol et.','Verify side, area, restrictions and time loss with medical staff.')}</small>}
   </div>;
 }
 
@@ -200,7 +220,7 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
       if(item.paint)return;
       item.paint=setTimeout(()=>{
         item.paint=null;
-        if(!signal.aborted)patch(key,{partial:cb.restore(latest.replace(/\[A?\d*$/,''))});
+        if(!signal.aborted)patch(key,{partial:cb.restore(latest.replace(/```\s*coachos[\s\S]*$/i,'').replace(/`{1,3}[a-z]*\s*$/i,'').replace(/\[A?\d*$/,''))});
       },40);
     };
     const now=fmt(new Date()),cb=asCodebook(roster);
@@ -229,10 +249,16 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
         facts=report.facts;
         patch(key,{text:report.text,tables:report.tables,management:!!facts.management});
       }
-      const turns=agDialogue(history,q,ids,roster,cb,facts);
-      const response=await agAskChat(ai,turns,signal,catalog,ready,agQuickChat(q,m.withData),onText);
+      const editable=agEditable({team,people,now,q});
+      const turns=agDialogue(history,q,ids,roster,cb,facts,editable?.block);
+      const response=await agAskChat(ai,turns,signal,catalog,ready,!editable&&agQuickChat(q,m.withData),onText);
       if(signal.aborted)return;
-      patch(key,{wait:false,partial:null,source:response.label,ai:cb.restore(response.text)});
+      const split=agSplit(response.text);
+      const plan=agProposal(split.spec,{team,now,refs:editable?.refs,cb,restore:cb.restore});
+      patch(key,{wait:false,partial:null,source:response.label,ai:cb.restore(split.text)||L('Değişikliği hazırladım. Onayını bekliyor.','I prepared the change. It waits for your approval.'),
+        proposal:plan.items.length?{items:plan.items,skipped:plan.skipped,status:'pending',
+          notice:plan.skipped?L(plan.skipped+' öneri doğrulanamadığı için listede yok.',plan.skipped+' proposal(s) failed validation and are not listed.'):''}:null,
+        notice:!plan.items.length&&plan.skipped?L('Önerilen değişiklik doğrulanamadı. Kayıt yapılmadı.','The proposed change failed validation. Nothing saved.'):''});
     }catch(e){
       if(signal.aborted)return;
       const offline=agLocalReply(q,facts,people,date);
@@ -250,15 +276,12 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
     const add=msg=>setMessages(ms=>[...ms.slice(-39),{key,q,...msg}]);
     setDraft('');
     if(scope&&!active){setScope('');add({text:L('Sporcu listesi değişti. Yeniden seç.','Roster changed. Choose again.')});return;}
+    // A clear typed command becomes a proposal at once. Anything the parser can't
+    // read goes to the conversation, which may propose the change itself.
     const cmd=agCommand(q,team,now,scope,choice);
-    if(cmd){
-      if(!cmd.record){add(cmd);return;}
-      const error=agCommit(cmd,edit);
-      const injury=cmd.kind==='injury';
-      const text=error||cmd.label+' · '+fd(cmd.date)+'\n'+(injury?
-        L('Aktif bildirim kaydedildi. Taraf, bölge, kısıt ve kadro dışı tarihini sağlık ekibiyle kontrol et.','Active report saved. Verify side, area, restrictions and time loss with medical staff.'):
-        cmd.kind==='revise'?L('Seans güncellendi.','Session updated.'):L('Sporcunun takvimine boş seans eklendi.','Empty session added to the athlete calendar.'));
-      add({text,target:cmd.name,action:error?null:cmd,source:'CoachOS'});
+    if(cmd?.choices){add(cmd);return;}
+    if(cmd?.record){
+      add({text:'',target:cmd.name,source:'CoachOS',proposal:{items:[agCommandItem(cmd)],status:'pending',skipped:0}});
       return;
     }
     const n=agNorm(q),named=agNames(q,roster);
@@ -268,7 +291,7 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
     const last=messages.at(-1);
     const teamRequest=/tum takim|takimin tamami|entire team|whole squad/.test(n)||(!active&&/takim|kadro|team|squad/.test(n));
     const follow=last?.scope===scope&&!teamRequest&&!named.length&&!active&&
-      (last.action?[last.action.id]:last.ids);
+      (last.ids||last.proposal?.items.flatMap(i=>i.actions.map(a=>a.id)).filter(id=>id!=='team'));
     const people=choice?roster.filter(a=>a.id===choice):named.length?named:teamRequest?roster:active?[active]:
       follow?.length?roster.filter(a=>follow.includes(a.id)):roster;
     const personal=!!(named.length||choice||!teamRequest&&(active||people.length<roster.length));
@@ -290,9 +313,17 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
     patch(m.key,{choices:null});
     send(m.q,id);
   };
-  const undo=m=>{
-    const error=agCommit(m.action,edit,true);
-    patch(m.key,error?{notice:error}:{action:null,text:L('İşlem geri alındı.','Change undone.')});
+  const actionsOf=m=>m.proposal.items.flatMap(i=>i.actions);
+  const approve=m=>{
+    if(m.proposal?.status!=='pending')return;
+    const error=agCommitAll(actionsOf(m),edit);
+    patch(m.key,{proposal:{...m.proposal,status:error?'failed':'applied',error,notice:''}});
   };
-  return {warm,provider:engine.p,model:engine.model,messages,draft,setDraft,scope,setScope,send,stop,reset,busy,edit,visit,undo,choose,retry};
+  const reject=m=>{if(m.proposal?.status==='pending')patch(m.key,{proposal:{...m.proposal,status:'rejected',notice:''}});};
+  const undo=m=>{
+    if(m.proposal?.status!=='applied')return;
+    const error=agCommitAll(actionsOf(m),edit,true);
+    patch(m.key,{proposal:{...m.proposal,status:error?'applied':'undone',notice:error||''}});
+  };
+  return {warm,provider:engine.p,model:engine.model,messages,draft,setDraft,scope,setScope,send,stop,reset,busy,edit,visit,undo,approve,reject,choose,retry};
 }

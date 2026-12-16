@@ -103,3 +103,24 @@
 .ag-links.ag-tools{margin:6px 0 0;gap:12px}
 .ag-links.ag-tools button{background:none;color:var(--muted);font-weight:450;min-height:30px;padding:3px 0}
 .ag-links.ag-tools button:hover{color:var(--text)}
+/* Proposed changes: nothing is written until the coach approves */
+.ag-proposal{margin:12px 0;display:grid;gap:var(--tile-gap)}
+.ag-proposal-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;background:var(--tile-bg);padding:10px 12px;font-size:13px}
+.ag-proposal-head small{color:var(--tile-lbl);font-size:12px}
+.ag-proposal.is-pending .ag-proposal-head{box-shadow:inset 3px 0 var(--lime)}
+.ag-proposal ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--tile-gap)}
+.ag-proposal li{display:flex;align-items:flex-start;gap:10px;background:var(--tile-bg);padding:10px 12px;font-size:13px;line-height:1.45}
+.ag-proposal li>div{flex:1;min-width:0}
+.ag-proposal li span:not(.ag-verb),.ag-proposal li small{display:block;color:var(--text2);overflow-wrap:anywhere}
+.ag-proposal li small{font-size:12px;margin-top:2px}
+.ag-verb{flex:none;font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--tile-lbl);padding-top:2px;width:92px}
+.ag-proposal li button{flex:none;border:0;border-radius:0;background:none;color:var(--text);cursor:pointer;width:30px;height:30px;display:grid;place-items:center}
+.ag-proposal li button:hover{background:var(--lime);color:var(--ink)}
+.ag-proposal.is-rejected li,.ag-proposal.is-undone li{opacity:.55}
+.ag-proposal>small{font-size:12px;color:var(--text2);padding:4px 0}
+.ag-decide{display:grid;grid-template-columns:2fr 1fr;gap:var(--tile-gap)}
+.ag-decide button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:0;min-height:42px;cursor:pointer;background:var(--tile-bg);color:var(--text)}
+.ag-decide button:hover{background:var(--tile-bg-h)}
+.ag-decide .ag-approve{background:var(--lime);color:var(--ink)}
+.ag-decide .ag-approve:hover{background:var(--lime);filter:brightness(1.06)}
+.ag-proposal .ag-links{margin:0}
