@@ -378,12 +378,9 @@ function MonoBar({value}){
 }
 
 /* Athlete Load Board — per-athlete 7-day load, Mon–Sun RPE strip, Mon–Sun Polar HR
-   zones & ACWR. The HR zone column reads the team's Polar sessions for the board's week
+   zones. The HR zone column reads the team's Polar sessions for the board's week
    (usePolarTeamRange, the same request the trend chart above makes for a 7-day window):
-   each day the athlete's sessions' zone minutes summed, drawn as one stacked cell.
-   The ACWR is athACWR at the board's reference day — the same number the zone, the risk
-   alerts and the individualization snapshot read — shown to two decimals, "—" with no
-   load in the 28-day window. */
+   each day the athlete's sessions' zone minutes summed, drawn as one stacked cell. */
 function AthleteLoadBoard({athletes,refDate,teamId,updAth}){
   const[lbSort,setLbSort]=useState('load');
   const[liftOf,setLiftOf]=useState(null);   // dökümü açık sporcunun id'si (676 → LiftDetailModal); kayıt düzeltilince güncel hali okunur
@@ -396,8 +393,7 @@ function AthleteLoadBoard({athletes,refDate,teamId,updAth}){
   const initials=n=>(n||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
   const rows=(athletes||[]).map(a=>{
     const l7=athLoadSum(a,fmt(addD(parseD(ref),-6)),ref);
-    const w=athLoadWindows(a,ref);
-    return{a,name:a.name||'—',pos:posOf(a.position),l7,acwr:athACWR(a,ref),has:w.ch>0,
+    return{a,name:a.name||'—',pos:posOf(a.position),l7,
       hrz:pwAthZoneWeek(pById.get(String(a.id)),days7),
       /* Kaldırılan yük: aynı 7 günde antrenman günlüğüne (Ağırlık Salonu Modu / lift.html)
          işlenen setlerin hacim yükü: toplam dış yük × toplam tekrar, tek taraf / çift alet çarpanlarıyla (676 → wrLifted). AU değil, kilogram. */
@@ -432,9 +428,9 @@ function AthleteLoadBoard({athletes,refDate,teamId,updAth}){
           </div></th>
           <th><div className="lb-rpe-hd">{L('Haftalık bölge dağılımı','Weekly zone split')}
             <div className="lb-hz-leg">{PW_ZONE_COL.map((c,i)=><span key={i}><i style={{background:c}}/>Z{i+1}</span>)}</div>
-          </div></th><th className="r" title={L('Akut:kronik iş yükü oranı — son 7 gün / 28 günün haftalık ortalaması','Acute:chronic workload ratio — last 7 days / 28-day weekly mean')}>ACWR</th>
+          </div></th>
         </tr></thead>
-        <tbody>{sorted.map((r,ri)=>{const z=acwrZoneOf(r.acwr,r.has);return(<tr key={ri}>
+        <tbody>{sorted.map((r,ri)=>(<tr key={ri}>
           <td><div className="lb-ath"><div className="lb-av">{r.a.photo?<img src={mediaSrc(r.a.photo)} alt=""/>:initials(r.name)}</div><div className="lb-nm"><span className="lb-name">{r.name}</span>{r.pos&&<span className="lb-pos">{r.pos}</span>}</div></div></td>
           <td><div className="lb-load"><span className="v">{r.l7?r.l7.toLocaleString('en-US').replace(/,/g,'.'):'·'}</span><span className="lb-bar"><i style={{width:`${Math.min(100,r.l7/maxL7*100)}%`}}/></span></div></td>
           <td><div className={'lb-load lb-lift'+(r.lift.n?' has':'')}
@@ -445,8 +441,7 @@ function AthleteLoadBoard({athletes,refDate,teamId,updAth}){
           <td><RpeWeekStrip athlete={r.a} refDate={ref}/></td>
           <td><PwZoneWeekStrip week={r.hrz} days={days7}/></td>
           <td><PwZoneWeekSum week={r.hrz}/></td>
-          <td className="r"><span className="lb-acwr" style={{color:r.has?z.c:undefined}}>{r.has?r.acwr.toFixed(2):'—'}</span></td>
-        </tr>);})}</tbody>
+        </tr>))}</tbody>
       </table>
     </div>}
     {liftAth&&<LiftDetailModal athlete={liftAth} from={liftFrom} to={ref} onClose={()=>setLiftOf(null)}

@@ -148,21 +148,6 @@ function SkStat({k,ac,ic,sub,children}){
     {sub!=null&&<div className="sk-st-ft">{sub}</div>}
   </div>);
 }
-/* Quick picks for the duration tile: 15 → 150 min in steps of five, then "Diğer" (Other),
-   which hands the tile's own number field over for any other value. The step matching the
-   current duration is lit; "Diğer" is lit when the duration is set but off the list. */
-const SK_DUR_PRESETS=Array.from({length:28},(_,i)=>15+i*5);
-function SkDurPick({value,onPick}){
-  const v=Number(value)||0;const other=v>0&&!SK_DUR_PRESETS.includes(v);
-  const typeOwn=e=>{const inp=e.currentTarget.closest('.sk-st')?.querySelector('.sk-st-num');
-    if(inp){inp.focus();try{inp.select();}catch(_){}}};
-  return(<span className="sk-dur" role="group" aria-label={L('Hızlı süre seçimi (dk)','Quick duration pick (min)')}>
-    {SK_DUR_PRESETS.map(n=><button key={n} type="button" className={'sk-dur-b'+(n===v?' on':'')}
-      aria-pressed={n===v} title={skHrs(n)} onClick={()=>onPick(n)}>{n}</button>)}
-    <button type="button" className={'sk-dur-b sk-dur-o'+(other?' on':'')} aria-pressed={other}
-      title={L('Başka bir süre yaz','Type another duration')} onClick={typeOwn}>{L('Diğer','Other')}</button>
-  </span>);
-}
 /* Target intensity as a ten-step scale: the steps up to the target are lit in its band's
    colour, and a click on a step sets it. */
 function SkRpeScale({value,onPick,readOnly}){
@@ -388,7 +373,6 @@ function SkSuggest({field,value,onChange,placeholder,className,ariaLabel}){
 /* "13:30" — when a practice that starts at `time` and runs `duration` minutes ends. */
 const skEnd=s=>{const t=skHm(s&&s.time),d=Number(s&&s.duration)||0;if(t==null||!d)return'';
   const m=(t+d)%1440;return`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;};
-const skHrs=m=>{const h=Math.floor(m/60),r=m%60;return h?L(`${h} sa${r?` ${r} dk`:''}`,`${h} h${r?` ${r} min`:''}`):L(`${r} dk`,`${r} min`);};
 function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
   const kind=sesKind(session);
   const s=session||{};
@@ -406,9 +390,7 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
     if(!s.auManual&&s.sRPE!==''&&s.sRPE!=null)patch.au=Math.round(Number(s.sRPE)*(Number(d)||0));
     u(patch);
   };
-  const durTile=<SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}
-    sub={<><span className="sk-st-sub">{Number(s.duration)>0?skHrs(Number(s.duration)):L('dakika','minutes')}</span>
-      {!readOnly&&<SkDurPick value={s.duration} onPick={setDur}/>}</>}>
+  const durTile=<SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}>
     {readOnly?<div className="sk-st-v">{Number(s.duration)||0}<span className="dw-unit"> {L('dk','min')}</span></div>
       :<div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={s.duration??''}
           onChange={e=>setDur(e.target.value)} aria-label={L('Süre (dk)','Duration (min)')}/><span className="dw-unit">{L('dk','min')}</span></div>}
