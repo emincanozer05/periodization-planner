@@ -2,60 +2,66 @@
    TAKIM VERİLERİ → EXCEL ÇIKTISI
    ---------------------------------------------------------
    Takım Verileri açıkken sayfa başlığındaki "Excel Çıktısı Al" önce bir seçim penceresi açar
-   (TdExcelDialog): çıktıya girecek test aşamaları (ilk / ara / son test), çıktıya girecek testler
-   (metrikler), sayfalar ve testi alan antrenörün adı.
+   (TdExcelDialog): çıktıya girecek testler (metrikler), sayfalar ve testi alan antrenörün adı.
    Seçimden sonra ExcelJS ile (ihtiyaç anında yüklenir, loadLib) bir .xlsx üretilir:
-     Özet            — başlık bandı (takım logosu, antrenör), dört gösterge, kategori kutucukları,
-                       test test takımın değişimi (ilk/son ortalama, ortalama değişim %, gelişen/
-                       aynı/gerileyen) ve hesabın nasıl yapıldığı.
-     Gelişim Haritası — sporcu × test: ilk → son test % değişimi, ekrandaki ısı tonlarıyla; satır
-                       sonunda sporcunun gelişim oranı, altta takım ortalaması.
-     Sporcu Gelişimi — her sporcu için test test ilk / son değer, fark, değişim %, durum ve
-                       yanında takımın ortalama değişimi.
-     Testler         — seçilen bütün testler tek sayfada: sporcu × test, her testte seçilen
-                       aşamaların değerleri ve değişim %; yatay A4'e sığan bantlar, takım satırları.
-     Ham Veri        — seçilen aşamaların kayıtları, süzülebilir uzun tablo.
+     Özet             — başlık bandı, dört gösterge, kategori kutucukları, test test takımın
+                        değişimi (ilk/son ortalama, takım değişimi, gelişen/aynı/gerileyen) ve
+                        hesabın nasıl yapıldığı.
+     Gelişim Haritası — sporcu × test: ilk → son test % değişimi, ısı tonlarıyla; satır sonunda
+                        sporcunun gelişim oranı, altta takım satırları.
+     Sporcu Gelişimi  — her sporcu kendi sayfasında: test test ilk / son değer, fark, değişim %,
+                        durum ve takımın aynı testteki ortalama değişimi.
+     Testler          — seçilen testler tek sayfada: sporcu × test, her testte İLK TEST / SON TEST
+                        / DEĞİŞİM %; kategori kategori, yatay A4'e sığan bantlar, takım satırları.
+     Ham Veri         — sezon aralığındaki bütün kayıtlar (karşılaştırmaya girmeyen ara testler
+                        dahil), aşamasıyla; süzülebilir uzun tablo.
 
-   Rakamlar ekrandakiyle AYNI hesaptan gelir (tdBuild / tdHeadline / tdView, 337-team-data):
-   sporcunun değişimi ilk → son test, yön düzeltilmiş (tdGain: sprintte süre düşerse artı);
-   takımın değişimi o testte karşılaştırılabilen sporcuların değişimlerinin ortalaması; kategori,
-   genel ve sporcu toplamları % ortalaması değil GELİŞEN ORANI. Test ve sporcu sayfalarındaki
-   "Fark", "Değişim %" ve takım ortalaması hücreleri Excel formülüdür (sonucu da yazılı): koç
-   hücreye tıklayıp hesabı görebilir. Formülün yuvarlaması (0,1 puan) ekranınkiyle aynıdır.
+   İLK VE SON TEST — SEZON ARALIĞI (tdxSeason / tdxPick): Sezon sekmesindeki faz tarihleri
+   referanstır; sezon ilk fazın başlangıcından (Genel Hazırlık) son fazın bitişine (Geçiş) kadar
+   sürer. Her sporcunun her ölçüsünde bu aralıkta yapılmış İLK test ile SON test karşılaştırılır;
+   aralığın dışındaki kayıtlar (önceki sezon, gelecek tarih) çıktıya girmez. Aralıkta tek test
+   günü olan sporcunun değeri İlk test sütununda görünür, değişime girmez. Faz tarihi yoksa bütün
+   kayıtlar kullanılır (pencere bunu söyler).
 
-   Koç çıktıya girecek AŞAMALARI seçer (tdxStagePick): İlk test, Ara testler, Son test. Her
-   sporcunun her ölçüdeki kendi serisi üçe ayrılır: ilk ölçüm, aradakiler, son ölçüm. Seçilen
-   aşamalar tablolarda sütun olur (ara testler ay ay); değişim % seçilen en erken aşamadan en geç
-   aşamaya (İlk + Son → ilk → son; İlk + Ara → ilk → son ara test; Ara + Son → ilk ara → son).
-   İki ölçümü kalmayan sporcu değişime girmez; değeri tabloda görünür.
+   Rakamlar ekrandakiyle aynı hesaptan gelir (tdBuild / tdHeadline, 337-team-data): takımın
+   değişimi o testte karşılaştırılabilen sporcuların değişimlerinin ortalaması; kategori, genel ve
+   sporcu toplamları % ortalaması değil GELİŞEN ORANI (antropometri toplamlara girmez). Değişim %
+   GERÇEK değişimdir: (son − ilk) ÷ |ilk|, işareti çevrilmez (yağ oranı 25,3 → 18,1 = −%28,5).
+   "İyi mi kötü mü" rengi söyler: yeşil gelişme, kırmızı gerileme; ↓ işaretli testte düşüş
+   gelişmedir, antropometride (boy, kilo, kulaç) artış yeşildir. Ton sürekli: koyuluk değişimin
+   büyüklüğü, en koyu ton testin ölçeğinde (tdxCap: en az %5, değişimleri büyük testte olağan
+   değişimin 1,5 katı). "Fark", "Değişim %" ve takım ortalaması hücreleri Excel formülüdür
+   (sonucu da yazılı); yuvarlama ekrandaki gibi 0,1 puan.
 
-   Tasarım "kutucuk" dilinin yazdırmaya uygun açık hâli: BEYAZ zemin, köşesiz birleşik açık gri
-   hücreler (aralarında beyaz ince çizgi), gelişme yeşil / gerileme kırmızı, tonlar ekranın ısı
-   haritasıyla aynı basamaklarda (±2, ±5); öne çıkan limon. Bütün sayfalar yatay A4'e (genişliğe
-   sığdırılarak) basılır. Başlık bandında TAKIMIN logosu; uygulamanın logosu ya da adı yer almaz.
+   Tasarım: koyu başlık bandı (solda takım logosu, ortada yeşil başlık, sağda gri "Testi alan
+   antrenör" kutusu), koyu tablo başlıkları, gri aşama başlıkları ve limon DEĞİŞİM % sütunu;
+   beyaz satırlar (bir açık bir beyaz), ince gri satır çizgisi, lacivert kalın son değer, gri ilk
+   değer. Sütunun aylarından farklı bir tarihte alınmış değer italiktir ve notunda tarihi yazar;
+   sporcu adının notunda sezondaki test günleri. Köşesiz; A sütunu ve 1. satır kenar boşluğu.
+   Bütün sayfalar yatay A4'e basılır. Uygulamanın logosu ya da adı çıktıda yer almaz.
    ========================================================= */
-const TDX={page:'FFFFFF',panel:'F6F7F9',tile:'ECEEF1',tileH:'E2E5EA',head:'ECEEF1',
-  text:'15171A',text2:'3B3F46',muted:'6B7079',dim:'A4A9B1',
-  band:'ECEEF1',crest:'E2E5EA',accent:'1F6FB2',
-  lime:'D4FF1A',limeD:'8FB300',ink:'0B0B0C',up:'1E8E3E',dn:'D93025',same:'9AA0A6'};
-const TDX_FONT='Arial';
-/* color-mix(a t, b): "yeşilin %30'u beyazın üstünde" tonu, düz renk olarak. */
+const TDX={page:'FFFFFF',ink:'1D1B10',green:'92D050',coach:'595959',onInk:'FFFFFF',onInk2:'C8CBC0',
+  sub:'E5E7EB',lime:'D9F62A',navy:'1B2559',text2:'4B5563',muted:'6B7280',dim:'9CA3AF',
+  line:'E5E7EB',zebra:'F9FAFB',soft:'F3F4F6',up:'1E8E3E',dn:'C62828',same:'B8BDC4',
+  posF:'9FD3AE',negF:'F2B8B8'};
+const TDX_FONT='Aptos';
+/* color-mix(a t, b): "a'nın %t'si b'nin üstünde" tonu, düz renk olarak. */
 const tdxMix=(a,b,t)=>{const p=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);
   return A.map((x,i)=>Math.round(B[i]+(x-B[i])*t).toString(16).padStart(2,'0')).join('').toUpperCase();};
-const TDX_TIER={p1:tdxMix(TDX.up,TDX.page,.14),p2:tdxMix(TDX.up,TDX.page,.30),p3:tdxMix(TDX.up,TDX.page,.50),
-  n1:tdxMix(TDX.dn,TDX.page,.14),n2:tdxMix(TDX.dn,TDX.page,.30),n3:tdxMix(TDX.dn,TDX.page,.50),
-  z:tdxMix(TDX.same,TDX.page,.25),x:tdxMix(TDX.text,TDX.page,.06)};
-const TDX_PCT='+0.0%;"−"0.0%;0.0%';
+const TDX_PCT='+0.0%;-0.0%;0.0%';
 const TDX_DATE='dd.mm.yyyy';
+const TDX_M=1.6;  // A sütunu: sol kenar boşluğu
 const tdxFill=h=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+h}});
-const tdxFont=(o={})=>({name:TDX_FONT,size:o.sz||10,bold:!!o.b,italic:!!o.i,color:{argb:'FF'+(o.fc||TDX.text)}});
-const TDX_EDGE={style:'medium',color:{argb:'FF'+TDX.page}};
+const tdxFont=(o={})=>({name:TDX_FONT,size:o.sz||10,bold:!!o.b,italic:!!o.i,color:{argb:'FF'+(o.fc||TDX.navy)}});
+const TDX_GAP={style:'medium',color:{argb:'FF'+TDX.page}};
+const TDX_RULE={style:'thin',color:{argb:'FF'+TDX.line}};
+const TDX_INKRULE={style:'thin',color:{argb:'FF'+TDX.ink}};
 const tdxRich=(...runs)=>({richText:runs.filter(r=>r&&r.text!=null&&r.text!=='').map(r=>({text:String(r.text),font:tdxFont(r)}))});
 /* Excel sütun genişliği (karakter) → piksel, varsayılan yazı tipinde (en geniş rakam 7 px). */
 const tdxPx=w=>Math.round(w*7);
 const tdxDateOf=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(Date.UTC(y,m-1,d));};
 const tdxNumFmt=d=>d===0?'0':d===1?'0.0':'0.00';
-const tdxSignFmt=d=>{const b=tdxNumFmt(d);return`+${b};"−"${b};${b}`;};
+const tdxSignFmt=d=>{const b=tdxNumFmt(d);return`+${b};-${b};${b}`;};
 /* Ondalık: süre ve hız iki basamak (ekrandaki tdFmt), gerisi bir; hepsi tam sayıysa sıfır. */
 function tdxDec(m,vals){
   if(m.u==='s'||m.u==='m/s')return 2;
@@ -63,22 +69,40 @@ function tdxDec(m,vals){
   return v.length&&v.every(x=>Math.abs(x-Math.round(x))<1e-9)?0:1;
 }
 const tdxMean=v=>v.length?v.reduce((t,x)=>t+x,0)/v.length:null;
+/* Gerçek değişim: model yön düzeltilmiş tutar (tdGain), çıktı işareti geri çevirir. */
+const tdxRaw=(m,g)=>g==null?null:(m.dir==='lo'&&g?-g:g);
+/* Isı tonunun ölçeği: en koyu ton bu yüzdede dolar. En az %5 (ekrandaki üst basamak); yağ oranı
+   gibi değişimleri büyük testte olağan (ortanca) değişimin 1,5 katı — yoksa her hücre en koyu. */
+function tdxCap(gs){
+  const a=gs.map(g=>Math.abs(g)).sort((x,y)=>x-y),n=a.length;
+  const med=n?(a[(n-1)>>1]+a[n>>1])/2:0;
+  return Math.max(5,Math.round(med*1.5*2)/2);
+}
+/* Hücrenin tonu: g iyiye göre (artı gelişme), taban satırın zemini; yeşil / kırmızı, sürekli. */
+const tdxHeat=(g,cap,base=TDX.page)=>g==null||!g?base:tdxMix(g>0?TDX.posF:TDX.negF,base,Math.min(1,Math.abs(g)/cap));
+const tdxZebra=i=>i%2?TDX.zebra:TDX.page;
 
 /* ── hücre yazıcıları ──
-   tdxPut: tek hücre. st: bg, fc, sz, b, i, al, va, wrap, ind, fmt; edges: hangi kenarlarda
-   zemin renginde ayraç ('tlbr' — varsayılan dördü de; '' hiçbiri). Kutucuklar arasındaki
-   2 px'lik aralık bu ayraçtır. */
+   tdxPut: tek hücre. st: bg, fc, sz, b, i, al, va, wrap, ind, fmt, note;
+   edges: hangi kenarlarda beyaz ayraç ('tlbr' — varsayılan dördü de; '' hiçbiri) — kutucuklar
+   arasındaki 2 px'lik aralık; rule: altta ince gri satır çizgisi; top: üst kenar (ör. koyu çizgi). */
 function tdxPut(ws,r,c,v,st={}){
   const cell=ws.getCell(r,c);
   if(v!==undefined)cell.value=v;
   cell.font=tdxFont(st);
-  cell.fill=tdxFill(st.bg||TDX.panel);
+  cell.fill=tdxFill(st.bg||TDX.page);
   cell.alignment={vertical:st.va||'middle',horizontal:st.al||'left',wrapText:!!st.wrap,indent:st.ind||0};
   if(st.fmt)cell.numFmt=st.fmt;
-  const e=st.edges==null?'tlbr':st.edges;
-  if(e){const b={};if(e.includes('t'))b.top=TDX_EDGE;if(e.includes('l'))b.left=TDX_EDGE;if(e.includes('b'))b.bottom=TDX_EDGE;if(e.includes('r'))b.right=TDX_EDGE;cell.border=b;}
+  const e=st.edges==null?'tlbr':st.edges,b={};
+  if(e.includes('t'))b.top=TDX_GAP;if(e.includes('l'))b.left=TDX_GAP;if(e.includes('b'))b.bottom=TDX_GAP;if(e.includes('r'))b.right=TDX_GAP;
+  if(st.rule)b.bottom=TDX_RULE;
+  if(st.top)b.top=st.top;
+  cell.border=b;
+  if(st.note)cell.note={texts:[{font:{name:TDX_FONT,size:9,color:{argb:'FF'+TDX.ink}},text:st.note}],margins:{insetmode:'auto'}};
   return cell;
 }
+/* Veri satırı hücresi: yanlarda beyaz ayraç, altta gri çizgi. */
+const TDX_D={edges:'lr',rule:true};
 /* Birleşik alan: önce birleştirilir (ExcelJS'te birleşen hücreler ana hücrenin biçimini paylaşır),
    sonra ana hücre yazılır — dolgu ve kenarlar bütün alana uyar. */
 function tdxArea(ws,r1,c1,r2,c2,v,st={}){
@@ -86,8 +110,8 @@ function tdxArea(ws,r1,c1,r2,c2,v,st={}){
   return tdxPut(ws,r1,c1,v,st);
 }
 /* Sütunları [from..to] aralığında n bitişik gruba, toplam genişlikleri birbirine yakın olacak
-   biçimde böler (kutucuk sıraları için). → [[c1,c2],…] (1 tabanlı). */
-function tdxSpans(W,n,from=1,to=W.length){
+   biçimde böler (kutucuk sıraları için). → [[c1,c2],…] (1 tabanlı; A kenar boşluğu dışarıda). */
+function tdxSpans(W,n,from=2,to=W.length){
   const cols=[];for(let c=from;c<=to;c++)cols.push(c);
   n=Math.max(1,Math.min(n,cols.length));
   const tot=cols.reduce((t,c)=>t+W[c-1],0);
@@ -100,16 +124,18 @@ function tdxSpans(W,n,from=1,to=W.length){
   out.push([cols[start],cols[cols.length-1]]);
   return out;
 }
-/* Yeni sayfa: beyaz zemin (sütun biçimi olarak), ızgara çizgileri kapalı, yatay A4, genişliğe sığdır. */
+/* Yeni sayfa: W'nin ilki A kenar boşluğu. Beyaz zemin (sütun biçimi olarak), ızgara çizgileri
+   kapalı, yatay A4, genişliğe sığdır; 1. satır üst kenar boşluğu. */
 function tdxSheet(wb,name,W,tab){
   const ws=wb.addWorksheet(name,{
-    properties:{tabColor:{argb:'FF'+(tab||TDX.tileH)},defaultRowHeight:18},
+    properties:{tabColor:{argb:'FF'+(tab||TDX.ink)},defaultRowHeight:18},
     views:[{showGridLines:false}],
     pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,
       margins:{left:.25,right:.25,top:.35,bottom:.35,header:.15,footer:.15}}});
   const all=Math.max(W.length+24,48);
   for(let c=1;c<=all;c++){const col=ws.getColumn(c);col.width=c<=W.length?W[c-1]:10;col.fill=tdxFill(TDX.page);}
   ws._tdxW=W;
+  ws.getRow(1).height=8;
   return ws;
 }
 const tdxRow=(ws,r,h)=>{ws.getRow(r).height=h;};
@@ -122,7 +148,7 @@ function tdxScale(ws,blocks){
   const wpt=ws._tdxW.reduce((t,w)=>t+tdxPx(w)+5,0)*.75;
   const hpt=Math.max(1,...blocks.map(([a,b])=>{let t=0;for(let i=a;i<=b;i++)t+=ws.getRow(i).height||15;return t;}));
   ws.pageSetup.fitToPage=false;
-  ws.pageSetup.scale=Math.max(40,Math.min(100,Math.floor(Math.min(TDX_PAGE.w/wpt,TDX_PAGE.h/hpt)*100)));
+  ws.pageSetup.scale=Math.max(35,Math.min(100,Math.floor(Math.min(TDX_PAGE.w/wpt,TDX_PAGE.h/hpt)*100)));
 }
 /* Satırdaki boşluk: zemin renginde, kenarsız. */
 function tdxGapRow(ws,r,h){tdxRow(ws,r,h);for(let c=1;c<=ws._tdxW.length;c++)tdxPut(ws,r,c,null,{bg:TDX.page,edges:''});}
@@ -131,41 +157,42 @@ function tdxFooter(ws,ctx,title){
   const q=s=>String(s||'').replace(/&/g,'&&');
   ws.headerFooter={oddFooter:`&L&8${q(ctx.team)} · ${q(title)}&R&8${q(ctx.L('Sayfa','Page'))} &P / &N`};
 }
+const tdxFreeze=(ws,x,y)=>{ws.views=[{state:'frozen',xSplit:x,ySplit:y,showGridLines:false}];};
 
 /* ── başlık bandı ──
-   Üç kutucuk: takım logosu (sol), başlık (orta), testi alan antrenör ve tarih (sağ). */
+   Koyu bant üç kutucuk: takım logosu (sol, B sütunu), yeşil başlık (orta), gri "Testi alan
+   antrenör" kutusu (sağ, beyaz yazı). Satır 2–5; 6. satır boşluk; tablo 7. satırda başlar. */
 function tdxBand(ws,ctx,{eyebrow,title,sub}){
   const W=ws._tdxW,n=W.length;
-  let k=1,acc=W[0];while(k<n-2&&acc<13){acc+=W[k];k++;}
-  let j=n,accR=0;while(j>k+1&&accR<25){accR+=W[j-1];j--;}
+  let k=2,acc=W[1];while(k<n-2&&acc<16){acc+=W[k];k++;}
+  let j=n,accR=0;while(j>k+1&&accR<30){accR+=W[j-1];j--;}
   /* Başlık kutucuğu dar kalırsa başlık küçülür, alt yazı satırlara kırılır (satır yüksekliği büyür). */
-  const tpx=W.slice(k,j).reduce((t,w)=>t+tdxPx(w),0)-16;
-  const tsz=Math.max(11,Math.min(17,Math.floor(tpx/(String(title).length*.62))));
-  const subLines=Math.max(1,Math.ceil(String(sub||'').length*5.3/Math.max(80,tpx)));
-  const H=[10,18,Math.max(24,tsz*1.75),Math.max(20,subLines*12.5+6),10];H.forEach((h,i)=>tdxRow(ws,1+i,h));
-  tdxArea(ws,1,1,5,k,null,{bg:TDX.crest});
-  const tEnd=j;
-  const rows=[[null,{}],[eyebrow,{fc:TDX.accent,sz:8.5,b:true,va:'bottom'}],[title,{fc:TDX.text,sz:tsz,b:true}],[sub,{fc:TDX.muted,sz:9.5,va:'top',wrap:true}],[null,{}]];
-  rows.forEach(([v,st],i)=>tdxArea(ws,1+i,k+1,1+i,tEnd,v,{...st,bg:TDX.band,ind:1,edges:i===0?'tl':i===4?'bl':'l'}));
-  const cr=[[null,{}],[ctx.L('TESTİ ALAN ANTRENÖR','TEST ADMINISTERED BY'),{fc:TDX.accent,sz:8,b:true,va:'bottom'}],
-    [ctx.coach||'—',{fc:TDX.text,sz:12.5,b:true}],[ctx.L(`Rapor tarihi: ${ctx.today}`,`Report date: ${ctx.today}`),{fc:TDX.muted,sz:9,va:'top'}],[null,{}]];
-  cr.forEach(([v,st],i)=>tdxArea(ws,1+i,j+1,1+i,n,v,{...st,bg:TDX.band,ind:1,edges:i===0?'tlr':i===4?'blr':'lr'}));
+  const tpx=W.slice(k,j).reduce((t,w)=>t+tdxPx(w),0)-20;
+  const tsz=Math.max(13,Math.min(22,Math.floor(tpx/(String(title).length*.58))));
+  const subLines=Math.max(1,Math.ceil(String(sub||'').length*5.6/Math.max(80,tpx)));
+  const H=[24,Math.max(30,tsz*1.65),Math.max(22,subLines*13.5+6),12];H.forEach((h,i)=>tdxRow(ws,2+i,h));
+  tdxArea(ws,2,2,5,k,null,{bg:TDX.ink,edges:''});
+  const rows=[[eyebrow,{sz:9,b:true,va:'bottom'}],[title,{sz:tsz,b:true}],[sub,{sz:10,va:'top',wrap:true}],[null,{}]];
+  rows.forEach(([v,st],i)=>tdxArea(ws,2+i,k+1,2+i,j,v,{...st,fc:TDX.green,bg:TDX.ink,ind:1,edges:''}));
+  const cr=[[ctx.L('TESTİ ALAN ANTRENÖR','TEST ADMINISTERED BY'),{sz:9,b:true,va:'bottom'}],
+    [ctx.coach||'—',{sz:15,b:true}],[ctx.L(`Rapor tarihi: ${ctx.today}`,`Report date: ${ctx.today}`),{sz:9.5,va:'top'}],[null,{}]];
+  cr.forEach(([v,st],i)=>tdxArea(ws,2+i,j+1,2+i,n,v,{...st,fc:TDX.onInk,bg:TDX.coach,ind:1,edges:'l'}));
   if(ctx.logo&&ctx.logoId!=null){
-    const cw=W.slice(0,k).reduce((t,w)=>t+tdxPx(w),0),bh=H.reduce((t,h)=>t+h*4/3,0);
-    const maxH=Math.min(bh-18,76),maxW=Math.max(24,cw-18);
+    const cw=W.slice(1,k).reduce((t,w)=>t+tdxPx(w),0),bh=H.reduce((t,h)=>t+h*4/3,0);
+    const maxH=Math.min(bh-16,92),maxW=Math.max(24,cw-20);
     let h=maxH,w=h*ctx.logo.w/ctx.logo.h;if(w>maxW){w=maxW;h=w*ctx.logo.h/ctx.logo.w;}
-    let x=(cw-w)/2,col=0;while(col<k-1&&x>tdxPx(W[col])){x-=tdxPx(W[col]);col++;}
-    let y=(bh-h)/2,row=0;while(row<4&&y>H[row]*4/3){y-=H[row]*4/3;row++;}
-    ws.addImage(ctx.logoId,{tl:{nativeCol:col,nativeColOff:Math.round(x*9525),nativeRow:row,nativeRowOff:Math.round(y*9525)},
+    let x=(cw-w)/2,col=1;while(col<k-1&&x>tdxPx(W[col])){x-=tdxPx(W[col]);col++;}
+    let y=(bh-h)/2,row=0;while(row<3&&y>H[row]*4/3){y-=H[row]*4/3;row++;}
+    ws.addImage(ctx.logoId,{tl:{nativeCol:col,nativeColOff:Math.round(x*9525),nativeRow:1+row,nativeRowOff:Math.round(y*9525)},
       ext:{width:Math.round(w),height:Math.round(h)},editAs:'oneCell'});
   }
-  tdxGapRow(ws,6,10);
+  tdxGapRow(ws,6,12);
   return 7;
 }
-/* Bölüm başlığı: limon kare + başlık; altında açıklama (verilirse). → sonraki satır. */
-function tdxSection(ws,r,title,desc,c1=1,c2=ws._tdxW.length){
+/* Bölüm başlığı: yeşil kare + lacivert başlık; altında açıklama (verilirse). → sonraki satır. */
+function tdxSection(ws,r,title,desc,c1=2,c2=ws._tdxW.length){
   tdxRow(ws,r,24);
-  tdxArea(ws,r,c1,r,c2,tdxRich({text:'■  ',fc:TDX.limeD,sz:11,b:true},{text:title,fc:TDX.text,sz:12,b:true}),{bg:TDX.page,edges:'',va:'bottom'});
+  tdxArea(ws,r,c1,r,c2,tdxRich({text:'■  ',fc:TDX.green,sz:11,b:true},{text:title,fc:TDX.navy,sz:12,b:true}),{bg:TDX.page,edges:'',va:'bottom'});
   r++;
   if(desc){
     const px=ws._tdxW.slice(c1-1,c2).reduce((t,w)=>t+tdxPx(w),0);
@@ -177,15 +204,18 @@ function tdxSection(ws,r,title,desc,c1=1,c2=ws._tdxW.length){
   tdxGapRow(ws,r,6);
   return r+1;
 }
-/* Tablo başlık satırı. cols: [[c1,c2,metin,hizalama],…] */
+/* Tablo başlık satırı. cols: [[c1,c2,metin,hizalama,tür],…] — tür: koyu (varsayılan), 'sub' gri,
+   'key' limon (DEĞİŞİM % gibi asıl sütun). */
+const TDX_HK={ink:{bg:TDX.ink,fc:TDX.onInk},sub:{bg:TDX.sub,fc:TDX.ink},key:{bg:TDX.lime,fc:TDX.ink}};
 function tdxHead(ws,r,cols,h=30){
   tdxRow(ws,r,h);
-  cols.forEach(([c1,c2,t,al])=>tdxArea(ws,r,c1,r,c2,t,{bg:TDX.tile,fc:TDX.muted,sz:8,b:true,al:al||'center',wrap:true,ind:al==='left'?1:0}));
+  cols.forEach(([c1,c2,t,al,kind])=>{const k=TDX_HK[kind||'ink'];
+    tdxArea(ws,r,c1,r,c2,t,{bg:k.bg,fc:k.fc,sz:8.5,b:true,al:al||'center',wrap:true,ind:al==='left'?1:0});});
 }
 /* Gelişen / aynı / gerileyen payı, ekrandaki çubuğun yazıyla çizilmiş hâli (blok karakterler). */
 function tdxBar(up,same,dn,len=30){
   const t=up+same+dn;
-  if(!t)return tdxRich({text:'█'.repeat(len),fc:TDX.tileH,sz:6});
+  if(!t)return tdxRich({text:'█'.repeat(len),fc:TDX.sub,sz:6});
   const raw=[up,same,dn].map(x=>x/t*len);
   const n=raw.map((x,i)=>([up,same,dn][i]>0?Math.max(1,Math.floor(x)):0));
   let d=len-n.reduce((a,b)=>a+b,0);
@@ -193,19 +223,18 @@ function tdxBar(up,same,dn,len=30){
   for(let i=0;d!==0&&i<12;i++){const k=ord[i%3][1];if(d>0&&[up,same,dn][k]>0){n[k]++;d--;}else if(d<0&&n[k]>1){n[k]--;d++;}}
   return tdxRich({text:'█'.repeat(n[0]),fc:TDX.up,sz:6},{text:'█'.repeat(n[1]),fc:TDX.same,sz:6},{text:'█'.repeat(n[2]),fc:TDX.dn,sz:6});
 }
-/* Gösterge kutucuğu: etiket, büyük değer, (çubuk), alt yazı — dört satır. */
-function tdxTile(ws,r,c1,c2,{label,value,bar,sub,bg,vfc,lime}){
-  const B=lime?TDX.lime:(bg||TDX.tile),fc=lime?TDX.ink:TDX.text,mu=lime?'3A4A00':TDX.muted;
-  tdxArea(ws,r,c1,r,c2,label,{bg:B,fc:mu,sz:8,b:true,ind:1,va:'bottom',edges:'tlr'});
-  tdxArea(ws,r+1,c1,r+1,c2,value,{bg:B,fc:vfc||fc,sz:20,b:true,ind:1,edges:'lr'});
-  tdxArea(ws,r+2,c1,r+2,c2,bar||null,{bg:B,ind:1,edges:'lr',va:'top'});
-  tdxArea(ws,r+3,c1,r+3,c2,sub||null,{bg:B,fc:mu,sz:9,ind:1,va:'top',wrap:true,edges:'blr'});
+/* Gösterge kutucuğu: koyu (asıl göstergede limon) etiket şeridi, büyük değer, (çubuk), alt yazı. */
+function tdxTile(ws,r,c1,c2,{label,value,bar,sub,key}){
+  tdxArea(ws,r,c1,r,c2,label,{bg:key?TDX.lime:TDX.ink,fc:key?TDX.ink:TDX.onInk,sz:8.5,b:true,ind:1,edges:'tlr'});
+  tdxArea(ws,r+1,c1,r+1,c2,value,{bg:TDX.soft,sz:20,b:true,ind:1,edges:'lr'});
+  tdxArea(ws,r+2,c1,r+2,c2,bar||null,{bg:TDX.soft,ind:1,edges:'lr',va:'top'});
+  tdxArea(ws,r+3,c1,r+3,c2,sub||null,{bg:TDX.soft,fc:TDX.muted,sz:9,ind:1,va:'top',wrap:true,edges:'blr'});
 }
-const tdxTileRows=(ws,r)=>{tdxRow(ws,r,20);tdxRow(ws,r+1,32);tdxRow(ws,r+2,10);tdxRow(ws,r+3,30);};
-/* Büyük sayı + küçük ek ("71" + "%"). */
-const tdxBig=(v,suf,fc,sz=22)=>tdxRich({text:v,fc:fc||TDX.text,sz,b:true},{text:suf,fc:TDX.muted,sz:Math.round(sz*.55),b:true});
-/* Değişimin hücre tonu: ekranın tdTierOf'u (yönsüz ölçü nötr). */
-const tdxTierBg=(m,g)=>g==null?TDX.panel:TDX_TIER[m.dir?tdTier(g):'x'];
+const tdxTileRows=(ws,r)=>{tdxRow(ws,r,22);tdxRow(ws,r+1,34);tdxRow(ws,r+2,10);tdxRow(ws,r+3,30);};
+/* Lejant: ısı tonlarının şeridi (kırmızı ← → yeşil) ve açıklama koşuları. */
+const tdxHeatKey=(L)=>[{text:L('geriledi  ','declined  '),fc:TDX.muted,sz:8.5},
+  ...[1,.6,.3].map(t=>({text:'██',fc:tdxMix(TDX.negF,TDX.page,t),sz:9})),{text:'██',fc:TDX.zebra,sz:9},
+  ...[.3,.6,1].map(t=>({text:'██',fc:tdxMix(TDX.posF,TDX.page,t),sz:9})),{text:L('  gelişti','  improved'),fc:TDX.muted,sz:8.5}];
 /* Durum yazısı ve rengi. */
 function tdxState(L,g,scored){
   if(g==null)return{t:'—',fc:TDX.muted};
@@ -213,9 +242,9 @@ function tdxState(L,g,scored){
   return g>0?{t:L('▲ Gelişti','▲ Improved'),fc:TDX.up}:g<0?{t:L('▼ Geriledi','▼ Declined'),fc:TDX.dn}:{t:L('● Aynı','● Same'),fc:TDX.muted};
 }
 const tdxDirTxt=(L,m)=>m.dir==='lo'?L('↓ Düşük daha iyi','↓ Lower is better'):m.dir?L('↑ Yüksek daha iyi','↑ Higher is better'):L('Yönü yok','No direction');
-/* Bir değişimin formülü (sonucuyla): ROUND((son − ilk) / |ilk|, 3), düşük-iyi testte işaret çevrilir.
-   0,001 = %0,1 — ekrandaki tdGain'in bir ondalık yuvarlamasıyla aynı. */
-const tdxPctF=(m,fa,la,g)=>({formula:`ROUND(${m.dir==='lo'?'-':''}(${la}-${fa})/ABS(${fa}),3)`,result:g/100});
+/* Bir değişimin formülü (sonucuyla): ROUND((son − ilk) / |ilk|, 3) — gerçek değişim, işaret
+   çevrilmez. 0,001 = %0,1 — ekrandaki tdGain'in bir ondalık yuvarlamasıyla aynı. */
+const tdxPctF=(fa,la,raw)=>({formula:`ROUND((${la}-${fa})/ABS(${fa}),3)`,result:raw/100});
 const tdxSheetName=(s,used)=>{
   const b=String(s||'').replace(/[\[\]*?\/\\:]/g,' ').replace(/\s+/g,' ').trim().replace(/^'+|'+$/g,'').slice(0,31)||'Test';
   let n=b,i=2;while(used.has(n.toLocaleLowerCase('tr'))){const suf=` (${i++})`;n=b.slice(0,31-suf.length)+suf;}
@@ -239,101 +268,143 @@ async function tdxLogo(setup){
   try{const out=await readDrawable(src,render);return out&&out.url?out:null;}catch(e){return null;}
 }
 
-/* Aşama seçimi → tdBuild'in seri süzgeci. Her ölçünün serisi (eskiden yeniye) ilk / ara / son
-   olarak etiketlenir (stg: F / I / L, n0: süzgeçten önceki ölçüm sayısı) ve yalnız seçilen
-   aşamalar kalır. Tek ölçümü olan sporcunun ölçümü hem ilk hem son sayılır: kalır, değişimi yok. */
-function tdxStagePick(stg){
-  return s=>{const n=s.length;
-    if(n<2)return s.map(e=>({...e,n0:n,stg:stg.F?'F':stg.L?'L':'I'}));
-    return s.map((e,i)=>({...e,n0:n,stg:i===0?'F':i===n-1?'L':'I'})).filter(e=>stg[e.stg]);};
+/* Sezon aralığı: Sezon sekmesindeki fazların en erken başlangıcı → en geç bitişi (getPeriods:
+   koçun düzenlediği fazlar, yoksa sezon tarihlerinden kurulanlar); faz yoksa sezon tarihleri.
+   → {a,b} (YYYY-AA-GG) ya da null (tarih yok: bütün kayıtlar kullanılır). */
+function tdxSeason(setup){
+  const s=setup||{};
+  let ps=[];try{ps=((Array.isArray(s.periods)&&s.periods.length?s.periods:getPeriods({...s,competitions:s.competitions||[]}))||[]).filter(p=>p&&p.start&&p.end);}catch(e){ps=[];}
+  const a=ps.length?ps.map(p=>p.start).sort()[0]:s.seasonStart||null;
+  const b=ps.length?ps.map(p=>p.end).sort().slice(-1)[0]:s.seasonEnd||null;
+  return a&&b&&a<=b?{a,b}:null;
 }
-/* Pencere için aşamaların özeti: ilk / son ölçümün en sık tarihi, ara testlerin ayları. */
-function tdxStageInfo(athletes){
-  const F=new Map(),Lm=new Map(),I=new Set();let multi=0;
-  (athletes||[]).forEach(a=>{const ds=[...new Set((a.tests||[]).filter(t=>t&&t.date).map(t=>t.date))].sort();
+/* tdBuild'in seri süzgeci: sezon aralığındaki ölçümlerden İLK ve SON test (stg F / L; n0: aralıktaki
+   farklı test günü sayısı). Aynı günün birden çok kaydı tek test günü sayılır (günün son kaydı);
+   aralıkta tek test günü olan sporcunun değeri ilk test olarak kalır, değişimi yok. */
+function tdxPick(win){
+  return s=>{
+    const w=win?s.filter(e=>e.d>=win.a&&e.d<=win.b):s;
+    if(!w.length)return[];
+    const nd=new Set(w.map(e=>e.d)).size,a=w[0],b=w[w.length-1];
+    if(nd<2)return[{...b,n0:1,stg:'F'}];
+    return[{...a,n0:nd,stg:'F'},{...b,n0:nd,stg:'L'}];};
+}
+/* Bir sporcunun sezon aralığındaki test günleri ve aralık dışında kalan kayıt sayısı. */
+function tdxDays(a,win){
+  const all=(a.tests||[]).filter(t=>t&&t.date);
+  const inn=all.filter(t=>!win||(t.date>=win.a&&t.date<=win.b));
+  return{ds:[...new Set(inn.map(t=>t.date))].sort(),out:all.length-inn.length};
+}
+/* Pencere için özet: ilk / son test gününün en sık tarihi, iki test günü olan sporcu, aralık dışı kayıt. */
+function tdxSeasonInfo(athletes,win){
+  const F=new Map(),Lm=new Map();let multi=0,out=0,inn=0;
+  (athletes||[]).forEach(a=>{const{ds,out:o}=tdxDays(a,win);out+=o;inn+=ds.length;
     if(!ds.length)return;if(ds.length>1)multi++;
-    F.set(ds[0],(F.get(ds[0])||0)+1);if(ds.length>1)Lm.set(ds[ds.length-1],(Lm.get(ds[ds.length-1])||0)+1);
-    ds.slice(1,-1).forEach(d=>I.add(d.slice(0,7)));});
+    F.set(ds[0],(F.get(ds[0])||0)+1);if(ds.length>1)Lm.set(ds[ds.length-1],(Lm.get(ds[ds.length-1])||0)+1);});
   const top=m=>[...m.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||null;
-  return{first:top(F),last:top(Lm),mids:[...I].sort(),multi};
+  return{first:top(F),last:top(Lm),multi,out,inn};
 }
 
 /* ═════════════ ÇIKTI ═════════════ */
-async function tdExcelExport({athletes,setup,ids,sheets,coach,stg,Lx}){
+async function tdExcelExport({athletes,setup,ids,sheets,coach,Lx}){
   await needLibs('exceljs');
   const L=Lx,tr=Lx('tr','en')==='tr';
   const up=s=>String(s).toLocaleUpperCase(tr?'tr':'en');
-  /* Mesafe adları ("20m", "0-5 m") büyük harfe çevrilmez: "M" metre okunmaz. */
-  const ML=tr?MN_TR:MN_EN;
+  const low=s=>String(s).toLocaleLowerCase(tr?'tr':'en');
+  const ML=tr?MN_TR:MN_EN,MS=tr?_MN_TR_S:_MN_EN_S;
   const longDate=s=>{const[y,m,d]=s.split('-').map(Number);return`${d} ${ML[m-1]} ${y}`;};
   const team=setup.teamName||L('Takım','Team');
   const sel=new Set(ids);
-  const stages=['F','I','L'].filter(k=>stg&&stg[k]);
-  if(stages.length<2)throw new Error(L('Değişim için en az iki aşama seç (ilk, ara, son test).','Pick at least two stages (first, mid, latest test) for a change.'));
+  const win=tdxSeason(setup);
   const roster=[...athletes].sort(byAthleteName);
-  const model=tdBuild(roster,tdItems().filter(m=>sel.has(m.id)),tdxStagePick(stg));
-  const moLbl=mo=>{const[y,m]=mo.split('-').map(Number);return`${ML[m-1]} ${y}`;};
+  const model=tdBuild(roster,tdItems().filter(m=>sel.has(m.id)),tdxPick(win));
+  const moLong=mo=>{const[y,m]=mo.split('-').map(Number);return`${ML[m-1]} ${y}`;};
   const moOf=d=>String(d||'').slice(0,7);
   const ddot=d=>fd(d).replace(/\//g,'.');
-  /* Değişimin iki ucu: seçilen en erken ve en geç aşama. */
-  const sA=stages[0],sB=stages[stages.length-1];
-  const STN={F:L('İlk test','First test'),I:L('Ara test','Mid test'),L:L('Son test','Latest test')};
-  const nameA=sA==='I'?L('İlk ara test','First mid test'):STN[sA],nameB=sB==='I'?L('Son ara test','Last mid test'):STN[sB];
-  const chain=stages.map(k=>k==='I'?L('Ara testler','Mid tests'):STN[k]).join(' → ');
-  /* Satır, değişimin son ucunda ölçülmüş mü (sıralamaya girer) — yoksa en altta. */
-  const atEnd=rr=>rr.s.length>=2||rr.last.stg===sB||rr.last.n0<2;
-  /* Değer sütunları: seçilen aşamalar; ara testler ay ay. Bütün satırlar aynı tarihteyse başlıkta tarih. */
-  const colsFor=es=>{const c=[];
-    if(stg.F)c.push({k:'F'});
-    if(stg.I)[...new Set(es.filter(e=>e.stg==='I').map(e=>moOf(e.d)))].sort().forEach(mo=>c.push({k:'I',mo}));
-    if(stg.L)c.push({k:'L'});
-    c.forEach(x=>{const ds=[...new Set(es.filter(e=>e.stg===x.k&&(x.k!=='I'||moOf(e.d)===x.mo)).map(e=>e.d))];x.date=ds.length===1?ds[0]:null;});
-    return c;};
-  const colIx=(cols,e)=>cols.findIndex(x=>x.k===e.stg&&(x.k!=='I'||x.mo===moOf(e.d)));
-  const colHead=x=>x.k==='I'?L(`ARA TEST\n${moLbl(x.mo)}`,`MID TEST\n${moLbl(x.mo)}`)
-    :(x.k==='F'?L('İLK TEST','FIRST TEST'):L('SON TEST','LATEST TEST'))+(x.date?`\n${ddot(x.date)}`:'');
+  const nameA=L('İlk test','First test'),nameB=L('Son test','Latest test');
+  const M=model.M.filter(x=>x.n>0);
+  if(!M.length)throw new Error(win?L('Seçilen testlerde sezon aralığında ölçüm yok.','The selected tests have no measurements in the season window.')
+    :L('Seçilen testlerde ölçüm yok.','The selected tests have no measurements.'));
+  /* Sütun başlığının tarihi: hepsi aynı günse o gün; değilse sütunun ağırlıklı ayları (girişlerin en
+     az beşte biri; tek sporcunun sayfasında yarısı) "Tem/Ağu 2026" biçiminde. O ayların dışında kalan
+     değer italik ve notlu yazılır. */
+  const colMeta=(es,share=.2)=>{
+    if(!es.length)return{lbl:'',keep:new Set()};
+    const ds=[...new Set(es.map(e=>e.d))];
+    const cnt=new Map();es.forEach(e=>{const mo=moOf(e.d);cnt.set(mo,(cnt.get(mo)||0)+1);});
+    let keep=[...cnt.entries()].filter(([,c])=>c>=es.length*share).map(([mo])=>mo).sort();
+    if(!keep.length)keep=[[...cnt.entries()].sort((a,b)=>b[1]-a[1])[0][0]];
+    if(ds.length===1)return{lbl:ddot(ds[0]),keep:new Set(keep)};
+    const ym=keep.map(mo=>mo.split('-').map(Number));
+    let lbl;
+    if(ym.length>3)lbl=ym[0][0]===ym[ym.length-1][0]?`${MS[ym[0][1]-1]}–${MS[ym[ym.length-1][1]-1]} ${ym[0][0]}`
+      :`${MS[ym[0][1]-1]} ${ym[0][0]}–${MS[ym[ym.length-1][1]-1]} ${ym[ym.length-1][0]}`;
+    else{const ys=[...new Set(ym.map(x=>x[0]))];
+      lbl=ys.map(y=>`${ym.filter(x=>x[0]===y).map(x=>MS[x[1]-1]).join('/')} ${y}`).join(' / ');}
+    return{lbl,keep:new Set(keep)};};
+  const colsFor=(es,share)=>['F','L'].map(k=>({k,...colMeta(es.filter(e=>e.stg===k),share)}));
+  const colIx=(cols,e)=>cols.findIndex(x=>x.k===e.stg);
+  const colHead=x=>(x.k==='F'?L('İLK TEST','FIRST TEST'):L('SON TEST','LATEST TEST'))+(x.lbl?`\n${x.lbl}`:'');
+  const offNote=(col,e)=>col.keep.size&&!col.keep.has(moOf(e.d))
+    ?L(`Ölçüm tarihi: ${ddot(e.d)}\nSütunun aylarından farklı bir günde alındı.`,`Measured on ${ddot(e.d)}\nA different day from the column's months.`):null;
   /* Değişimi olmayan satırın durumu. */
   const stTxt=(rr,sc)=>{
     if(rr.g!=null)return tdxState(L,rr.g,sc);
     if(rr.s.length>=2)return{t:L('İlk değer 0 · % yok','First value 0 · no %'),fc:TDX.muted};
-    if(rr.last.n0<2)return{t:L('Tek test','Single test'),fc:TDX.muted};
-    return{t:rr.last.stg===sA?L(`${nameB} yok`,`No ${nameB.toLowerCase()}`):L(`${nameA} yok`,`No ${nameA.toLowerCase()}`),fc:TDX.muted};};
-  const M=model.M.filter(x=>x.n>0);
-  if(!M.length)throw new Error(L('Seçilen testlerde ölçüm yok.','The selected tests have no measurements.'));
+    return{t:L('Sezonda tek test','One test this season'),fc:TDX.muted};};
   const hl=tdHeadline(model);
   const cats=model.cats.filter(c=>c.ms.some(x=>x.n>0));
   const catOf=id=>cats.find(c=>c.g.id===id);
   const catLbl=g=>L(g.tr,g.en);
   const nm=m=>L(m.tr,m.en);
-  const span=(()=>{const ds=model.M.flatMap(X=>X.per.flatMap(r=>r.s.map(e=>e.d))).sort();
-    return ds.length?`${chain}  ·  ${moLbl(moOf(ds[0]))} → ${moLbl(moOf(ds[ds.length-1]))}`:chain;})();
-  /* Her testin ondalığı ve karşılaştırılan sporcuların ilk / son ortalaması. */
+  const allDates=model.M.flatMap(X=>X.per.flatMap(r=>r.s.map(e=>e.d))).sort();
+  const span=allDates.length?(moOf(allDates[0])===moOf(allDates[allDates.length-1])?moLong(moOf(allDates[0]))
+    :`${moLong(moOf(allDates[0]))} → ${moLong(moOf(allDates[allDates.length-1]))}`):'';
+  const seasonTxt=win?L(`Sezon ${longDate(win.a)} → ${longDate(win.b)}`,`Season ${longDate(win.a)} → ${longDate(win.b)}`)
+    :L('Sezon tarihi yok · bütün kayıtlar','No season dates · all records');
+  /* Her testin ondalığı, karşılaştırılan sporcuların ilk / son ortalaması ve ısı ölçeği. */
   const info=new Map(M.map(X=>{
     const vals=X.per.flatMap(r=>r.s.map(x=>x.v)),dec=tdxDec(X.m,vals);
     const gs=X.per.filter(r=>r.g!=null);
     const fAvg=tdxMean(gs.map(r=>r.first.v)),lAvg=tdxMean(gs.map(r=>r.last.v));
-    return[X.m.id,{dec,adec:Math.max(dec,1),gs,fAvg,lAvg,same:X.cmp-X.up-X.dn}];}));
+    return[X.m.id,{dec,adec:Math.max(dec,1),gs,fAvg,lAvg,same:X.cmp-X.up-X.dn,cap:tdxCap(gs.map(r=>r.g)),
+      avgRaw:tdxRaw(X.m,X.avg)}];}));
+  const athOf=new Map(model.ath.map(x=>[x.a.id,x]));
+  const rowsAll=roster.filter(a=>M.some(X=>X.by.has(a.id)));
+  /* Sporcu adı (lacivert kalın) + forma no ve pozisyon (gri); notunda sezondaki test günleri. */
+  const tag=a=>[a.number!=null&&a.number!==''?`#${a.number}`:'',a.position||''].filter(Boolean).join(' ');
+  const athCell=(a,sz=11.5)=>tdxRich({text:a.name||'—',b:true,sz},{text:tag(a)?`  ${tag(a)}`:'',fc:TDX.dim,sz:sz-1});
+  const athNote=a=>{const{ds,out}=tdxDays(a,win);
+    return[a.name||'—',L(`Sezondaki test günü: ${ds.length}`,`Test days this season: ${ds.length}`),
+      ds.length?L(`İlk test: ${ddot(ds[0])}`,`First test: ${ddot(ds[0])}`):'',
+      ds.length>1?L(`Son test: ${ddot(ds[ds.length-1])}`,`Latest test: ${ddot(ds[ds.length-1])}`):'',
+      out?L(`Sezon dışı ${out} kayıt çıktıya girmedi.`,`${out} records outside the season are not included.`):''].filter(Boolean).join('\n');};
 
   const wb=new ExcelJS.Workbook();
   wb.creator=coach||team;wb.lastModifiedBy=coach||team;wb.created=new Date();wb.modified=new Date();
   wb.title=`${team} · ${L('Takım Verileri','Team Data')}`;wb.company=setup.clubName||team;
   const ctx={L,team,coach,today:longDate(fmt(today)),logo:await tdxLogo(setup),logoId:null};
   if(ctx.logo)ctx.logoId=wb.addImage({base64:ctx.logo.url,extension:'png'});
-  const eyebrow=x=>up([L('Takım Verileri','Team Data'),team,x].filter(Boolean).join(' · '));
+  const eyebrow=up([L('Takım Verileri','Team Data'),team].filter(Boolean).join(' · '));
   const used=new Set();
-  
+  const legendRow=(ws,r,runs,h=20)=>{tdxRow(ws,r,h);tdxArea(ws,r,2,r,ws._tdxW.length,tdxRich(...runs),{bg:TDX.page,edges:'',wrap:true});};
+  const noteRow=(ws,r,t)=>{const px=ws._tdxW.slice(1).reduce((a,w)=>a+tdxPx(w),0);
+    tdxRow(ws,r,Math.max(18,Math.ceil(t.length*5.3/Math.max(200,px-20))*12.5+6));
+    tdxArea(ws,r,2,r,ws._tdxW.length,t,{bg:TDX.page,fc:TDX.muted,sz:8.5,wrap:true,edges:'',va:'top'});};
+  const heatTxt=L('ton: değişimin büyüklüğü, en koyusu %5 (değişimi büyük testte olağan değişimin 1,5 katı)','shade: size of the change, darkest at 5% (on tests with large changes 1.5× the typical change)');
+
   /* ─── 1 · ÖZET ─── */
   {
-    const W=[30,8,17,10,14,11,11,11,13,10,9,11,12];
+    const W=[TDX_M,30,8,16,10,14,11,11,11,13,10,9,11,12];
     const ws=tdxSheet(wb,tdxSheetName(L('Özet','Summary'),used),W,TDX.lime);
     const n=W.length;
-    let r=tdxBand(ws,ctx,{eyebrow:eyebrow(''),title:L(`Takımın gelişimi · ${nameA} → ${nameB}`,`How the squad developed · ${nameA} → ${nameB}`),
-      sub:[span,L(`${M.length} test seçildi`,`${M.length} tests selected`)].filter(Boolean).join('  ·  ')});
+    let r=tdxBand(ws,ctx,{eyebrow,title:L(`Takımın gelişimi · ${nameA} → ${nameB}`,`How the squad developed · ${nameA} → ${nameB}`),
+      sub:[seasonTxt,span,L(`${M.length} test · ${rowsAll.length} sporcu`,`${M.length} tests · ${rowsAll.length} athletes`)].filter(Boolean).join('  ·  ')});
     /* Dört gösterge */
     const sp=tdxSpans(W,4);tdxTileRows(ws,r);
     const best=hl.bestCat,weak=hl.weakCat&&hl.weakCat!==hl.bestCat?hl.weakCat:null;
-    tdxTile(ws,r,sp[0][0],sp[0][1],{label:L('GELİŞEN ÖLÇÜM','IMPROVED MEASURES'),lime:true,
-      value:hl.allPct==null?'—':tdxRich({text:hl.allPct,fc:TDX.ink,sz:22,b:true},{text:'%',fc:'3A4A00',sz:12,b:true}),
+    tdxTile(ws,r,sp[0][0],sp[0][1],{label:L('GELİŞEN ÖLÇÜM','IMPROVED MEASURES'),key:true,
+      value:hl.allPct==null?'—':tdxRich({text:hl.allPct,sz:22,b:true},{text:'%',fc:TDX.muted,sz:12,b:true}),
       bar:tdxBar(model.up,model.same,model.dn),
       sub:model.cmp?L(`${model.up} gelişti · ${model.same} aynı · ${model.dn} geriledi`,`${model.up} up · ${model.same} same · ${model.dn} down`):L('ikinci test girilince hesaplanır','needs a second test')});
     tdxTile(ws,r,sp[1][0],sp[1][1],{label:L('EN GÜÇLÜ ALAN','STRONGEST AREA'),value:best?tdxRich({text:catLbl(best.g),sz:15,b:true}):'—',
@@ -350,62 +421,68 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,stg,Lx}){
         value:c.scored?(c.pct==null?tdxRich({text:'—',sz:20,b:true}):tdxRich({text:c.pct,sz:20,b:true},{text:'%',fc:TDX.muted,sz:11,b:true},{text:'  '+L('gelişen','improved'),fc:TDX.muted,sz:9,b:true}))
           :tdxRich({text:c.ath,sz:20,b:true},{text:'  '+L('sporcu ölçüldü','measured'),fc:TDX.muted,sz:9,b:true}),
         bar:c.scored?tdxBar(c.up,c.same,c.dn,16):null,
-        sub:c.scored?(c.cmp?L(`${c.ms.length} test · ${c.up}/${c.cmp} karşılaştırma`,`${c.ms.length} tests · ${c.up}/${c.cmp} comparisons`):L('ikinci test bekleniyor','awaiting a second test'))
-          :L(`${c.ms.length} ölçü · toplama girmez`,`${c.ms.length} measures · not in totals`)});});
+        sub:c.scored?(c.cmp?L(`${c.ms.filter(x=>x.n>0).length} test · ${c.up}/${c.cmp} karşılaştırma`,`${c.ms.filter(x=>x.n>0).length} test${c.ms.filter(x=>x.n>0).length===1?'':'s'} · ${c.up}/${c.cmp} comparisons`):L('ikinci test bekleniyor','awaiting a second test'))
+          :L(`${c.ms.filter(x=>x.n>0).length} ölçü · toplama girmez`,`${c.ms.filter(x=>x.n>0).length} measures · not in totals`)});});
     r+=4;tdxGapRow(ws,r++,14);
     /* Test test takımın değişimi */
     r=tdxSection(ws,r,L('Test özeti · takımın değişimi','Test summary · how the squad changed'),
-      L(`Her satır bir test. ${nameA} / ${nameB} ortalaması: iki uçta da ölçülen (karşılaştırılabilen) sporcuların ortalaması. Takım değişimi: bu sporcuların kendi ${nameA.toLocaleLowerCase('tr')} → ${nameB.toLocaleLowerCase('tr')} değişimlerinin ortalaması, yön düzeltilmiş (artı her zaman gelişme). Ekrandaki "Takım ort. değişim" ile aynı sayıdır.`,
-        `One row per test. ${nameA} / ${nameB} average: mean of the athletes measured at both ends (comparable). Squad change: the mean of those athletes\' own ${nameA.toLowerCase()} → ${nameB.toLowerCase()} changes, direction-corrected (plus is always improvement). Same number as "Team avg. change" on screen.`));
-    tdxHead(ws,r,[[1,1,L('TEST','TEST'),'left'],[2,2,L('BİRİM','UNIT')],[3,3,L('YÖN','DIRECTION')],[4,4,L('ÖLÇÜLEN','MEASURED')],[5,5,L('KARŞILAŞTIRMA','COMPARED')],
-      [6,6,`${up(nameA)} ${L('ORT.','AVG')}`],[7,7,`${up(nameB)} ${L('ORT.','AVG')}`],[8,8,L('FARK','DIFFERENCE')],[9,9,L('TAKIM DEĞİŞİMİ','SQUAD CHANGE')],
-      [10,10,L('GELİŞEN','IMPROVED')],[11,11,L('AYNI','SAME')],[12,12,L('GERİLEYEN','DECLINED')],[13,13,L('GELİŞEN ORANI','IMPROVED RATE')]],34);
-    ws.getCell(r,9).fill=tdxFill(TDX.lime);ws.getCell(r,9).font=tdxFont({fc:TDX.ink,sz:8,b:true});
+      L(`Her satır bir test. ${nameA} / ${nameB} ortalaması: sezon aralığında iki testi de olan (karşılaştırılabilen) sporcuların ortalaması. Takım değişimi: bu sporcuların kendi ilk → son test değişimlerinin ortalaması; gerçek değişimdir, rengi gelişmeyi (yeşil) ya da gerilemeyi (kırmızı) gösterir.`,
+        `One row per test. ${nameA} / ${nameB} average: mean of the athletes with both tests in the season window (comparable). Squad change: the mean of those athletes' own first → latest changes; it is the actual change, its colour shows improvement (green) or decline (red).`));
+    tdxHead(ws,r,[[2,2,L('TEST','TEST'),'left'],[3,3,L('BİRİM','UNIT')],[4,4,L('YÖN','DIRECTION')],[5,5,L('ÖLÇÜLEN','MEASURED')],[6,6,L('KARŞILAŞTIRMA','COMPARED')],
+      [7,7,`${up(nameA)} ${L('ORT.','AVG')}`,null,'sub'],[8,8,`${up(nameB)} ${L('ORT.','AVG')}`,null,'sub'],[9,9,L('FARK','DIFFERENCE'),null,'sub'],[10,10,L('TAKIM DEĞİŞİMİ','SQUAD CHANGE'),null,'key'],
+      [11,11,L('GELİŞEN','IMPROVED')],[12,12,L('AYNI','SAME')],[13,13,L('GERİLEYEN','DECLINED')],[14,14,L('GELİŞEN ORANI','IMPROVED RATE')]],36);
     r++;
     cats.forEach(c=>{
       tdxRow(ws,r,22);
-      tdxArea(ws,r,1,r,8,up(catLbl(c.g)),{bg:TDX.tileH,fc:TDX.text,sz:9,b:true,ind:1});
-      tdxArea(ws,r,9,r,n,c.scored?(c.cmp?L(`%${c.pct} gelişen · ${c.up}/${c.cmp} karşılaştırma`,`${c.pct}% improved · ${c.up}/${c.cmp} comparisons`):L('ikinci test bekleniyor','awaiting a second test'))
-        :L(`${c.ath} sporcu ölçüldü · gelişim toplamına girmez`,`${c.ath} athletes measured · not in improvement totals`),{bg:TDX.tileH,fc:TDX.muted,sz:9,al:'right',ind:1});
+      tdxArea(ws,r,2,r,9,up(catLbl(c.g)),{bg:TDX.sub,fc:TDX.ink,sz:9,b:true,ind:1});
+      tdxArea(ws,r,10,r,n,c.scored?(c.cmp?L(`%${c.pct} gelişen · ${c.up}/${c.cmp} karşılaştırma`,`${c.pct}% improved · ${c.up}/${c.cmp} comparisons`):L('ikinci test bekleniyor','awaiting a second test'))
+        :L(`${c.ath} sporcu ölçüldü · gelişim toplamına girmez`,`${c.ath} athletes measured · not in improvement totals`),{bg:TDX.sub,fc:TDX.text2,sz:9,al:'right',ind:1});
       r++;
-      c.ms.filter(X=>X.n>0).forEach(X=>{const m=X.m,I=info.get(m.id),cmp=X.cmp>0,sc=!!m.dir;
-        tdxRow(ws,r,21);
-        tdxPut(ws,r,1,nm(m)+(m.note?`  (${L(m.note[0],m.note[1])})`:''),{b:true,ind:1,sz:9.5});
-        if(m.note){const cell=ws.getCell(r,1);cell.value=tdxRich({text:nm(m),b:true,sz:9.5},{text:`  ${L(m.note[0],m.note[1])}`,fc:TDX.muted,sz:8});}
-        tdxPut(ws,r,2,m.u||'—',{al:'center',fc:TDX.text2,sz:9});
-        tdxPut(ws,r,3,tdxDirTxt(L,m),{al:'center',fc:m.dir?TDX.text2:TDX.muted,sz:8.5});
-        tdxPut(ws,r,4,X.n,{al:'center'});
-        tdxPut(ws,r,5,X.cmp,{al:'center',fc:cmp?TDX.text:TDX.muted});
-        tdxPut(ws,r,6,cmp?I.fAvg:'—',{al:'center',fmt:tdxNumFmt(I.adec),fc:TDX.text2});
-        tdxPut(ws,r,7,cmp?I.lAvg:'—',{al:'center',fmt:tdxNumFmt(I.adec),b:true});
-        tdxPut(ws,r,8,cmp?I.lAvg-I.fAvg:'—',{al:'center',fmt:tdxSignFmt(I.adec),fc:TDX.text2});
-        tdxPut(ws,r,9,cmp?X.avg/100:'—',{al:'center',fmt:TDX_PCT,b:true,bg:cmp?tdxTierBg(m,X.avg):TDX.panel,fc:cmp?TDX.text:TDX.muted});
-        tdxPut(ws,r,10,sc&&cmp?X.up:'—',{al:'center',fc:sc&&X.up?TDX.up:TDX.muted,b:sc&&X.up>0});
-        tdxPut(ws,r,11,sc&&cmp?I.same:'—',{al:'center',fc:TDX.muted});
-        tdxPut(ws,r,12,sc&&cmp?X.dn:'—',{al:'center',fc:sc&&X.dn?TDX.dn:TDX.muted,b:sc&&X.dn>0});
-        tdxPut(ws,r,13,sc&&cmp?X.up/X.cmp:'—',{al:'center',fmt:'0%',b:true,fc:sc&&cmp?TDX.text:TDX.muted});
+      c.ms.filter(X=>X.n>0).forEach((X,i)=>{const m=X.m,I=info.get(m.id),cmp=X.cmp>0,sc=!!m.dir,bg=tdxZebra(i),D={...TDX_D,bg};
+        tdxRow(ws,r,22);
+        tdxPut(ws,r,2,m.note?tdxRich({text:nm(m),b:true,sz:10},{text:`  ${L(m.note[0],m.note[1])}`,fc:TDX.dim,sz:8}):nm(m),{...D,b:true,ind:1});
+        tdxPut(ws,r,3,m.u||'—',{...D,al:'center',fc:TDX.text2,sz:9});
+        tdxPut(ws,r,4,tdxDirTxt(L,m),{...D,al:'center',fc:m.dir?TDX.text2:TDX.dim,sz:8.5});
+        tdxPut(ws,r,5,X.n,{...D,al:'center'});
+        tdxPut(ws,r,6,X.cmp,{...D,al:'center',fc:cmp?TDX.navy:TDX.dim});
+        tdxPut(ws,r,7,cmp?I.fAvg:'—',{...D,al:'center',fmt:tdxNumFmt(I.adec),fc:TDX.text2});
+        tdxPut(ws,r,8,cmp?I.lAvg:'—',{...D,al:'center',fmt:tdxNumFmt(I.adec),b:true});
+        tdxPut(ws,r,9,cmp?I.lAvg-I.fAvg:'—',{...D,al:'center',fmt:tdxSignFmt(I.adec),fc:TDX.text2});
+        tdxPut(ws,r,10,cmp?I.avgRaw/100:'—',{...D,al:'center',fmt:TDX_PCT,b:true,bg:cmp?tdxHeat(X.avg,I.cap,bg):bg,fc:cmp?TDX.ink:TDX.dim});
+        tdxPut(ws,r,11,sc&&cmp?X.up:'—',{...D,al:'center',fc:sc&&X.up?TDX.up:TDX.dim,b:sc&&X.up>0});
+        tdxPut(ws,r,12,sc&&cmp?I.same:'—',{...D,al:'center',fc:TDX.muted});
+        tdxPut(ws,r,13,sc&&cmp?X.dn:'—',{...D,al:'center',fc:sc&&X.dn?TDX.dn:TDX.dim,b:sc&&X.dn>0});
+        tdxPut(ws,r,14,sc&&cmp?X.up/X.cmp:'—',{...D,al:'center',fmt:'0%',b:true,bg:sc&&cmp?tdxMix(TDX.posF,bg,X.up/X.cmp*.8):bg,fc:sc&&cmp?TDX.ink:TDX.dim});
         r++;});
     });
-    /* Genel toplam */
-    tdxRow(ws,r,24);
-    tdxArea(ws,r,1,r,9,L('Bütün seçilen testler · gelişim toplamına girenler (yönü olan, antropometri hariç)','All selected tests · those counted towards development (with a direction, anthropometry excluded)'),{bg:TDX.tile,fc:TDX.text2,sz:9,b:true,ind:1});
-    tdxPut(ws,r,10,model.cmp?model.up:'—',{bg:TDX.tile,al:'center',b:true,fc:TDX.up});
-    tdxPut(ws,r,11,model.cmp?model.same:'—',{bg:TDX.tile,al:'center',fc:TDX.muted});
-    tdxPut(ws,r,12,model.cmp?model.dn:'—',{bg:TDX.tile,al:'center',b:true,fc:TDX.dn});
-    tdxPut(ws,r,13,model.cmp?model.up/model.cmp:'—',{bg:TDX.lime,al:'center',b:true,fc:TDX.ink,fmt:'0%'});
-    r++;tdxGapRow(ws,r++,16);
+    /* Genel toplam — koyu şerit */
+    tdxRow(ws,r,26);
+    tdxArea(ws,r,2,r,10,L('Bütün seçilen testler · gelişim toplamına girenler (yönü olan, antropometri hariç)','All selected tests · those counted towards development (with a direction, anthropometry excluded)'),{bg:TDX.ink,fc:TDX.onInk,sz:9,b:true,ind:1});
+    tdxPut(ws,r,11,model.cmp?model.up:'—',{bg:TDX.ink,al:'center',b:true,fc:TDX.green});
+    tdxPut(ws,r,12,model.cmp?model.same:'—',{bg:TDX.ink,al:'center',fc:TDX.onInk2});
+    tdxPut(ws,r,13,model.cmp?model.dn:'—',{bg:TDX.ink,al:'center',b:true,fc:TDX.negF});
+    tdxPut(ws,r,14,model.cmp?model.up/model.cmp:'—',{bg:TDX.lime,al:'center',b:true,fc:TDX.ink,fmt:'0%'});
+    r++;
+    legendRow(ws,r++,[...tdxHeatKey(L),{text:`   ·   ${heatTxt}`,fc:TDX.dim,sz:8.5}]);
+    tdxGapRow(ws,r++,12);
     /* Hesap notları */
     r=tdxSection(ws,r,L('Yüzdeler nasıl hesaplandı?','How the percentages are calculated'));
-    [L(`Değişim % = (son − ilk) ÷ |ilk| × 100, sporcunun kendi ${nameA.toLocaleLowerCase('tr')} ile ${nameB.toLocaleLowerCase('tr')} arasında (bu çıktının aşamaları: ${chain}). İlk test sporcunun o ölçüdeki ilk kaydı, son test en son kaydı, ara testler aradakilerdir.`+' Düşük değerin daha iyi olduğu testlerde (sprint ve çeviklik süreleri, fark / asimetri, yağ oranı) işaret çevrilir: artı her zaman gelişme, eksi gerilemedir.',
-       `Change % = (end − start) ÷ |start| × 100, between the athlete\'s own ${nameA.toLowerCase()} and ${nameB.toLowerCase()} (stages in this export: ${chain}). The first test is the athlete\'s first record of that measure, the latest their most recent, mid tests the ones between.`+' Where lower is better (sprint and agility times, gaps / asymmetry, body fat) the sign is flipped: plus is always improvement, minus is decline.'),
-     L('Takım değişimi = o testte iki uçta da ölçülen sporcuların değişim yüzdelerinin ortalaması. Tek ölçümü kalan sporcu değişime girmez; değeri tabloda görünür.',
-       'Squad change = the mean of the change percentages of the athletes measured at both ends. An athlete left with a single value is not in the change; the value still shows in the tables.'),
-     L('Gelişen oranı = gelişen karşılaştırma ÷ karşılaştırılabilen ölçüm. Kategori, genel ve sporcu toplamlarında % ortalaması yerine bu oran kullanılır: 3 üzerinden puanlanan bir testte 2 → 3 = +%50 olur ve yüzdelerin ortalamasını şişirir; "kaç ölçümde gelişti" her testte aynı anlamı taşır.',
-       'Improved rate = improved comparisons ÷ comparable measures. Category, overall and athlete totals use this rate instead of an average of percentages: on a test scored out of 3, 2 → 3 is +50% and inflates an average; "in how many measures did it improve" means the same on every test.'),
-     L('Antropometri ölçüleri (boy, kilo, kulaç…) gelişim toplamlarına girmez; değişimleri nötr gösterilir. Yüzdeler ekrandaki gibi 0,1 puana yuvarlanır; test ve sporcu sayfalarında "Fark" ve "Değişim %" hücreleri formüldür, tıklayıp hesabı görebilirsiniz.',
-       'Anthropometry (height, weight, wingspan…) is not counted in development totals; its changes are shown neutral. Percentages are rounded to 0.1 as on screen; on the test and athlete sheets the "Difference" and "Change %" cells are formulas you can click to see the calculation.')]
-      .forEach((t,i)=>{const px=W.reduce((a,w)=>a+tdxPx(w),0);const lines=Math.ceil(t.length*5.5/(px-40));tdxRow(ws,r,lines*12.5+8);
-        tdxArea(ws,r,1,r,n,tdxRich({text:`${i+1}   `,fc:TDX.limeD,b:true,sz:9},{text:t,fc:TDX.text2,sz:9}),{bg:TDX.panel,wrap:true,ind:1});r++;});
+    const notes=[
+      win?L(`İlk ve son test, Sezon sekmesindeki faz tarihlerinin belirlediği sezon aralığından (${longDate(win.a)} → ${longDate(win.b)}) alınır: sporcunun o ölçüdeki aralık içindeki ilk kaydı ilk test, en son kaydı son testtir. Aralık dışındaki kayıtlar (önceki sezon ya da ileri tarih) çıktıya girmez; aralıkta tek test günü olan sporcunun değeri yalnız İlk test sütununda görünür.`,
+          `The first and latest test are taken from the season window set by the phase dates on the Season tab (${longDate(win.a)} → ${longDate(win.b)}): the athlete's first record of the measure inside the window is the first test, the most recent the latest. Records outside the window (an earlier season or a future date) are left out; an athlete with a single test day in the window shows only in the First test column.`)
+        :L('Sezon sekmesinde faz tarihi olmadığı için bütün test kayıtları kullanıldı: sporcunun o ölçüdeki ilk kaydı ilk test, en son kaydı son testtir.','The Season tab has no phase dates, so every test record was used: the athlete\'s first record of the measure is the first test, the most recent the latest.'),
+      L('Değişim % = (son − ilk) ÷ |ilk| × 100 — gerçek değişimdir, işareti çevrilmez (yağ oranı 25,3 → 18,1 = −%28,5). Renk yönü söyler: yeşil gelişme, kırmızı gerileme. Düşük değerin daha iyi olduğu (↓) testlerde — sprint ve çeviklik süreleri, fark / asimetri, yağ oranı — düşüş yeşildir; boy, kilo ve kulaçta artış yeşil gösterilir. Tonun koyuluğu değişimin büyüklüğüdür: en koyu ton %5\'te dolar, değişimleri büyük testlerde (yağ oranı gibi) testin olağan değişiminin 1,5 katında.',
+        'Change % = (latest − first) ÷ |first| × 100 — the actual change, its sign is not flipped (body fat 25.3 → 18.1 = −28.5%). The colour gives the direction: green improvement, red decline. Where lower is better (↓) — sprint and agility times, gaps / asymmetry, body fat — a fall is green; for height, weight and wingspan a rise shows green. The shade is the size of the change: darkest at 5%, or on tests with large changes (like body fat) at 1.5× the test\'s typical change.'),
+      L('Takım değişimi = o testte iki testi de olan sporcuların değişim yüzdelerinin ortalaması. Tek test günü olan sporcu değişime girmez; değeri tablolarda görünür.',
+        'Squad change = the mean of the change percentages of the athletes with both tests. An athlete with a single test day is not in the change; the value still shows in the tables.'),
+      L('Gelişen oranı = gelişen karşılaştırma ÷ karşılaştırılabilen ölçüm. Kategori, genel ve sporcu toplamlarında % ortalaması yerine bu oran kullanılır: 3 üzerinden puanlanan bir testte 2 → 3 = +%50 olur ve yüzdelerin ortalamasını şişirir; "kaç ölçümde gelişti" her testte aynı anlamı taşır.',
+        'Improved rate = improved comparisons ÷ comparable measures. Category, overall and athlete totals use this rate instead of an average of percentages: on a test scored out of 3, 2 → 3 is +50% and inflates an average; "in how many measures did it improve" means the same on every test.'),
+      L('Antropometri ölçüleri (boy, kilo, kulaç…) gelişim toplamlarına girmez. Yüzdeler ekrandaki gibi 0,1 puana yuvarlanır; test ve sporcu sayfalarında "Fark", "Değişim %" ve takım ortalaması hücreleri formüldür, tıklayıp hesabı görebilirsiniz. İtalik değer sütunun aylarından farklı bir günde alınmıştır (notunda tarihi); sporcu adının notunda sezondaki test günleri yazar.',
+        'Anthropometry (height, weight, wingspan…) is not counted in development totals. Percentages are rounded to 0.1 as on screen; on the test and athlete sheets the "Difference", "Change %" and squad average cells are formulas you can click to see the calculation. An italic value was taken on a day outside the column\'s months (its note gives the date); the note on an athlete\'s name lists their test days this season.')];
+    const px=W.slice(1).reduce((a,w)=>a+tdxPx(w),0);
+    notes.forEach((t,i)=>{tdxRow(ws,r,Math.ceil(t.length*5.5/(px-40))*12.5+10);
+      tdxArea(ws,r,2,r,n,tdxRich({text:`${i+1}   `,fc:TDX.green,b:true,sz:9.5},{text:t,fc:TDX.text2,sz:9}),{bg:i%2?TDX.page:TDX.soft,wrap:true,ind:1,edges:'',rule:true});r++;});
+    tdxFreeze(ws,0,0);
     ws.pageSetup.printArea=`A1:${ws.getColumn(n).letter}${r-1}`;
     tdxFooter(ws,ctx,L('Özet','Summary'));
   }
@@ -413,261 +490,256 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,stg,Lx}){
   /* ─── 2 · GELİŞİM HARİTASI ─── */
   if(sheets.map){
     const tw=M.length<=4?16:M.length<=6?14:M.length<=10?12:10.5;
-    const W=[26,...M.map(()=>tw),11,11];
+    const W=[TDX_M,30,...M.map(()=>tw),11,13];
     /* Birkaç testlik seçimde sayfa dar kalmasın: başlık bandı için sağa boş bir sütun. */
-    const wsum=W.reduce((t,w)=>t+w,0);if(wsum<112)W.push(112-wsum);
-    const ws=tdxSheet(wb,tdxSheetName(L('Gelişim Haritası','Development Map'),used),W,TDX.up);
-    const n=W.length,cG=M.length+2,cR=M.length+3;
-    let r=tdxBand(ws,ctx,{eyebrow:eyebrow(''),title:L('Gelişim haritası · sporcu × test','Development map · athlete × test'),
-      sub:L(`Hücre: sporcunun ${nameA.toLocaleLowerCase('tr')} → ${nameB.toLocaleLowerCase('tr')} değişimi, yön düzeltilmiş — artı her zaman gelişme.`,`Cell: the athlete\'s ${nameA.toLowerCase()} → ${nameB.toLowerCase()} change, direction-corrected — plus is always improvement.`)});
-    /* Lejant */
-    tdxRow(ws,r,20);
-    tdxArea(ws,r,1,r,n,tdxRich({text:L('geriledi  ','declined  '),fc:TDX.muted,sz:8.5},
-      {text:'██',fc:TDX_TIER.n3,sz:9},{text:'██',fc:TDX_TIER.n2,sz:9},{text:'██',fc:TDX_TIER.n1,sz:9},{text:'██',fc:TDX_TIER.z,sz:9},
-      {text:'██',fc:TDX_TIER.p1,sz:9},{text:'██',fc:TDX_TIER.p2,sz:9},{text:'██',fc:TDX_TIER.p3,sz:9},{text:L('  gelişti','  improved'),fc:TDX.muted,sz:8.5},
-      {text:L('      ton büyüklük: %2 ve %5 eşikleri   ·   gri italik: ','      shade is size: 2% and 5% steps   ·   grey italic: '),fc:TDX.dim,sz:8.5},
-      {text:L('tek ölçümü kalan değer ya da ilk değeri 0','single remaining value, or first value 0'),fc:TDX.muted,sz:8.5,i:true},
-      {text:L('   ·   antropometri nötr','   ·   anthropometry neutral'),fc:TDX.dim,sz:8.5}),{bg:TDX.page,edges:''});
-    r++;tdxGapRow(ws,r++,6);
-    /* Kategori satırı + test başlıkları */
-    const hc=r;tdxRow(ws,r,cats.some(ct=>ct.ms.filter(x=>x.n>0).length===1)?28:20);
-    tdxPut(ws,r,1,null,{bg:TDX.tile});
-    let c=2;cats.forEach(ct=>{const k=ct.ms.filter(x=>x.n>0).length;if(!k)return;
-      tdxArea(ws,r,c,r,c+k-1,up(catLbl(ct.g)),{bg:TDX.tileH,fc:TDX.text2,sz:8,b:true,al:'center',wrap:true});c+=k;});
-    tdxArea(ws,r,cG,r,cR,L('SPORCU TOPLAMI','ATHLETE TOTAL'),{bg:TDX.lime,fc:TDX.ink,sz:8,b:true,al:'center',wrap:true});
-    /* Test adı ve birimi ayrı satırlarda (birim küçük, gri). */
-    r++;tdxRow(ws,r,36);tdxRow(ws,r+1,15);
-    tdxArea(ws,r,1,r+1,1,L('SPORCU','ATHLETE'),{bg:TDX.tile,fc:TDX.muted,sz:8,b:true,ind:1,va:'bottom'});
-    M.forEach((X,i)=>{tdxPut(ws,r,2+i,nm(X.m),{bg:TDX.tile,fc:TDX.text,sz:8.5,b:true,al:'center',va:'bottom',wrap:true,edges:'tlr'});
-      tdxPut(ws,r+1,2+i,X.m.u||'',{bg:TDX.tile,fc:TDX.muted,sz:7.5,al:'center',va:'top',edges:'blr'});});
-    tdxArea(ws,r,cG,r+1,cG,L('GELİŞEN','IMPROVED'),{bg:TDX.tile,fc:TDX.muted,sz:8,b:true,al:'center',va:'bottom',wrap:true});
-    tdxArea(ws,r,cR,r+1,cR,L('GELİŞİM ORANI','IMPROVED RATE'),{bg:TDX.tile,fc:TDX.muted,sz:8,b:true,al:'center',va:'bottom',wrap:true});
-    r+=2;
+    const wsum=W.reduce((t,w)=>t+w,0);if(wsum<118)W.push(118-wsum);
+    const ws=tdxSheet(wb,tdxSheetName(L('Gelişim Haritası','Development Map'),used),W,TDX.green);
+    const n=W.length,cG=M.length+3,cR=M.length+4;
+    let r=tdxBand(ws,ctx,{eyebrow,title:L('Gelişim haritası · sporcu × test','Development map · athlete × test'),
+      sub:[L('Hücre: sporcunun ilk → son test değişimi','Cell: the athlete\'s first → latest test change'),seasonTxt,L(`${rowsAll.length} sporcu`,`${rowsAll.length} athletes`)].join('  ·  ')});
+    /* Kategori satırı (koyu) + test başlıkları (gri: ad, birim, yön) */
+    const hc=r;tdxRow(ws,r,cats.some(ct=>ct.ms.filter(x=>x.n>0).length===1)?30:24);
+    tdxArea(ws,r,2,r+1,2,L('SPORCU','ATHLETE'),{bg:TDX.ink,fc:TDX.onInk,sz:12,b:true,i:true,al:'center'});
+    let c=3;cats.forEach(ct=>{const k=ct.ms.filter(x=>x.n>0).length;if(!k)return;
+      tdxArea(ws,r,c,r,c+k-1,up(catLbl(ct.g)),{bg:TDX.ink,fc:TDX.onInk,sz:8.5,b:true,al:'center',wrap:true});c+=k;});
+    tdxArea(ws,r,cG,r,cR,L('SPORCU TOPLAMI','ATHLETE TOTAL'),{bg:TDX.ink,fc:TDX.onInk,sz:8.5,b:true,al:'center',wrap:true});
+    r++;tdxRow(ws,r,44);
+    M.forEach((X,i)=>tdxPut(ws,r,3+i,tdxRich({text:nm(X.m)+(X.m.u||X.m.dir==='lo'?'\n':''),b:true,sz:8.5,fc:TDX.ink},{text:`${X.m.u||''}${X.m.dir==='lo'?' ↓':''}`.trim(),fc:TDX.muted,sz:8}),
+      {bg:TDX.sub,al:'center',wrap:true}));
+    tdxPut(ws,r,cG,L('GELİŞEN','IMPROVED'),{bg:TDX.sub,fc:TDX.ink,sz:8.5,b:true,al:'center',wrap:true});
+    tdxPut(ws,r,cR,L('GELİŞİM\nORANI','IMPROVED\nRATE'),{bg:TDX.lime,fc:TDX.ink,sz:8.5,b:true,al:'center',wrap:true});
+    r++;
     const hdr=r-1;
-    const rows=roster.filter(a=>M.some(X=>X.by.has(a.id)));
-    const athOf=new Map(model.ath.map(x=>[x.a.id,x]));
     const top=hl.topAth&&hl.topAth.a.id;
-    rows.forEach(a=>{tdxRow(ws,r,21);
-      tdxPut(ws,r,1,tdxRich({text:a.name||'—',b:true,sz:9.5},{text:a.number?`  #${a.number}`:'',fc:TDX.muted,sz:8.5}),{ind:1});
-      M.forEach((X,i)=>{const rr=X.by.get(a.id),col=2+i,dec=info.get(X.m.id).dec;
-        if(!rr)return tdxPut(ws,r,col,'·',{al:'center',fc:TDX.dim});
-        if(rr.g==null)return tdxPut(ws,r,col,rr.last.v,{al:'center',fmt:tdxNumFmt(dec),fc:TDX.muted,i:true,sz:9});
-        tdxPut(ws,r,col,rr.g/100,{al:'center',fmt:TDX_PCT,bg:tdxTierBg(X.m,rr.g),b:Math.abs(rr.g)>=5&&!!X.m.dir});});
+    rowsAll.forEach((a,ri)=>{tdxRow(ws,r,22);const bg=tdxZebra(ri),D={...TDX_D,bg};
+      tdxPut(ws,r,2,athCell(a,10.5),{...D,ind:1,note:athNote(a)});
+      M.forEach((X,i)=>{const rr=X.by.get(a.id),col=3+i,I=info.get(X.m.id);
+        if(!rr)return tdxPut(ws,r,col,'·',{...D,al:'center',fc:TDX.dim});
+        if(rr.g==null)return tdxPut(ws,r,col,rr.last.v,{...D,al:'center',fmt:tdxNumFmt(I.dec),fc:TDX.dim,i:true,sz:9});
+        tdxPut(ws,r,col,tdxRaw(X.m,rr.g)/100,{...D,al:'center',fmt:TDX_PCT,bg:tdxHeat(rr.g,I.cap,bg),b:true,fc:TDX.ink});});
       const s=athOf.get(a.id)||{cmp:0,up:0};
-      tdxPut(ws,r,cG,s.cmp?`${s.up}/${s.cmp}`:'—',{al:'center',fc:s.cmp?TDX.text:TDX.muted,bg:TDX.tile});
+      tdxPut(ws,r,cG,s.cmp?`${s.up}/${s.cmp}`:'—',{...D,al:'center',fc:s.cmp?TDX.navy:TDX.dim});
       const isTop=a.id===top;
-      tdxPut(ws,r,cR,s.cmp?s.up/s.cmp:'—',{al:'center',fmt:'0%',b:true,bg:isTop?TDX.lime:s.cmp?tdxMix(TDX.up,TDX.page,.10+.40*(s.up/s.cmp)):TDX.tile,fc:isTop?TDX.ink:s.cmp?TDX.text:TDX.muted});
+      tdxPut(ws,r,cR,s.cmp?s.up/s.cmp:'—',{...D,al:'center',fmt:'0%',b:true,bg:isTop?TDX.lime:s.cmp?tdxMix(TDX.posF,bg,s.up/s.cmp*.85):bg,fc:s.cmp?TDX.ink:TDX.dim});
       r++;});
     /* Takım satırları */
-    const foot=(label,fn)=>{tdxRow(ws,r,22);tdxPut(ws,r,1,label,{bg:TDX.tileH,b:true,sz:9,ind:1});M.forEach((X,i)=>fn(X,2+i));};
-    foot(L('Takım ort. değişim','Team avg. change'),(X,col)=>X.cmp
-      ?tdxPut(ws,r,col,X.avg/100,{al:'center',fmt:TDX_PCT,b:true,bg:tdxTierBg(X.m,X.avg)})
-      :tdxPut(ws,r,col,'—',{al:'center',bg:TDX.tileH,fc:TDX.muted}));
-    tdxArea(ws,r,cG,r,cR,L('genel','overall'),{bg:TDX.tileH,fc:TDX.muted,sz:8,b:true,al:'center'});r++;
-    foot(L('Gelişen sporcu','Athletes improving'),(X,col)=>tdxPut(ws,r,col,X.m.dir&&X.cmp?`${X.up}/${X.cmp}`:'—',{al:'center',bg:TDX.tileH,fc:X.m.dir&&X.cmp?TDX.text:TDX.muted}));
-    tdxPut(ws,r,cG,model.cmp?`${model.up}/${model.cmp}`:'—',{al:'center',bg:TDX.tileH,b:true});
-    tdxPut(ws,r,cR,model.cmp?model.up/model.cmp:'—',{al:'center',fmt:'0%',bg:TDX.lime,fc:TDX.ink,b:true});r++;
-    foot(L('Ölçülen sporcu','Athletes measured'),(X,col)=>tdxPut(ws,r,col,X.n,{al:'center',bg:TDX.tileH,fc:TDX.text2}));
-    tdxPut(ws,r,cG,null,{bg:TDX.tileH});tdxPut(ws,r,cR,null,{bg:TDX.tileH});r++;
+    const foot=(label,first)=>{tdxRow(ws,r,22);tdxPut(ws,r,2,label,{bg:TDX.soft,b:true,sz:9,ind:1,edges:'lr',rule:true,top:first?TDX_INKRULE:undefined});};
+    const FS=first=>({bg:TDX.soft,al:'center',edges:'lr',rule:true,top:first?TDX_INKRULE:undefined});
+    foot(L('Takım ort. değişim','Team avg. change'),true);
+    M.forEach((X,i)=>{const I=info.get(X.m.id);X.cmp
+      ?tdxPut(ws,r,3+i,I.avgRaw/100,{...FS(true),fmt:TDX_PCT,b:true,bg:tdxHeat(X.avg,I.cap,TDX.soft),fc:TDX.ink})
+      :tdxPut(ws,r,3+i,'—',{...FS(true),fc:TDX.dim});});
+    tdxArea(ws,r,cG,r,cR,L('genel','overall'),{...FS(true),fc:TDX.muted,sz:8,b:true});r++;
+    foot(L('Gelişen sporcu','Athletes improving'));
+    M.forEach((X,i)=>tdxPut(ws,r,3+i,X.m.dir&&X.cmp?`${X.up}/${X.cmp}`:'—',{...FS(),fc:X.m.dir&&X.cmp?TDX.navy:TDX.dim}));
+    tdxPut(ws,r,cG,model.cmp?`${model.up}/${model.cmp}`:'—',{...FS(),b:true});
+    tdxPut(ws,r,cR,model.cmp?model.up/model.cmp:'—',{...FS(),fmt:'0%',bg:TDX.lime,fc:TDX.ink,b:true});r++;
+    foot(L('Ölçülen sporcu','Athletes measured'));
+    M.forEach((X,i)=>tdxPut(ws,r,3+i,X.n,{...FS(),fc:TDX.text2}));
+    tdxPut(ws,r,cG,null,FS());tdxPut(ws,r,cR,null,FS());r++;
     tdxGapRow(ws,r++,8);
-    tdxRow(ws,r,30);
-    tdxArea(ws,r,1,r,n,L('Gelişen: sporcunun iki testte de ölçülen (karşılaştırılabilen) ölçümlerinden kaçında geliştiği (antropometri hariç). Gelişim oranı bunun yüzdesidir; limon hücre en çok gelişen sporcu.',
-      'Improved: in how many of the athlete\'s comparable measures they improved (anthropometry excluded). Improved rate is that as a percentage; the lime cell is the most improved athlete.'),{bg:TDX.page,fc:TDX.muted,sz:8.5,wrap:true,edges:'',va:'top'});
-    ws.views=[{state:'frozen',xSplit:1,ySplit:hdr,showGridLines:false}];
+    legendRow(ws,r++,[...tdxHeatKey(L),{text:`   ·   ${heatTxt}`,fc:TDX.dim,sz:8.5},
+      {text:L('   ·   gri italik: sezonda tek test (değeri) ya da ilk değeri 0','   ·   grey italic: one test this season (its value) or first value 0'),fc:TDX.muted,sz:8.5,i:true}],30);
+    noteRow(ws,r,L('Gelişen: sporcunun iki testi de olan (karşılaştırılabilen) ölçümlerinden kaçında geliştiği (antropometri hariç). Gelişim oranı bunun yüzdesidir; limon hücre en çok gelişen sporcu. Değişim gerçek yüzdedir (↓ testlerde düşüş gelişmedir, yeşil); adın notunda sporcunun sezondaki test günleri yazar.',
+      'Improved: in how many of the athlete\'s comparable measures they improved (anthropometry excluded). Improved rate is that as a percentage; the lime cell is the most improved athlete. Change is the actual percentage (on ↓ tests a fall is improvement, green); the note on a name lists the athlete\'s test days this season.'));
+    tdxFreeze(ws,2,hdr);
     ws.pageSetup.printArea=`A1:${ws.getColumn(n).letter}${r}`;
     ws.pageSetup.printTitlesRow=`${hc}:${hdr}`;
     tdxFooter(ws,ctx,L('Gelişim Haritası','Development Map'));
   }
 
-  /* ─── 3 · SPORCU GELİŞİMİ ─── */
+  /* ─── 3 · SPORCU GELİŞİMİ ───
+     Her sporcu kendi basılı sayfasında: koyu ad şeridi (gelişen ölçüm, limon oran), gri bilgi
+     satırı, aşama başlıkları (sporcunun kendi test tarihleriyle) ve kategori kategori testleri. */
   if(sheets.ath){
-    const AC=colsFor(M.flatMap(X=>X.per.flatMap(r=>r.s)));
-    const nv=AC.length,cV=3,cD=cV+nv,cP=cD+1,cS=cP+1,cT=cS+1;
-    const W=[28,7,...AC.map(()=>nv>4?11:13),11,12,15,13];
-    const ws=tdxSheet(wb,tdxSheetName(L('Sporcu Gelişimi','Athlete Progress'),used),W,TDX.accent);
+    const cV=4,cD=6,cP=7,cS=8,cT=9;
+    const W=[TDX_M,30,8,14,14,11,12,15,14];
+    const ws=tdxSheet(wb,tdxSheetName(L('Sporcu Gelişimi','Athlete Progress'),used),W,TDX.navy);
     const n=W.length;
-    let r=tdxBand(ws,ctx,{eyebrow:eyebrow(''),title:L(`Sporcu gelişimi · ${chain}`,`Athlete progress · ${chain}`),
-      sub:L(`Her sporcu için seçilen testlerde ${chain.toLocaleLowerCase('tr')} değerleri, ${nameA.toLocaleLowerCase('tr')} → ${nameB.toLocaleLowerCase('tr')} farkı ve değişim yüzdesi, yanında takımın aynı testteki ortalama değişimi.`,
-        `For each athlete: ${chain.toLowerCase()} values, the ${nameA.toLowerCase()} → ${nameB.toLowerCase()} difference and change %, and the squad's average change on the same test.`)});
-    const athOf=new Map(model.ath.map(x=>[x.a.id,x]));
+    let r=tdxBand(ws,ctx,{eyebrow,title:L(`Sporcu gelişimi · ${nameA} → ${nameB}`,`Athlete progress · ${nameA} → ${nameB}`),
+      sub:[L('İlk ve son test, fark, değişim %, takım ortalaması','First and latest test, difference, change %, squad average'),seasonTxt].join('  ·  ')});
     /* Her sporcu yeni sayfada başlar (sporcuya tek sayfa verilebilsin); ölçek en uzun sayfaya göre. */
     const blocks=[];
-    roster.forEach(a=>{
+    rowsAll.forEach(a=>{
       const mine=M.filter(X=>X.by.has(a.id));if(!mine.length)return;
       const s=athOf.get(a.id)||{cmp:0,up:0,dn:0};
-      const ds=[...new Set((a.tests||[]).filter(t=>t&&t.date).map(t=>t.date))].sort();
+      const{ds,out}=tdxDays(a,win);
+      const AC=colsFor(mine.map(X=>X.by.get(a.id)).flatMap(rr=>rr.s),.5);
       if(blocks.length)ws.getRow(r-1).addPageBreak();
       const b0=r;
-      tdxRow(ws,r,28);
-      tdxArea(ws,r,1,r,cD-1,tdxRich({text:up(a.name||'—'),b:true,sz:13},{text:[a.number?`   #${a.number}`:'',a.position?`  ·  ${POS_FULL[posOf(a.position)]||a.position}`:''].join(''),fc:TDX.muted,sz:9.5}),
-        {bg:TDX.tileH,ind:1});
-      tdxArea(ws,r,cD,r,cP,L('GELİŞEN ÖLÇÜM','IMPROVED'),{bg:TDX.tileH,fc:TDX.muted,sz:8,b:true,al:'right',ind:1});
-      tdxPut(ws,r,cS,s.cmp?`${s.up} / ${s.cmp}`:'—',{bg:TDX.tileH,al:'center',b:true,sz:11});
-      tdxPut(ws,r,cT,s.cmp?s.up/s.cmp:'—',{bg:s.cmp?TDX.lime:TDX.tileH,fc:s.cmp?TDX.ink:TDX.muted,al:'center',b:true,sz:12,fmt:'0%'});
-      r++;tdxRow(ws,r,17);
-      tdxArea(ws,r,1,r,n,[L(`${ds.length} test kaydı`,`${ds.length} test records`),ds.length?L(`ilk ${ddot(ds[0])}`,`first ${ddot(ds[0])}`):'',ds.length>1?L(`son ${ddot(ds[ds.length-1])}`,`latest ${ddot(ds[ds.length-1])}`):'',
-        s.cmp?L(`${s.up} gelişti · ${s.cmp-s.up-s.dn} aynı · ${s.dn} geriledi`,`${s.up} up · ${s.cmp-s.up-s.dn} same · ${s.dn} down`):''].filter(Boolean).join('   ·   '),{bg:TDX.tile,fc:TDX.muted,sz:8.5,ind:1});
+      tdxRow(ws,r,32);
+      tdxArea(ws,r,2,r,cD-1,tdxRich({text:up(a.name||'—'),b:true,sz:14,fc:TDX.onInk},{text:tag(a)?`    ${tag(a)}`:'',fc:TDX.green,sz:10.5,b:true}),{bg:TDX.ink,ind:1});
+      tdxArea(ws,r,cD,r,cP,L('GELİŞEN ÖLÇÜM','IMPROVED'),{bg:TDX.ink,fc:TDX.onInk2,sz:8.5,b:true,al:'right',ind:1});
+      tdxPut(ws,r,cS,s.cmp?`${s.up} / ${s.cmp}`:'—',{bg:TDX.ink,fc:TDX.onInk,al:'center',b:true,sz:12});
+      tdxPut(ws,r,cT,s.cmp?s.up/s.cmp:'—',{bg:s.cmp?TDX.lime:TDX.coach,fc:s.cmp?TDX.ink:TDX.onInk,al:'center',b:true,sz:13,fmt:'0%'});
+      r++;tdxRow(ws,r,19);
+      tdxArea(ws,r,2,r,n,[L(`Sezonda ${ds.length} test günü`,`${ds.length} test days this season`),ds.length?L(`ilk ${ddot(ds[0])}`,`first ${ddot(ds[0])}`):'',ds.length>1?L(`son ${ddot(ds[ds.length-1])}`,`latest ${ddot(ds[ds.length-1])}`):'',
+        s.cmp?L(`${s.up} gelişti · ${s.cmp-s.up-s.dn} aynı · ${s.dn} geriledi`,`${s.up} up · ${s.cmp-s.up-s.dn} same · ${s.dn} down`):'',
+        out?L(`sezon dışı ${out} kayıt hariç`,`${out} records outside the season left out`):''].filter(Boolean).join('   ·   '),{bg:TDX.soft,fc:TDX.text2,sz:8.5,ind:1});
       r++;
-      tdxHead(ws,r,[[1,1,L('TEST','TEST'),'left'],[2,2,L('BİRİM','UNIT')],...AC.map((x,i)=>[cV+i,cV+i,colHead(x)]),
-        [cD,cD,L('FARK','DIFF.')],[cP,cP,L('DEĞİŞİM %','CHANGE %')],[cS,cS,L('DURUM','STATUS')],[cT,cT,L('TAKIM ORT. DEĞİŞİM','SQUAD AVG CHANGE')]],30);
+      tdxHead(ws,r,[[2,2,L('TEST','TEST'),'left','sub'],[3,3,L('BİRİM','UNIT'),null,'sub'],...AC.map((x,i)=>[cV+i,cV+i,colHead(x),null,'sub']),
+        [cD,cD,L('FARK','DIFF.'),null,'sub'],[cP,cP,L('DEĞİŞİM %','CHANGE %'),null,'key'],[cS,cS,L('DURUM','STATUS'),null,'sub'],[cT,cT,L('TAKIM ORT. DEĞİŞİM','SQUAD AVG CHANGE'),null,'sub']],32);
       r++;
+      const multiCat=new Set(mine.map(X=>X.m.g)).size>1;
+      let lastG=null,zi=0;
       mine.forEach(X=>{const m=X.m,rr=X.by.get(a.id),I=info.get(m.id),st=stTxt(rr,!!m.dir);
-        tdxRow(ws,r,20);
-        tdxPut(ws,r,1,nm(m),{ind:1,sz:9.5});
-        tdxPut(ws,r,2,m.u||'—',{al:'center',fc:TDX.muted,sz:9});
-        AC.forEach((x,i)=>tdxPut(ws,r,cV+i,null,{al:'center',fmt:tdxNumFmt(I.dec),fc:TDX.text2}));
-        rr.s.forEach(e=>{const ci=colIx(AC,e);if(ci<0)return;const isEnd=e===rr.last&&rr.s.length>1;
-          tdxPut(ws,r,cV+ci,e.v,{al:'center',fmt:tdxNumFmt(I.dec),b:isEnd,fc:isEnd?TDX.text:TDX.text2});});
-        const ra=`${ws.getColumn(cV+colIx(AC,rr.first)).letter}${r}`,rb=`${ws.getColumn(cV+colIx(AC,rr.last)).letter}${r}`;
+        if(multiCat&&m.g!==lastG){lastG=m.g;zi=0;const ct=catOf(m.g);tdxRow(ws,r,17);
+          tdxArea(ws,r,2,r,n,up(ct?catLbl(ct.g):''),{bg:TDX.page,fc:TDX.muted,sz:8,b:true,ind:1,edges:'',rule:true});r++;}
+        const bg=tdxZebra(zi++),D={...TDX_D,bg};
+        tdxRow(ws,r,21);
+        tdxPut(ws,r,2,m.dir==='lo'?tdxRich({text:nm(m),sz:10,b:true},{text:'  ↓',fc:TDX.muted,sz:9,b:true}):nm(m),{...D,ind:1,sz:10,b:true});
+        tdxPut(ws,r,3,m.u||'—',{...D,al:'center',fc:TDX.muted,sz:9});
+        AC.forEach((x,i)=>tdxPut(ws,r,cV+i,null,{...D,al:'center',fmt:tdxNumFmt(I.dec),fc:TDX.text2}));
+        rr.s.forEach(e=>{const ci=colIx(AC,e);if(ci<0)return;const isEnd=e.stg==='L',nt=offNote(AC[ci],e);
+          tdxPut(ws,r,cV+ci,e.v,{...D,al:'center',fmt:tdxNumFmt(I.dec),b:isEnd,i:!!nt,fc:isEnd?TDX.navy:TDX.text2,note:nt});});
         const two=rr.s.length>=2;
-        tdxPut(ws,r,cD,two?{formula:`${rb}-${ra}`,result:rr.last.v-rr.first.v}:null,{al:'center',fmt:tdxSignFmt(I.dec),fc:TDX.text2});
-        tdxPut(ws,r,cP,rr.g==null?null:tdxPctF(m,ra,rb,rr.g),{al:'center',fmt:TDX_PCT,b:true,bg:tdxTierBg(m,rr.g)});
-        tdxPut(ws,r,cS,st.t,{al:'center',fc:st.fc,sz:rr.g==null?8.5:9,b:rr.g!=null});
-        tdxPut(ws,r,cT,X.cmp?X.avg/100:'—',{al:'center',fmt:TDX_PCT,fc:X.cmp?TDX.text2:TDX.muted,sz:9});
+        const ra=`${ws.getColumn(cV+colIx(AC,rr.first)).letter}${r}`,rb=`${ws.getColumn(cV+colIx(AC,rr.last)).letter}${r}`;
+        tdxPut(ws,r,cD,two?{formula:`${rb}-${ra}`,result:rr.last.v-rr.first.v}:null,{...D,al:'center',fmt:tdxSignFmt(I.dec),fc:TDX.text2});
+        tdxPut(ws,r,cP,rr.g==null?null:tdxPctF(ra,rb,tdxRaw(m,rr.g)),{...D,al:'center',fmt:TDX_PCT,b:true,fc:TDX.ink,bg:tdxHeat(rr.g,I.cap,bg)});
+        tdxPut(ws,r,cS,st.t,{...D,al:'center',fc:st.fc,sz:rr.g==null?8.5:9,b:rr.g!=null});
+        tdxPut(ws,r,cT,X.cmp?I.avgRaw/100:'—',{...D,al:'center',fmt:TDX_PCT,fc:X.cmp?TDX.text2:TDX.dim,sz:9});
         r++;});
       blocks.push([blocks.length?b0:1,r-1]);
       tdxGapRow(ws,r++,14);
     });
+    legendRow(ws,r,[...tdxHeatKey(L),{text:L('   ·   kalın: son test   ·   italik: sütunun aylarından farklı gün (notunda tarih)   ·   ↓ düşük değer daha iyi','   ·   bold: latest test   ·   italic: a day outside the column\'s months (date in its note)   ·   ↓ lower is better'),fc:TDX.dim,sz:8.5}],30);
+    blocks[blocks.length-1][1]=r;
     tdxScale(ws,blocks);
-    ws.pageSetup.printArea=`A1:${ws.getColumn(n).letter}${r-2}`;
+    ws.pageSetup.printArea=`A1:${ws.getColumn(n).letter}${r}`;
     tdxFooter(ws,ctx,L('Sporcu Gelişimi','Athlete Progress'));
   }
 
   /* ─── 4 · TESTLER (tek sayfa) ───
-     Seçilen bütün testler tek çalışma sayfasında: satırlar sporcular, her test bir sütun grubu
-     (seçilen aşamaların değerleri + değişim %). Gruplar yatay A4 genişliğine sığan bantlara
-     bölünür; her bant yeni basılı sayfada başlar ve sporcu sütununu yineler. */
+     Seçilen testler tek çalışma sayfasında: satırlar sporcular, her test bir sütun grubu
+     (İLK TEST · SON TEST · DEĞİŞİM %). Gruplar kategori kategori, yatay A4 genişliğine sığan
+     bantlara bölünür; her bant yeni basılı sayfada başlar ve sporcu sütununu yineler. */
   if(sheets.tests){
-    const grp=M.map(X=>{const TC=colsFor(X.per.flatMap(rr=>rr.s));
-      const view=tdView(X,'level'),best=X.m.dir?view.rows.filter(rr=>rr.last.stg===sB)[0]:null;
-      return{X,TC,w:TC.length+1,bestId:best?best.a.id:null};});
-    /* Bant başına en çok MAXC veri sütunu; bant sayısı aynı kalacak en dengeli bölüş. */
-    const MAXC=20;
-    const pack=cap=>{const out=[];let cur=[],w=0;
-      grp.forEach(g=>{if(cur.length&&w+g.w>cap){out.push(cur);cur=[];w=0;}cur.push(g);w+=g.w;});
-      if(cur.length)out.push(cur);return out;};
-    let bands=pack(MAXC);
-    {const nb=bands.length,tot=grp.reduce((t,g)=>t+g.w,0);
-      for(let cap=Math.ceil(tot/nb);cap<MAXC;cap++){const b=pack(cap);if(b.length===nb){bands=b;break;}}}
-    const wide=Math.max(...bands.map(b=>b.reduce((t,g)=>t+g.w,0)));
-    const DW=Math.max(9.5,Math.min(13,88/wide));
-    const W=[24,...Array(wide).fill(DW)];
+    const grp=M.map(X=>({X,TC:colsFor(X.per.flatMap(rr=>rr.s))}));
+    /* Bant başına en çok MAXC veri sütunu (5 test); bir bant tek kategoridir. */
+    const MAXC=15;
+    const bands=[];
+    cats.forEach(ct=>{const gs=grp.filter(g=>g.X.m.g===ct.g.id);if(!gs.length)return;
+      const per=Math.max(1,Math.floor(MAXC/3)),k=Math.ceil(gs.length/per),sz=Math.ceil(gs.length/k);
+      for(let i=0;i<gs.length;i+=sz)bands.push({ct,gs:gs.slice(i,i+sz),part:k>1?[i/sz+1,k]:null});});
+    const wide=Math.max(...bands.map(b=>b.gs.length*3));
+    const DW=Math.max(10.5,Math.min(14,96/wide));
+    const W=[TDX_M,32,...Array(wide).fill(DW)];
     /* Az testlik seçimde başlık bandı dar kalmasın: sağa boş bir sütun. */
-    const wsum=W.reduce((t,w)=>t+w,0);if(wsum<112)W.push(112-wsum);
-    const ws=tdxSheet(wb,tdxSheetName(L('Testler','Tests'),used),W,TDX.tileH);
+    const wsum=W.reduce((t,w)=>t+w,0);if(wsum<118)W.push(118-wsum);
+    const ws=tdxSheet(wb,tdxSheetName(L('Testler','Tests'),used),W,TDX.ink);
     const n=W.length;
-    const rows=roster.filter(a=>M.some(X=>X.by.has(a.id)));
-    let r=tdxBand(ws,ctx,{eyebrow:eyebrow(''),title:L(`Testler · ${nameA} → ${nameB}`,`Tests · ${nameA} → ${nameB}`),
-      sub:[span,L(`${M.length} test · ${rows.length} sporcu`,`${M.length} tests · ${rows.length} athletes`)].join('  ·  ')});
-    /* Lejant */
-    tdxRow(ws,r,20);
-    tdxArea(ws,r,1,r,n,tdxRich({text:L('değişim %  ','change %  '),fc:TDX.muted,sz:8.5},
-      {text:'██',fc:TDX_TIER.n3,sz:9},{text:'██',fc:TDX_TIER.n2,sz:9},{text:'██',fc:TDX_TIER.n1,sz:9},{text:'██',fc:TDX_TIER.z,sz:9},
-      {text:'██',fc:TDX_TIER.p1,sz:9},{text:'██',fc:TDX_TIER.p2,sz:9},{text:'██',fc:TDX_TIER.p3,sz:9},
-      {text:L('  geriledi → gelişti (yön düzeltilmiş)','  declined → improved (direction-corrected)'),fc:TDX.muted,sz:8.5},
-      {text:L(`   ·   kalın: ${nameB.toLocaleLowerCase('tr')} değeri   ·   `,`   ·   bold: ${nameB.toLowerCase()} value   ·   `),fc:TDX.dim,sz:8.5},
-      {text:'██',fc:TDX.lime,sz:9},{text:L(` testin en iyi ${nameB.toLocaleLowerCase('tr')} değeri`,` best ${nameB.toLowerCase()} value of the test`),fc:TDX.dim,sz:8.5}),{bg:TDX.page,edges:''});
-    r++;tdxGapRow(ws,r++,6);
-    const blocks=[];let b0=1;
+    const one=cats.length===1;
+    /* Alt başlık: tek kategoride testlerin adları ("Boy, kilo, yağ oranı, kulaç"), çokta kategoriler. */
+    const lowW=s=>String(s).split(' ').map(w=>/^\p{Lu}[\p{Ll}]+$/u.test(w)?low(w):w).join(' ');
+    const what=one?M.map((X,i)=>i?lowW(nm(X.m)):nm(X.m)).join(', '):cats.map((c,i)=>i?lowW(catLbl(c.g)):catLbl(c.g)).join(', ');
+    let r=tdxBand(ws,ctx,{eyebrow,title:`${one?catLbl(cats[0].g):L('Testler','Tests')} · ${nameA} → ${nameB}`,
+      sub:[what,L('Sezon başı testi → son test','Season\'s first test → latest test'),span,L(`${rowsAll.length} sporcu`,`${rowsAll.length} athletes`)].filter(Boolean).join(' · ')});
+    const blocks=[];let b0=1,hdr0=null;
     bands.forEach((band,bi)=>{
       if(bi){ws.getRow(r-1).addPageBreak();b0=r;}
-      /* Test başlıkları (ad · birim · yön) ve aşama sütunları */
-      tdxRow(ws,r,30);tdxRow(ws,r+1,30);
-      tdxArea(ws,r,1,r+1,1,L('SPORCU','ATHLETE'),{bg:TDX.tile,fc:TDX.muted,sz:8,b:true,ind:1,va:'bottom'});
-      let c=2;
-      band.forEach(g=>{const m=g.X.m;g.c0=c;g.cP=c+g.TC.length;
-        tdxArea(ws,r,c,r,g.cP,tdxRich({text:nm(m),b:true,sz:9},{text:m.u?`  ${m.u}`:'',fc:TDX.muted,sz:8},
-          {text:m.dir==='lo'?'  ↓':m.dir?'  ↑':'',fc:TDX.accent,sz:8.5,b:true}),{bg:TDX.tileH,al:'center',wrap:true});
-        g.TC.forEach((x,k)=>tdxPut(ws,r+1,c+k,colHead(x),{bg:TDX.tile,fc:TDX.muted,sz:7.5,b:true,al:'center',wrap:true}));
-        tdxPut(ws,r+1,g.cP,L('DEĞİŞİM %','CHANGE %'),{bg:TDX.lime,fc:TDX.ink,sz:7.5,b:true,al:'center',wrap:true});
+      /* Birden çok kategoride her bandın üstünde kategori adı. */
+      if(!one){r=tdxSection(ws,r,catLbl(band.ct.g)+(band.part?`  (${band.part[0]}/${band.part[1]})`:''));}
+      /* Test başlıkları (koyu: ad · birim · yön) ve aşama sütunları (gri; DEĞİŞİM % limon) */
+      tdxRow(ws,r,30);tdxRow(ws,r+1,34);
+      tdxArea(ws,r,2,r+1,2,L('SPORCU','ATHLETE'),{bg:TDX.ink,fc:TDX.onInk,sz:13,b:true,i:true,al:'center'});
+      let c=3;
+      band.gs.forEach(g=>{const m=g.X.m;g.c0=c;g.cP=c+g.TC.length;
+        tdxArea(ws,r,c,r,g.cP,tdxRich({text:nm(m),b:true,sz:12,fc:TDX.onInk},{text:m.u?`  ${m.u}`:'',fc:TDX.onInk2,sz:11},
+          {text:m.dir==='lo'?' ↓':'',fc:TDX.onInk2,sz:11,b:true}),{bg:TDX.ink,al:'center'});
+        g.TC.forEach((x,k)=>tdxPut(ws,r+1,c+k,colHead(x),{bg:TDX.sub,fc:TDX.ink,sz:8.5,b:true,al:'center',wrap:true}));
+        tdxPut(ws,r+1,g.cP,L('DEĞİŞİM %','CHANGE %'),{bg:TDX.lime,fc:TDX.ink,sz:8.5,b:true,al:'center',wrap:true});
         c=g.cP+1;});
       r+=2;
+      if(hdr0==null)hdr0=r-1;
       const r0=r;
-      rows.forEach(a=>{tdxRow(ws,r,20);
-        tdxPut(ws,r,1,tdxRich({text:a.name||'—',b:true,sz:9.5},{text:a.number?`  #${a.number}`:'',fc:TDX.muted,sz:8.5}),{ind:1});
-        band.forEach(g=>{const m=g.X.m,I=info.get(m.id),rr=g.X.by.get(a.id);
-          g.TC.forEach((x,k)=>tdxPut(ws,r,g.c0+k,null,{al:'center',fmt:tdxNumFmt(I.dec),fc:TDX.text2,sz:9}));
-          if(!rr||!rr.s.length){tdxPut(ws,r,g.cP,null,{bg:TDX.panel});return;}
-          rr.s.forEach(e=>{const ci=colIx(g.TC,e);if(ci<0)return;const isEnd=e===rr.last&&e.stg===sB,top=isEnd&&a.id===g.bestId;
-            tdxPut(ws,r,g.c0+ci,e.v,{al:'center',fmt:tdxNumFmt(I.dec),b:isEnd,sz:9,fc:top?TDX.ink:isEnd?TDX.text:TDX.text2,bg:top?TDX.lime:undefined});});
+      rowsAll.forEach((a,ri)=>{tdxRow(ws,r,24);const bg=tdxZebra(ri),D={...TDX_D,bg};
+        tdxPut(ws,r,2,athCell(a,12),{...D,ind:1,note:athNote(a)});
+        band.gs.forEach(g=>{const m=g.X.m,I=info.get(m.id),rr=g.X.by.get(a.id);
+          g.TC.forEach((x,k)=>tdxPut(ws,r,g.c0+k,null,{...D,al:'center',fmt:tdxNumFmt(I.dec),fc:TDX.text2,sz:11}));
+          if(!rr||!rr.s.length){tdxPut(ws,r,g.cP,null,D);return;}
+          rr.s.forEach(e=>{const ci=colIx(g.TC,e);if(ci<0)return;const isEnd=e.stg==='L',nt=offNote(g.TC[ci],e);
+            tdxPut(ws,r,g.c0+ci,e.v,{...D,al:'center',fmt:tdxNumFmt(I.dec),b:isEnd,i:!!nt,sz:11,fc:isEnd?TDX.navy:TDX.text2,note:nt});});
           const ra=`${ws.getColumn(g.c0+colIx(g.TC,rr.first)).letter}${r}`,rb=`${ws.getColumn(g.c0+colIx(g.TC,rr.last)).letter}${r}`;
-          tdxPut(ws,r,g.cP,rr.g==null?null:tdxPctF(m,ra,rb,rr.g),{al:'center',fmt:TDX_PCT,b:true,sz:9,bg:tdxTierBg(m,rr.g)});});
+          tdxPut(ws,r,g.cP,rr.g==null?null:tdxPctF(ra,rb,tdxRaw(m,rr.g)),{...D,al:'center',fmt:TDX_PCT,b:true,sz:11,fc:TDX.ink,bg:tdxHeat(rr.g,I.cap,bg)});});
         r++;});
       const r1=r-1;
       /* Takım satırları: karşılaştırılan sporcuların ortalaması ve ortalama değişim; her sütunda
          ölçülen herkesin ortalaması; gelişen / aynı / gerileyen sayısı. */
-      const foot=label=>{tdxRow(ws,r,21);tdxPut(ws,r,1,label,{bg:TDX.tileH,b:true,sz:8.5,ind:1,wrap:true});};
-      foot(L('Takım · karşılaştırılan','Squad · comparable'));
-      band.forEach(g=>{const X=g.X,I=info.get(X.m.id),pL=ws.getColumn(g.cP).letter,cmp=X.cmp>0;
+      const foot=(label,first)=>{tdxRow(ws,r,22);tdxPut(ws,r,2,label,{bg:TDX.soft,b:true,sz:9,ind:1,wrap:true,edges:'lr',rule:true,top:first?TDX_INKRULE:undefined});};
+      const FS=(first,x)=>({bg:TDX.soft,al:'center',sz:10,edges:'lr',rule:true,top:first?TDX_INKRULE:undefined,b:x&&x.k==='L',fc:x&&x.k==='L'?TDX.navy:TDX.text2});
+      foot(L('Takım ortalaması · iki testi olanlar','Squad average · both tests'),true);
+      band.gs.forEach(g=>{const X=g.X,I=info.get(X.m.id),pL=ws.getColumn(g.cP).letter,cmp=X.cmp>0;
         g.TC.forEach((x,k)=>{const cl=ws.getColumn(g.c0+k).letter;
-          const v=rows.map(a=>g.X.by.get(a.id)).filter(rr=>rr&&rr.g!=null).map(rr=>rr.s.find(e=>colIx(g.TC,e)===k)).filter(Boolean).map(e=>e.v);
+          const v=rowsAll.map(a=>g.X.by.get(a.id)).filter(rr=>rr&&rr.g!=null).map(rr=>rr.s.find(e=>colIx(g.TC,e)===k)).filter(Boolean).map(e=>e.v);
           tdxPut(ws,r,g.c0+k,cmp&&v.length?{formula:`AVERAGEIF(${pL}${r0}:${pL}${r1},"<>",${cl}${r0}:${cl}${r1})`,result:tdxMean(v)}:'—',
-            {bg:TDX.tileH,al:'center',fmt:tdxNumFmt(I.adec),sz:9,b:x.k===sB,fc:x.k===sB?TDX.text:TDX.text2});});
-        tdxPut(ws,r,g.cP,cmp?{formula:`ROUND(AVERAGE(${pL}${r0}:${pL}${r1}),3)`,result:X.avg/100}:'—',
-          {al:'center',fmt:TDX_PCT,b:true,sz:9,bg:cmp?tdxTierBg(X.m,X.avg):TDX.tileH,fc:cmp?TDX.text:TDX.muted});});
-      r++;foot(L('Takım · ölçülen herkes','Squad · everyone measured'));
-      band.forEach(g=>{const I=info.get(g.X.m.id);
+            {...FS(true,x),fmt:tdxNumFmt(I.adec)});});
+        tdxPut(ws,r,g.cP,cmp?{formula:`ROUND(AVERAGE(${pL}${r0}:${pL}${r1}),3)`,result:I.avgRaw/100}:'—',
+          {...FS(true),fmt:TDX_PCT,b:true,bg:cmp?tdxHeat(X.avg,I.cap,TDX.soft):TDX.soft,fc:cmp?TDX.ink:TDX.dim});});
+      r++;foot(L('Takım ortalaması · ölçülen herkes','Squad average · everyone measured'));
+      band.gs.forEach(g=>{const I=info.get(g.X.m.id);
         g.TC.forEach((x,k)=>{const cl=ws.getColumn(g.c0+k).letter;
-          const v=rows.map(a=>g.X.by.get(a.id)).filter(Boolean).map(rr=>rr.s.find(e=>colIx(g.TC,e)===k)).filter(Boolean).map(e=>e.v);
-          tdxPut(ws,r,g.c0+k,v.length?{formula:`AVERAGE(${cl}${r0}:${cl}${r1})`,result:tdxMean(v)}:'—',
-            {bg:TDX.tileH,al:'center',fmt:tdxNumFmt(I.adec),sz:9,b:x.k===sB,fc:x.k===sB?TDX.text:TDX.text2});});
-        tdxPut(ws,r,g.cP,null,{bg:TDX.tileH});});
+          const v=rowsAll.map(a=>g.X.by.get(a.id)).filter(Boolean).map(rr=>rr.s.find(e=>colIx(g.TC,e)===k)).filter(Boolean).map(e=>e.v);
+          tdxPut(ws,r,g.c0+k,v.length?{formula:`AVERAGE(${cl}${r0}:${cl}${r1})`,result:tdxMean(v)}:'—',{...FS(false,x),fmt:tdxNumFmt(I.adec)});});
+        tdxPut(ws,r,g.cP,null,FS());});
       r++;foot(L('Gelişen · aynı · geriledi','Improved · same · declined'));
-      band.forEach(g=>{const X=g.X,I=info.get(X.m.id),ok=X.m.dir&&X.cmp>0;
-        tdxArea(ws,r,g.c0,r,g.cP,ok?tdxRich({text:`${X.up} ↑`,fc:TDX.up,b:true,sz:9},{text:`   ${I.same} =   `,fc:TDX.muted,sz:9},{text:`${X.dn} ↓`,fc:TDX.dn,b:true,sz:9})
-          :X.cmp?L(`${X.cmp} sporcu · yönsüz ölçü`,`${X.cmp} athletes · no direction`):L('karşılaştırma yok','no comparison'),{bg:TDX.tileH,al:'center',fc:TDX.muted,sz:8.5});});
+      band.gs.forEach(g=>{const X=g.X,I=info.get(X.m.id),ok=X.cmp>0;
+        tdxArea(ws,r,g.c0,r,g.cP,ok?tdxRich({text:`${X.up} ${X.m.dir?'▲':'↑'}`,fc:TDX.up,b:true,sz:10},{text:`    ${I.same} ●    `,fc:TDX.muted,sz:10},{text:`${X.dn} ${X.m.dir?'▼':'↓'}`,fc:TDX.dn,b:true,sz:10})
+          :L('karşılaştırma yok','no comparison'),{...FS(),fc:TDX.muted,sz:9});});
       r++;
       blocks.push([b0,r-1]);
       tdxGapRow(ws,r++,10);
     });
-    /* Açıklama */
-    tdxRow(ws,r,30);
-    tdxArea(ws,r,1,r,n,L(`Değişim %: ${nameA.toLocaleLowerCase('tr')} → ${nameB.toLocaleLowerCase('tr')}, formüldür ve yön düzeltilmiştir — artı her zaman gelişme (↓ testlerde değerin düşmesi). Boş % hücresi: tek ölçüm, ilk değer 0 ya da aşamalardan biri yok. Parçalar (sağ / sol, ara süreler) Ham Veri sayfasında.`,
-      `Change %: ${nameA.toLowerCase()} → ${nameB.toLowerCase()}, a formula, direction-corrected — plus is always improvement (on ↓ tests a lower value). Empty % cell: single value, first value 0 or a stage missing. Parts (right / left, splits) are on the Raw Data sheet.`),
-      {bg:TDX.page,fc:TDX.muted,sz:8.5,wrap:true,edges:'',va:'top'});
+    /* Lejant ve açıklama */
+    legendRow(ws,r++,[...tdxHeatKey(L),{text:`   ·   ${heatTxt}`,fc:TDX.dim,sz:8.5}],20);
+    noteRow(ws,r,L('İlk / son test: sezon aralığındaki (Sezon sekmesi, faz tarihleri) ilk ve son ölçüm. Değişim % gerçek değişimdir ve formüldür; ↓ testlerde düşüş gelişmedir (yeşil), boy / kilo / kulaçta artış yeşildir. Kalın: son test. İtalik: sütun başlığındaki aylardan farklı bir günde alınan değer — notunda tarihi. Sporcu adının notunda sezondaki test günleri. Boş % hücresi: sezonda tek test ya da ilk değer 0. Parçalar (sağ / sol, ara süreler) Ham Veri sayfasında.',
+      'First / latest test: the first and last measurement in the season window (Season tab, phase dates). Change % is the actual change and a formula; on ↓ tests a fall is improvement (green), for height / weight / wingspan a rise is green. Bold: latest test. Italic: a value taken on a day outside the column header\'s months — date in its note. The note on an athlete\'s name lists their test days this season. Empty % cell: one test this season or first value 0. Parts (right / left, splits) are on the Raw Data sheet.'));
     blocks[blocks.length-1][1]=r;
     tdxScale(ws,blocks);
-    ws.views=[{state:'frozen',xSplit:1,ySplit:0,showGridLines:false}];
+    tdxFreeze(ws,2,bands.length===1&&hdr0?hdr0:0);
     ws.pageSetup.printArea=`A1:${ws.getColumn(n).letter}${r}`;
     tdxFooter(ws,ctx,L('Testler','Tests'));
   }
 
-  /* ─── 5 · HAM VERİ ─── */
+  /* ─── 5 · HAM VERİ ───
+     Sezon aralığındaki bütün kayıtlar: karşılaştırmaya giren ilk / son test ve aradaki testler;
+     her satır bir ölçüm (ana değer ve parçaları). Süzgeç başlıklarda. */
   if(sheets.raw){
-    const W=[24,6,12,11,10,14,16,20,26,10,8];
+    const W=[TDX_M,24,6,11,11,13,13,16,20,26,10,8];
     const ws=tdxSheet(wb,tdxSheetName(L('Ham Veri','Raw Data'),used),W,TDX.dim);
     const n=W.length;
-    let r=tdxBand(ws,ctx,{eyebrow:eyebrow(''),title:L(`Ham veri · ${chain}`,`Raw data · ${chain}`),
-      sub:L('Her satır bir ölçüm: ana değer ve parçaları (sağ / sol, fark, ara süreler). Süzgeç başlıklarla filtrelenebilir.','One row per measurement: the main value and its parts (right / left, gap, splits). Filter with the header buttons.')});
+    let r=tdxBand(ws,ctx,{eyebrow,title:L('Ham veri · sezondaki bütün kayıtlar','Raw data · every record this season'),
+      sub:[L('Her satır bir ölçüm: ana değer ve parçaları (sağ / sol, fark, ara süreler). Aşama: karşılaştırmaya giren ilk / son test ya da ara test.','One row per measurement: the main value and its parts (right / left, gap, splits). Stage: the first / latest test in the comparison, or a mid test.'),seasonTxt].join('  ·  ')});
     const periodLbl=p=>{const x=TEST_PERIODS.find(q=>q.id===p);return x?L(x.short,x.label):(p||'');};
-    tdxHead(ws,r,[[1,1,L('SPORCU','ATHLETE'),'left'],[2,2,'NO'],[3,3,L('POZİSYON','POSITION')],[4,4,L('TARİH','DATE')],[5,5,L('AŞAMA','STAGE')],[6,6,L('DÖNEM','PERIOD')],
-      [7,7,L('KATEGORİ','CATEGORY'),'left'],[8,8,L('TEST','TEST'),'left'],[9,9,L('ÖLÇÜM','MEASURE'),'left'],[10,10,L('DEĞER','VALUE')],[11,11,L('BİRİM','UNIT')]],26);
+    tdxHead(ws,r,[[2,2,L('SPORCU','ATHLETE'),'left'],[3,3,'NO'],[4,4,L('POZİSYON','POSITION')],[5,5,L('TARİH','DATE')],[6,6,L('AŞAMA','STAGE'),null,'key'],[7,7,L('DÖNEM','PERIOD')],
+      [8,8,L('KATEGORİ','CATEGORY'),'left'],[9,9,L('TEST','TEST'),'left'],[10,10,L('ÖLÇÜM','MEASURE'),'left'],[11,11,L('DEĞER','VALUE')],[12,12,L('BİRİM','UNIT')]],28);
     const hr=r;r++;
-    /* Yalnız seçilen aşamalardaki kayıtlar; her satırda o ölçüm için aşaması (ilk / ara / son). */
-    const SN={F:L('İlk test','First test'),I:L('Ara test','Mid test'),L:L('Son test','Latest test')};
+    const SN={F:nameA,L:nameB};
+    let zi=0;
     roster.forEach(a=>{
-      const ts=(a.tests||[]).filter(t=>t&&t.date).sort((x,y)=>x.date.localeCompare(y.date));
-      ts.forEach(t=>M.forEach(X=>{const m=X.m,rr=X.by.get(a.id),e=rr&&rr.s.find(q=>q.t===t);if(!e)return;
-        const v=e.v,I=info.get(m.id),ct=catOf(m.g),stL=e.n0<2?L('Tek test','Single test'):SN[e.stg];
+      const ts=(a.tests||[]).filter(t=>t&&t.date&&(!win||(t.date>=win.a&&t.date<=win.b))).sort((x,y)=>x.date.localeCompare(y.date));
+      ts.forEach(t=>M.forEach(X=>{const m=X.m,rr=X.by.get(a.id),v=tdVal(m,t);if(!rr||v==null)return;
+        const pick=rr.s.find(q=>q.t===t);
+        const stL=pick?(rr.s.length<2?L('Tek test','Single test'):SN[pick.stg]):(t.date===rr.first.d||t.date===rr.last.d)?L('Aynı gün kaydı','Same-day record'):L('Ara test','Mid test');
+        const I=info.get(m.id),ct=catOf(m.g),bg=tdxZebra(zi++),D={...TDX_D,bg};
         const line=(label,val,u,dec,main)=>{tdxRow(ws,r,18);
-          tdxPut(ws,r,1,a.name||'—',{ind:1,sz:9,b:main});
-          tdxPut(ws,r,2,a.number?String(a.number):'',{al:'center',fc:TDX.muted,sz:9});
-          tdxPut(ws,r,3,a.position?(POS_FULL[posOf(a.position)]||a.position):'',{fc:TDX.muted,sz:9,ind:1});
-          tdxPut(ws,r,4,tdxDateOf(t.date),{al:'center',fmt:TDX_DATE,sz:9});
-          tdxPut(ws,r,5,stL,{fc:TDX.text2,sz:9,ind:1});
-          tdxPut(ws,r,6,periodLbl(t.period),{fc:TDX.muted,sz:9,ind:1});
-          tdxPut(ws,r,7,ct?catLbl(ct.g):'',{fc:TDX.text2,sz:9,ind:1});
-          tdxPut(ws,r,8,nm(m),{sz:9,ind:1,b:main});
-          tdxPut(ws,r,9,label,{sz:9,ind:1,fc:main?TDX.text:TDX.text2});
-          tdxPut(ws,r,10,val,{al:'center',fmt:tdxNumFmt(dec),b:main,sz:9});
-          tdxPut(ws,r,11,u||'',{al:'center',fc:TDX.muted,sz:9});
+          tdxPut(ws,r,2,a.name||'—',{...D,ind:1,sz:9,b:main});
+          tdxPut(ws,r,3,a.number!=null&&a.number!==''?String(a.number):'',{...D,al:'center',fc:TDX.muted,sz:9});
+          tdxPut(ws,r,4,a.position?(POS_FULL[posOf(a.position)]||a.position):'',{...D,fc:TDX.muted,sz:9,ind:1});
+          tdxPut(ws,r,5,tdxDateOf(t.date),{...D,al:'center',fmt:TDX_DATE,sz:9});
+          tdxPut(ws,r,6,stL,{...D,fc:pick?TDX.navy:TDX.muted,b:!!pick&&main,sz:9,ind:1,i:!pick});
+          tdxPut(ws,r,7,periodLbl(t.period),{...D,fc:TDX.muted,sz:9,ind:1});
+          tdxPut(ws,r,8,ct?catLbl(ct.g):'',{...D,fc:TDX.text2,sz:9,ind:1});
+          tdxPut(ws,r,9,nm(m),{...D,sz:9,ind:1,b:main});
+          tdxPut(ws,r,10,label,{...D,sz:9,ind:1,fc:main?TDX.navy:TDX.text2});
+          tdxPut(ws,r,11,val,{...D,al:'center',fmt:tdxNumFmt(dec),b:main,sz:9,fc:main?TDX.navy:TDX.text2});
+          tdxPut(ws,r,12,u||'',{...D,al:'center',fc:TDX.muted,sz:9});
           r++;};
         line(m.note?L(`Ana değer · ${m.note[0]}`,`Main value · ${m.note[1]}`):L('Ana değer','Main value'),v,m.u,I.dec,true);
         (m.parts||[]).forEach(p=>{const pv=tdVal(p.m,t);if(pv==null)return;line(L(p.tr,p.en),pv,p.m.u,tdxDec(p.m,[pv]),false);});
       }));
     });
-    ws.autoFilter={from:{row:hr,column:1},to:{row:r-1,column:n}};
-    ws.views=[{state:'frozen',xSplit:0,ySplit:hr,showGridLines:false}];
+    ws.autoFilter={from:{row:hr,column:2},to:{row:Math.max(hr,r-1),column:n}};
+    tdxFreeze(ws,0,hr);
     ws.pageSetup.printArea=`A1:${ws.getColumn(n).letter}${r-1}`;
     ws.pageSetup.printTitlesRow=`${hr}:${hr}`;
     tdxFooter(ws,ctx,L('Ham Veri','Raw Data'));
@@ -690,29 +762,30 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,stg,Lx}){
 }
 
 /* ═════════════ SEÇİM PENCERESİ ═════════════
-   Metrikler kategori kategori kutucuklar (seçili limon); verisi olmayan test seçilemez.
-   Sayfalar da kutucuk; Özet her zaman çıktıda. Seçim, sayfalar ve antrenörün adı bu cihazda
-   hatırlanır (bir sonraki çıktı aynı seçimle açılır). Antrenör adı zorunlu: çıktının başlığında
-   "Testi alan antrenör" olarak yazar; ekip listesindeki adlar öneri olarak gelir. */
+   En üstte sezon aralığı (Sezon sekmesindeki faz tarihleri — çıktının ilk / son testi bu aralıktan
+   alınır), altında metrikler kategori kategori kutucuklar (seçili limon); sezon aralığında verisi
+   olmayan test seçilemez. Sayfalar da kutucuk; Özet her zaman çıktıda. Seçim, sayfalar ve
+   antrenörün adı bu cihazda hatırlanır (bir sonraki çıktı aynı seçimle açılır). Antrenör adı
+   zorunlu: çıktının başlığında "Testi alan antrenör" olarak yazar; ekip listesindeki adlar öneri
+   olarak gelir. */
 const TDX_STORE='coachos_tdx_v1';
-const TDX_FL={F:true,I:false,L:true};
 const tdxLoad=()=>{try{return JSON.parse(localStorage.getItem(TDX_STORE)||'null')||{};}catch(e){return{};}};
 const TDX_SHEETS=[
   {id:'map',tr:'Gelişim Haritası',en:'Development Map',dtr:'Sporcu × test ısı tablosu',den:'Athlete × test heat table'},
   {id:'ath',tr:'Sporcu Gelişimi',en:'Athlete Progress',dtr:'Her sporcunun test test gelişimi',den:'Each athlete, test by test'},
   {id:'tests',tr:'Testler',en:'Tests',dtr:'Seçilen bütün testler tek sayfada',den:'All selected tests on one sheet'},
-  {id:'raw',tr:'Ham Veri',en:'Raw Data',dtr:'Seçilen aşamaların kayıtları, süzülebilir',den:'Records of the selected stages, filterable'}];
+  {id:'raw',tr:'Ham Veri',en:'Raw Data',dtr:'Sezondaki bütün kayıtlar, süzülebilir',den:'Every record this season, filterable'}];
 function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
-  const sinfo=useMemo(()=>tdxStageInfo(athletes),[athletes]);
-  /* Ara testi olmayan takımda "Ara testler" seçilemez; seçili kalsa da sayılmaz. */
-  /* Her sporcunun ilk ve son testi; tek testi olanın değeri İlk test sütununda. */
-  const eff=TDX_FL;
+  const win=useMemo(()=>tdxSeason(setup),[setup]);
+  const sinfo=useMemo(()=>tdxSeasonInfo(athletes,win),[athletes,win]);
   const roster=useMemo(()=>[...athletes].sort(byAthleteName),[athletes]);
-  const model=useMemo(()=>tdBuild(roster,tdItems(),tdxStagePick(eff)),[roster,eff]);
+  const model=useMemo(()=>tdBuild(roster,tdItems(),tdxPick(win)),[roster,win]);
   const avail=useMemo(()=>new Set(model.M.filter(x=>x.n>0).map(x=>x.m.id)),[model]);
   const saved=useMemo(tdxLoad,[]);
   const[sel,setSel]=useState(()=>{const s=Array.isArray(saved.ids)?saved.ids.filter(id=>avail.has(id)):[];return new Set(s.length?s:[...avail]);});
   const dd=d=>d?fd(d).replace(/\//g,'.'):'';
+  const ML=Lx('tr','en')==='tr'?MN_TR:MN_EN;
+  const dl=s=>{if(!s)return'—';const[y,m,d]=s.split('-').map(Number);return`${d} ${ML[m-1]} ${y}`;};
   const[sheets,setSheets]=useState(()=>({map:true,ath:true,tests:true,raw:true,...(saved.sheets||{})}));
   const names=useMemo(()=>[...new Set((staff||[]).map(s=>(s&&s.name||'').trim()).filter(Boolean))],[staff]);
   const[coach,setCoach]=useState(()=>{
@@ -732,26 +805,32 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
     setBusy(true);setErr('');
     const ids=[...sel].filter(id=>avail.has(id));
     try{localStorage.setItem(TDX_STORE,JSON.stringify({ids,sheets,coach:coach.trim()}));}catch(e){}
-    try{await tdExcelExport({athletes,setup,ids,sheets,coach:coach.trim(),stg:eff,Lx});onClose();}
+    try{await tdExcelExport({athletes,setup,ids,sheets,coach:coach.trim(),Lx});onClose();}
     catch(e){console.error(e);setErr(String((e&&e.message)||e));setBusy(false);}
   };
-  const meta=x=>!x.n?Lx('veri yok','no data'):x.cmp?Lx(`${x.n} sporcu · ${x.cmp} karşılaştırma`,`${x.n} athletes · ${x.cmp} compared`):Lx(`${x.n} sporcu · tek test`,`${x.n} athletes · single test`);
+  const meta=x=>!x.n?Lx(win?'sezonda veri yok':'veri yok',win?'no data this season':'no data'):x.cmp?Lx(`${x.n} sporcu · ${x.cmp} karşılaştırma`,`${x.n} athletes · ${x.cmp} compared`):Lx(`${x.n} sporcu · tek test`,`${x.n} athletes · single test`);
   return(<div className="modal-bg" onClick={()=>!busy&&onClose()}>
     <div className="modal tdx-modal" role="dialog" aria-modal="true" aria-labelledby="tdx-title" onClick={e=>e.stopPropagation()}>
       <div className="modal-head tdx-head">
         <div className="tdx-head-t">
           <div className="tdx-eyebrow">{Lx('Takım Verileri','Team Data')} · {setup.teamName}</div>
           <h2 id="tdx-title">{Lx('Excel Çıktısı Al','Export to Excel')}</h2>
-          <p>{Lx('Çıktıya girecek metrikleri seç. Her sporcunun ilk ve son testi karşılaştırılır; sporcunun ve takımın değişim yüzdesi ve gelişim oranları hazırlanır.','Pick the metrics. Each athlete\'s first and latest test are compared; the athlete\'s and the squad\'s change percentages and development rates are prepared.')}</p>
+          <p>{Lx('Çıktıya girecek metrikleri seç. Her sporcunun sezon içindeki ilk ve son testi karşılaştırılır; sporcunun ve takımın değişim yüzdesi ve gelişim oranları hazırlanır.','Pick the metrics. Each athlete\'s first and latest test of the season are compared; the athlete\'s and the squad\'s change percentages and development rates are prepared.')}</p>
         </div>
         <button type="button" className="x-btn" onClick={onClose} disabled={busy} aria-label={Lx('Kapat','Close')}>✕</button>
       </div>
       <div className="tdx-body">
         <section className="tdx-sec">
-          <div className="tdx-sec-h"><h3>{Lx('İlk test → Son test','First test → Latest test')}</h3></div>
-          {sinfo.multi<1?<div className="tdx-err" role="alert">{Lx('Karşılaştırma için en az bir sporcunun iki farklı tarihte test kaydı olmalı.','A comparison needs at least one athlete with tests on two different dates.')}</div>
-          :<div className="tdx-hint">{Lx(`Her sporcunun ilk testi${sinfo.first?` (çoğu ${dd(sinfo.first)})`:''} ile son testi${sinfo.last?` (çoğu ${dd(sinfo.last)})`:''} karşılaştırılır. Tek testi olan sporcunun değeri İlk test sütununa yazılır. ${model.multi} sporcunun birden çok test kaydı var.`,
-            `Each athlete's first test${sinfo.first?` (mostly ${dd(sinfo.first)})`:''} is compared with their latest${sinfo.last?` (mostly ${dd(sinfo.last)})`:''}. A single test goes in the First test column. ${model.multi} athletes have more than one test record.`)}</div>}
+          <div className="tdx-sec-h"><h3>{Lx('Sezon · İlk test → Son test','Season · First test → Latest test')}</h3></div>
+          <div className="tdx-season">
+            <div className="tdx-sz"><span>{Lx('Sezon başı','Season start')}</span><b>{win?dl(win.a):'—'}</b></div>
+            <div className="tdx-sz"><span>{Lx('Sezon sonu','Season end')}</span><b>{win?dl(win.b):'—'}</b></div>
+            <div className="tdx-sz"><span>{Lx('İki testi olan','With two tests')}</span><b>{sinfo.multi}<em>{Lx('sporcu','athletes')}</em></b></div>
+          </div>
+          {!win?<div className="tdx-err" role="status">{Lx('Sezon sekmesinde faz tarihleri yok: bütün test kayıtları kullanılır. Sezonun başlangıç ve bitişini Sezon sekmesinden gir.','The Season tab has no phase dates: every test record is used. Set the season\'s start and end on the Season tab.')}</div>
+          :sinfo.multi<1?<div className="tdx-err" role="alert">{Lx('Sezon aralığında iki farklı tarihte test kaydı olan sporcu yok: değişim hesaplanamaz, yalnız ilk test değerleri çıkar.','No athlete has tests on two different dates within the season: no change can be calculated, only first-test values are exported.')}</div>
+          :<div className="tdx-hint">{Lx(`Sezon sekmesindeki faz tarihleri referans alınır: her sporcunun bu aralıktaki ilk testi${sinfo.first?` (çoğu ${dd(sinfo.first)})`:''} ile son testi${sinfo.last?` (çoğu ${dd(sinfo.last)})`:''} karşılaştırılır.${sinfo.out?` Aralık dışındaki ${sinfo.out} kayıt çıktıya girmez.`:''}`,
+            `The phase dates on the Season tab are the reference: each athlete's first test in this window${sinfo.first?` (mostly ${dd(sinfo.first)})`:''} is compared with their latest${sinfo.last?` (mostly ${dd(sinfo.last)})`:''}.${sinfo.out?` ${sinfo.out} records outside the window are left out.`:''}`)}</div>}
         </section>
         <div className="tdx-tools">
           <button type="button" onClick={()=>setSel(new Set(avail))} disabled={busy}>{Lx('Tümünü seç','Select all')}</button>

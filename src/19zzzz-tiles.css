@@ -421,6 +421,12 @@
 :is(:root,:root[data-theme]) .tdx-in[aria-invalid="true"]{border-color:color-mix(in srgb,var(--red,#e5322d) 70%,transparent)}
 :is(:root,:root[data-theme]) .tdx-hint{margin-top:6px;font-size:11.5px;color:var(--dim)}
 :is(:root,:root[data-theme]) .tdx-err{padding:10px 12px;background:color-mix(in srgb,var(--red,#e5322d) 14%,transparent);color:var(--text);font-size:12.5px;line-height:1.5}
+:is(:root,:root[data-theme]) .tdx-season{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tile-gap);margin-bottom:8px}
+:is(:root,:root[data-theme]) .tdx-sz{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:var(--tile-bg);min-width:0}
+:is(:root,:root[data-theme]) .tdx-sz span{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .tdx-sz b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:is(:root,:root[data-theme]) .tdx-sz em{font-style:normal;font-weight:600;font-size:11px;margin-left:6px;color:var(--tile-lbl)}
+@media (max-width:560px){:is(:root,:root[data-theme]) .tdx-season{grid-template-columns:1fr}}
 :is(:root,:root[data-theme]) .tdx-foot{align-items:center;flex-wrap:wrap;padding:14px 20px}
 :is(:root,:root[data-theme]) .tdx-sum{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 :is(:root,:root[data-theme]) .tdx-foot-b{display:flex;gap:var(--tile-gap);margin-left:auto}
