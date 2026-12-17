@@ -209,7 +209,7 @@ function ClubSwitcher({sync}){
     return()=>offs.forEach(f=>f());
   },[others.join('|')]);
   if(!user||!others.length)return null;
-  const cur=(v2.active&&v2.ws)||'';
+  const cur=v2.ws||'';
   return(<div className="club-switch" style={{padding:'6px 12px'}}>
     <label htmlFor="club-sel" style={{fontSize:11,color:'var(--muted)'}}>{L('Kulüp','Club')}</label>
     <select id="club-sel" value={cur===user.uid?'':cur} onChange={e=>v2.select(e.target.value||null)} style={{width:'100%'}}>

@@ -1250,7 +1250,7 @@ function smReader(mig){
     return ch;
   };
   return{
-    sync:function(docs){move(docs);prev=docs;},
+    sync:function(docs){if(prev!==docs){move(docs);prev=docs;}},
     read:function(base,docs,trig){
       var p0=prev,ch=move(docs);
       prev=docs;
@@ -1383,7 +1383,14 @@ var SM_TEAM_COLS=['seasons','days','sessions','athletes','tests','injuries','mea
 /* Çöpteki belge (smIsDel) yokmuş gibi okunur (onDocs'a girmez), `trash`te tutulur: dönen işlevin trash() ile okunur,
    değişince opts.onTrash() çağrılır. Çöpteki takımın koleksiyonları dinlenmeye devam eder (geri alınınca canlı döner). */
 function smListen(fs,wsPath,onDocs,onError,teams,opts){
-  var docs={},waiting={},subs={},teamSubs={},dead=false,queued=false,lastInfo={fromCache:false,pending:false};
+  var docs={},waiting={},subs={},teamSubs={},dead=false,queued=false;
+  /* Her abonelik bağımsız onaylanır. Bir koleksiyonun sunucu yanıtı, diğerindeki
+     yerel yazımı veya önbellek durumunu temizleyemez. */
+  var cached=new Set(),pending=new Set();
+  var track=function(key,meta){
+    if(!meta||meta.fromCache)cached.add(key);else cached.delete(key);
+    if(meta&&meta.hasPendingWrites)pending.add(key);else pending.delete(key);
+  };
   var trash={},trashDirty=false,onTrash=opts&&opts.onTrash;
   var trashPut=function(rel,d){if(d===undefined){if(!(rel in trash))return;delete trash[rel];}else trash[rel]=d;trashDirty=true;};
   var changed=true,docSig={},paths={},pend={};   // paths: son onDocs'tan beri içeriği değişen belgeler (echoSkip); pend: onlardan onaylanmamış yerel yazım taşıyanlar (staleEcho)
@@ -1397,7 +1404,7 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
       if(dead||Object.keys(waiting).length)return;
       if(trashDirty){trashDirty=false;if(onTrash)try{onTrash();}catch(e){}}
       var copy={};for(var p in docs)copy[p]=docs[p];
-      var info={fromCache:lastInfo.fromCache,pending:lastInfo.pending,changed:changed,paths:Object.keys(paths),pend:pend,settled:Object.keys(settled)};
+      var info={fromCache:cached.size>0,pending:pending.size>0,changed:changed,paths:Object.keys(paths),pend:pend,settled:Object.keys(settled)};
       changed=false;paths={};pend={};settled={};
       onDocs(copy,info);
     });
@@ -1436,7 +1443,7 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
         docs[rel]=nd;changed=true;paths[rel]=1;dp[rel]=h;delete settled[rel];
         if(h)pend[rel]=1;else delete pend[rel];
       });
-      lastInfo={fromCache:snap.metadata.fromCache,pending:snap.metadata.hasPendingWrites};
+      track(key,snap.metadata);
       if(onFirst)onFirst(snap);
       delete waiting[key];emit();
     },err);
@@ -1446,7 +1453,7 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
     SM_TEAM_COLS.forEach(function(c){var k='t:'+tid+':'+c;teamSubs[tid].push(k);listenCol(k,'teams/'+tid+'/'+c);});
   };
   var dropTeam=function(tid){
-    (teamSubs[tid]||[]).forEach(function(k){if(subs[k])subs[k]();delete subs[k];delete waiting[k];});
+    (teamSubs[tid]||[]).forEach(function(k){if(subs[k])subs[k]();delete subs[k];delete waiting[k];cached.delete(k);pending.delete(k);});
     delete teamSubs[tid];
     var pre='teams/'+tid+'/';for(var p in docs)if(p.indexOf(pre)===0){delete docs[p];paths[p]=1;}
     for(var q in trash)if(q.indexOf(pre)===0)trashPut(q);
@@ -1461,7 +1468,7 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
     if(docChanged('',nr)){if(nr===undefined)delete docs[''];else docs['']=nr;changed=true;paths['']=1;delete settled[''];if(h)pend['']=1;else delete pend[''];}
     else{if(!h)delete pend[''];if(dp['']&&!h&&!paths[''])settled['']=1;}
     dp['']=h;
-    delete waiting.ws;emit();
+    track('ws',snap.metadata);delete waiting.ws;emit();
   },err);
   SM_WS_COLS.forEach(function(c){listenCol('c:'+c,c);});
   if(!teams||teams.indexOf('*')>=0){
@@ -1481,7 +1488,7 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
         var h=hp(snap.metadata);
         if(docChanged(rel,nt)){if(nt===undefined)delete docs[rel];else docs[rel]=nt;changed=true;paths[rel]=1;delete settled[rel];if(h)pend[rel]=1;else delete pend[rel];}
         else{if(!h)delete pend[rel];if(dp[rel]&&!h&&!paths[rel])settled[rel]=1;}
-        dp[rel]=h;
+        dp[rel]=h;track(key,snap.metadata);
         delete waiting[key];emit();
       },err);
     });
@@ -1691,7 +1698,13 @@ function smController(o){
     for(var hp in handQ)put(hp);
     return V;};
   var slow=function(kind,ms,info){st.slowN++;if(o.slow)try{o.slow(kind,Math.round(ms),info);}catch(e){}};
-  var report=function(){o.status(inflight||lastPending||held?'syncing':'synced');};
+  /* Kalıcı bir yazım reddi ya da dinleyici hatası için yeni bir oturum gerekir.
+     Sayaçların boşalması veya başka bir belgenin onayı hatayı gidermez. */
+  var failedSync=false,disposed=false,fromCache=true;
+  var failSync=function(e){if(!disposed){failedSync=true;o.status('error');o.error(e);}};
+  var report=function(){
+    if(!disposed&&!failedSync&&!newer)o.status(inflight||lastPending||fromCache||held?'syncing':'synced');
+  };
   /* Veri bu uygulamadan daha yeni bir biçimle yazılmışsa ne okunur ne yazılır; uygulama yenilenmeli. */
   var tooNew=function(incoming){var r=incoming&&incoming[''],f=r&&r._fmt;return typeof f==='number'&&f>SM_FORMAT;};
   /* ARDIŞIK GÖNDERİM (pipeWrite, senkron hız planı R2). Sıralı yolda her yazım bir öncekinin SUNUCU ONAYINI
@@ -1722,7 +1735,7 @@ function smController(o){
       var r=await smWrite(o.fs,o.wsPath,[op],o.K,wopt({noRetry:true}));
       if(r.retry)failed.push(p);
     }
-    if(failed.length)o.note(failed.length);
+    if(!disposed&&failed.length)o.note(failed.length);
   };
   var send=function(ops){
     inflight++;report();
@@ -1736,7 +1749,7 @@ function smController(o){
       }).catch(function(e){
         handed(ops,-1);
         if(o.trip)try{o.trip('pipeWrite','yazım hatası: '+String((e&&(e.code||e.message))||e));}catch(x){}
-        o.error(e);
+        failSync(e);
       }).then(function(){inflight--;report();});
       chain=chain.then(function(){return p;});
       return chain;
@@ -1747,14 +1760,14 @@ function smController(o){
     var hd=false;
     chain=chain.then(function(){t0=smNow();var w=smWrite(o.fs,o.wsPath,ops,o.K,wopt());queued(ops,-1);handed(ops,1);hd=true;return w;}).then(function(r){
       ack(t0);
-      if(r.failed.length)o.note(r.failed.length);
-    }).catch(function(e){o.error(e);}).then(function(){if(hd)handed(ops,-1);serialWait--;inflight--;report();});
+      if(!disposed&&r.failed.length)o.note(r.failed.length);
+    }).catch(function(e){failSync(e);}).then(function(){if(hd)handed(ops,-1);serialWait--;inflight--;report();});
     return chain;
   };
   /* Ekrandaki veri en son gönderilenden farklıysa farkı gönder; uygulanan yazım listesini döner. */
   var flush=function(){
     var d=o.getData();
-    if(!docs||newer||held||d===handled)return[];
+    if(disposed||!docs||newer||held||d===handled)return[];
     var t0=smNow(),before=docs,c=compute(handled,d,docs),next=c.next,ops=c.ops;
     if(gate(ops,before,next)){report();return[];}   // tutuldu: handled ilerlemez, bırakılınca yeniden hesaplanır
     handled=d;
@@ -1783,7 +1796,7 @@ function smController(o){
       return;
     }
     newer=false;
-    lastPending=!!info.pending;
+    lastPending=!!info.pending;fromCache=!!info.fromCache;
     (info.paths||[]).forEach(function(p){if(info.pend&&info.pend[p])pendSet[p]=1;else delete pendSet[p];});
     (info.settled||[]).forEach(function(p){delete pendSet[p];});
     var ro=rdOn(),settle=ro&&!!(info.settled&&info.settled.length);   // onayı gelen belge: sessiz olay değil
@@ -1906,7 +1919,11 @@ function smController(o){
     else handled=cur;
     if(pc0){   // gölge: artımlı okuma aynı ekranı kurar mıydı
       var t3=smNow(),mm=null,why='';
-      try{mm=rd.read(pc0,V0,null);}catch(e){why='okuma hatası: '+String((e&&e.message)||e);}
+      /* Gölge önceki denemede V0'ı gördü. Ancak ekrandaki pc0 tam yolun
+         sonucundan ve aradaki yerel yazımlardan geliyor. İki okumanın da
+         aynı tabandan başlaması gerekir, yoksa gecikmiş yankıda bir alan
+         değişmemiş sanılır. Yerel düzenleme henüz gönderilmediyse lc onun farkıdır. */
+      try{rd.sync(local.length?lc.next:base);mm=rd.read(pc0,V0,null);}catch(e){why='okuma hatası: '+String((e&&e.message)||e);}
       st.rdSh++;
       if(mm===null){st.rdFall++;if(why&&o.shadow)try{o.shadow('incRead','gölge: '+why);}catch(x){}}
       else{
@@ -1925,8 +1942,11 @@ function smController(o){
     report();
   };
   return{
-    start:function(){if(!off)off=smListen(o.fs,o.wsPath,onDocs,o.error,o.teams,{onTrash:o.onTrash});},
+    start:function(){if(!disposed&&!off)off=smListen(o.fs,o.wsPath,onDocs,failSync,o.teams,{onTrash:o.onTrash});},
+    // stop yalnızca dinlemeyi durdurur. Kulüp değişiminde eski denetleyici
+    // tamamen bırakılır. Geç gelen onaylar yeni ekranı etkileyemez.
     stop:function(){if(off){off();off=null;}},
+    dispose:function(){disposed=true;this.stop();},
     changed:flush,                      // ekranda veri değişti
     ready:function(){return docs!==null;},
     idle:function(){return chain;},     // bekleyen yazımlar bitince çözülür (testler, çıkış)
@@ -1950,7 +1970,7 @@ function smController(o){
        Döner: { skipped } | { ops: fark sayısı, read?: 1 }. Pahalıdır (tam eşleme): boşta ve seyrek çağrılır. */
     reconcile:function(){
       var inc=incOn(),sc=scopeOn(),ro=rdOn();
-      if(!docs||newer||held||(!inc&&!sc&&!ro))return{skipped:true};
+      if(disposed||!docs||newer||held||(!inc&&!sc&&!ro))return{skipped:true};
       flush();
       if(held)return{skipped:true};
       var res={ops:0};

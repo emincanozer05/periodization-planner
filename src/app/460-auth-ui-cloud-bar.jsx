@@ -450,10 +450,12 @@ function CloudBar({sync,onOpen}){
     {diagOpen&&<SyncDiag sync={sync} onClose={()=>setDiagOpen(false)}/>}
     {status==='error'&&syncErr&&(
       <div style={{marginTop:6,padding:'8px 10px',background:'rgba(239,68,68,.12)',border:'1px solid var(--red)',borderRadius:6,fontSize:11,color:'var(--red)',lineHeight:1.5}}>
-        {isRules?(
-          <>⚠ <b>{L('Firestore izin hatası.','Firestore permission error.')}</b> {L('Firebase Console → Firestore → Kurallar sekmesine gidip aşağıdaki kuralları yapıştır ve yayınla:','Go to Firebase Console → Firestore → Rules and paste + publish the following rules:')}<br/>
-          <code style={{display:'block',marginTop:4,padding:4,background:'rgba(0,0,0,.3)',borderRadius:4,fontSize:10,whiteSpace:'pre',userSelect:'all'}}>{'rules_version = \'2\';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /kullanici_verileri/{docId} {\n      allow read: if request.auth != null && resource.data.userId == request.auth.uid;\n      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;\n      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;\n    }\n    match /users/{uid}/{doc=**} {\n      allow read, write: if request.auth.uid == uid;\n    }\n  }\n}'}</code>
-          </>
+        {syncErr==='empty-overwrite-blocked'?(
+          <>⚠ {L('Boş veri mevcut kayıtların üzerine yazılmadı. Değişikliklerini yedekleyip takımını kontrol et.',
+            'An empty workspace was blocked from overwriting your records. Back up your changes and check your team.')}</>
+        ):isRules?(
+          <>⚠ {L('Erişim izni reddedildi. Değişiklikler kaydedilmemiş olabilir. Hesabını ve kulüp yetkilerini kontrol et.',
+            'Permission denied. Changes may not have been saved. Check your account and club permissions.')}</>
         ):isSize?(
           <>⚠ <b>{L('Veri paketi Firestore\'un kabul ettiğinden büyük.','The data package is larger than Firestore accepts.')}</b> {L('Genelde sebebi duruma gömülü kalmış fotoğraf/PDF\'lerdir. Sayfayı yenile — kayıt artık küçük parçalar hâlinde gönderilir. Sürerse Backup sekmesindeki medya kurtarmayı çalıştır ya da çok büyük bir FMS PDF\'ini kaldır.',
           'This is usually caused by a photo/PDF embedded in the record. Refresh the page — saves are now sent in smaller chunks. If it persists, run the media recovery on the Backup tab or remove a very large FMS PDF.')}</>

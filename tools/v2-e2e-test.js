@@ -200,6 +200,13 @@ const SEED = () => {
     await edit(C, "d.teams[0].athletes.find(a=>a.id==='a1').name='C yazdı';");
     check('C\'nin düzenlemesi sahibe geldi', !!(await until(async () => ath(await data(B), 'a1').name === 'C yazdı')));
     check('sahipte iki takım duruyor', (await data(B)).teams.length === 2);
+    // Kişisel v1 hesabı boş. Gözcünün kulüp verisini kişisel düzenleme saymadığını da bekle.
+    await C.selectOption('#club-sel', '');
+    await sleep(3000);
+    check('kişisel ekranda kulüp verisi yok', !(await data(C)).teams.some(t => t.id === 'T1'));
+    check('kulüp verisi kişisel hesaba yazılmadı', !(await get('kullanici_verileri/coach-user')));
+    await C.selectOption('#club-sel', UID);
+    check('kulübe dönünce kendi kadrosu geri geldi', !!(await until(async () => ath(await data(C), 'a1').name === 'C yazdı')));
     check('davet sırasında sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
 
     /* Senkron hız planı R0: taşınmış hesap yeni bir cihazda (önbelleği yok) açılırken v2 bayrağı

@@ -470,6 +470,23 @@ function hasRealData(d){
   if(Array.isArray(d.exercises)&&d.exercises.length)return true;
   return false;
 }
+/* Son kaydı silmek boş bir hesap yüklemekle karıştırılmamalı. Yalnızca bilinen
+   takım kimlikleri ve tek bir kayıp için istisna tanı. Varsayılan ekranın
+   kimliği farklıdır, toplu silme de bu yoldan geçemez. */
+function isLastRecordRemoval(before,after){
+  if(!before||!after||!Array.isArray(before.teams)||!Array.isArray(after.teams))return false;
+  const teams=_keyedList(after.teams);
+  if(!teams||!teams.size||teams.size!==before.teams.length)return false;
+  let n=(before.exercises||[]).length;
+  for(const t of before.teams){
+    if(!teams.has(t.id))return false;
+    const next=teams.get(t.id);
+    if(!Array.isArray(next.athletes)||!next.days)return false;
+    n+=(t.athletes||[]).length+Object.keys(t.days||{}).length;
+  }
+  return n===1;
+}
+
 
 /* =========================================================
    ÜÇ YÖNLÜ BİRLEŞTİRME (3-way merge)
