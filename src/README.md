@@ -172,6 +172,7 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/640-individualization-view.jsx` | — |
 | `app/650-language-selector-nav-icons.jsx` | — |
 | `app/660-ai-coach.jsx` | AI COACH ASSISTANT — talks to the Claude Messages API directly |
+| `app/665-ai-byok.jsx` | KİŞİSEL MODEL BAĞLANTISI — koçun kendi Gemini / Claude / ChatGPT / OpenRouter anahtarı (yalnız bu cihazda) |
 | `app/670-checkin-wellness-alerts-client.jsx` | CHECK-IN FORMLARI — uygulamanın kendi anketleri (Tally'siz yol) · WELLNESS UYARILARI — istemci tarafı |
 | `app/675-lift-log.jsx` | ANTRENMAN GÜNLÜĞÜ — lift.html planı yayını, gelen günlüğün işlenmesi, 1RM / e1RM / PR, Check-in bölümü |
 | `app/680-wellness-alerts-coach.jsx` | WELLNESS ALERTS — the coach's side |
