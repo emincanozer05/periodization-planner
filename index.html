@@ -13267,6 +13267,73 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
    src/app/110-print-session-html.jsx) ve RPT_TILE_CAL_CSS (hafta ve ay, 120-print-week.jsx).
    Köşesiz, 2px birleşik kutucuklar, açık temanın --tile-bg tonları, vurgu limon üstünde koyu
    yazı; hover yok. Bir kural değişirse oradan değiştir. */
+
+/* Sporcu detayı — yalnızca bu beş sekmenin içeriği. */
+.ath-detail :is(.pf2,.pf2-stats,.pf2-cols,.atp-wrap,.ath-stat-row,.body-grid,.inj-list,.inj-miss-g,.ats-grid,.atp-lanes,.atp-mcol,.atp-mgrid,.atp-xstats,.atp-xcols,.calw-stats,.jr-grid,.sc-pos-grid){gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .ath-detail :is(.pf2-stats .ath-stat,.hc-wrap,.jr-ath,.atp-wrap>.panel,.atp-wrap>.sc-sec,.pf2-cols>.panel,
+.ath-cal-head+.panel,.ath-mmap-wrap,.calw-stats .cws,.phv-card,.body-stats+.panel,.inj-miss,.isx,.apd-more,.ats){
+ background:var(--tile-bg);border:0;border-radius:0;box-shadow:none;margin-block:0 var(--tile-gap)}
+:is(:root,:root[data-theme]) .ath-detail :is(.ath-stat-row .ath-stat,.inj-stat,.body-card,.atp-grp,.ats-b,.atp-xstat,.sc-pos-box){
+ background:var(--tile-bg-wk);border:0;border-radius:0;box-shadow:none;min-width:0}
+.ath-detail :is(.pf2,.atp-wrap,.inj-list,.inj-miss,.isx,.ath-mmap-wrap,.phv-card,.body-stats+.panel,.calw-stats) :is(button,textarea,input,select,.hc-chip,.atp-chip,.atp-lane,.sc-sec,.atp-tag,.empty-st,.inj-row,.ats-g,.jr-card){border-radius:0!important}
+.ath-detail .body-stats{margin-bottom:var(--tile-gap)}
+.ath-detail .inj-row{background:var(--tile-bg);border-width:0 0 0 3px}
+.ath-detail .inj-sum:hover,.ath-detail .hc-head:hover{background:var(--tile-bg-h)}
+.ath-detail .pf2-goal textarea{min-height:130px}
+.ath-detail .apd-more{padding:14px}
+.ath-detail .apd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--tile-gap);font-size:13px;line-height:1.5;color:var(--text);--info:#408df7;--ok:#20b882;--bad:#f7656d;--review:#df902f}
+.apd .wide{grid-column:1/-1}
+.apd :is(section,.apd-four>div){min-width:0;background:var(--tile-bg);padding:clamp(12px,1.25vw,20px);overflow-wrap:anywhere;scroll-margin:80px}
+.apd h2{font-size:15px;font-weight:700;line-height:1.35;margin:0 0 12px;letter-spacing:0;text-transform:none;color:var(--text)}
+.apd :is(p,small){display:block;margin:5px 0;color:var(--text2);font-size:12px}
+.apd :is(.apd-tools,.apd-title){display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px}
+.apd .apd-title{justify-content:space-between;font-size:14px}
+.apd-four,.apd-fields,.apd-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--tile-gap)}
+.apd .apd-four strong{display:block;font-size:21px;line-height:1.3}
+.apd section .apd-four>div{padding:7px;background:var(--tile-bg-wk)}
+.apd section .apd-four strong{font-size:14px}
+.apd :is(.apd-fields,.apd-choices){grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr));gap:8px;align-items:end;margin:10px 0}
+.apd label{display:block;min-width:0;max-width:100%;font-size:12px;text-transform:none;letter-spacing:0;color:var(--text2);margin:0}
+.apd :is(input:not([type=checkbox]),select){display:block;width:100%;min-width:0;max-width:100%;font-size:13px;min-height:36px;padding:7px;background:var(--tile-bg-wk);border:1px solid var(--border2);color:var(--text)}
+.apd input[type=checkbox]{width:auto;margin:0 6px 0 0;accent-color:var(--info)}
+.apd svg{display:block;width:100%;max-height:345px;cursor:pointer}
+.apd-scroll{overflow:auto;max-height:350px;min-width:0;overscroll-behavior-inline:contain}
+.apd .apd-line,.apd td button,.apd-choices button{background:transparent;border:0;color:inherit;display:block;width:100%;text-align:left;font:inherit;padding:10px 4px;cursor:pointer;border-bottom:1px solid var(--border)}
+.apd .apd-line:disabled{cursor:default;color:var(--muted)}
+.apd .apd-line b{float:right;font-size:12px}
+.apd-track{clear:both;height:5px;margin:7px 0;background:var(--border2);color:var(--info)}
+.apd-track i{display:block;background:currentColor;height:100%}
+.apd .positive{color:var(--ok)}.apd .negative{color:var(--bad)}.apd .review{color:var(--review)}
+.apd table{width:100%;white-space:nowrap;font-size:12px;border-collapse:collapse}
+.apd :is(td,th){padding:8px;text-align:left;border-bottom:1px solid var(--border)}
+.apd th{position:sticky;top:0;background:var(--tile-bg-h);z-index:1}
+.apd tbody tr{cursor:pointer}
+.apd td button{padding:0;border:0;font-weight:600}
+.apd :is(.apd-line:enabled,tr,.apd-choices button,summary):hover{background:var(--tile-bg-h)}
+.apd :is(tr[aria-selected=true],.apd-choices button[aria-pressed=true]){background:color-mix(in srgb,var(--info) 13%,transparent);box-shadow:inset 0 0 0 1px var(--info)}
+.apd-chart{position:relative;height:205px;margin:12px 0}
+.apd details,.apd-detail{margin-top:8px;border-top:1px solid var(--border2);padding-top:6px}
+.ath-detail :is(.apd,.apd-more) summary{cursor:pointer;font-weight:600;padding:7px 0}
+.apd :focus-visible{outline:2px solid var(--info);outline-offset:-2px}
+@media(max-width:1050px){.apd-four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:840px){.ath-detail .apd{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+ .apd>.apd-four{grid-template-columns:minmax(0,1fr)}
+ .apd .apd-tools>label{flex:1 1 125px}
+ .ath-detail .ath-tabs2 button:last-child,.ath-detail .pf2-sc{grid-column:1/-1}
+ .apd .apd-line b{float:none;display:block}
+ .ath-detail .notes-nav{flex-wrap:wrap}
+}
+.ath-detail .ap-id{flex:1 1 225px;overflow-wrap:anywhere}
+.ath-detail .atp-ref{flex-wrap:wrap;max-width:100%}
+.ath-detail .atp-ref input{min-width:0}
+.ath-detail .atp-wrap .panel,.ath-detail .pf2 .panel,.ath-detail .panel:is(.jr-ath,.phv-card,.isx,.ath-mmap-wrap),.ath-detail .body-stats+.panel,.ath-detail .ath-cal-head+.panel{border:0!important;box-shadow:none!important;border-radius:0!important}
+.ath-detail .atp-wrap>.sc-sec,.ath-detail .panel{animation:none!important}
+@media(max-width:560px){.ath-detail .ap-id{flex-basis:155px}.ath-detail .ap-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:var(--tile-gap)}}
+.ath-detail .atp-hcnt{max-width:100%;flex-shrink:1}
+.ath-detail .sc-sec-h{overflow-wrap:anywhere}
+.ath-detail .apd .apd-choices button{padding:10px;background-color:var(--tile-bg-wk)}
+.ath-detail .apd .apd-choices button[aria-pressed=true]{background-color:color-mix(in srgb,var(--info) 13%,var(--tile-bg))}
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
 
@@ -38340,21 +38407,6 @@ function ProfileTab({ath,updAth,setup}){
         <div className="sub">{L('elle girilir','typed in')}</div>
       </label>
     </div>
-    <div className="pf2-cols">
-      {/* The coach's own note on what this athlete's development is about. The daily
-          individualization card opens it from its header (IndivAthleteCard). */}
-      <div className="panel pf2-goals">
-        <h2>{L('Atletik Gelişim Öncelikleri','Athletic Development Priorities')}</h2>
-        <div className="pf2-goal">
-          <textarea rows={9} value={ath.devPriorities||''} onChange={e=>updAth(ath.id,{devPriorities:e.target.value})}
-            placeholder={L('Bu sporcunun gelişim öncelikleri: üzerinde durulacak nitelikler, dikkat edilecekler, hedefler…','This athlete\'s development priorities: the qualities to work on, what to watch, the targets…')}/>
-        </div>
-      </div>
-      <NotesPanel ath={ath} updAth={updAth} title={L('Bireysel Gözlemler','Individual Observations')}
-        emptyText={L('Henüz gözlem yok — sporcu hakkındaki bireysel gözlemlerini tarihli bir not olarak ekle.','No observations yet — add your individual observations about the athlete as a dated note.')}
-        placeholder={L('Sporcu hakkındaki bireysel gözlemler: karakter, antrenmana yaklaşım, fiziksel durum, dikkat edilmesi gerekenler…','Individual observations about the athlete: character, approach to training, physical state, what to watch…')}/>
-    </div>
-
     {/* ── Head coach's observations: one block that opens and closes ── */}
     <div className={`hc-wrap${hcOpen?' open':''}`}>
       <button className="hc-head" aria-expanded={hcOpen} onClick={toggleHc}>
@@ -38434,19 +38486,2043 @@ function ProfileTab({ath,updAth,setup}){
     </div>
   </div>);
 }
-/* ═══ ATHLETE PROFILE (Athlete Training Profile) — the tab beside Profile ═══
-   The latest tests, the F-V summary and two sections on the same cards the scouting sheet
-   uses: the Athletic Development Priorities, the coach's, written straight onto
-   `ath.trainingProfile`; and Exercise Exposure, drawn from the calendar and never edited,
-   only read. (Joint by Joint and Constraints were taken off the tab; a profile saved with
-   them keeps them on the record, unread.) Nothing here selects an exercise
-   or builds a session — the profile reaches programming through the individualization
-   JSON (atpSnapshot), as context.
+/* Read-only adapter. The first metric is the fixed representative, never a weighted score. */
+const AP_METHOD = '1.0';
+const AP_GROUPS = ['Kuvvet', 'Güç ve Pliometrik Kapasite', 'Çok Yönlü Hız', 'Kondisyon', 'Hareket Kapasitesi'];
+const AP_CAPS = [
+  [
+    ['base', 'Temel kuvvet'],
+    ['max', 'Maksimal kuvvet', 'sq bp tbdl'],
+    ['relative', 'Relatif kuvvet', 'sqRel bpRel tbdlRel'],
+    ['ecc', 'Eksantrik kuvvet'],
+    ['iso', 'İzometrik kuvvet'],
+    ['endurance', 'Kuvvet dayanıklılığı', 'pu cphR cphL spkR spkL'],
+    ['size', 'Hipertrofi'],
+  ],
+  [
+    ['power', 'Patlayıcı kuvvet', 'sj'],
+    ['reactive_strength', 'Reaktif kuvvet', 'dj'],
+    ['vertical', 'Dikey patlayıcı performans', 'cmj vj'],
+    ['horizontal', 'Yatay patlayıcı performans', 'hj'],
+    ['single', 'Tek taraflı patlayıcı performans', 'lcjR lcjL'],
+  ],
+  [
+    ['acceleration', 'Akselerasyon', 'acc10 acc5 sp20 spv5 spv10 spv20'],
+    ['max_velocity', 'Maksimal hız'],
+    ['deceleration', 'Deselerasyon'],
+    ['change_of_direction', 'Yön değiştirme', 'tTest f505 f505R f505L lane crun crunL crunR'],
+    ['agility', 'Reaktif çeviklik'],
+    ['lateral', 'Lateral hız'],
+  ],
+  [
+    ['aerobic_capacity', 'Aerobik kapasite', 'shut'],
+    ['anaerobic_capacity', 'Anaerobik kapasite'],
+    ['repeat_sprint_ability', 'Tekrarlı sprint kapasitesi'],
+    ['intermittent', 'Yüksek yoğunluklu efor dayanıklılığı', 'vift'],
+  ],
+  [
+    ['mobility', 'Mobilite', 'adfR adfL hirR hirL herR herL tspR tspL aslrR aslrL'],
+    ['stability', 'Stabilite'],
+    ['motor', 'Motor kontrol', 'ohs fms'],
+    ['balance', 'Denge', 'ybR ybL'],
+    ['coordination', 'Koordinasyon'],
+    ['landing', 'İniş mekaniği'],
+    ['asym', 'Fonksiyonel asimetri', 'lcjD adfD htD tspD ybD f505D crunD cphD spkD'],
+  ],
+].flatMap((rows, g) =>
+  rows.map(([id, name, keys]) => ({ id, name, group: AP_GROUPS[g], metrics: keys ? keys.split(' ') : [] }))
+);
+const AP_HI = 'HIGHER_IS_BETTER',
+  AP_LO = 'LOWER_IS_BETTER',
+  AP_DESC = 'DESCRIPTIVE_ONLY',
+  AP_RANGE = 'TARGET_RANGE';
+const apSign = (d) => (d === AP_HI ? 1 : d === AP_LO ? -1 : 0);
+const apNumber = (x) =>
+  typeof x === 'number' || (typeof x === 'string' && x.trim()) ? (Number.isFinite(+x) ? +x : null) : null;
+const apDate = (d) =>
+  typeof d === 'string' &&
+  /^\d{4}-\d\d-\d\d$/.test(d) &&
+  Number.isFinite(Date.parse(d)) &&
+  new Date(d).toISOString().slice(0, 10) === d;
+const apDays = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
+const AP_ROLES = { height: 'Drop Jump yüksekliği', contact: 'Yer temas süresi', landing: 'İniş asimetrisi' };
+function apMetrics(custom, definitions = {}) {
+  const extra = ['sqRel', 'bpRel', 'tbdlRel'].map((id) => ({
+    id,
+    tr: TEST_CAT_LABEL(CMP_METRIC_TEST[id]) + ' e1RM / kg',
+    u: '×',
+    dir: 'hi',
+    get: (t) => strCalc(t, CMP_METRIC_TEST[id], t.weight).rel,
+  }));
+  extra.push({
+    id: 'fms',
+    tr: 'FMS',
+    u: '/21',
+    get: (t) => {
+      const f = fmsCalc(t.fms);
+      return f.n === 7 ? f.total : null;
+    },
+  });
+  return [...cmpMetrics(custom), ...extra].map((m) => {
+    const cap = AP_CAPS.find((c) => c.metrics.includes(m.id));
+    const test = CMP_METRIC_TEST[m.id] || m.id.replace(/^ct_/, '');
+    if (m.g === 'cust') {
+      const def = definitions[m.id] || {};
+      const capacity = AP_CAPS.find((c) => c.id === def.capacity);
+      const neutral =
+        ['mobility', 'balance', 'motor', 'asym'].includes(capacity?.id) ||
+        ['contact', 'landing'].includes(def.role);
+      return {
+        ...m,
+        test,
+        cap: capacity,
+        role: def.role,
+        u: def.unit || '',
+        direction: neutral || !def.unit ? AP_DESC : def.direction || AP_DESC,
+      };
+    }
+    // Legacy shuttleRun is labelled both seconds and VO2max. Do not pool or rank.
+    const direction =
+      m.id === 'bodyFat'
+        ? AP_RANGE
+        : !cap || ['mobility', 'motor', 'balance', 'asym'].includes(cap.id) || m.id === 'shut'
+          ? AP_DESC
+          : m.dir === 'hi'
+            ? AP_HI
+            : m.dir === 'lo'
+              ? AP_LO
+              : AP_DESC;
+    return { ...m, test, cap, direction, u: m.id === 'shut' ? 'birim belirsiz' : m.u || '' };
+  });
+}
+function apRecords(a, end) {
+  return (a.tests || [])
+    .filter((t) => t && apDate(t.date) && t.date <= end)
+    .map((t) => {
+      const meta = a.athletic?.sessions?.[t.id] || {};
+      const protocol = [
+        meta.protocol || t.protocol,
+        meta.version || t.protocolVersion,
+        meta.device || t.device,
+        meta.conditions || t.conditions,
+      ].map((x) => String(x || '').trim());
+      const age = apDate(a.dateOfBirth) ? phvAgeAt(a.dateOfBirth, t.date) : null;
+      const offset =
+        age != null &&
+        age >= PHV_AGE_MIN &&
+        age <= PHV_AGE_MAX &&
+        [t.height, t.weight, t.sittingHeight].every((x) => apNumber(x) > 0)
+          ? phvOffset(a.sex, age, +t.height, +t.weight, +t.sittingHeight)
+          : null;
+      return {
+        t,
+        date: t.date,
+        age,
+        dob: a.dateOfBirth,
+        category: meta.category || t.ageCategory || a.ageCategory,
+        sex: a.sex,
+        maturity:
+          meta.maturity || t.maturity || a.maturity || (Number.isFinite(offset) ? phvStatus(offset).id : null),
+        protocol,
+        key: JSON.stringify(protocol),
+        battery: expandBattery(t.battery),
+        valid: t.valid !== false && !t.invalid && meta.valid !== 'no',
+      };
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+function apSeries(records, m) {
+  const good = [],
+    bad = [];
+  for (const r of records) {
+    if (
+      Array.isArray(r.battery) &&
+      !r.battery.includes(m.test) &&
+      !(m.id === 'fms' && FMS_PART_IDS.every((k) => r.battery.includes(k)))
+    )
+      continue;
+    let v;
+    try {
+      v = m.get(r.t);
+    } catch {
+      bad.push(r);
+      continue;
+    }
+    if (v == null) continue;
+    if (m.g === 'cust' && apNumber(r.t.custom?.[m.test]) == null) continue;
+    if (
+      !r.valid ||
+      typeof r.t[m.test] === 'boolean' ||
+      (typeof r.t[m.test] === 'string' && !r.t[m.test].trim()) ||
+      !Number.isFinite(v) ||
+      (apSign(m.direction) && (v < 0 || (v === 0 && m.u === 's'))) ||
+      r.t.invalidMetrics?.includes(m.id)
+    )
+      bad.push(r);
+    else good.push({ ...r, v });
+  }
+  return { good, bad };
+}
+function apPeers(teams, ath, teamId, filter) {
+  return teams.flatMap((team) =>
+    (team.athletes || [])
+      .filter((a) => {
+        if (!a.id || a.id === ath.id) return false;
+        switch (filter.group) {
+          case 'club':
+            return true;
+          case 'age':
+            return !!ath.ageCategory && a.ageCategory === ath.ageCategory;
+          case 'position':
+            return !!ath.position && !!a.position && posGroupOf(a.position) === posGroupOf(ath.position);
+          case 'custom':
+            return filter.members.includes(a.id);
+          default:
+            return team.id === teamId;
+        }
+      })
+      .map((a) => ({ a, teamId: team.id, records: apRecords(a, filter.to) }))
+  );
+}
+// Include the subject once in a current group. Historical cohorts use only their own dates.
+function apSample(peers, own, m, f, days) {
+  const map = new Map();
+  if (!own || !apSign(m.direction)) return [];
+  for (const peer of peers) {
+    const peerDef = peer.a.athletic?.definitions?.[m.id];
+    if (m.g === 'cust' && (peerDef?.unit !== m.u || peerDef?.direction !== m.direction)) continue;
+    const r = apSeries(peer.records, m)
+      .good.filter((x) => {
+        if (x.date < f.from || x.date > f.to || (days && apDays(x.date, f.to) > days) || x.key !== own.key)
+          return false;
+        if (!x.protocol.every(Boolean) && !f.verified) return false;
+        if (x.sex !== own.sex || (!x.sex && !f.verified) || x.category !== own.category) return false;
+        if (x.age != null && own.age != null && !x.category) {
+          const ageAt = (r) => +r.date.slice(0, 4) - +r.dob.slice(0, 4) - Number(r.date.slice(5) < r.dob.slice(5));
+          if (ageAt(x) !== ageAt(own)) return false;
+        }
+        if (!x.category && (x.age == null || own.age == null) && !f.verified) return false;
+        return !x.maturity || !own.maturity || x.maturity === own.maturity;
+      })
+      .at(-1);
+    if (r && (!map.has(peer.a.id) || map.get(peer.a.id).date < r.date))
+      map.set(peer.a.id, { ...r, athlete: peer.a.id, team: peer.teamId });
+  }
+  return [...map.values()];
+}
+/* Operational sample policy, not scientific norms. */
+const AP_SAMPLE = { min: 5, veryLimited: 10, limited: 20 };
+function apRank(v, values, d, policy = AP_SAMPLE) {
+  const a = values.filter(Number.isFinite),
+    sign = apSign(d);
+  if (!sign || !Number.isFinite(v) || a.length < policy.min) return null;
+  return (100 * a.reduce((n, x) => n + (x === v ? 0.5 : (v - x) * sign > 0 ? 1 : 0), 0)) / a.length;
+}
+const apClass = (p) =>
+  p == null
+    ? '—'
+    : p >= 90
+      ? 'Çok yüksek'
+      : p >= 75
+        ? 'Yüksek'
+        : p >= 25
+          ? 'Orta'
+          : p >= 10
+            ? 'Düşük'
+            : 'Çok düşük';
+const apWarning = (n) =>
+  n < AP_SAMPLE.min
+    ? 'Yetersiz referans'
+    : n < AP_SAMPLE.veryLimited
+      ? 'Çok sınırlı referans'
+      : n < AP_SAMPLE.limited
+        ? 'Sınırlı referans'
+        : 'Grup içi';
+function apStats(values) {
+  const a = values.filter(Number.isFinite).sort((x, y) => x - y),
+    n = a.length;
+  if (n < AP_SAMPLE.min) return null;
+  const mean = a.reduce((x, y) => x + y, 0) / n;
+  const q = (p) => {
+    const i = (n - 1) * p,
+      j = Math.floor(i);
+    return a[j] + (a[Math.ceil(i)] - a[j]) * (i - j);
+  };
+  return {
+    N: n,
+    Ortalama: mean,
+    'SS (örneklem)': Math.sqrt(a.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1)),
+    Min: a[0],
+    P10: q(0.1),
+    P25: q(0.25),
+    'P50 (medyan)': q(0.5),
+    P75: q(0.75),
+    P90: q(0.9),
+    Maks: a[n - 1],
+  };
+}
+function apChange(v, b, d) {
+  if (!Number.isFinite(v) || !Number.isFinite(b)) return null;
+  if (!apSign(d)) return v - b;
+  return b === 0 ? null : (100 * apSign(d) * (v - b)) / b;
+}
+function apReliability(delta, config, d) {
+  const positive = (x) => (apNumber(x) > 0 ? +x : null);
+  const sem = positive(config.sem),
+    mdc = positive(config.mdc) ?? (sem ? 1.96 * Math.SQRT2 * sem : null),
+    swc = positive(config.swc);
+  const size = Number.isFinite(delta) ? Math.abs(delta) : null;
+  const reliable = size == null || !mdc ? null : size > mdc ? Math.sign(delta) * (apSign(d) || 1) : 0;
+  return { mdc, reliable, important: size != null && swc ? size >= swc : null };
+}
+function apProgress(v, g, d) {
+  const start = apNumber(g.start),
+    target = apNumber(g.target),
+    upper = apNumber(g.upper);
+  if (!Number.isFinite(v) || target == null) return {};
+  if (g.mode === 'range' || g.mode === 'hold') {
+    if (upper == null || upper < target) return {};
+    return { inside: v >= target && v <= upper, left: Math.max(0, target - v, v - upper) };
+  }
+  if (start == null || apSign(d) * (target - start) <= 0) return {};
+  const pct = (100 * (v - start)) / (target - start);
+  return { pct, left: Math.max(0, (target - v) * apSign(d)) };
+}
+function apBaseline(s, f, best) {
+  const past = s.slice(0, -1);
+  switch (f.base) {
+    case 'first':
+      return past[0]?.v;
+    case 'season':
+      return f.season ? past.find((x) => x.date >= f.season)?.v : null;
+    case 'day':
+      return past.filter((x) => x.date === f.day).at(-1)?.v;
+    case 'mean': {
+      const a = past.filter((x) => x.date >= f.start && x.date <= f.until);
+      return f.start && f.until && a.length ? a.reduce((n, x) => n + x.v, 0) / a.length : null;
+    }
+    case 'best':
+      return past.length ? best : null;
+    default:
+      return past.at(-1)?.v;
+  }
+}
+function apBuild(ath, teams, teamId, metrics, f) {
+  const records = apRecords(ath, f.end);
+  const peers = apPeers(teams, ath, teamId, f);
+  if (f.group !== 'past') peers.push({ a: ath, teamId, records });
+  return metrics.map((m) => {
+    const cfg = ath.athletic?.settings?.[m.id] || {};
+    const { good, bad } = apSeries(records, m),
+      cur = good.at(-1),
+      v = cur?.v;
+    const stale = !!cur && cfg.days > 0 && apDays(cur.date, f.end) > +cfg.days;
+    const invalid = !!bad.length && (!cur || bad.at(-1).date >= cur.date);
+    // A legacy result remains visible even when the protocol cannot be verified.
+    const s = good.filter((x) => x.key === cur.key && (x === cur || f.verified || x.protocol.every(Boolean)));
+    const prev = s.at(-2)?.v,
+      sign = apSign(m.direction);
+    const best = s.length && sign ? s.reduce((b, x) => ((x.v - b) * sign > 0 ? x.v : b), v) : null;
+    const base = apBaseline(s, f, best),
+      change = apChange(v, base, m.direction);
+    const sample =
+      stale || invalid || !cur || f.from > f.to || (f.group === 'past' && (!f.from || !f.to || f.to >= f.end))
+        ? []
+        : apSample(peers, cur, m, f, cfg.days);
+    const values = sample.map((x) => x.v),
+      p = apRank(v, values, m.direction);
+    const rel = apReliability(
+      f.base === 'mean' ? null : v - base,
+      (!cfg.unit || cfg.unit === m.u) &&
+        cfg.protocol &&
+        cur?.protocol[0] === cfg.protocol &&
+        (!cfg.key || cur.key === cfg.key)
+        ? cfg
+        : {},
+      m.direction
+    );
+    const status = invalid
+      ? 'Geçersiz ölçüm'
+      : !cur
+        ? 'Veri yok'
+        : stale
+          ? 'Güncel değil'
+          : !sign
+            ? 'Betimleyici'
+            : apWarning(values.length);
+    return {
+      ...m,
+      cfg,
+      cur,
+      v,
+      good,
+      bad,
+      s,
+      prev,
+      best,
+      base,
+      change,
+      sample,
+      p,
+      old: apRank(prev, values, m.direction),
+      rel,
+      status,
+      usable: !!cur && !stale && !invalid,
+    };
+  });
+}
 
-   Every term is stored in English and drawn through atpT(), so the tab reads in the app
-   language while the JSON keeps one vocabulary. Much of it is set in capitals by CSS,
-   and <html lang> follows the app language — so a Turkish label gets its dotted
-   capitals ("İVMELENME") and an English one stays "TRAINING". */
+// Evidence is computed from the current view. No write, inference or training adjustment.
+function apEvidence(caps, rows, goals, asOf) {
+  const index = new Map(rows.map((r) => [r.id, r]));
+  const missing = [],
+    signals = [],
+    pairs = [];
+  for (const c of caps) {
+    const r = c.r,
+      other = c.metrics
+        .slice(1)
+        .map((id) => index.get(id))
+        .filter((x) => x?.usable);
+    if (!r?.usable || (r.p == null && apSign(r.direction)))
+      missing.push({
+        c,
+        other,
+        status: !r?.cur && other.length ? 'Dolaylı değerlendirildi' : r?.status || 'Veri yok',
+      });
+    if (!r?.usable || !apSign(r.direction)) continue;
+    const why = [];
+    if (r.p != null && r.p < 25) why.push('Düşük relatif performans');
+    if (r.rel.reliable === -1) why.push('MDC üzerinde gerileme');
+    const g = goals.find(
+      (x) => x.metric === r.id && x.status === 'active' && x.begin <= r.cur.date && (!x.key || x.key === r.cur.key)
+    );
+    const progress = g && (!g.unit || g.unit === r.u) && apProgress(r.v, g, r.direction);
+    if (progress?.pct < 0 || (progress?.left > 0 && g.end <= asOf)) why.push('Hedefi yeniden değerlendir');
+    if (why.length)
+      signals.push({ c, r, why: why.join(' · '), key: [c.id, r.cur.date, r.v, r.p, why.join()].join('|') });
+  }
+  const height = rows.find((x) => x.role === 'height'),
+    contact = rows.find((x) => x.role === 'contact');
+  for (const [a, b] of [
+    [height?.id, contact?.id],
+    ['cmj', 'sj'],
+    ['cmj', 'dj'],
+    ['cmj', 'hj'],
+    ['acc10', 'tTest'],
+    ['lcjR', 'lcjL'],
+    ['f505R', 'f505L'],
+    ['sq', 'sqRel'],
+    ['bp', 'bpRel'],
+    ['tbdl', 'tbdlRel'],
+    ['sq', 'cmj'],
+    ['tbdl', 'cmj'],
+  ]) {
+    const x = index.get(a),
+      y = index.get(b);
+    if (x?.usable && y?.usable && x.cur.date === y.cur.date && x.cur.t === y.cur.t) {
+      const gap = x.p != null && y.p != null ? x.p - y.p : null;
+      pairs.push({ x, y, gap });
+      if (gap != null)
+        for (const [low, high] of [
+          [x, y],
+          [y, x],
+        ]) {
+          const signal = signals.find((s) => s.r === low);
+          if (signal && low.p < 25 && high.p >= 75)
+            signal.why += ' · Aynı gün ' + high.tr + ' P' + Number(high.p.toFixed(1));
+        }
+    }
+  }
+  return { missing, signals, pairs };
+}
+
+/* Existing planner qualities remain canonical for overlapping ids. Additional capacities
+   carry their own coach decisions. All paths retain a snapshot before a revision. */
+function apDecisions(ath) {
+  const q = atpRead(ath).qualities;
+  const items = (ath.athletic?.priorities || []).filter(
+    (x) => !ATP_QUALITIES.some((k) => k.id === x.cap) || (!q[x.cap] && x.status !== 'active')
+  );
+  for (const [cap, v] of Object.entries(q)) {
+    const saved = ath.athletic?.priorities?.find((x) => x.cap === cap);
+    items.push({ ...saved, cap, level: v.priority, status: 'active', source: saved?.source || 'Antrenör' });
+  }
+  return items;
+}
+function apRevise(ath, changes, date) {
+  const a = ath.athletic || {},
+    raw = ath.trainingProfile || {},
+    items = apDecisions(ath);
+  const history = [...(a.history || [])],
+    qualities = { ...(raw.qualities || atpRead(ath).qualities) };
+  let shared = false;
+  for (const item of changes) {
+    const i = items.findIndex((x) => x.cap === item.cap);
+    if (i >= 0) {
+      history.unshift({ ...items[i], revised: date });
+      items[i] = item;
+    } else items.push(item);
+    if (!ATP_QUALITIES.some((x) => x.id === item.cap)) continue;
+    shared = true;
+    for (const id of [item.cap, ...(ATP_LEGACY_ALIAS[item.cap] || [])]) {
+      if (qualities[id]) {
+        if (id !== item.cap || i < 0) history.unshift({ cap: id, legacy: qualities[id], revised: date });
+        else history[0].legacy = qualities[id];
+        delete qualities[id];
+      }
+    }
+    if (item.status === 'active') qualities[item.cap] = { priority: item.level };
+  }
+  const before = apDecisions(ath).filter((x) => x.status === 'active' && x.level === 'high').length;
+  if (items.filter((x) => x.status === 'active' && x.level === 'high').length > Math.max(before, ATP_HIGH_MAX))
+    return {};
+  return {
+    athletic: { ...a, priorities: items, history, method: AP_METHOD },
+    ...(shared ? { trainingProfile: { ...raw, qualities, updated: date } } : {}),
+  };
+}
+
+// Read-only planning context. The validator and dose/health controls remain authoritative.
+function apPlanning(ath, ref) {
+  const a = ath.athletic;
+  if (!a) return null;
+  const relevant = (x) =>
+    (!x.begin || x.begin <= ref) && (!x.approved || x.approved <= ref) && x.status === 'active';
+  const goals = (a.goals || []).filter(relevant);
+  const priorities = apDecisions(ath).filter(relevant);
+  if (!goals.length && !priorities.length) return null;
+  const needed = new Set([...goals, ...priorities].map((x) => x.metric).filter(Boolean));
+  const records = apRecords(ath, ref);
+  const custom = [...needed].filter((id) => id.startsWith('ct_')).map((id) => ({ id: id.slice(3), name: id }));
+  const tests = apMetrics(custom, a.definitions)
+    .filter((m) => needed.has(m.id))
+    .flatMap((m) => {
+      const { good, bad } = apSeries(records, m),
+        last = good.at(-1),
+        days = a.settings?.[m.id]?.days;
+      if (!last || bad.at(-1)?.date >= last.date || (days > 0 && apDays(last.date, ref) > days)) return [];
+      return [{ metric: m.id, value: last.v, unit: m.u, date: last.date, protocol: last.protocol }];
+    });
+  return {
+    method: AP_METHOD,
+    priorities: priorities.map((x) => ({
+      capacity: apCapName(x.cap),
+      level: x.level,
+      metric: x.metric || null,
+      reason: x.reason || null,
+      target: x.goal || null,
+      start: x.begin || null,
+      period: x.period || null,
+      review: x.review || null,
+      restrictions: x.limits || null,
+    })),
+    goals: goals.map((g) => ({
+      metric: g.metric,
+      mode: g.mode,
+      start: g.start,
+      target: g.target,
+      upper: g.upper || null,
+      deadline: g.end,
+      reason: g.reason || null,
+    })),
+    tests,
+  };
+}
+const apFmt = (x) => (Number.isFinite(x) ? Number(x.toFixed(2)).toLocaleString('tr-TR') : '—');
+const apRaw = (r) => (r?.cur ? apFmt(r.v) + ' ' + r.u : '—');
+const apPct = (p) => (p == null ? '—' : 'P' + apFmt(p));
+const apDelta = (r) =>
+  r?.change == null
+    ? '—'
+    : (r.change > 0 ? '+' : '') +
+      apFmt(r.change) +
+      (apSign(r.direction) ? '%' : r.u === '%' ? ' puan' : ' ' + r.u);
+const apTone = (p) => (p == null ? '' : p >= 75 ? 'positive' : p < 25 ? 'negative' : '');
+const AP_SCOPES = {
+  team: 'Mevcut takım',
+  age: 'Yaş kategorisi',
+  position: 'Pozisyon grubu',
+  club: 'Kulüp içi',
+  past: 'Geçmiş sezon',
+  custom: 'Özel grup',
+};
+const AP_BASES = {
+  prev: 'Önceki test',
+  first: 'İlk test',
+  season: 'Sezon başlangıcı',
+  day: 'Belirli tarih',
+  mean: 'Dönem ortalaması',
+  best: 'Kişisel en iyi',
+};
+const AP_LEVELS = { high: 'Birincil', medium: 'İkincil', low: 'Koruma' };
+function ApSelect({ label, options, value, onChange }) {
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        {Object.entries(options).map(([k, v]) => (
+          <option value={k} key={k}>
+            {v}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+function ApForm({ fields, initial = {}, submit = 'Kaydet', save, validate }) {
+  const [error, setError] = useState('');
+  return (
+    <form
+      className="apd-fields"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const d = Object.fromEntries(new FormData(e.currentTarget));
+        const err = validate?.(d);
+        setError(err || '');
+        if (!err) save(d, e.currentTarget);
+      }}
+    >
+      {fields.map(([k, label, type = 'text', required = false]) => (
+        <label key={k}>
+          {label}
+          {typeof type === 'object' ? (
+            <select name={k} defaultValue={initial[k] ?? Object.keys(type)[0]} required={required}>
+              {Object.entries(type).map(([v, n]) => (
+                <option key={v} value={v}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              name={k}
+              defaultValue={initial[k] ?? ''}
+              type={type}
+              required={required}
+              step={type === 'number' ? 'any' : undefined}
+            />
+          )}
+        </label>
+      ))}
+      <button className="btn sm">{submit}</button>
+      {error && (
+        <span role="alert" className="negative">
+          {error}
+        </span>
+      )}
+    </form>
+  );
+}
+function ApBar({ value, tone }) {
+  return value == null ? null : (
+    <div className={'apd-track ' + (tone || '')}>
+      <i style={{ width: Math.max(0, Math.min(100, value)) + '%' }} />
+    </div>
+  );
+}
+function ApBars({ caps, pick }) {
+  return caps.map(({ id, name, r }) => (
+    <button type="button" key={id} className="apd-line" disabled={!r} onClick={() => pick(r)}>
+      <strong>{name}</strong>
+      <b className={apTone(r?.p)}>
+        {apPct(r?.p)} {r?.p != null && apClass(r.p)}
+      </b>
+      <ApBar value={r?.p} tone={apTone(r?.p)} />
+      <small>
+        {r?.cur
+          ? r.tr + ' · ' + apRaw(r) + ' · Δ ' + apDelta(r) + ' · ' + r.status
+          : r
+            ? r.tr + ' · ' + r.status
+            : 'Değerlendirme yapılmadı'}
+      </small>
+    </button>
+  ));
+}
+function ApMap({ caps, pick }) {
+  const [prior, setPrior] = useState(false);
+  const valid = caps.filter((c) => c.r?.p != null),
+    prev = valid.every((c) => c.r.old != null);
+  if (valid.length < 3)
+    return (
+      <>
+        <p>Radar için en az üç geçerli eksen gerekir.</p>
+        <ApBars caps={caps.filter((c) => c.r?.cur)} pick={pick} />
+      </>
+    );
+  const xy = (i, p) => {
+    const angle = (2 * Math.PI * i) / valid.length;
+    return [180 + 1.25 * p * Math.sin(angle), 166 - 1.25 * p * Math.cos(angle)];
+  };
+  const polygon = (get, color, fill = 'none', dash = '') => (
+    <polygon
+      points={valid.map((c, i) => xy(i, get(c.r)).join(',')).join(' ')}
+      stroke={color}
+      strokeWidth="1.6"
+      strokeDasharray={dash}
+      fill={fill}
+    />
+  );
+  return (
+    <>
+      <svg viewBox="0 0 360 336" aria-label="Yüzdelik sıralama, 0–100">
+        {[25, 75, 100].map((p) => (
+          <g key={p}>{polygon(() => p, 'var(--border2)')}</g>
+        ))}
+        {polygon(() => 50, '#9299a5', 'none', '4 4')}
+        {prior && prev && polygon((r) => r.old, '#da922f', 'none', '2 3')}
+        {polygon((r) => r.p, '#388afa', '#388afa26')}
+        {valid.map(({ id, name, r }, i) => {
+          const [x, y] = xy(i, 100),
+            [a, b] = xy(i, r.p),
+            [tx, ty] = xy(i, 115);
+          return (
+            <g
+              key={id}
+              role="button"
+              tabIndex={0}
+              aria-label={name}
+              onClick={() => pick(r)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') pick(r);
+              }}
+            >
+              <title>
+                {name} · {r.tr} · {apRaw(r)} · {apPct(r.p)} · N={r.sample.length} · {r.cur.date}
+              </title>
+              <line x1="180" y1="166" x2={x} y2={y} stroke="var(--border2)" />
+              <line x1="180" y1="166" x2={x} y2={y} stroke="transparent" strokeWidth="16" />
+              <circle cx={a} cy={b} r="4" fill="#388afa" />
+              <text x={tx} y={ty + 4} textAnchor="middle" fill="currentColor" fontSize="11">
+                {r.st || r.id}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <small>Mavi · güncel P | Kesikli gri · P50 | Ölçek 0–100</small>
+      {prev && (
+        <label>
+          <input type="checkbox" checked={prior} onChange={(e) => setPrior(e.target.checked)} /> Önceki sonuçlar ·
+          aynı dağılımda
+        </label>
+      )}
+    </>
+  );
+}
+function ApTrend({ r, goals }) {
+  const [opts, set] = useState({ base: true, best: true, goal: true, avg: false, band: false });
+  const s = r.s;
+  if (!s.length) return <p>Henüz geçerli ölçüm yok.</p>;
+  const values = s.map((x) => x.v),
+    datasets = [];
+  const line = (label, data, borderColor, extra = {}) =>
+    datasets.push({
+      label,
+      data,
+      borderColor,
+      backgroundColor: borderColor,
+      pointRadius: 0,
+      borderWidth: 1,
+      borderDash: [4, 3],
+      ...extra,
+    });
+  const ref = (k, label, v, color) => {
+    if (opts[k] && v != null)
+      line(
+        label,
+        values.map(() => v),
+        color
+      );
+  };
+  ref('base', 'Referans', r.base, '#9299a5');
+  ref('best', 'En iyi', r.best, '#16b889');
+  const g = goals.find((x) => x.metric === r.id && x.status === 'active' && (!x.key || x.key === r.cur.key));
+  if (g) {
+    ref('goal', 'Hedef', apNumber(g.target), '#448aff');
+    if (g.mode !== 'value') ref('goal', 'Üst sınır', apNumber(g.upper), '#448aff');
+  }
+  if (opts.avg && s.length >= 3)
+    line(
+      '3 ölçüm',
+      values.map((v, i) => (i < 2 ? null : (v + values[i - 1] + values[i - 2]) / 3)),
+      '#e89a32'
+    );
+  if (opts.band && r.rel.mdc != null && r.base != null) {
+    line(
+      '−MDC',
+      values.map(() => r.base - r.rel.mdc),
+      '#9996'
+    );
+    line(
+      '+MDC',
+      values.map(() => r.base + r.rel.mdc),
+      '#9996',
+      { fill: '-1', backgroundColor: '#9992' }
+    );
+  }
+  line(r.tr + ' ' + r.u, values, '#388afa', { pointRadius: 3, borderWidth: 2, borderDash: [] });
+  return (
+    <>
+      <div className="apd-chart">
+        <ChartC
+          type="line"
+          chartData={{ labels: s.map((x) => fd(x.date)), datasets }}
+          options={{
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: { datalabels: { display: false }, legend: { display: false } },
+          }}
+        />
+      </div>
+      <div className="apd-tools">
+        {Object.entries({
+          base: 'Referans',
+          best: 'En iyi',
+          goal: 'Hedef',
+          avg: '3 ölçüm ort.',
+          band: '±MDC',
+        }).map(([k, l]) => (
+          <label key={k}>
+            <input
+              type="checkbox"
+              checked={opts[k]}
+              disabled={
+                {
+                  base: r.base == null,
+                  best: r.best == null,
+                  goal: !g,
+                  avg: s.length < 3,
+                  band: !r.rel.mdc || r.base == null,
+                }[k]
+              }
+              onChange={() => set({ ...opts, [k]: !opts[k] })}
+            />
+            {l}
+          </label>
+        ))}
+      </div>
+      <div className="apd-four">
+        {[
+          ['Başlangıç', apFmt(s[0].v)],
+          ['Güncel', apRaw(r)],
+          ['En iyi', apFmt(r.best)],
+          ['Toplam Δ', apDelta({ ...r, change: s.length > 1 ? apChange(r.v, s[0].v, r.direction) : null })],
+        ].map(([k, v]) => (
+          <div key={k}>
+            <small>{k}</small>
+            <strong>{v}</strong>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+const AP_GOAL_STATUS = {
+  active: 'Devam ediyor',
+  done: 'Tamamlandı',
+  pause: 'Askıya alındı',
+  review: 'Yeniden değerlendirme gerekli',
+  archive: 'Arşivlendi',
+};
+function ApGoals({ rows, r, data, update, now }) {
+  const goals = data.goals || [];
+  const editor = (row, g) => (
+    <ApForm
+      key={g?.id || row.id}
+      initial={g || { start: row.v, begin: row.cur?.date || now }}
+      fields={[
+        ['name', 'Hedef adı', 'text', true],
+        [
+          'mode',
+          'Tür',
+          { ...(apSign(row.direction) ? { value: 'Performans' } : {}), range: 'Aralık', hold: 'Koruma' },
+        ],
+        ['start', 'Başlangıç', 'number', true],
+        ['target', 'Hedef / alt sınır', 'number', true],
+        ['upper', 'Üst sınır', 'number'],
+        ['begin', 'Başlangıç tarihi', 'date', true],
+        ['end', 'Bitiş tarihi', 'date', true],
+        ['reason', 'Gerekçe'],
+        ['coach', 'Sorumlu antrenör'],
+        ['status', 'Durum', AP_GOAL_STATUS],
+      ]}
+      validate={(d) =>
+        d.end < d.begin
+          ? 'Tarih sırasını kontrol edin.'
+          : d.mode === 'value'
+            ? (d.target - d.start) * apSign(row.direction) <= 0
+              ? 'Hedef yönünü ve başlangıcı kontrol edin.'
+              : ''
+            : !d.upper || +d.upper < +d.target
+              ? 'Geçerli bir üst sınır girin.'
+              : ''
+      }
+      save={(d, form) => {
+        const item = {
+          ...g,
+          ...d,
+          id: g?.id || uid(),
+          metric: row.id,
+          unit: g?.unit || row.u || '',
+          key: g?.key || row.cur?.key || '',
+        };
+        update((a) => ({
+          goals: g ? a.goals.map((x) => (x.id === g.id ? item : x)) : [item, ...(a.goals || [])],
+        }));
+        form.closest('details').open = false;
+      }}
+    />
+  );
+  const card = (g) => {
+    const row = rows.find((x) => x.id === g.metric);
+    if (!row) return <p key={g.id}>{g.name} · Test tanımı yok</p>;
+    const progress = apProgress(
+      row.usable && (!g.unit || g.unit === row.u) && row.cur.date >= g.begin && (!g.key || row.cur.key === g.key)
+        ? row.v
+        : null,
+      g,
+      row.direction
+    );
+    const { pct, inside, left } = progress,
+      days = apDays(now, g.end);
+    const label =
+      g.status !== 'active'
+        ? AP_GOAL_STATUS[g.status]
+        : pct > 100
+          ? 'Hedef aşıldı'
+          : pct === 100
+            ? 'Hedefe ulaşıldı'
+            : days < 0
+              ? 'Süresi doldu'
+              : left == null
+                ? 'Yeniden değerlendirme gerekli'
+                : pct < 0
+                  ? 'Başlangıcın gerisinde'
+                  : inside != null
+                    ? inside
+                      ? 'Aralıkta'
+                      : 'Aralık dışında'
+                    : 'Devam ediyor';
+    return (
+      <details key={g.id}>
+        <summary>
+          {g.name} · {row.tr} · {pct != null ? apFmt(pct) + '% · ' : ''}
+          {label}
+          <ApBar value={pct} />
+          <small>
+            {g.start} → {apRaw(row)} / {g.target}
+            {g.mode !== 'value' ? '–' + g.upper : ''} {row.u} · Kalan {apFmt(left)} {row.u} · {fd(g.end)} ·{' '}
+            {Math.max(0, days)} gün
+          </small>
+        </summary>
+        {editor(row, g)}
+      </details>
+    );
+  };
+  return (
+    <>
+      <small>İlerleme yalnızca bireysel hedefe olan mesafeyi gösterir.</small>
+      <details open={!goals.length}>
+        <summary>
+          + Hedef ekle · {r.tr} ({r.u})
+        </summary>
+        {editor(r)}
+      </details>
+      {goals.filter((g) => g.status !== 'archive').map(card)}
+      {goals.some((g) => g.status === 'archive') && (
+        <details>
+          <summary>Arşiv</summary>
+          {goals.filter((g) => g.status === 'archive').map(card)}
+        </details>
+      )}
+    </>
+  );
+}
+function ApDetail({ r, ath, data, update, teams }) {
+  const stats = apStats(r.sample.map((x) => x.v));
+  const rel = r.rel,
+    dir = apSign(r.direction);
+  return (
+    <div className="apd-detail">
+      <strong>
+        {r.cap?.name} · {r.tr} · {apRaw(r)} · {apPct(r.p)} · N={r.sample.length}
+      </strong>
+      <small>
+        Kaynak · Test ve Değerlendirme {r.cur && fd(r.cur.date)} {r.cap ? ' · Kapasite için dolaylı gösterge' : ''}
+      </small>
+      <p>
+        {dir > 0 ? 'Yüksek daha iyi' : dir < 0 ? 'Düşük daha iyi' : 'Betimleyici'} · Referans {apFmt(r.base)} {r.u}{' '}
+        · Δ {apDelta(r)} · {r.status}
+      </p>
+      <p>
+        {rel.reliable == null
+          ? rel.mdc
+            ? 'Değişim belirsiz'
+            : 'Uygun güvenilirlik verisi bulunmuyor'
+          : rel.reliable === 0
+            ? 'Ölçüm hatası sınırlarında'
+            : !dir
+              ? 'MDC aşıldı'
+              : rel.reliable > 0
+                ? 'Güvenilir performans gelişimi'
+                : 'Güvenilir performans gerilemesi'}{' '}
+        · MDC {apFmt(rel.mdc)} {r.u} ·{' '}
+        {rel.important == null
+          ? 'SWC değerlendirilmedi'
+          : rel.important
+            ? 'Pratik olarak anlamlı değişim'
+            : 'SWC altında'}
+      </p>
+      <details>
+        <summary>
+          Test geçmişi ve protokol · {r.good.length} geçerli, {r.bad.length} geçersiz
+        </summary>
+        {[...r.good, ...r.bad]
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .map((x, i) => {
+            const w = ath.wellness?.find((z) => z.date === x.date),
+              id = x.t.id;
+            return (
+              <details key={id || i}>
+                <summary>
+                  {fd(x.date)} · {x.v == null ? 'Geçersiz' : apFmt(x.v) + ' ' + r.u} ·{' '}
+                  {x.protocol.filter(Boolean).join(' / ') || 'Protokol belirtilmemiş'}
+                </summary>
+                <p>
+                  Test günü · Hazır oluş {w?.readiness ?? '—'} · Yorgunluk {w?.fatigue ?? '—'} ·{' '}
+                  {[x.t.notes, x.t.obs?.[r.test]].filter(Boolean).join(' · ')}
+                </p>
+                {id && (
+                  <ApForm
+                    initial={{
+                      protocol: x.protocol[0],
+                      version: x.protocol[1],
+                      device: x.protocol[2],
+                      conditions: x.protocol[3],
+                      category: x.category,
+                      ...data.sessions?.[id],
+                    }}
+                    fields={[
+                      ['protocol', 'Protokol'],
+                      ['version', 'Sürüm'],
+                      ['device', 'Cihaz'],
+                      ['conditions', 'Koşullar'],
+                      ['category', 'Test yaş kategorisi'],
+                      ['maturity', 'Olgunlaşma'],
+                      ['valid', 'Tüm test oturumu', { yes: 'Kaynak geçerliliği', no: 'Geçersiz' }],
+                    ]}
+                    save={(d) => update((a) => ({ sessions: { ...a.sessions, [id]: d } }))}
+                  />
+                )}
+              </details>
+            );
+          })}
+      </details>
+      <details>
+        <summary>Referans dağılımı · N={r.sample.length}</summary>
+        <p>
+          {stats
+            ? Object.entries(stats)
+                .map(([k, v]) => k + ' ' + apFmt(v))
+                .join(' · ')
+            : 'Dağılım için yeterli karşılaştırılabilir kayıt yok.'}
+        </p>
+        {r.sample.map((x) => (
+          <small key={x.athlete}>
+            {teams.find((t) => t.id === x.team)?.athletes?.find((a) => a.id === x.athlete)?.name} · {fd(x.date)} ·{' '}
+            {x.protocol.filter(Boolean).join(' / ') || 'Antrenör doğrulaması'}
+          </small>
+        ))}
+      </details>
+      {r.g === 'cust' && (
+        <details>
+          <summary>Özel test eşleştirmesi</summary>
+          <small>
+            Yalnızca aynı test kimliği, birim, yön ve protokolle karşılaştırılır. Aynı kapasite için tek temsilci
+            seçin.
+          </small>
+          <ApForm
+            initial={data.definitions?.[r.id]}
+            fields={[
+              ['unit', 'Birim', 'text', true],
+              [
+                'direction',
+                'Yön',
+                {
+                  [AP_DESC]: 'Betimleyici',
+                  [AP_HI]: 'Yüksek daha iyi',
+                  [AP_LO]: 'Düşük daha iyi',
+                  [AP_RANGE]: 'Hedef aralığı',
+                },
+              ],
+              ['role', 'Ölçüm', { '': 'Diğer', ...AP_ROLES }],
+              [
+                'capacity',
+                'Kapasite',
+                { '': 'Bağımsız', ...Object.fromEntries(AP_CAPS.map((c) => [c.id, c.name])) },
+              ],
+              ['primary', 'Radar temsilcisi', { no: 'Hayır', yes: 'Evet' }],
+            ]}
+            validate={(d) =>
+              d.primary === 'yes' &&
+              (!d.capacity ||
+                Object.entries(data.definitions || {}).some(
+                  ([id, x]) => id !== r.id && x.capacity === d.capacity && x.primary === 'yes'
+                ))
+                ? 'Önce geçerli ve tek bir kapasite seçin.'
+                : ''
+            }
+            save={(d) => update((a) => ({ definitions: { ...a.definitions, [r.id]: d } }))}
+          />
+        </details>
+      )}
+      <details>
+        <summary>Güncellik ve ölçüm güvenilirliği · {r.u}</summary>
+        <small>
+          Geçerlilik gününü boş bırakırsanız süre sınırı uygulanmaz. MDC girilmezse SEM üzerinden MDC95 hesaplanır.
+          Eşikler yalnızca eşleşen protokolde kullanılır.
+        </small>
+        <ApForm
+          key={r.id + r.cur?.key}
+          initial={r.cfg}
+          fields={['days', 'te', 'cv', 'sem', 'mdc', 'swc', 'confidence']
+            .map((k, i) => [
+              k,
+              ['Geçerlilik (gün)', 'TE', 'CV (%)', 'SEM', 'MDC', 'SWC', 'Güven (%)'][i],
+              'number',
+            ])
+            .concat([
+              ['source', 'Kaynak'],
+              ['date', 'Hesap tarihi', 'date'],
+              ['protocol', 'Protokol'],
+            ])}
+          validate={(d) =>
+            ['days', 'te', 'cv', 'sem', 'mdc', 'swc', 'confidence'].some((k) => d[k] && +d[k] <= 0) ||
+            +d.confidence > 100
+              ? 'Pozitif değerleri ve güven düzeyini kontrol edin.'
+              : (d.sem || d.mdc || d.swc) && (!d.protocol || d.protocol !== r.cur?.protocol[0])
+                ? 'Önce test oturumundaki protokolü tanımlayın ve aynı adı girin.'
+                : ''
+          }
+          save={(d) =>
+            update((a) => ({
+              settings: { ...a.settings, [r.id]: { ...d, unit: r.u || '', key: r.cur?.key || '' } },
+            }))
+          }
+        />
+      </details>
+    </div>
+  );
+}
+function ApFilters({ f, set, teams, ath }) {
+  const patch = (x) => set({ ...f, verified: false, ...x });
+  const date = (k, l) => (
+    <label>
+      {l}
+      <input type="date" max={fmt(new Date())} value={f[k]} onChange={(e) => patch({ [k]: e.target.value })} />
+    </label>
+  );
+  return (
+    <>
+      <div className="apd-tools">
+        <ApSelect
+          label="Referans grubu"
+          options={AP_SCOPES}
+          value={f.group}
+          onChange={(group) => patch({ group, from: '', to: group === 'past' ? '' : f.end })}
+        />
+        {date('end', 'Değerlendirme')}
+        {date('from', 'Grup başlangıcı')}
+        {f.group === 'past' && date('to', 'Geçmiş sezon sonu')}
+        <ApSelect
+          label="Bireysel karşılaştırma"
+          options={AP_BASES}
+          value={f.base}
+          onChange={(base) => set({ ...f, base })}
+        />
+        {f.base === 'day' && date('day', 'Tarih')}
+        {f.base === 'mean' && (
+          <>
+            {date('start', 'İlk gün')}
+            {date('until', 'Son gün')}
+          </>
+        )}
+      </div>
+      {f.group === 'custom' && (
+        <details>
+          <summary>Kadro seç · {f.members.length}</summary>
+          <div className="apd-tools">
+            {teams.flatMap((t) =>
+              (t.athletes || [])
+                .filter((a) => a.id !== ath.id)
+                .map((a) => (
+                  <label key={t.id + a.id}>
+                    <input
+                      type="checkbox"
+                      checked={f.members.includes(a.id)}
+                      onChange={(e) =>
+                        patch({
+                          members: e.target.checked ? [...f.members, a.id] : f.members.filter((k) => k !== a.id),
+                        })
+                      }
+                    />
+                    {t.setup.teamName} · {a.name}
+                  </label>
+                ))
+            )}
+          </div>
+        </details>
+      )}
+      <details>
+        <summary>Karşılaştırma koşulları ve eksik bilgiler</summary>
+        <p>
+          Son uygun kayıt, sporcu başına bir kez. Güncel gruba sporcu dahildir. Yaş kategorisi, cinsiyet, mevcut
+          olgunlaşma bilgisi ve ölçüm protokolü eşleşmelidir. N &lt; 5 için sıralama yok. 5–9 çok sınırlı, 10–19
+          sınırlı. Bunlar yazılım kurallarıdır. Büyük grup temsil gücünü garanti etmez.
+        </p>
+        <label>
+          <input type="checkbox" checked={f.verified} onChange={(e) => patch({ verified: e.target.checked })} />{' '}
+          Eksik kayıtların yaş, cinsiyet, protokol, cihaz ve ölçüm koşullarının karşılaştırmaya uygunluğunu
+          doğruladım.
+        </label>
+      </details>
+    </>
+  );
+}
+const ApBoundary =
+  React.Component &&
+  class ApBoundary extends React.Component {
+    state = { failed: false };
+    static getDerivedStateFromError() {
+      return { failed: true };
+    }
+    render() {
+      return this.state.failed ? (
+        <div role="alert">
+          Atletik değerlendirme açılamadı. Test kayıtlarını kontrol edin.{' '}
+          <button className="btn sm" onClick={() => this.setState({ failed: false })}>
+            Yeniden dene
+          </button>
+        </div>
+      ) : (
+        this.props.children
+      );
+    }
+  };
+function AthleticDashboard({ ath, updAth, teams, teamId, setup, customTests, exp, revise }) {
+  const now = fmt(new Date()),
+    data = ath.athletic || {};
+  const [notice, notify] = useState('');
+  const update = (fn) => {
+    const preview = { ...data, ...fn(data), method: AP_METHOD };
+    const docs = smToDocs({ teams: [{ id: teamId, athletes: [{ ...ath, athletic: preview }] }] });
+    const doc = docs['teams/' + teamId + '/athletes/' + ath.id];
+    if (doc && new Blob([JSON.stringify(doc)]).size > SM_DOC_LIMIT) {
+      notify('Profil belge boyutu sınırına yaklaştı. Değişiklik kaydedilmedi.');
+      return;
+    }
+    notify('');
+    updAth(ath.id, (current) => {
+      const a = current.athletic || {};
+      return { athletic: { ...a, ...fn(a), method: AP_METHOD } };
+    });
+  };
+  const [filters, set] = useState({
+    group: 'team',
+    from: '',
+    to: now,
+    end: now,
+    base: 'prev',
+    day: '',
+    start: '',
+    until: '',
+    members: [],
+    verified: false,
+  });
+  // An explicit confirmation applies only to the records present at the time.
+  const cohortStamp = useMemo(
+    () =>
+      teams.flatMap((t) =>
+        (t.athletes || []).flatMap((a) => [
+          t.id,
+          a.id,
+          a.tests,
+          a.athletic?.sessions,
+          a.sex,
+          a.dateOfBirth,
+          a.ageCategory,
+          a.position,
+        ])
+      ),
+    [teams]
+  );
+  const confirmed =
+    filters.stamp?.length === cohortStamp.length && cohortStamp.every((v, i) => v === filters.stamp[i]);
+  const end = filters.end <= now ? filters.end : '';
+  const f = {
+    ...filters,
+    verified: !!filters.verified && confirmed,
+    end,
+    season: setup.seasonStart,
+    to: filters.group === 'past' ? filters.to : end,
+  };
+  const [selected, select] = useState(''),
+    [sort, order] = useState('measured'),
+    [all, show] = useState(false);
+  const target = useRef(null);
+  const metrics = useMemo(() => apMetrics(customTests, data.definitions), [customTests, data.definitions]);
+  const rows = useMemo(
+    () => apBuild(ath, teams, teamId, metrics, f),
+    [ath, teams, teamId, metrics, filters, setup.seasonStart]
+  );
+  const measured = rows.filter((x) => x.cur || x.bad.length);
+  const r = rows.find((x) => x.id === selected) || measured.find((x) => x.cap) || rows.find((x) => x.id === 'cmj');
+  const pick = (x) => {
+    select(x.id);
+    requestAnimationFrame(() => target.current?.scrollIntoView({ block: 'start' }));
+  };
+  const latest = measured
+    .filter((x) => x.g !== 'anthro')
+    .map((x) => x.cur?.date)
+    .filter(Boolean)
+    .sort()
+    .at(-1);
+  const lastPlan = (ath.tests || [])
+    .filter((t) => t && apDate(t.date) && t.date <= f.end && Array.isArray(t.battery))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .at(-1);
+  const battery = expandBattery(lastPlan?.battery);
+  const plan = data.plan ?? [...new Set((battery || []).filter((id) => metrics.some((m) => m.test === id)))];
+  const done = plan.filter((id) =>
+    rows.some(
+      (x) =>
+        x.test === id &&
+        x.usable &&
+        (data.plan ? !data.planStart || x.cur.date >= data.planStart : x.cur.t === lastPlan)
+    )
+  ).length;
+  const caps = AP_CAPS.map((c) => {
+    const custom = rows.filter((x) => x.g === 'cust' && x.cap?.id === c.id);
+    const primary = custom.find((x) => data.definitions[x.id]?.primary === 'yes');
+    return {
+      ...c,
+      metrics: [...c.metrics, ...custom.map((x) => x.id)],
+      r: primary || rows.find((x) => x.id === c.metrics[0]),
+    };
+  });
+  const axes = caps.filter((c) => c.r?.p != null),
+    strong = axes.filter((c) => c.r.p >= 75),
+    weak = axes.filter((c) => c.r.p < 25);
+  const active = apDecisions(ath).filter((x) => x.status === 'active');
+  const declines = caps.filter((c) => c.r?.usable && apSign(c.r.direction) && c.r.rel.reliable === -1);
+  const areas = [...new Set([...weak, ...declines])];
+  const rank = (c) =>
+    sort === 'measured'
+      ? Number(!!c.r?.cur) + Number(c.r?.p != null)
+      : sort === 'priority'
+        ? 3 -
+          Object.keys(AP_LEVELS).indexOf(active.find((a) => a.cap === c.id)?.level || 'low') +
+          (active.some((a) => a.cap === c.id) ? 3 : 0)
+        : sort === 'change' && !apSign(c.r?.direction)
+          ? -Infinity
+          : (c.r?.[sort] ?? -Infinity);
+  const ordered = sort === 'group' ? caps : [...caps].sort((a, b) => rank(b) - rank(a));
+  const { h, w, age } = athProfileBasics(ath);
+  const evidence = apEvidence(caps, rows, data.goals || [], f.end);
+  const context = {
+    revise,
+    evidence,
+    r,
+    rows,
+    caps,
+    strong,
+    weak,
+    active,
+    data,
+    update,
+    now,
+    plan,
+    pick,
+    ath,
+    exp,
+    f,
+    teams,
+    teamId,
+  };
+  const summary = (title, value, detail) => (
+    <div>
+      <small>{title}</small>
+      <strong>{value}</strong>
+      <small>{detail}</small>
+    </div>
+  );
+  return (
+    <div className="apd">
+      {notice && (
+        <p className="wide" role="alert">
+          {notice}
+        </p>
+      )}
+      <section className="wide">
+        <div className="apd-title">
+          <strong>
+            {[
+              setup.teamName,
+              ath.ageCategory,
+              age != null ? age + ' yaş' : '',
+              ath.position,
+              h && h.v + ' cm',
+              w && w.v + ' kg',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </strong>
+          <span>
+            Son test {latest ? fd(latest) : '—'} · Sonraki {data.next ? fd(data.next) : 'Planlanmadı'}
+          </span>
+        </div>
+        <ApFilters {...{ f, teams, ath }} set={(x) => set({ ...x, stamp: x.verified ? cohortStamp : null })} />
+        {(!f.end || f.from > f.to || (f.group === 'past' && (!f.from || !f.to || f.to >= f.end))) && (
+          <p role="alert">Geçerli bir dönem seçin. Geçmiş sezon için iki tarihi de girin.</p>
+        )}
+        {!f.verified && rows.some((x) => x.cur && !x.cur.protocol.every(Boolean) && apSign(x.direction)) && (
+          <small className="review">
+            Eksik protokol var. Karşılaştırma için oturum bilgilerini tamamlayın veya yukarıdaki koşulları
+            doğrulayın.
+          </small>
+        )}
+        <small>
+          P yalnızca seçili gruptaki konumu gösterir. Klinik norm veya sakatlık tahmini değildir. Yeşil yüksek,
+          kırmızı düşük, gri orta veya eksik, turuncu inceleme, mavi hedef ve bilgi.
+        </small>
+      </section>
+      <div className="apd-four wide">
+        {summary(
+          'Test kapsamı',
+          plan.length ? done + ' / ' + plan.length + ' · %' + apFmt((100 * done) / plan.length) : 'Plan yok',
+          plan.length
+            ? plan.length - done + ' eksik · ' + (data.plan ? 'Seçili plan' : 'Son batarya')
+            : 'Test planı seçin'
+        )}
+        {[
+          ['Güçlü özellikler', strong],
+          ['Gelişim alanları', areas],
+        ].map(([title, list]) => (
+          <div key={title}>
+            <small>{title}</small>
+            <strong>{axes.length || list.length ? list.length : '—'}</strong>
+            <small>
+              {list.map((c) => c.name + ' · ' + c.r.tr + ' ' + apPct(c.r.p)).join(' · ') ||
+                (!axes.length ? 'Referans bekleniyor' : 'Grup içi')}
+            </small>
+          </div>
+        ))}
+        {summary(
+          'Aktif öncelikler',
+          active.length,
+          Object.entries(AP_LEVELS)
+            .map(([k, v]) => v + ' ' + active.filter((x) => x.level === k).length)
+            .join(' · ')
+        )}
+      </div>
+      <section>
+        <h2>Atletik Performans Haritası</h2>
+        <ApMap {...{ caps, pick }} />
+      </section>
+      <section>
+        <h2>Atletik Kapasite Özeti</h2>
+        <ApSelect
+          label="Sırala"
+          value={sort}
+          onChange={order}
+          options={{
+            measured: 'Önce ölçülenler',
+            group: 'Kategori',
+            p: 'Relatif performans',
+            change: 'Bireysel değişim',
+            priority: 'Öncelik',
+          }}
+        />
+        <div className="apd-scroll">
+          <ApBars caps={ordered} pick={pick} />
+        </div>
+      </section>
+      <section className="wide">
+        <h2>Atletik Test Sonuçları</h2>
+        <label>
+          <input type="checkbox" checked={all} onChange={(e) => show(e.target.checked)} /> Tüm metrikler
+        </label>
+        {!measured.length && <p>Test ve Değerlendirme ekranında henüz ölçüm yok.</p>}
+        <div className="apd-scroll">
+          <table>
+            <thead>
+              <tr>
+                {['Test', 'Güncel', 'Önceki', 'En iyi', 'Değişim', 'Percentile', 'Durum', 'Test tarihi'].map(
+                  (k) => (
+                    <th key={k}>{k}</th>
+                  )
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {(all ? rows : measured).map((x) => (
+                <tr key={x.id} aria-selected={r === x} onClick={() => pick(x)}>
+                  <td>
+                    <button type="button">{x.tr}</button>
+                  </td>
+                  <td>{apRaw(x)}</td>
+                  <td>{apFmt(x.prev)}</td>
+                  <td>{apFmt(x.best)}</td>
+                  <td>{apDelta(x)}</td>
+                  <td className={apTone(x.p)}>
+                    {apPct(x.p)} · N={x.sample.length}
+                  </td>
+                  <td>
+                    {x.p != null ? apClass(x.p) + ' · ' : ''}
+                    {x.status}
+                  </td>
+                  <td>{x.cur ? fd(x.cur.date) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section ref={target}>
+        <h2>Bireysel Performans Gelişimi</h2>
+        <ApSelect
+          label="Test"
+          options={Object.fromEntries(rows.map((x) => [x.id, x.tr]))}
+          value={r.id}
+          onChange={select}
+        />
+        <ApTrend r={r} goals={data.goals || []} />
+        <ApDetail key={r.id} {...context} />
+      </section>
+      <section>
+        <h2>Bireysel Hedef İlerlemesi</h2>
+        <ApGoals {...context} />
+      </section>
+      <ApAnalysis {...context} />
+      <ApDecisions {...context} />
+      <ApPlan {...context} />
+    </div>
+  );
+}
+const AP_STATUS = {
+  active: 'Aktif',
+  pause: 'Askıya alındı',
+  done: 'Tamamlandı',
+  review: 'Yeniden değerlendirme gerekli',
+  archive: 'Arşivlendi',
+};
+function apCapName(id) {
+  return AP_CAPS.find((c) => c.id === id)?.name || atpT(ATP_QUALITIES.find((x) => x.id === id)?.en || id);
+}
+function ApDecisions({ ath, data, update, active, rows, caps, evidence, pick, now, exp, revise, f }) {
+  const [group, setGroup] = useState(''),
+    [search, find] = useState(''),
+    [draft, edit] = useState(null);
+  const items = apDecisions(ath);
+  const visible = caps.filter(
+    (c) =>
+      (!group || c.group === group) &&
+      c.name.toLocaleLowerCase('tr').includes(search.trim().toLocaleLowerCase('tr'))
+  );
+  const signals = evidence.signals.filter(
+    (s) => !(data.rejected || []).includes(s.key) && !items.some((x) => x.signal === s.key)
+  );
+  const current =
+    ath.injuries
+      ?.filter((i) => !i.actualReturn && i.status !== 'Recovered')
+      .map((i) => i.restrictions || i.location)
+      .filter(Boolean) || [];
+  const editor = (x) => {
+    const c = caps.find((y) => y.id === x.cap),
+      r = rows.find((m) => m.id === x.metric) || c?.r;
+    return (
+      <div key={x.cap}>
+        <strong>
+          {apCapName(x.cap)} · {x.source}
+        </strong>
+        <small>
+          {r?.tr} {apRaw(r)} · {apPct(r?.p)} · {r?.status || 'Ölçüm yok'}
+        </small>
+        <ApForm
+          initial={{ begin: now, metric: r?.id, ...x }}
+          submit="Kararı kaydet"
+          fields={[
+            ['level', 'Öncelik', AP_LEVELS],
+            ['status', 'Durum', AP_STATUS],
+            ['metric', 'İlgili test', { '': 'Seçilmedi', ...Object.fromEntries(rows.map((t) => [t.id, t.tr])) }],
+            ['reason', 'Gerekçe'],
+            ['goal', 'Hedef'],
+            ['begin', 'Başlangıç', 'date', true],
+            ['period', 'Gelişim periyodu'],
+            ['review', 'Yeniden değerlendirme', 'date'],
+            ['limits', 'Kısıtlamalar'],
+            ['note', 'Not'],
+            ['coach', 'Sorumlu antrenör'],
+          ]}
+          validate={(d) =>
+            d.review && d.review < d.begin
+              ? 'Tarih sırasını kontrol edin.'
+              : d.status === 'active' &&
+                  d.level === 'high' &&
+                  active.filter((a) => a.cap !== x.cap && a.level === 'high').length >= ATP_HIGH_MAX
+                ? 'Birincil öncelik sınırı ' + ATP_HIGH_MAX + '. Önce mevcut bir kararı düzenleyin.'
+                : ''
+          }
+          save={(d, form) => {
+            const test = rows.find((y) => y.id === d.metric);
+            revise([
+              {
+                ...x,
+                ...d,
+                approved: now,
+                testDate: test?.cur?.date || '',
+                testValue: test?.v ?? null,
+                percentile: test?.p ?? null,
+                scope: AP_SCOPES[f.group],
+              },
+            ]);
+            edit(null);
+            const panel = form.closest('details');
+            if (panel) panel.open = false;
+          }}
+        />
+      </div>
+    );
+  };
+  return (
+    <section>
+      <h2>Atletik Gelişim Öncelikleri</h2>
+      <small>Yalnızca kaydedilen aktif kararlar planlamaya girer. Birincil sınırı {ATP_HIGH_MAX}.</small>
+      <details open={signals.length > 0}>
+        <summary>Sistem önerileri · {signals.length}</summary>
+        {signals.length === 0 && <p>Yeni öneri yok. Eksik veriler için test planını inceleyin.</p>}
+        {signals.map(({ c, r, why, key }) => (
+          <div key={key}>
+            <strong>{c.name}</strong>
+            <p>
+              {why} · {r.tr} {apRaw(r)} · {apPct(r.p)} · {r.status}
+            </p>
+            <small>
+              {(data.goals || [])
+                .filter((g) => g.metric === r.id)
+                .map((g) => g.name + ' ' + g.target + ' ' + r.u)
+                .join(' · ')}{' '}
+              {current.length ? 'Kısıtlamaları inceleyin · ' + current.join(', ') : ''}
+            </small>
+            <small>
+              Dolaylı gösterge · {AP_SCOPES[f.group]} · Test {r.cur.date} · Öneri {now}
+            </small>
+            <div className="apd-tools">
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() =>
+                  edit({
+                    ...items.find((x) => x.cap === c.id),
+                    cap: c.id,
+                    status: 'active',
+                    reason: why,
+                    signal: key,
+                    source: 'Sistem önerisi + antrenör onayı',
+                  })
+                }
+              >
+                {active.some((x) => x.cap === c.id) ? 'Güncellemeyi değerlendir' : 'Ekle'}
+              </button>
+              <button
+                className="btn sec sm"
+                onClick={() => update((a) => ({ rejected: [...(a.rejected || []), key] }))}
+              >
+                Reddet
+              </button>
+              <button className="btn sec sm" onClick={() => pick(r)}>
+                İncele
+              </button>
+            </div>
+          </div>
+        ))}
+      </details>
+      <details>
+        <summary>Karar bağlamı · Maruziyet, hedefler ve kısıtlamalar</summary>
+        <p>
+          {exp.end} · Son 7 gün {exp.sessions.d7} egzersiz seansı · 28 gün {exp.sessions.d28}
+        </p>
+        <p>
+          {current.join(' · ') || 'Kayıtlı sakatlık kısıtı yok'} · {ath.devPriorities || 'Antrenör notu yok'}
+        </p>
+        {(data.goals || []).map((g) => (
+          <small key={g.id}>
+            {g.name} · {g.target} · {AP_GOAL_STATUS[g.status]}
+          </small>
+        ))}
+      </details>
+      <details>
+        <summary>Antrenör seçimi · {caps.length} kapasite</summary>
+        <div className="apd-tools">
+          <ApSelect
+            label="Kategori"
+            options={{ '': 'Tümü', ...Object.fromEntries(AP_GROUPS.map((g) => [g, g])) }}
+            value={group}
+            onChange={setGroup}
+          />
+          <label>
+            Ara
+            <input type="search" value={search} onChange={(e) => find(e.target.value)} />
+          </label>
+        </div>
+        <div className="apd-choices">
+          {visible.map((c) => (
+            <button
+              type="button"
+              key={c.id}
+              aria-pressed={active.some((x) => x.cap === c.id)}
+              onClick={() => edit(items.find((x) => x.cap === c.id) || { cap: c.id, source: 'Antrenör' })}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      </details>
+      {draft && (
+        <div className="apd-detail" key={draft.cap + draft.source}>
+          {editor(draft)}
+          <button className="btn sec sm" onClick={() => edit(null)}>
+            Vazgeç
+          </button>
+        </div>
+      )}
+      {items
+        .slice()
+        .sort(
+          (a, b) =>
+            Number(b.status === 'active') - Number(a.status === 'active') ||
+            Object.keys(AP_LEVELS).indexOf(a.level) - Object.keys(AP_LEVELS).indexOf(b.level)
+        )
+        .map((x) => {
+          const test = rows.find((y) => y.id === x.metric);
+          return (
+            <details key={x.cap + JSON.stringify(x)}>
+              <summary>
+                {apCapName(x.cap)} · {AP_LEVELS[x.level]} · {AP_STATUS[x.status]}
+                {x.status === 'active' &&
+                  ((x.review && x.review <= now) ||
+                    (test?.cur && (test.cur.date > x.testDate || test.v !== x.testValue))) && (
+                    <small className="review">Kararı yeniden inceleyin</small>
+                  )}
+              </summary>
+              {editor(x)}
+            </details>
+          );
+        })}
+      <details>
+        <summary>Karar geçmişi · {data.history?.length || 0}</summary>
+        {data.history?.map((x, i) => (
+          <details key={i}>
+            <summary>
+              {x.revised} · {apCapName(x.cap)} · {AP_LEVELS[x.level || x.legacy?.priority]} ·{' '}
+              {AP_STATUS[x.status] || 'Önceki kayıt'}
+            </summary>
+            <p>
+              {[
+                x.source,
+                x.reason,
+                x.goal,
+                x.begin,
+                x.period,
+                x.review,
+                x.limits,
+                x.note,
+                x.coach,
+                x.testDate,
+                x.testValue,
+                apPct(x.percentile),
+              ]
+                .filter((v) => v != null && v !== '')
+                .join(' · ')}
+            </p>
+          </details>
+        ))}
+      </details>
+    </section>
+  );
+}
+function ApAnalysis({ rows, strong, weak, evidence, f, pick, ath }) {
+  const { missing, pairs } = evidence;
+  const changes = rows.filter((r) => r.usable && r.change != null && r.cap);
+  const entry = (r) => (
+    <button type="button" key={r.id} className="apd-line" onClick={() => pick(r)}>
+      {r.cap.name} · {r.tr} {apRaw(r)} · {apPct(r.p)} · N={r.sample.length} · {apDelta(r)}
+      <small>
+        {fd(r.cur.date)} · {r.status} ·{' '}
+        {r.rel.reliable == null
+          ? 'Değişim belirsiz'
+          : r.rel.reliable === 0
+            ? 'MDC içinde'
+            : !apSign(r.direction)
+              ? 'MDC aşıldı'
+              : r.rel.reliable < 0
+                ? 'Güvenilir gerileme'
+                : 'Güvenilir gelişim'}
+      </small>
+    </button>
+  );
+  const low = [
+    ...new Set([...weak.map((c) => c.r), ...changes.filter((r) => apSign(r.direction) && r.rel.reliable === -1)]),
+  ];
+  const group = (title, items, source) => (
+    <details>
+      <summary>
+        {title} · {items.length}
+      </summary>
+      <small>{items.length ? source : 'Yeterli bulgu yok'}</small>
+      {items.map(entry)}
+    </details>
+  );
+  const sessions = atpSessions(ath, null, f.end);
+  return (
+    <section>
+      <h2>Otomatik Atletik Analiz</h2>
+      <small>
+        {AP_SCOPES[f.group]} · {f.end} · Test sonucu ölçümü, kapasite için dolaylı göstergedir.
+      </small>
+      {group(
+        'Güçlü özellikler',
+        strong.map((c) => c.r),
+        'Dolaylı gösterge · P75 ve üzeri'
+      )}
+      {group('Potansiyel gelişim alanları', low, 'Dolaylı gösterge · P25 altı veya MDC üzerinde gerileme')}
+      <details>
+        <summary>Testler arası ilişkiler · {pairs.length}</summary>
+        <small>
+          Aynı oturumdaki göstergeler. ΔP, yüzdelik sıralamalar arasındaki farktır. Nedensellik ya da tanı
+          göstermez.
+        </small>
+        {pairs.map(({ x, y, gap }) => (
+          <p key={x.id + y.id}>
+            {fd(x.cur.date)} · {x.tr} {apRaw(x)} / {y.tr} {apRaw(y)} · ΔP {apFmt(gap)}
+          </p>
+        ))}
+        {changes
+          .filter((r) => r.s.length > 1)
+          .map((r) => (
+            <small key={r.id}>
+              {r.tr} · Son iki test arasında{' '}
+              {sessions.filter((x) => x.date > r.s.at(-2).date && x.date < r.cur.date).length} kayıtlı egzersiz
+              seansı · Δ {apDelta({ ...r, change: apChange(r.v, r.prev, r.direction) })}
+            </small>
+          ))}
+      </details>
+      {group(
+        'Bireysel değişimler',
+        changes,
+        'Doğrudan ölçüm veya test modülünün hesapladığı metrik · ' + AP_BASES[f.base]
+      )}
+      <details>
+        <summary>Eksik değerlendirmeler · {missing.length}</summary>
+        <p>Yetersiz veri · {missing.map((x) => x.c.name).join(', ') || 'Eksik yok'}</p>
+      </details>
+    </section>
+  );
+}
+function ApPlan({ rows, plan, data, update, evidence, now, f, teamId, ath, teams }) {
+  const tests = [
+    ...new Map(rows.map((r) => [r.test, r.id.startsWith('ct_') ? r.tr : TEST_CAT_LABEL(r.test)])).entries(),
+  ];
+  const snapshot = () => {
+    // Store only subject results and aggregate distributions. Never copy another team's roster into an athlete document.
+    const item = {
+      id: uid(),
+      created: new Date().toISOString(),
+      method: AP_METHOD,
+      scope: AP_SCOPES[f.group],
+      from: f.from,
+      to: f.to,
+      asOf: f.end,
+      verified: f.verified,
+      baseline: AP_BASES[f.base],
+      results: rows
+        .filter((r) => r.cur)
+        .map((r) => ({
+          id: r.id,
+          label: r.tr,
+          test: r.test,
+          record: r.cur.t.id || '',
+          date: r.cur.date,
+          v: r.v,
+          u: r.u || '',
+          protocol: r.cur.key,
+          n: r.sample.length,
+          p: r.p,
+          stats: apStats(r.sample.map((x) => x.v)),
+          change: r.change,
+          base: r.base ?? null,
+          direction: r.direction,
+          mdc: r.rel.mdc,
+          status: r.status,
+        })),
+    };
+    update((a) => ({ reports: [item, ...(a.reports || [])] }));
+  };
+  return (
+    <section className="wide">
+      <h2>Eksik Değerlendirmeler ve Sonraki Test Planı</h2>
+      <details>
+        <summary>Test planını düzenle · {data.next ? fd(data.next) : 'Tarih seçilmedi'}</summary>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const d = new FormData(e.currentTarget);
+            update(() => ({ plan: d.getAll('test'), next: d.get('next'), planStart: d.get('start') }));
+            e.currentTarget.closest('details').open = false;
+          }}
+        >
+          <div className="apd-tools">
+            <label>
+              Kapsam başlangıcı
+              <input type="date" name="start" defaultValue={data.planStart} />
+            </label>
+            <label>
+              Sonraki değerlendirme
+              <input type="date" name="next" defaultValue={data.next} />
+            </label>
+          </div>
+          <div className="apd-choices">
+            {tests.map(([id, label]) => (
+              <label key={id}>
+                <input type="checkbox" name="test" value={id} defaultChecked={plan.includes(id)} />
+                {label}
+              </label>
+            ))}
+          </div>
+          <button className="btn sm">Planı kaydet</button>
+        </form>
+      </details>
+      <details>
+        <summary>Ölçüm veya referans bekleyenler · {evidence.missing.length}</summary>
+        {evidence.missing.map(({ c, status, other }) => (
+          <p key={c.id}>
+            {c.name} · {status} ·{' '}
+            {c.r?.usable ? 'Karşılaştırma koşullarını incele' : c.r?.tr || c.name + ' değerlendirmesi seç'}{' '}
+            {other.map((x) => ' · ' + x.tr + ' ' + apRaw(x))}
+          </p>
+        ))}
+      </details>
+      <details>
+        <summary>Değerlendirme geçmişi · {data.reports?.length || 0}</summary>
+        <p>
+          Canlı görünüm yeni kayıtlarla değişir. Kaydedilen dağılımlar ve sonuçlar sabit kalır. Katılımcılar
+          yalnızca canlı test ayrıntılarında görünür.
+        </p>
+        <details>
+          <summary>Canlı referans kayıtları</summary>
+          <p>
+            Dosya, erişiminiz olan sporcuların kimliklerini ve ölçümlerini içerir. Yalnızca yetkili cihazda
+            saklayın.
+          </p>
+          <button
+            type="button"
+            className="btn sec sm"
+            disabled={!rows.some((r) => r.sample.length)}
+            onClick={() => apDownloadReference({ rows, f, teams, teamId, ath })}
+          >
+            Kaynakları indir · JSON
+          </button>
+        </details>
+        <button type="button" className="btn sm" disabled={!rows.some((r) => r.cur)} onClick={snapshot}>
+          Değerlendirmeyi kaydet
+        </button>
+        {data.reports?.map((x) => (
+          <details key={x.id}>
+            <summary>
+              {x.asOf} · {x.scope} · v{x.method} · {x.created.slice(0, 16)}
+            </summary>
+            <p>
+              {x.from || 'Tümü'} — {x.to} · {x.verified ? 'Antrenör doğrulaması' : 'Kayıt eşleşmesi'}
+            </p>
+            {x.results.map((t) => (
+              <details key={t.id}>
+                <summary>
+                  {t.label} · {t.date} · {apFmt(t.v)} {t.u} · {apPct(t.p)} · N={t.n}
+                </summary>
+                <small>
+                  {x.baseline} {apFmt(t.base)} · Δ {apDelta(t)} · MDC {apFmt(t.mdc)} · {t.protocol} · {t.status} ·{' '}
+                  {Object.entries(t.stats || {})
+                    .map(([k, v]) => k + ' ' + apFmt(v))
+                    .join(' · ')}
+                </small>
+              </details>
+            ))}
+          </details>
+        ))}
+      </details>
+    </section>
+  );
+}
+
+// Audit file is downloaded only on demand, never written into another team's scope.
+function apDownloadReference({ rows, f, teams, teamId, ath }) {
+  const measurements = rows.flatMap((r) =>
+    r.sample
+      .map((x) => {
+        const team = teams.find((t) => t.id === x.team),
+          a = team?.athletes?.find((y) => y.id === x.athlete);
+        if (!a) return null;
+        const [protocol, version, device, conditions] = x.protocol;
+        return {
+          team: x.team,
+          athlete: x.athlete,
+          category: x.category,
+          ageAtTest: x.age,
+          sex: x.sex,
+          maturity: x.maturity,
+          position: a.position,
+          trainingAge: a.trainingAge,
+          height: x.t.height,
+          weight: x.t.weight,
+          record: x.t.id,
+          test: r.test,
+          metric: r.id,
+          value: x.v,
+          unit: r.u,
+          direction: r.direction,
+          protocol,
+          version,
+          device,
+          conditions,
+          date: x.date,
+          valid: x.valid,
+          season: x.t.season || x.t.period || team.setup?.seasonStart,
+        };
+      })
+      .filter(Boolean)
+  );
+  const file = {
+    created: new Date().toISOString(),
+    method: AP_METHOD,
+    subject: ath.id,
+    teamId,
+    group: f.group,
+    from: f.from,
+    to: f.to,
+    asOf: f.end,
+    verified: f.verified,
+    measurements,
+  };
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+  link.download = 'coachos-referans-' + f.end + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+/* The dashboard reads the current athlete and authorised rosters. Explicit decisions
+   reuse planner qualities where ids overlap. Notes and calendar exposure keep their
+   original storage and readers. */
 const atpBars=n=><i className={`atp-bars b${n}`} aria-hidden="true"><s/><s/><s/></i>;
 function AtpSecHead({n,title,desc,children}){
   return(<div className="sc-sec-h">
@@ -38737,13 +40813,9 @@ function AtpTestStrip({ath}){
     </div>
   </div>);
 }
-function TrainingProfileTab({ath,updAth,exercises}){
+function TrainingProfileTab({ath,updAth,exercises,teams=[],setup={},teamId,customTests}){
   const tp=atpRead(ath);
-  const raw=(ath.trainingProfile&&typeof ath.trainingProfile==='object')?ath.trainingProfile:{};
-  /* A save always writes the profile in the template's shape; the two sections it
-     replaced (priorities, movement) are read into it by atpRead and not kept. */
-  const save=patch=>{const{priorities,movement,...rest}=raw;
-    updAth(ath.id,{trainingProfile:{...rest,qualities:tp.qualities,joints:tp.joints,...patch,updated:fmt(new Date())}});};
+  const revise=changes=>updAth(ath.id,a=>apRevise(a,changes,fmt(new Date())));
   const libMap=useMemo(()=>atpLibMap(exercises),[exercises]);
   const[refDate,setRefDate]=useState(()=>fmt(today));
   const refOk=/^\d{4}-\d{2}-\d{2}$/.test(refDate||'')?refDate:fmt(today);
@@ -38751,27 +40823,37 @@ function TrainingProfileTab({ath,updAth,exercises}){
   /* Each window read beside the one of the same length just before it. */
   const prev=useMemo(()=>{const o={};ATP_EXP_WINDOWS.filter(w=>w.days).forEach(w=>{
     o[w.id]=atpExposure(ath,fmt(addD(parseD(refOk),-w.days)),{libMap});});return o;},[ath.days,libMap,refOk]);
-  /* Clicking the priority that is already on takes it off again. */
+  const decisions=apDecisions(ath);
   const setQ=(id,field,v)=>{
-    const cur={...(tp.qualities[id]||{})};
-    /* A sixth High is refused (ATP_HIGH_MAX), whatever path the click came by. */
-    if(field==='priority'&&v==='high'&&cur.priority!=='high'&&
-      Object.values(tp.qualities).filter(x=>x&&x.priority==='high').length>=ATP_HIGH_MAX)return;
-    if(cur[field]===v)delete cur[field];else cur[field]=v;
-    const nx={...tp.qualities};
-    if(cur.priority)nx[id]=cur;else delete nx[id];
-    save({qualities:nx});
+    const old=decisions.find(x=>x.cap===id);
+    if(v==='high'&&old?.level!==v&&decisions.filter(x=>x.status==='active'&&x.level==='high').length>=ATP_HIGH_MAX){
+      alert(L('Birincil öncelik sınırına ulaşıldı.','Primary priority limit reached.'));return;
+    }
+    revise([{...old,cap:id,level:v,source:'Antrenör',status:tp.qualities[id]?.priority===v?'archive':'active',approved:fmt(new Date())}]);
   };
-  /* Clear: every priority set on the Athletic Profile is taken off (asked first — there is no undo). */
   const clearQ=()=>{
-    if(!Object.keys(tp.qualities).length)return;
-    if(!confirm(L('Atletik Gelişim Öncelikleri\'ndeki tüm öncelikler kaldırılsın mı?','Remove every priority from the Athletic Development Priorities?')))return;
-    save({qualities:{}});
+    if(confirm(L('Bu tablodaki öncelikler arşivlensin mi?','Archive the priorities in this grid?')))
+      revise(decisions.filter(x=>tp.qualities[x.cap]).map(x=>({...x,status:'archive'})));
   };
   return(<div className="atp-wrap">
-    <AtpTestStrip ath={ath}/>
+    <ApBoundary>{teams.length?<AthleticDashboard {...{ath,updAth,teams,teamId,setup,customTests,exp,revise}}/>:<div role="status">Kadro yükleniyor…</div>}</ApBoundary>
+    <details className="apd-more"><summary>{L("Son Test Sonuçları","Latest Test Results")}</summary><AtpTestStrip ath={ath}/></details>
     <FvSummaryCard ath={ath}/>
-    <AtpProfile q={tp.qualities} onSet={setQ} onClear={clearQ}/>
+    <div className="pf2-cols">
+      {/* The coach's own note on what this athlete's development is about. The daily
+          individualization card opens it from its header (IndivAthleteCard). */}
+      <div className="panel pf2-goals">
+        <h2><label htmlFor="ath-development-note">{L('Atletik Gelişim Öncelikleri · Antrenör Notu','Athletic Development Priorities · Coach’s Note')}</label></h2>
+        <div className="pf2-goal">
+          <textarea id="ath-development-note" rows={6} value={ath.devPriorities||''} onChange={e=>updAth(ath.id,{devPriorities:e.target.value})}
+            placeholder={L('Bu sporcunun gelişim öncelikleri: üzerinde durulacak nitelikler, dikkat edilecekler, hedefler…','This athlete\'s development priorities: the qualities to work on, what to watch, the targets…')}/>
+        </div>
+      </div>
+      <NotesPanel ath={ath} updAth={updAth} title={L('Bireysel Gözlemler','Individual Observations')}
+        emptyText={L('Henüz gözlem yok — sporcu hakkındaki bireysel gözlemlerini tarihli bir not olarak ekle.','No observations yet — add your individual observations about the athlete as a dated note.')}
+        placeholder={L('Sporcu hakkındaki bireysel gözlemler: karakter, antrenmana yaklaşım, fiziksel durum, dikkat edilmesi gerekenler…','Individual observations about the athlete: character, approach to training, physical state, what to watch…')}/>
+    </div>
+    <details className="apd-more"><summary>{L("Antrenman nitelikleri · Hızlı seçim","Training qualities · Quick selection")}</summary><AtpProfile q={tp.qualities} onSet={setQ} onClear={clearQ}/></details>
     <AtpExposure exp={exp} prev={prev} refDate={refOk} setRefDate={setRefDate}/>
   </div>);
 }
@@ -39011,7 +41093,7 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
   </div>);
 }
 const ATH_TAB_IDS=['profile','training','calendar','body','injuries'];
-function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId}){
+function AthleteDetail({teams,ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId}){
   const[tab,setTab]=useState(ATH_TAB_IDS.includes(initialTab)?initialTab:'profile');
   const[editProfileOpen,setEditProfileOpen]=useState(false);
   const[rpeOpen,setRpeOpen]=useState(false);
@@ -39067,7 +41149,7 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
     {id:'injuries',l:L('Sakatlıklar','Injuries')},
   ];
   const pickPhoto=()=>photoRef.current?.click();
-  return(<div>
+  return(<div className="ath-detail">
     <button className="back" onClick={onBack} style={{marginBottom:14}}>‹ {L('Sporcular','Athletes')}</button>
     <div className="ap-head">
       <div className="ap-av-wrap">
@@ -39100,7 +41182,7 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
     </div>
     <div className="ath-tabs ath-tabs2" role="tablist">{ATH_TABS.map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} className={tab===t.id?'on':''} onClick={()=>setTab(t.id)}><AthIc k={t.id} size={19}/><span>{t.l}</span></button>)}</div>
     {tab==='profile'&&<><ProfileTab ath={ath} updAth={updAth} setup={setup}/><AthJournal ath={ath}/></>}
-    {tab==='training'&&<TrainingProfileTab ath={ath} updAth={updAth} exercises={exercises}/>}
+    {tab==='training'&&<TrainingProfileTab teams={teams} setup={setup} teamId={teamId} customTests={customTests} ath={ath} updAth={updAth} exercises={exercises}/>}
 
     {/* Profili Düzenle: ekranı neredeyse dolduran, bölümlere ayrılmış pencere (`AthEditProfile`). */}
     {editProfileOpen&&<AthEditProfile ath={ath} updAth={updAth} setup={setup} teamId={teamId}
@@ -44195,7 +46277,7 @@ function StaffPanel({staff,save,athletes,team}){
 /* =========================================================
    ATHLETES ROSTER
    ========================================================= */
-function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
+function Athletes({teams,team,updateTeam,weeks,ai,exercises,customTests,focus}){
   const[sel,setSel]=useState(null);const athletes=team.athletes||[];
   const[q,setQ]=useState('');const[filter,setFilter]=useState('all');
   /* How the squad is ordered and how it is drawn. A coach reading the board before a
@@ -44300,7 +46382,7 @@ function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
   const fmtLoad=v=>v?v.toLocaleString('en-US').replace(/,/g,'.'):'—';
   if(sel){const ath=athletes.find(a=>a.id===sel);
     if(!ath)return<div className="panel"><button className="btn sec" onClick={()=>setSel(null)}>← {L('Geri','Back')}</button><p>{L('Sporcu bulunamadı','Athlete not found')}</p></div>;
-    return<AthleteDetail key={ath.id+':'+(focusTab||'')+':'+(focus?.at||'')} initialDate={focusTab==='calendar'&&focus?.athleteId===ath.id?focus.date:null} ath={ath} onBack={()=>{setSel(null);setFocusTab(null);}} updAth={updAth} setup={team.setup} teamDays={team.days} weeks={weeks} exercises={exercises} ai={ai} customTests={customTests} initialTab={focusTab} teamId={team.id}/>;}
+    return<AthleteDetail teams={teams||[team]} key={ath.id+':'+(focusTab||'')+':'+(focus?.at||'')} initialDate={focusTab==='calendar'&&focus?.athleteId===ath.id?focus.date:null} ath={ath} onBack={()=>{setSel(null);setFocusTab(null);}} updAth={updAth} setup={team.setup} teamDays={team.days} weeks={weeks} exercises={exercises} ai={ai} customTests={customTests} initialTab={focusTab} teamId={team.id}/>;}
   return(<div>
     <PageHero title={L('Kadro','Roster')}
       sub={L(`Sezonun yazıldığı kadro · ${team.setup.teamName}`,`The squad the season is written for · ${team.setup.teamName}`)}
@@ -55585,11 +57667,13 @@ function atpSnapshot(ath,ref,libMap,setup){
   /* Joint by Joint and Constraints are no longer on the profile tab, so what an older
      profile saved under them is not sent either: the JSON only carries what the coach can
      see and change. */
-  const filled=rated.length>0;
+  const development=apPlanning(ath,ref);
+  const filled=rated.length>0||!!development;
   /* With no S&C session on the calendar in 28 days every list below would only say
      "none" at length, so the block is cut to the count and the scope that explains it. */
   const anyEx=ex.sessions.d28>0;
   return{filled,out:{
+    ...(development?{development}:{}),
     definition:'The athlete\'s training profile. athletic_profile is entered by the coach; '+
       'exercise_exposure is computed automatically from the training sessions on the calendar. The profile describes the athlete — it is not an exercise selection on its own.',
     last_updated:tp.updated,
@@ -56386,6 +58470,7 @@ function diBundle(ath,setup,ref,opts){
     season_phase:(()=>{const p=diSeasonPhase(setup,ref);
       return{id:p.id,label:p.label?L(p.label[0],p.label[1]):null,
         focus:p.focus.map(f=>L(f[0],f[1])),period:p.period};})(),
+    ...(ath.athletic?{development:apPlanning(ath,ref)}:{}),
     test_baselines:DI_TEST_METRICS.map(m=>diTestBaseline(ath,m,ref)).filter(Boolean)
       .map(x=>({metric:L(x.label[0],x.label[1]),current:x.current,baseline:x.baseline,
         deviation_pct:x.deviation,unit:x.unit.trim()||null,date:x.date,readings:x.n})),
@@ -59213,7 +61298,8 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
 function IndivAthleteCard({plan,calendar,panel,open,setOpen}){
   const a=plan.ath;
   const initials=(a.name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
-  const priTxt=String(a.devPriorities||'').trim();
+  const priTxt=[String(a.devPriorities||'').trim(),...apDecisions(a).filter(x=>x.status==='active')
+    .map(x=>[AP_LEVELS[x.level],apCapName(x.cap),x.goal,x.reason,x.limits,x.review].filter(Boolean).join(' · '))].filter(Boolean).join('\n');
   const[priOpen,setPriOpen]=useState(false);
   const priRef=useRef(null);
   useEffect(()=>{if(!priOpen)return;
@@ -59267,13 +61353,13 @@ function IndivAthleteCard({plan,calendar,panel,open,setOpen}){
           one click away while the day is being written. */}
       <div className="iv-pri" ref={priRef} onClick={e=>e.stopPropagation()}>
         <button type="button" className={'iv-pribtn'+(priOpen?' on':'')+(priTxt?'':' empty')} aria-expanded={priOpen}
-          onClick={()=>setPriOpen(o=>!o)} title={L('Atletik gelişim öncelikleri — Sporcu Profili\'nde yazılan not','Athletic development priorities — the note written on the Athlete Profile')}>
+          onClick={()=>setPriOpen(o=>!o)} title={L('Atletik gelişim öncelikleri — Atletik Profil kararları','Athletic development priorities — the note written on the Athletic Profile')}>
           <b>{L('Öncelikler','Priorities')}</b><span>{L('gelişim','development')}</span>
         </button>
         {priOpen&&<div className="iv-pripop" role="dialog" aria-label={L('Atletik Gelişim Öncelikleri','Athletic Development Priorities')}>
           <div className="h">{L('Atletik Gelişim Öncelikleri','Athletic Development Priorities')}</div>
           {priTxt?<div className="t">{priTxt}</div>
-            :<div className="t iv-dim">{L('Henüz not yok — Sporcu Profili sekmesinden ekle.','No note yet — add it on the Athlete Profile tab.')}</div>}
+            :<div className="t iv-dim">{L('Henüz not yok — Atletik Profil sekmesinden ekle.','No note yet — add it on the Athletic Profile tab.')}</div>}
         </div>}
       </div>
       {plan.changed>0&&<div className="iv-adj sub">{L(`${plan.changed} değişti`,`${plan.changed} changed`)}</div>}
@@ -65927,7 +68013,7 @@ function App(){
         athletes={team.athletes||[]} asTeam={team}
         saveDays={d=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,days:d}:t)}))}
         saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}/>}
-      {view==='athletes'&&<Athletes team={team} updateTeam={updateTeam} weeks={weeks} ai={data.ai} exercises={data.exercises||[]} customTests={data.customTests||[]} focus={athFocus}/>}
+      {view==='athletes'&&<Athletes teams={data.teams} team={team} updateTeam={updateTeam} weeks={weeks} ai={data.ai} exercises={data.exercises||[]} customTests={data.customTests||[]} focus={athFocus}/>}
       {view==='evaluation'&&<EvaluationView team={team} updateTeam={updateTeam} data={data} setData={setData}/>}
       {view==='exercises'&&<ExercisesView data={data} setData={setData}/>}
       {view==='individual'&&<IndividualizationView data={data} team={team} updateTeam={updateTeam} weeks={weeks}/>}

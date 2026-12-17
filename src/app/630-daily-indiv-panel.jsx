@@ -257,7 +257,8 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
 function IndivAthleteCard({plan,calendar,panel,open,setOpen}){
   const a=plan.ath;
   const initials=(a.name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
-  const priTxt=String(a.devPriorities||'').trim();
+  const priTxt=[String(a.devPriorities||'').trim(),...apDecisions(a).filter(x=>x.status==='active')
+    .map(x=>[AP_LEVELS[x.level],apCapName(x.cap),x.goal,x.reason,x.limits,x.review].filter(Boolean).join(' · '))].filter(Boolean).join('\n');
   const[priOpen,setPriOpen]=useState(false);
   const priRef=useRef(null);
   useEffect(()=>{if(!priOpen)return;
@@ -311,13 +312,13 @@ function IndivAthleteCard({plan,calendar,panel,open,setOpen}){
           one click away while the day is being written. */}
       <div className="iv-pri" ref={priRef} onClick={e=>e.stopPropagation()}>
         <button type="button" className={'iv-pribtn'+(priOpen?' on':'')+(priTxt?'':' empty')} aria-expanded={priOpen}
-          onClick={()=>setPriOpen(o=>!o)} title={L('Atletik gelişim öncelikleri — Sporcu Profili\'nde yazılan not','Athletic development priorities — the note written on the Athlete Profile')}>
+          onClick={()=>setPriOpen(o=>!o)} title={L('Atletik gelişim öncelikleri — Atletik Profil kararları','Athletic development priorities — the note written on the Athletic Profile')}>
           <b>{L('Öncelikler','Priorities')}</b><span>{L('gelişim','development')}</span>
         </button>
         {priOpen&&<div className="iv-pripop" role="dialog" aria-label={L('Atletik Gelişim Öncelikleri','Athletic Development Priorities')}>
           <div className="h">{L('Atletik Gelişim Öncelikleri','Athletic Development Priorities')}</div>
           {priTxt?<div className="t">{priTxt}</div>
-            :<div className="t iv-dim">{L('Henüz not yok — Sporcu Profili sekmesinden ekle.','No note yet — add it on the Athlete Profile tab.')}</div>}
+            :<div className="t iv-dim">{L('Henüz not yok — Atletik Profil sekmesinden ekle.','No note yet — add it on the Athletic Profile tab.')}</div>}
         </div>}
       </div>
       {plan.changed>0&&<div className="iv-adj sub">{L(`${plan.changed} değişti`,`${plan.changed} changed`)}</div>}
