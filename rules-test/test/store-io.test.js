@@ -24,6 +24,24 @@ beforeEach(async () => {
 after(async () => (await getEnv()).cleanup());
 
 
+for (const pipeWrite of [false, true]) {
+  test(`izleyicinin reddedilen yazımı sonraki olayda yeşile dönmez (pipeWrite=${pipeWrite})`, async () => {
+    const data = sample();
+    await start(data);
+    const viewer = await deviceCtl('carol', ['*'], { pipeWrite });
+    try {
+      await viewer.until(d => same(d.teams, data.teams) && viewer.screen.status === 'synced');
+      viewer.edit(d => { d.exercises[0].name = 'Reddedilmeli'; });
+      await viewer.ctl.idle();
+      assert.ok(viewer.screen.errors.some(e => e.code === 'permission-denied'));
+      assert.strictEqual(viewer.screen.status, 'error');
+      await (await device()).doc(WS + '/exercises/e0').update({ name: 'Başka cihaz' });
+      await viewer.until(d => d.exercises[0].name === 'Başka cihaz');
+      assert.strictEqual(viewer.screen.status, 'error');
+    } finally { viewer.ctl.dispose(); }
+  });
+}
+
 test('gerçek Firestore: yazılan veri öbür cihazda birebir geri kurulur', async () => {
   const data = sample(); data.ai = { grid: [[1, 2], [3]] };   // iç içe dizi de
   await start(data);

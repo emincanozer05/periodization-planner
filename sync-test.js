@@ -238,13 +238,14 @@ function makeWorld() {
    Aksi hâlde bir senaryodan artakalan zamanlayıcı — mesela 15 saniye sonra dönen takılı
    bir commit — bir sonraki senaryonun bulutuna yazıyor ve ortada olmayan bir hata
    görünüyordu. */
-function loadSyncModule(world) {
+function loadSyncModule(world, sm = globalThis) {
   const html = fs.readFileSync((process.env.SYNCTEST_ROOT||__dirname) + '/index.html', 'utf8');
   const a = html.indexOf('const FB=()=>(typeof firebase');
   const b = html.indexOf('function LoadingScreen(){');
   if (a < 0 || b < 0) throw new Error('senkron modülü index.html içinde bulunamadı');
   const src = html.slice(a, b);
   const stub = `
+    const {smController, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}=sm, MIGRATE_PARTS=null;
     let _n=0; const uid=()=>'id'+(++_n);
     /* Gerçek migrate'in parmak izi çevirisinin taklidi: uzun iz (__longSig) taşıyan hâl küçültülür
        ve bekleyen yazım sayılır (bkz. scenarioSigCompactWritten). */
@@ -259,8 +260,8 @@ function loadSyncModule(world) {
   const args = ['bag', 'firebase', 'window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage',
     'Worker', 'Blob', 'requestIdleCallback', 'cancelIdleCallback'];
   const bag = {};
-  new Function(...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
-    bag, world.firebase, world.win, world.document, world.navigator, world.location,
+  new Function('sm', ...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
+    sm, bag, world.firebase, world.win, world.document, world.navigator, world.location,
     world.localStorage, world.sessionStorage,
     undefined, undefined, undefined, undefined);   // Worker/Blob yok → parçalama ana iş parçacığında
   return bag;
@@ -1112,6 +1113,113 @@ async function scenarioSyncFlags() {
   endScene();
 }
 
+// v1 ve v2 geçişlerini gerçek kancalar ve gerçek belge eşlemesiyle sına.
+function loadStoreIO() {
+  const src = fs.readFileSync((process.env.SYNCTEST_ROOT || __dirname) + '/index.html', 'utf8');
+  const section = k => src.slice(src.indexOf('/* <' + k + '>'), src.indexOf('/* </' + k + '> */'));
+  return new Function(section('store-map') + section('store-io') +
+    ';return {smController, smToDocs, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}')();
+}
+
+async function scenarioWorkspaceIsolation() {
+  const sm = loadStoreIO();
+  for (const existing of [false, true]) {
+    scene('kulüpten ' + (existing ? 'dolu' : 'boş') + ' kişisel hesaba dönüş');
+    const w = makeWorld(), db = w.fake.db;
+    BAG = loadSyncModule(w, sm);
+    w.fake.rules = true;
+    if (existing) remoteWrite(w, realState(1), 1000, 0);
+    const collection = db.collection, root = 'workspaces/club/';
+    const metadata = { fromCache: false, hasPendingWrites: false };
+    const listen = snap => ({ onSnapshot(a, b) {
+      const timer = setTimeout(() => (typeof a === 'function' ? a : b)(snap), 15);
+      return () => clearTimeout(timer);
+    } });
+    const club = realState(7);
+    club.teams[0].athletes[0].name = 'CLUB_MARKER';
+    club.teams[0].id = 'club-team';
+    const docs = sm.smToDocs(club);
+    db.doc = p => {
+      const value = p === 'workspaces/club' ? { schemaVersion: 2, migrated: true }
+        : p === root + 'members/coach1' ? { role: 'viewer', teams: ['*'] }
+        : p === root + 'state/root' ? docs[''] : undefined;
+      return listen({ metadata, exists: !!value, data: () => value });
+    };
+    db.collection = p => {
+      if (p === 'users/coach1/memberships') return listen({ docs: [{ id: 'club' }] });
+      if (!p.startsWith(root)) return collection(p);
+      const col = p.slice(root.length);
+      const children = Object.keys(docs).filter(k => k.slice(0, k.lastIndexOf('/')) === col)
+        .map(k => ({ id: k.split('/').pop(), metadata, data: () => docs[k] }));
+      return listen({ metadata, docs: children, docChanges: () => children.map(doc => ({ type: 'added', doc })) });
+    };
+    const { out, h, store } = mountAppStore();
+    await sleep(300);
+    const first = out.sync;
+    out.sync.v2.select('club'); await sleep(450);
+    const viewer = out.sync;
+    check('izleyici kulübü açtı', viewer.v2.role === 'viewer' && JSON.stringify(store.get()).includes('CLUB_MARKER'));
+    viewer.v2.select(null); await sleep(2500); // gözcü de çalışsın
+    check('eski ekranların gecikmiş işlemleri geçersiz', !first.currentScope() && !viewer.currentScope());
+    check('kişisel ekranda kulüp verisi yok', !JSON.stringify(store.get()).includes('CLUB_MARKER'));
+    check('kişisel kayıt değişmedi', !w.fake.commits && (existing ? cloudState(w).includes('Ali') : !cloudState(w)));
+    endScene(); h.unmount();
+  }
+}
+
+async function scenarioOpeningAndRemoval() {
+  scene('ilk yanıt öncesi düzenleme, son kayıt ve boş veri koruması');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  w.fake.holdSnap = true;
+  remoteWrite(w, realState(1), 1000, 0);
+  const { out, h, store } = mountAppStore();
+  await sleep(200);
+  store.set(withSecond(1, 2)); await sleep(150);
+  w.fake.holdSnap = false; await sleep(900);
+  check('erken ekleme kaydedildi', cloudState(w).includes('m2') && out.sync.status === 'synced');
+  store.set(makeDefaultState()); await sleep(300);
+  check('iki kayıt birden boş hâlle ezilmedi', cloudState(w).includes('m2') && out.sync.status === 'error');
+  store.set(realState(1)); await sleep(550);
+  check('tek sporcu kaldı', cloudState(w).includes('Ali') && !cloudState(w).includes('m2'));
+  store.set(d => ({ ...d, teams: [{ ...d.teams[0], athletes: [] }] })); await sleep(550);
+  check('son silme de sunucuya gitti', JSON.parse(cloudState(w)).teams[0].athletes.length === 0 && out.sync.status === 'synced');
+  endScene(); h.unmount();
+}
+
+async function scenarioCacheConfirmation() {
+  scene('tek başına önbellek ve farklı aboneliklerin onayları');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  w.fake.serverSnaps = false;
+  remoteWrite(w, realState(1), 1000, 0);
+  const { out, h } = mountAppStore();
+  await sleep(2400);
+  check('v1 gözcüsü önbelleği onay saymadı', out.sync.status === 'syncing');
+  w.fake.serverSnaps = true; w.fake.emit({}); await sleep(150);
+  check('v1 sunucudan sonra yeşil', out.sync.status === 'synced');
+  h.unmount();
+  const sm = loadStoreIO(), sinks = new Map(), wsPath = 'workspaces/test';
+  const listen = p => ({ onSnapshot(opt, next) { sinks.set(p, next); return () => {}; } });
+  let data = { teams: [] }, status;
+  const ctl = sm.smController({ fs: { doc: listen, collection: listen }, wsPath,
+    getData: () => data, apply: d => { data = d; }, fromDocs: sm.smFromDocs, prep: d => d,
+    status: s => { status = s; }, error: e => { throw e; } });
+  ctl.start();
+  const docs = sm.smToDocs(data);
+  const snap = (fromCache, hasPendingWrites = false) => ({ metadata: { fromCache, hasPendingWrites },
+    exists: true, data: () => docs[''], docChanges: () => [], docs: [] });
+  const root = wsPath + '/state/root';
+  sinks.forEach(send => send(snap(true))); await Promise.resolve();
+  check('v2 önbellek yanıtı sarı', status === 'syncing');
+  sinks.forEach((send, path) => { if (path !== root) send(snap(false)); }); await Promise.resolve();
+  check('yalnız kök önbellekteyken sarı', status === 'syncing');
+  sinks.get(root)(snap(false, true)); await Promise.resolve();
+  sinks.get(wsPath + '/teams')(snap(false)); await Promise.resolve();
+  check('başka aboneliğin onayı bekleyen kökü temizlemedi', status === 'syncing');
+  sinks.get(root)(snap(false)); await Promise.resolve();
+  check('hepsi onaylandıktan sonra yeşil', status === 'synced');
+  ctl.dispose(); endScene();
+}
+
 const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
 
 (async () => {
@@ -1124,6 +1232,7 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioMissingChunkRepaired, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
     scenarioNoNeedlessKick, scenarioSlowAckNoLoss, scenarioCloseDuringPreRead, scenarioAutoWriteLoop, scenarioLogSurvivesCrash, scenarioSigCompactWritten,
     scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags, scenarioUnrenderedEditStore,
+    scenarioWorkspaceIsolation, scenarioOpeningAndRemoval, scenarioCacheConfirmation,
   ];
   // Yalnızca bazılarını koşmak için:  SYNCTEST_ONLY=Wedged node sync-test.js
   const only = process.env.SYNCTEST_ONLY;

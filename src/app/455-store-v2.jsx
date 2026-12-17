@@ -26,11 +26,11 @@ function useStoreV2(o){
   const[ownSrv,setOwnSrv]=useState(null);
   const[joined,setJoined]=useState([]);              // üye olduğu kulüpler (ws kimlikleri)
   const[pick,setPick]=useState(null);                // bu cihazda seçili kulüp
-  const[member,setMember]=useState(null);            // seçili kulüpteki üyelik {role,teams} | null
+  const[membership,setMember]=useState(null);            // seçili kulüpteki üyelik {role,teams} | null
   const[wsOk,setWsOk]=useState(false);               // seçili kulüp taşınmış mı
   /* İlk veri geldi mi. Gelmeden yapılan düzenleme kaybolurdu: denetleyici henüz bir taban bilmediği için onu
      gönderemez, ilk veri gelince ekran onunla değişir. O ana kadar ekran salt okunur (690 → readOnly). */
-  const[loaded,setLoaded]=useState(false);
+  const[loadedKey,setLoadedKey]=useState(null);
   /* Toplu silme sigortası (468 → delGuard) bir gönderimi tuttuysa { n, sample }: CloudBar kişiye sorar (release). */
   const[held,setHeld]=useState(null);
   /* Çöp kutusu (468 → S4): değişince artar; Ayarlar'daki liste bununla yeniden okunur (ctl.trash()). */
@@ -70,18 +70,22 @@ function useStoreV2(o){
     if(!ws||ws===uid)return;
     const fs=fsOf();if(!fs)return;
     const offs=[];
-    offs.push(fs.doc('workspaces/'+ws+'/members/'+uid).onSnapshot(s=>setMember(s.exists?s.data():null),
+    offs.push(fs.doc('workspaces/'+ws+'/members/'+uid).onSnapshot(s=>setMember(s.exists?{uid,ws,data:s.data()}:null),
       e=>{console.warn('store v2: üyelik okunamadı',e&&e.code);setMember(null);}));
-    offs.push(fs.doc('workspaces/'+ws).onSnapshot(s=>{const d=s.exists?s.data():null;setWsOk(!!(d&&d.schemaVersion===2&&d.migrated===true));},
+    offs.push(fs.doc('workspaces/'+ws).onSnapshot(s=>{const d=s.exists?s.data():null;setWsOk(d&&d.schemaVersion===2&&d.migrated===true?ws:null);},
       e=>{console.warn('store v2: kulüp okunamadı',e&&e.code);setWsOk(false);}));
     return()=>offs.forEach(f=>{try{f();}catch(e){}});
   },[ws,uid]);
+  // Önceki kulübün rolü, yeni kulübün ilk yanıtından önce kullanılamaz.
+  const member=membership&&membership.uid===uid&&membership.ws===ws?membership.data:null;
   const role=!ws?null:ws===uid?'owner':(member&&member.role)||null;
   const teams=!ws?null:ws===uid?['*']:(member&&Array.isArray(member.teams)?member.teams:null);
-  const active=!!(ws&&role&&teams&&(ws===uid||wsOk));
-  const teamsKey=teams?teams.join('|'):'';
+  const active=!!(ws&&role&&teams&&(ws===uid||wsOk===ws));
+  const scope=JSON.stringify([uid,ws,role,teams]);
+  const loaded=active&&loadedKey===scope;
   // 3) denetleyici
   useEffect(()=>{
+    setLoadedKey(null);
     if(!active)return;
     const fb=FB();
     slog('v2: yeni yapı etkin','ws='+ws.slice(0,6)+' rol='+role);
@@ -116,7 +120,7 @@ function useStoreV2(o){
         sharedSeason.current=smSeasonOf(m);
         return smSeasonView(m,tid=>seasonPickGet(uid,ws,tid));
       },
-      status:s=>{setStatus(s);if(s==='synced'){ready.current=true;setSyncErr('');}if(ctl.current&&ctl.current.ready())setLoaded(true);},
+      status:s=>{setStatus(s);if(s==='synced'){ready.current=true;setSyncErr('');}if(ctl.current&&ctl.current.ready())setLoadedKey(scope);},
       /* Yavaş tur (ana iş parçacığında SM_SLOW_MS'den uzun): her tür için en çok 30 sn'de bir günlüğe. */
       slow:(k,ms,info)=>{const t=Date.now(),l=slowAt.current;if(t-(l[k]||0)<30000)return;l[k]=t;slog('v2: yavaş tur ('+k+')',ms+' ms · '+info);},
       flag:syncFlag,                                  // bayraklar (447): denetleyici yeni davranışı yalnızca bunlarla açar
@@ -131,7 +135,7 @@ function useStoreV2(o){
         setSyncErr(e&&e.code==='newer-format'?L('Veri uygulamanın daha yeni bir sürümüyle yazılmış. Değişiklikler gönderilmiyor: sayfayı yenile.',
           'The data was written by a newer version of the app. Changes are not being sent: reload the page.'):m);},
     });
-    setLoaded(false);setHeld(null);
+    setHeld(null);
     sharedSeason.current={};
     ctl.current=c;c.start();
     /* Onarım ağı (incMap R3, scopeWrite S2, incRead S3): düzenleme ya da artımlı okuma olduysa 3 dakikada bir ve sekme gizlenince,
@@ -143,8 +147,8 @@ function useStoreV2(o){
     const iv=setInterval(recon,180000);
     const onVis=()=>{if(document.visibilityState==='hidden')recon();};
     document.addEventListener('visibilitychange',onVis);
-    return()=>{clearInterval(iv);document.removeEventListener('visibilitychange',onVis);c.stop();ctl.current=null;ready.current=false;};
-  },[active,ws,role,teamsKey]);
+    return()=>{clearInterval(iv);document.removeEventListener('visibilitychange',onVis);c.dispose();ctl.current=null;ready.current=false;};
+  },[active,scope]);
   // 4) ekrandaki her değişiklik: fark hemen gönderilir (izleyicinin ekranı zaten salt okunur)
   /* Kişinin seçtiği sezon cihaza yazılır: ortak sezondan farklıysa seçim, aynıysa seçim silinir (ortağı izler).
      Ortak sezon bilinmeyen takıma (henüz gelmemiş) dokunulmaz. */
@@ -174,5 +178,5 @@ function useStoreV2(o){
   const trash=()=>active&&ctl.current?ctl.current.trash():[];
   const restore=g=>ctl.current?ctl.current.restore(g).then(r=>{slog('v2: çöpten geri alındı','belge='+r.n+(r.blocked?' · engel='+r.blocked:'')+(r.failed?' · düşen='+r.failed:''));return r;}):Promise.resolve({n:0,failed:0});
   const purge=g=>ctl.current?ctl.current.purge(g).then(r=>{slog('v2: çöpten kalıcı silindi','belge='+r.n);return r;}):Promise.resolve({n:0,failed:0});
-  return{active,ws,role,teams,clubs,select,ownSrv,loading:active&&!loaded,held:active?held:null,release,trash,trashV,restore,purge,stats:()=>ctl.current?ctl.current.stats():null,idle:()=>ctl.current?ctl.current.idle():Promise.resolve()};
+  return{active,ws,scope,role,teams,clubs,select,ownSrv,loading:!!ws&&!loaded,held:active?held:null,release,trash,trashV,restore,purge,stats:()=>ctl.current?ctl.current.stats():null,idle:()=>ctl.current?ctl.current.idle():Promise.resolve()};
 }

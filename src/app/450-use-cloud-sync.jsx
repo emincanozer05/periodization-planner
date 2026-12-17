@@ -28,6 +28,12 @@ function useCloudSync(data,setData,getData){
      gidip onları silebilir. O yüzden bağlantısız geçen bir aradan sonraki İLK yazımdan önce
      sunucu bir kez okunur ve gerekiyorsa birleştirilir. */
   const fromServer=useRef(false);
+  // Ön-okuma için kullanılan fromServer sekme gizlenince de sıfırlanır.
+  // Göstergeyi yalnızca sunucu cevabı veya onaylanmış yazım yeşile çevirebilir.
+  const confirmed=useRef(false);
+  const showConfirmed=()=>{
+    if(currentScope()&&!offRef.current)setStatus(confirmed.current&&writeAcked.current&&!fromPending.current?'synced':'syncing');
+  };
   const prevN=useRef(0);                // önceki parça sayısı (fazlalıkları silmek için)
   const timer=useRef(null);
   const lastRev=useRef(0);              // yazdığımız son rev (rev'in geri gitmemesi için)
@@ -122,10 +128,43 @@ function useCloudSync(data,setData,getData){
   /* Geri dönüş sürüyor (rollbackV2): yeni yapı kapandığı an eski senkron uyanıp kilitli eski yapının donmuş hâlini
      ekrana koyar, belki yazardı; geri dönüş kendi yazımını yapıp sayfayı yenileyene kadar eski senkron da durur. */
   const[rolling,setRolling]=useState(false);
-  const legacyOff=v2On||legacyHold||rolling;     // eski dinleyici, yazıcı, boşaltma ve gözcü bu true iken durur
+  const legacyOff=!!v2.ws||legacyHold||rolling;     // eski dinleyici, yazıcı, boşaltma ve gözcü bu true iken durur
   const offRef=useRef(false);offRef.current=legacyOff;
   const v2OwnerRef=useRef(false);v2OwnerRef.current=v2On&&v2.role==='owner';
   const lockUid=user&&user.uid;
+  /* v1 ve v2 aynı ekranı kullanıyor. Kulüp seçildiğinde kişisel hâli ayrı tut,
+     dönüşte v1 dinleyicisini başlatmadan önce geri koy. Aynı manifestin yeniden
+     gelmesi ekrana veri koymaz. Gözcü kulüp kadrosunu kişisel düzenleme sanmamalı. */
+  const personal=useRef(null);
+  const workspace=useRef(null);
+  const scopeRef=useRef(null);
+  if(!scopeRef.current||scopeRef.current.key!==v2.scope)scopeRef.current={key:v2.scope};
+  const scope=scopeRef.current;
+  const currentScope=()=>workspace.current===scope;
+  useEffect(()=>{
+    workspace.current=scope;
+    if(personal.current&&personal.current.uid!==lockUid)personal.current=null;
+    if(!lockUid){
+      dirty.current=false;lastApplied.current=null;writeAcked.current=true;
+      return;
+    }
+    if(v2.ws){
+      if(!personal.current)personal.current={uid:lockUid,data:dataRef.current};
+      const empty=makeDefault();
+      dataRef.current=empty;setData(empty);
+      setStatus('syncing');setSyncErr('');
+    }else if(personal.current){
+      const restored=personal.current.data;personal.current=null;
+      dataRef.current=restored;setData(restored);
+      prevSeen.current=restored;
+      setSyncErr('');
+    }
+    return()=>{
+      workspace.current=null;
+      writeGen.current++;writing.current=false;queued.current=false;preRead.current=false;
+      if(timer.current){clearTimeout(timer.current);timer.current=null;}
+    };
+  },[scope]);
   useEffect(()=>{legacyLockRef.current=false;setLegacyLock(false);},[lockUid]);   // kilit hesaba ait
   useEffect(()=>{
     if(typeof window==='undefined'||!window.addEventListener)return;
@@ -295,9 +334,9 @@ function useCloudSync(data,setData,getData){
      reddedildiğinde). Buluttaki hâl bizim kendi yazımımızsa ya da içeriği zaten elimizdeyse
      birleştirilecek bir şey yoktur: yalnızca hangi rev'in üstüne yazdığımız güncellenir. */
   const pullMerge=async(fb,uid)=>{
-    if(offRef.current)return;
+    if(!currentScope()||offRef.current)return;
     const sv=await readLatest(fb,uid);
-    if(offRef.current||legacyHandOff(sv.migratedTo))return;
+    if(!currentScope()||offRef.current||legacyHandOff(sv.migratedTo))return;
     if(sv.json==null){if(sv.found)waitThenHeal(fb,uid);return;}
     lastRev.current=Math.max(lastRev.current,sv.rev||0);prevN.current=sv.n;
     if(sv.json===lastSynced.current||sv.json===ancestor.current||myRevs.current.has(sv.rev)){
@@ -336,14 +375,14 @@ function useCloudSync(data,setData,getData){
 
   // YAZIM: JSON'u parçalara böl → SADECE bulutta olmayan parçalar + manifest + artık gösterilmeyenleri temizle
   const writeNow=async(urgent)=>{
-    if(offRef.current)return;   // yeni yapı (455-store-v2) ya da taşınmış eski yapı: eski manifest salt okunur
+    if(!currentScope()||offRef.current)return;   // yeni yapı (455-store-v2) ya da taşınmış eski yapı: eski manifest salt okunur
     if(outdatedRef.current){slog('write: atlandı (sürüm kapısı: uygulamayı yenile)');return;}
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
     const fb=FB();const u=userRef.current;
     if(!fb||!u||!ready.current){slog('write: atlandı','ready='+(ready.current?1:0)+' user='+(u?1:0));return;}
     if(writing.current){queued.current=true;slog('write: kilitli, sıraya alındı');return;}   // uçuştaki yazım bitince tekrar denenir → eski yazım yeniyi ezemez
     const gen=++writeGen.current;      // bu turun kimliği: bırakılmış bir tur dönerse artık hiçbir şeye dokunmaz
-    const stale=()=>gen!==writeGen.current;
+    const stale=()=>gen!==writeGen.current||!currentScope();
     preRead.current=false;             // bırakılmış bir turdan kalan bayrak bu turu kapanışta bıraktırmasın
     const hb=healBase.current;healBase.current=null;   // onarım turu mu (bozuk manifestin üstüne bilerek yazılır)
     /* Bağlantısız geçen bir aradan sonraki ilk yazım: önce sunucudaki hâli oku. Arada başka
@@ -365,6 +404,7 @@ function useCloudSync(data,setData,getData){
         // saati geride olan bir cihazın yazımı daha küçük bir rev taşıyabilir — eskiden o yazım
         // "yeni değil" sayılıp okunmadan üstüne yazılıyordu.
         const md=await withTimeout(fb.firestore().collection(COL).doc(u.uid).get({source:'server'}),SERVER_READ_MS);
+        if(stale())return;
         const mv=md.exists?md.data():null;
         if(mv&&typeof mv.rev==='number'&&mv.rev!==(curRev.current||0)&&!myRevs.current.has(mv.rev))await pullMerge(fb,u.uid);
         fromServer.current=true;   // sunucuyu şimdi okuduk; sıradaki yazımlar tekrar okumaz
@@ -378,16 +418,17 @@ function useCloudSync(data,setData,getData){
     }
     const json=ser(dataRef.current);
     const base=hb!=null?hb:(curRev.current||0);   // bu hâl buluttaki hangi rev'in üstüne kuruldu
-    if(json===lastSynced.current){dirty.current=false;setStatus('synced');return;}
+    if(json===lastSynced.current){dirty.current=false;showConfirmed();return;}
     /* Boş/varsayılan veri buluttaki dolu veriyi SİLMESİN. Karşılaştırma yalnızca EKRAN
        boş göründüğünde yapılır: eskiden en son yazılan JSON her yazımda baştan sona
        parse ediliyordu (birkaç MB'lık bir durumda tek başına onlarca ms), oysa dolu bir
        durumu dolu bir durumun üstüne yazarken sorulacak bir şey yok. */
     if(!hasRealData(dataRef.current)){
-      let prevReal=false;try{prevReal=!!lastSynced.current&&hasRealData(JSON.parse(lastSynced.current));}catch(e){}
-      // dirty da temizlenir: yazılacak bir şey olmadığına burada karar verildi. Kalsaydı
-      // dinleyici bir daha hiç yeşil yakamazdı ("yerelde yazılmamış değişiklik var" sanırdı).
-      if(prevReal){dirty.current=false;setStatus('synced');return;}
+      let prev=null;try{prev=lastSynced.current&&JSON.parse(lastSynced.current);}catch(e){}
+      if(hasRealData(prev)&&!isLastRecordRemoval(prev,dataRef.current)){
+        dirty.current=false;
+        setStatus('error');setSyncErr('empty-overwrite-blocked');return;
+      }
     }
     setStatus('syncing');
     writing.current=true;writeStarted.current=Date.now();
@@ -501,6 +542,7 @@ function useCloudSync(data,setData,getData){
       if(bad)throw bad.reason;
       const acked=rs.every(r=>r.value);
       conflicts.current.n=0;writeAcked.current=acked;
+      if(acked)confirmed.current=true;
       /* The cloud has this state now, so any device file it no longer points at is safe to
          let go — checked against the state on screen too, since the coach may have edited
          while the write was in flight. This is the ONLY place device media is deleted. */
@@ -527,7 +569,7 @@ function useCloudSync(data,setData,getData){
          yazım oturduğunda dinleyicinin getireceği yankı yakar. */
       setStatus('syncing');slog('write: yola çıktı, onay bekleniyor → SARI',(Date.now()-wT0)+'ms');return;
     }
-    setStatus('synced');setSyncErr('');   // yeşil = bulut, ekrandaki halin birebir aynısı
+    showConfirmed();setSyncErr('');   // yeşil = bulut, ekrandaki halin birebir aynısı
     // Bu süre, uzak cihazın beklemeye BAŞLAYACAĞI andır: düzenleme buradan sonra buluttadır.
     slog('write: bitti → YEŞİL',(Date.now()-wT0)+'ms');
   };
@@ -565,7 +607,7 @@ function useCloudSync(data,setData,getData){
   const applyRemote=(json,parsed,remoteAt,meta)=>{
     const m=meta||{};
     // Son savunma hattı: devredilmiş eski yapıdan gelen hiçbir hâl ekrana konmaz.
-    if(offRef.current||legacyHandOff(m.migratedTo)){slog('eski yapı durdu: gelen eski hâl uygulanmadı');return false;}
+    if(!currentScope()||offRef.current||legacyHandOff(m.migratedTo)){slog('eski yapı durdu: gelen eski hâl uygulanmadı');return false;}
     let base=ancestor.current;
     /* AYNI UZAK HÂL İKİNCİ KEZ. Bu rev'i zaten aldık, birleştirdik ve ortak ata yaptık; üstüne
        yapılan yerel düzenleme kuyrukta ya da yolda. Dinleyici aynı manifesti yeniden teslim
@@ -845,7 +887,8 @@ function useCloudSync(data,setData,getData){
       /* Süre sınırı: ölü bağlantıda okuma hiç dönmezse `healing` sonsuza kadar açık kalır ve
          bundan sonraki hiçbir onarım turu başlayamazdı. */
       const sv=await withTimeout(readServer(fb,uid),FULL_READ_MS);
-      if(offRef.current||legacyHandOff(sv.migratedTo))return;   // (finally: healing bırakılır)
+      if(!currentScope()||offRef.current||legacyHandOff(sv.migratedTo))return;   // (finally: healing bırakılır)
+      confirmed.current=true;
       const{json,n,rev,at,byRev,mrev}=sv;
       if(json!=null){
         let parsed=null;try{parsed=migrate(JSON.parse(json));}catch(e){}
@@ -855,7 +898,7 @@ function useCloudSync(data,setData,getData){
           const back=applyRemote(json,parsed,at||0,sv);   // onarım turu da yereldeki düzenlemeyi ezmez
           lsSave(uid,json);
           setSyncErr('');
-          if(!back){setStatus('synced');setSyncNote('');}
+          if(!back){showConfirmed();setSyncNote('');}
           return;
         }
       }
@@ -948,7 +991,8 @@ function useCloudSync(data,setData,getData){
     let pulled=false;
     try{
       const sv=await readLatest(fb,u.uid);   // hızlı yol; olmazsa tam okuma (manifest bozuksa parçalardan kurtarır)
-      if(offRef.current||legacyHandOff(sv.migratedTo))return;
+      if(!currentScope()||offRef.current||legacyHandOff(sv.migratedTo))return;
+      confirmed.current=true;
       const{json,n,rev,at,found}=sv;
       if(json==null){
         // Parçalar duruyor ama hiçbir tutarlı set çıkmıyor → onarım turu (asla üzerine yazma).
@@ -962,7 +1006,7 @@ function useCloudSync(data,setData,getData){
         lsSave(u.uid,json);
       }
       ready.current=true;setSyncErr('');
-      if(!pulled)setStatus('synced');
+      if(!pulled)showConfirmed();
     }catch(e){console.warn('forcePull',e);slog('kurtarma çekimi: HATA',(e&&e.code)||(e&&e.message)||'?');
       /* Sunucu yanıt vermedi: hata değil, bağlantı sorunu. Kırmızı yakmak yerine bağlantı
          yeniden açılır; çekim gözcünün bir sonraki turunda tekrarlanır. */
@@ -1014,7 +1058,7 @@ function useCloudSync(data,setData,getData){
     const fresh=subFresh.current!==user.uid;
     subFresh.current=user.uid;
     slog('dinleyici: kuruluyor',(fresh?'yeni':'yeniden')+' uid='+user.uid.slice(0,6));
-    setStatus('syncing');ready.current=false;
+    setStatus('syncing');ready.current=false;confirmed.current=false;
     if(fresh){lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];idsJson.current=[];skew.current=null;curRev.current=null;hist.current.clear();}
     docCache.current=new Map();   // yeni dinleyici tüm dokümanları 'eklendi' olarak getirir
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
@@ -1050,6 +1094,7 @@ function useCloudSync(data,setData,getData){
     startedAt.current=Date.now();
     const unsub=fb.firestore().collection(COL).where('userId','==',user.uid)
       .onSnapshot({includeMetadataChanges:true},async snap=>{
+        if(!currentScope()||offRef.current)return;
         try{
           const t0=Date.now();   // bu görüntünün İŞLENMESİ ne kadar sürdü (aşağıdaki ölçüm için)
           // Sunucuyla temas var mı? (yazım öncesi güvenlik okumasının gerekip gerekmediğini bu söyler)
@@ -1063,7 +1108,9 @@ function useCloudSync(data,setData,getData){
             if(typeof window.__fsTransportWorks==='function')window.__fsTransportWorks();}
           snapCount.current++;lastDocs.current=snap.size;
           slog('snap',(_cache?'ÖNBELLEK':'SUNUCU')+' dok='+snap.size+(_pend?' bekleyen-yazım':''));
-          if(!(snap.metadata&&snap.metadata.fromCache))fromServer.current=true;
+          fromServer.current=!_cache;
+          confirmed.current=!_cache&&!_pend;
+          if(!confirmed.current)setStatus(s=>s==='synced'?'syncing':s);
           /* SADECE DEĞİŞEN DOKÜMAN AÇILIR. Anlık görüntü sorguya uyan TÜM dokümanları taşır
              ve her birinde d.data() çağırmak, dokümanı baştan çözmek demektir: birkaç MB'lık
              bir durum ~200 parçadır, üstüne bir de henüz toplanmamış eskiler biner ve bu iş
@@ -1172,6 +1219,7 @@ function useCloudSync(data,setData,getData){
               json=healed.json;
               try{await fb.firestore().collection(COL).doc(user.uid).set({userId:user.uid,n:healed.n,rev:healed.rev,st:srvStamp()});}catch(e){console.warn('manifest heal',e);}
             }
+            if(!currentScope()||offRef.current)return;
             clearSettle();   // tutarlı hâl geldi → bekleyen onarım turuna gerek yok
             if(!ready.current)slog('snap: HAZIR (manifest okundu)');
             /* SAAT FARKINI KENDİ YAZIMIMIZIN YANKISINDAN ÖLÇ. Manifestteki rev, onu yazan
@@ -1207,7 +1255,7 @@ function useCloudSync(data,setData,getData){
               // ve onay beklemesi de bitmiştir — bulutta duran şey bu.
               ancestor.current=json;writeAcked.current=true;
               // Yerelde henüz yazılmamış değişiklik varken YEŞİL YAKMA
-              if(!dirty.current&&!writing.current&&!fromPending.current){setStatus('synced');setSyncErr('');}
+              if(!dirty.current&&!writing.current&&!fromPending.current){showConfirmed();setSyncErr('');}
               return;
             }
             let parsed;try{parsed=migrate(JSON.parse(json));}catch(e){return;}  // tutarsız → bekle
@@ -1228,7 +1276,7 @@ function useCloudSync(data,setData,getData){
             slog('snap: uzak hâl uygulandı',
               (netMs>=0?'ağ='+netMs+'ms ':'')+'işleme='+(Date.now()-t0)+'ms '+
               (back?'geri yazılacak var':(fromPending.current?'(bekleyen yazım var, sarı kalıyor)':'→ YEŞİL')));
-            if(!back&&!fromPending.current)setStatus('synced');   // geri yazılacak varsa yeşili yazım turu yakar
+            if(!back&&!fromPending.current)showConfirmed();   // geri yazılacak varsa yeşili yazım turu yakar
             if(url||icerik||oldDocs.length)cleanupLegacy(fb,user.uid);
           }else if(chunkDocs.length){
             // Parçalar var ama manifest yok (ilk yazım yarıda kalmış ya da manifest silinmiş).
@@ -1240,6 +1288,7 @@ function useCloudSync(data,setData,getData){
             if(!rec){waitThenHeal(fb,user.uid);return;}
             clearSettle();ready.current=true;prevN.current=rec.n;lastRev.current=Math.max(lastRev.current,rec.rev||0);
             try{await fb.firestore().collection(COL).doc(user.uid).set({userId:user.uid,n:rec.n,rev:rec.rev,st:srvStamp()});}catch(e){console.warn('manifest heal',e);}
+            if(!currentScope()||offRef.current)return;
             let back=false;
             if(rec.json!==lastSynced.current){
               let parsed;try{parsed=migrate(JSON.parse(rec.json));}catch(e){return;}
@@ -1247,28 +1296,29 @@ function useCloudSync(data,setData,getData){
             }else{curRev.current=rec.rev;histPut(rec.rev,rec.json);}
             setSyncErr('');
             // Yerelde yazılmamış değişiklik varken yeşil yakma
-            if(!back&&!dirty.current&&!writing.current&&!fromPending.current)setStatus('synced');
+            if(!back&&!dirty.current&&!writing.current&&!fromPending.current)showConfirmed();
           }else if(oldDocs.length){
             // GEÇİŞ: eski per-entity → parçalı
             ready.current=true;const state=stateFromOldDocs(oldDocs);dataRef.current=state;lastApplied.current=state;setData(state);
             if(hasRealData(state)){lastSynced.current=null;await writeNow();if(lastSynced.current!=null)await cleanupLegacy(fb,user.uid);}
             else lastSynced.current=ser(state);
-            setStatus('synced');
+            showConfirmed();
           }else if(icerik!=null){
             // GEÇİŞ: ara {icerik} → parçalı
             ready.current=true;let parsed;try{parsed=migrate(JSON.parse(icerik));}catch(e){parsed=makeDefault();}
             dataRef.current=parsed;lastApplied.current=parsed;setData(parsed);
             if(hasRealData(parsed)){lastSynced.current=null;await writeNow();if(lastSynced.current!=null)await cleanupLegacy(fb,user.uid);}
             else lastSynced.current=ser(parsed);
-            setStatus('synced');
+            showConfirmed();
           }else if(url){
             // GEÇİŞ: eski Storage pointer → veriyi indirip parçalıya taşımayı DENE
             ready.current=true;
             try{
               const json=await tryDownload(url);
+              if(!currentScope()||offRef.current)return;
               lastSynced.current=null;const parsed=migrate(JSON.parse(json));dataRef.current=parsed;lastApplied.current=parsed;setData(parsed);
               await writeNow();if(lastSynced.current!=null)await cleanupLegacy(fb,user.uid);
-              setStatus('synced');
+              showConfirmed();
             }catch(e){
               // Storage'dan indirilemedi (403 vb.) → default'u YAZMA (pointer'ı ezme); kullanıcı backup import etsin
               lastSynced.current=ser(dataRef.current);
@@ -1281,7 +1331,7 @@ function useCloudSync(data,setData,getData){
             slog('snap: bulutta veri yok');
             ready.current=true;
             if(hasRealData(dataRef.current)){lastSynced.current=null;await writeNow();}
-            else{lastSynced.current=ser(dataRef.current);setStatus('synced');}
+            else{lastSynced.current=ser(dataRef.current);showConfirmed();}
           }
         }catch(e){console.warn('sync',e);slog('snap: HATA',(e&&e.code)||(e&&e.message)||'?');
           setStatus('error');setSyncErr(e.code||e.message||'unknown');}
@@ -1349,7 +1399,7 @@ function useCloudSync(data,setData,getData){
         /* Taşınan dosyaların adresleri, tur sürerken yapılan düzenlemeler ezilmeden EN SON hâle
            işlenir (bkz. liftLocalMedia / swapStrings). */
         const swaps=await liftLocalMedia(before,fb,user.uid);
-        if(swaps&&swaps.size){
+        if(currentScope()&&swaps&&swaps.size){
           slog('medya: buluta taşındı','adet='+swaps.size);
           setData(prev=>swapStrings(prev,swaps));
         }
@@ -1359,7 +1409,7 @@ function useCloudSync(data,setData,getData){
     const first=setTimeout(run,4000);          // ilk bulut yüklemesi otursun
     const iv=setInterval(run,5*60*1000);       // kalan varsa arada bir yeniden dene
     return()=>{clearTimeout(first);clearInterval(iv);};
-  },[user]);
+  },[user,scope]);
 
   // Sekme gizlenince/kapatılınca bekleyen yazmayı gönder
   useEffect(()=>{
@@ -1386,7 +1436,7 @@ function useCloudSync(data,setData,getData){
        o yüzden güvence yalnızca GERÇEK bir aradan sonra düşer. */
     const HIDE_GAP_MS=20000;
     let hidAt=0;                       // sekme ne zaman gizlendi (0 = görünür)
-    const offline=()=>{fromServer.current=false;};
+    const offline=()=>{fromServer.current=false;confirmed.current=false;setStatus(s=>s==='synced'?'syncing':s);};
     /* TAKILAN YAZIMI BIRAK. Bir yazım, ağ "açık görünüp" veri geçirmediğinde sonuçlanmadan
        asılı kalabilir. Kilit (writing) o yazım bitene kadar başka yazıma izin vermediği için
        tek bir asılı tur, cihazı kalıcı olarak sarıda bırakıyordu: yeni düzenlemeler yalnızca
@@ -1438,7 +1488,13 @@ function useCloudSync(data,setData,getData){
              kullanırdı; bağlantının kendisi yeniden açılır ki sonraki değişiklikler de gelsin. */
           kickNetwork('dinleyici bulutun son hâlini getirmemiş');
         }
-        else slog('dönüş sınavı: güncel','rev='+rev);
+        else{
+          if(currentScope()&&rev===(curRev.current||0)&&!(d.metadata&&d.metadata.hasPendingWrites)){
+            confirmed.current=true;
+            if(statusRef.current==='syncing'&&!dirty.current&&!writing.current&&!queued.current)showConfirmed();
+          }
+          slog('dönüş sınavı: güncel','rev='+rev);
+        }
       }catch(e){
         /* Sunucu yanıt vermedi: bağlantı ölü ya da taşıma bu ağda geçmiyor. Önce bağlantının
            kendisi yeniden açılır (bkz. kickNetwork); dinleyiciyi de tazelemek hafızayı silmez
@@ -1547,7 +1603,7 @@ function useCloudSync(data,setData,getData){
       const fb=FB();
       if(!fb||!ready.current)return;
       if(v2Ref.current){if(!v2OwnerRef.current||statusRef.current!=='synced')return;}
-      else if(offRef.current||dirty.current||writing.current||ancestor.current==null)return;
+      else if(offRef.current||!confirmed.current||!writeAcked.current||dirty.current||writing.current||ancestor.current==null)return;
       cloudSnapshotDaily(fb,user.uid,dataRef.current);
     };
     const first=setTimeout(run,90000);
@@ -1670,7 +1726,7 @@ function useCloudSync(data,setData,getData){
             unutulmuş bir bayrak — düzelt. Onay bekleyen bir yazım varsa sarı DOĞRUDUR ve
             öyle kalır: o hâl gerçekten henüz bulutta değil. */
       dirty.current=false;
-      if(st==='syncing'&&writeAcked.current){setStatus('synced');setSyncErr('');}
+      if(st==='syncing'&&writeAcked.current){showConfirmed();setSyncErr('');}
     };
     const iv=setInterval(tick,2000);
     return()=>{clearInterval(iv);window.removeEventListener('pointerdown',touch,true);window.removeEventListener('keydown',touch,true);};
@@ -1699,7 +1755,15 @@ function useCloudSync(data,setData,getData){
   };
   useEffect(()=>{
     const prevData=prevSeen.current;prevSeen.current=data;
-    const fb=FB();if(!fb||!user||!ready.current||legacyOff)return;   // yeni yapıda yazım 455-store-v2'de
+    const fb=FB();if(!fb||!user||legacyOff||!currentScope())return;
+    if(!ready.current){
+      // İlk yanıt gecikirse çizilmiş düzenleme de applyRemote tarafından
+      // birleştirilmeli. Bu noktada prevSeen artık onu "yeni" saymayacak.
+      if(prevData&&data!==prevData&&data===dataRef.current&&data!==lastApplied.current&&hasRealData(data)){
+        dirty.current=true;lastEditAt.current=Date.now();
+      }
+      return;
+    }
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
     if(data===lastApplied.current)return;   // buluttan gelen durumu uyguladık → geri yazacak bir şey yok
     dirty.current=true;lastEditAt.current=Date.now();setStatus('syncing');
@@ -1765,7 +1829,8 @@ function useCloudSync(data,setData,getData){
       return(c==='timeout'?'sunucuya ULAŞILAMIYOR (zaman aşımı)':'hata: '+c)+' ('+ms+'ms)';
     }
   };
-  return{user,status,authLoading,syncErr,syncNote,clearSyncNote:()=>setSyncNote(''),syncWarn,
+  // Geçiş çiziminde veri henüz önceki kulübün. Kadro yayımlayıcıları bu hâli kullanmasın.
+  return{user,status:user&&!currentScope()?'syncing':status,authLoading,scope,currentScope,syncErr,syncNote,clearSyncNote:()=>setSyncNote(''),syncWarn,
     /* Faz 5: açık kulüp ve bu kişinin oradaki rolü (yeni yapı etkin değilse ws/role null). */
     v2:{active:v2On,ws:v2.ws,role:v2.role,teams:v2.teams,clubs:v2.clubs,select:v2.select,hold:legacyHold&&!v2On,loading:!!v2.loading,
       held:v2On?v2.held:null,release:v2.release,   // toplu silme sigortası (455 → held/release)

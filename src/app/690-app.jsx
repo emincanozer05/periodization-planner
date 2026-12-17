@@ -13,7 +13,7 @@ function App(){
   usePrivacyAck(sync.user);   // aydınlatma metninin hangi sürümü gösterildi (467-account.jsx)
   useJoinInvite(sync);        // ?join=<kulüp>.<davet> (469-team-access.jsx)
   /* Başka birinin kulübünü açan üye: sahibe bağlı özellikler gizlenir (469 → CLUB_MEMBER). */
-  const clubMember=!!(sync.v2&&sync.v2.active&&sync.user&&sync.v2.ws!==sync.user.uid);
+  const clubMember=!!(sync.v2&&sync.v2.ws&&sync.user&&sync.v2.ws!==sync.user.uid);
   CLUB_MEMBER=clubMember;
   /* Abonelik yoksa (ve config/billing.enforced açıksa) uygulama salt okunur: ekranların
      setData / updateTeam çağrıları hiçbir şey yazmaz. Bayrak kapalıyken access.full hep true. */
@@ -23,7 +23,7 @@ function App(){
   /* Yeni yapı ilk veriyi alana kadar da (v2.loading): o arada yapılan düzenleme gönderilemez ve ilk veriyle silinirdi. */
   /* Sürüm kapısı (447 → sync.outdated): bu sürüm buluttaki en düşük sürümün altında; yenilenene kadar yazmaz. */
   const readOnly=!bill.access.full||!!sync.outdated||(sync.v2&&(sync.v2.role==='viewer'||sync.v2.hold||sync.v2.loading));
-  const setData=useCallback(u=>{if(readOnly)return;setDataRaw(u);},[readOnly]);
+  const setData=useCallback(u=>{if(readOnly||!sync.currentScope())return;setDataRaw(u);},[readOnly,sync.scope]);
   const[view,setView]=useState('season');
   const[menuOpen,setMenuOpen]=useState(false);
   /* Bir wellness uyarısına tıklandığında açılacak sporcu. Kadro ekranı bunu görüp
