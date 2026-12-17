@@ -234,7 +234,7 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
   </div>);
 }
 const ATH_TAB_IDS=['profile','training','calendar','body','injuries'];
-function AthleteDetail({teams,ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId}){
+function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId}){
   const[tab,setTab]=useState(ATH_TAB_IDS.includes(initialTab)?initialTab:'profile');
   const[editProfileOpen,setEditProfileOpen]=useState(false);
   const[rpeOpen,setRpeOpen]=useState(false);
@@ -290,7 +290,7 @@ function AthleteDetail({teams,ath,onBack,updAth,setup,teamDays,weeks,exercises,a
     {id:'injuries',l:L('Sakatlıklar','Injuries')},
   ];
   const pickPhoto=()=>photoRef.current?.click();
-  return(<div className="ath-detail">
+  return(<div>
     <button className="back" onClick={onBack} style={{marginBottom:14}}>‹ {L('Sporcular','Athletes')}</button>
     <div className="ap-head">
       <div className="ap-av-wrap">
@@ -323,7 +323,7 @@ function AthleteDetail({teams,ath,onBack,updAth,setup,teamDays,weeks,exercises,a
     </div>
     <div className="ath-tabs ath-tabs2" role="tablist">{ATH_TABS.map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} className={tab===t.id?'on':''} onClick={()=>setTab(t.id)}><AthIc k={t.id} size={19}/><span>{t.l}</span></button>)}</div>
     {tab==='profile'&&<><ProfileTab ath={ath} updAth={updAth} setup={setup}/><AthJournal ath={ath}/></>}
-    {tab==='training'&&<TrainingProfileTab teams={teams} setup={setup} teamId={teamId} customTests={customTests} ath={ath} updAth={updAth} exercises={exercises}/>}
+    {tab==='training'&&<TrainingProfileTab ath={ath} updAth={updAth} exercises={exercises}/>}
 
     {/* Profili Düzenle: ekranı neredeyse dolduran, bölümlere ayrılmış pencere (`AthEditProfile`). */}
     {editProfileOpen&&<AthEditProfile ath={ath} updAth={updAth} setup={setup} teamId={teamId}

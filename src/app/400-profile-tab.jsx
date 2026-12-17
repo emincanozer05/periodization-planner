@@ -51,6 +51,21 @@ function ProfileTab({ath,updAth,setup}){
         <div className="sub">{L('elle girilir','typed in')}</div>
       </label>
     </div>
+    <div className="pf2-cols">
+      {/* The coach's own note on what this athlete's development is about. The daily
+          individualization card opens it from its header (IndivAthleteCard). */}
+      <div className="panel pf2-goals">
+        <h2>{L('Atletik Gelişim Öncelikleri','Athletic Development Priorities')}</h2>
+        <div className="pf2-goal">
+          <textarea rows={9} value={ath.devPriorities||''} onChange={e=>updAth(ath.id,{devPriorities:e.target.value})}
+            placeholder={L('Bu sporcunun gelişim öncelikleri: üzerinde durulacak nitelikler, dikkat edilecekler, hedefler…','This athlete\'s development priorities: the qualities to work on, what to watch, the targets…')}/>
+        </div>
+      </div>
+      <NotesPanel ath={ath} updAth={updAth} title={L('Bireysel Gözlemler','Individual Observations')}
+        emptyText={L('Henüz gözlem yok — sporcu hakkındaki bireysel gözlemlerini tarihli bir not olarak ekle.','No observations yet — add your individual observations about the athlete as a dated note.')}
+        placeholder={L('Sporcu hakkındaki bireysel gözlemler: karakter, antrenmana yaklaşım, fiziksel durum, dikkat edilmesi gerekenler…','Individual observations about the athlete: character, approach to training, physical state, what to watch…')}/>
+    </div>
+
     {/* ── Head coach's observations: one block that opens and closes ── */}
     <div className={`hc-wrap${hcOpen?' open':''}`}>
       <button className="hc-head" aria-expanded={hcOpen} onClick={toggleHc}>

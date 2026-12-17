@@ -1,6 +1,16 @@
-/* The dashboard reads the current athlete and authorised rosters. Explicit decisions
-   reuse planner qualities where ids overlap. Notes and calendar exposure keep their
-   original storage and readers. */
+/* ═══ ATHLETE PROFILE (Athlete Training Profile) — the tab beside Profile ═══
+   The latest tests, the F-V summary and two sections on the same cards the scouting sheet
+   uses: the Athletic Development Priorities, the coach's, written straight onto
+   `ath.trainingProfile`; and Exercise Exposure, drawn from the calendar and never edited,
+   only read. (Joint by Joint and Constraints were taken off the tab; a profile saved with
+   them keeps them on the record, unread.) Nothing here selects an exercise
+   or builds a session — the profile reaches programming through the individualization
+   JSON (atpSnapshot), as context.
+
+   Every term is stored in English and drawn through atpT(), so the tab reads in the app
+   language while the JSON keeps one vocabulary. Much of it is set in capitals by CSS,
+   and <html lang> follows the app language — so a Turkish label gets its dotted
+   capitals ("İVMELENME") and an English one stays "TRAINING". */
 const atpBars=n=><i className={`atp-bars b${n}`} aria-hidden="true"><s/><s/><s/></i>;
 function AtpSecHead({n,title,desc,children}){
   return(<div className="sc-sec-h">
@@ -291,9 +301,13 @@ function AtpTestStrip({ath}){
     </div>
   </div>);
 }
-function TrainingProfileTab({ath,updAth,exercises,teams=[],setup={},teamId,customTests}){
+function TrainingProfileTab({ath,updAth,exercises}){
   const tp=atpRead(ath);
-  const revise=changes=>updAth(ath.id,a=>apRevise(a,changes,fmt(new Date())));
+  const raw=(ath.trainingProfile&&typeof ath.trainingProfile==='object')?ath.trainingProfile:{};
+  /* A save always writes the profile in the template's shape; the two sections it
+     replaced (priorities, movement) are read into it by atpRead and not kept. */
+  const save=patch=>{const{priorities,movement,...rest}=raw;
+    updAth(ath.id,{trainingProfile:{...rest,qualities:tp.qualities,joints:tp.joints,...patch,updated:fmt(new Date())}});};
   const libMap=useMemo(()=>atpLibMap(exercises),[exercises]);
   const[refDate,setRefDate]=useState(()=>fmt(today));
   const refOk=/^\d{4}-\d{2}-\d{2}$/.test(refDate||'')?refDate:fmt(today);
@@ -301,37 +315,27 @@ function TrainingProfileTab({ath,updAth,exercises,teams=[],setup={},teamId,custo
   /* Each window read beside the one of the same length just before it. */
   const prev=useMemo(()=>{const o={};ATP_EXP_WINDOWS.filter(w=>w.days).forEach(w=>{
     o[w.id]=atpExposure(ath,fmt(addD(parseD(refOk),-w.days)),{libMap});});return o;},[ath.days,libMap,refOk]);
-  const decisions=apDecisions(ath);
+  /* Clicking the priority that is already on takes it off again. */
   const setQ=(id,field,v)=>{
-    const old=decisions.find(x=>x.cap===id);
-    if(v==='high'&&old?.level!==v&&decisions.filter(x=>x.status==='active'&&x.level==='high').length>=ATP_HIGH_MAX){
-      alert(L('Birincil öncelik sınırına ulaşıldı.','Primary priority limit reached.'));return;
-    }
-    revise([{...old,cap:id,level:v,source:'Antrenör',status:tp.qualities[id]?.priority===v?'archive':'active',approved:fmt(new Date())}]);
+    const cur={...(tp.qualities[id]||{})};
+    /* A sixth High is refused (ATP_HIGH_MAX), whatever path the click came by. */
+    if(field==='priority'&&v==='high'&&cur.priority!=='high'&&
+      Object.values(tp.qualities).filter(x=>x&&x.priority==='high').length>=ATP_HIGH_MAX)return;
+    if(cur[field]===v)delete cur[field];else cur[field]=v;
+    const nx={...tp.qualities};
+    if(cur.priority)nx[id]=cur;else delete nx[id];
+    save({qualities:nx});
   };
+  /* Clear: every priority set on the Athletic Profile is taken off (asked first — there is no undo). */
   const clearQ=()=>{
-    if(confirm(L('Bu tablodaki öncelikler arşivlensin mi?','Archive the priorities in this grid?')))
-      revise(decisions.filter(x=>tp.qualities[x.cap]).map(x=>({...x,status:'archive'})));
+    if(!Object.keys(tp.qualities).length)return;
+    if(!confirm(L('Atletik Gelişim Öncelikleri\'ndeki tüm öncelikler kaldırılsın mı?','Remove every priority from the Athletic Development Priorities?')))return;
+    save({qualities:{}});
   };
   return(<div className="atp-wrap">
-    <ApBoundary>{teams.length?<AthleticDashboard {...{ath,updAth,teams,teamId,setup,customTests,exp,revise}}/>:<div role="status">Kadro yükleniyor…</div>}</ApBoundary>
-    <details className="apd-more"><summary>{L("Son Test Sonuçları","Latest Test Results")}</summary><AtpTestStrip ath={ath}/></details>
+    <AtpTestStrip ath={ath}/>
     <FvSummaryCard ath={ath}/>
-    <div className="pf2-cols">
-      {/* The coach's own note on what this athlete's development is about. The daily
-          individualization card opens it from its header (IndivAthleteCard). */}
-      <div className="panel pf2-goals">
-        <h2><label htmlFor="ath-development-note">{L('Atletik Gelişim Öncelikleri · Antrenör Notu','Athletic Development Priorities · Coach’s Note')}</label></h2>
-        <div className="pf2-goal">
-          <textarea id="ath-development-note" rows={6} value={ath.devPriorities||''} onChange={e=>updAth(ath.id,{devPriorities:e.target.value})}
-            placeholder={L('Bu sporcunun gelişim öncelikleri: üzerinde durulacak nitelikler, dikkat edilecekler, hedefler…','This athlete\'s development priorities: the qualities to work on, what to watch, the targets…')}/>
-        </div>
-      </div>
-      <NotesPanel ath={ath} updAth={updAth} title={L('Bireysel Gözlemler','Individual Observations')}
-        emptyText={L('Henüz gözlem yok — sporcu hakkındaki bireysel gözlemlerini tarihli bir not olarak ekle.','No observations yet — add your individual observations about the athlete as a dated note.')}
-        placeholder={L('Sporcu hakkındaki bireysel gözlemler: karakter, antrenmana yaklaşım, fiziksel durum, dikkat edilmesi gerekenler…','Individual observations about the athlete: character, approach to training, physical state, what to watch…')}/>
-    </div>
-    <details className="apd-more"><summary>{L("Antrenman nitelikleri · Hızlı seçim","Training qualities · Quick selection")}</summary><AtpProfile q={tp.qualities} onSet={setQ} onClear={clearQ}/></details>
+    <AtpProfile q={tp.qualities} onSet={setQ} onClear={clearQ}/>
     <AtpExposure exp={exp} prev={prev} refDate={refOk} setRefDate={setRefDate}/>
   </div>);
 }

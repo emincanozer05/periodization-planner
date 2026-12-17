@@ -867,13 +867,11 @@ function atpSnapshot(ath,ref,libMap,setup){
   /* Joint by Joint and Constraints are no longer on the profile tab, so what an older
      profile saved under them is not sent either: the JSON only carries what the coach can
      see and change. */
-  const development=apPlanning(ath,ref);
-  const filled=rated.length>0||!!development;
+  const filled=rated.length>0;
   /* With no S&C session on the calendar in 28 days every list below would only say
      "none" at length, so the block is cut to the count and the scope that explains it. */
   const anyEx=ex.sessions.d28>0;
   return{filled,out:{
-    ...(development?{development}:{}),
     definition:'The athlete\'s training profile. athletic_profile is entered by the coach; '+
       'exercise_exposure is computed automatically from the training sessions on the calendar. The profile describes the athlete — it is not an exercise selection on its own.',
     last_updated:tp.updated,
