@@ -1118,7 +1118,7 @@ function loadStoreIO() {
   const src = fs.readFileSync((process.env.SYNCTEST_ROOT || __dirname) + '/index.html', 'utf8');
   const section = k => src.slice(src.indexOf('/* <' + k + '>'), src.indexOf('/* </' + k + '> */'));
   return new Function(section('store-map') + section('store-io') +
-    ';return {smController, smToDocs, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}')();
+    ';return {smController, smMigId, smToDocs, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}')();
 }
 
 async function scenarioWorkspaceIsolation() {
@@ -1220,6 +1220,44 @@ async function scenarioCacheConfirmation() {
   ctl.dispose(); endScene();
 }
 
+
+// Sunucu yazımı onayladı ama yerel yankı henüz gelmedi. Bir başka dinleyicinin
+// olayı eski belgeyle gelebilir. Gölge okuyucu ekranın dayandığı belgeleri bilmeli.
+async function scenarioReadBaseline() {
+  scene('onaydan sonra gecikmiş yankı ve artımlı okumanın karşılaştırma tabanı');
+  BAG = loadSyncModule(makeWorld());
+  const sm = loadStoreIO(), sinks = new Map(), wsPath = 'workspaces/test';
+  const listen = path => ({ onSnapshot(opt, cb) { sinks.set(path, cb); return () => {}; } });
+  const fs = { doc: listen, collection: listen, batch: () => ({ update() {}, async commit() {} }) };
+  const K = { FieldValue: { serverTimestamp: () => 1 }, FieldPath: class {} };
+  let data = realState(1);
+  const initial = sm.smToDocs(data);
+  const ctl = sm.smController({ fs, wsPath, K, mig: sm.smMigId, view: d => d,
+    getData: () => data, apply: d => { data = d; }, fromDocs: sm.smFromDocs, prep: d => d,
+    status() {}, error: e => { throw e; } });
+  const metadata = { fromCache: false, hasPendingWrites: false };
+  const emit = (path, docs, type = 'added') => {
+    const children = Object.keys(docs).filter(k => k.slice(0, k.lastIndexOf('/')) === path)
+      .map(k => ({ id: k.split('/').pop(), metadata, data: () => docs[k] }));
+    sinks.get(wsPath + '/' + path)({ metadata, exists: true, data: () => docs[''],
+      docs: children, docChanges: () => children.map(doc => ({ type, doc })) });
+  };
+  ctl.start();
+  for (const path of sinks.keys()) emit(path.slice(wsPath.length + 1), initial);
+  await Promise.resolve();
+  data = JSON.parse(JSON.stringify(data));
+  data.teams[0].athletes[0].note = 'n2';
+  const next = sm.smToDocs(data, initial);
+  ctl.changed(); await ctl.idle();
+  emit('exercises', {});
+  await Promise.resolve();
+  emit('teams/t0/athletes', next, 'modified');
+  await Promise.resolve();
+  check('onaylanan değer ekranda', data.teams[0].athletes[0].note === 'n2');
+  check('artımlı ve tam okuma aynı', ctl.stats().rdSh >= 2 && ctl.stats().rdMiss === 0, JSON.stringify(ctl.stats()));
+  ctl.dispose(); endScene();
+}
+
 const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
 
 (async () => {
@@ -1232,7 +1270,7 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioMissingChunkRepaired, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
     scenarioNoNeedlessKick, scenarioSlowAckNoLoss, scenarioCloseDuringPreRead, scenarioAutoWriteLoop, scenarioLogSurvivesCrash, scenarioSigCompactWritten,
     scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags, scenarioUnrenderedEditStore,
-    scenarioWorkspaceIsolation, scenarioOpeningAndRemoval, scenarioCacheConfirmation,
+    scenarioWorkspaceIsolation, scenarioOpeningAndRemoval, scenarioCacheConfirmation, scenarioReadBaseline,
   ];
   // Yalnızca bazılarını koşmak için:  SYNCTEST_ONLY=Wedged node sync-test.js
   const only = process.env.SYNCTEST_ONLY;

@@ -49640,7 +49640,7 @@ function smReader(mig){
     return ch;
   };
   return{
-    sync:function(docs){move(docs);prev=docs;},
+    sync:function(docs){if(prev!==docs){move(docs);prev=docs;}},
     read:function(base,docs,trig){
       var p0=prev,ch=move(docs);
       prev=docs;
@@ -50309,7 +50309,11 @@ function smController(o){
     else handled=cur;
     if(pc0){   // gölge: artımlı okuma aynı ekranı kurar mıydı
       var t3=smNow(),mm=null,why='';
-      try{mm=rd.read(pc0,V0,null);}catch(e){why='okuma hatası: '+String((e&&e.message)||e);}
+      /* Gölge önceki denemede V0'ı gördü. Ancak ekrandaki pc0 tam yolun
+         sonucundan ve aradaki yerel yazımlardan geliyor. İki okumanın da
+         aynı tabandan başlaması gerekir, yoksa gecikmiş yankıda bir alan
+         değişmemiş sanılır. Yerel düzenleme henüz gönderilmediyse lc onun farkıdır. */
+      try{rd.sync(local.length?lc.next:base);mm=rd.read(pc0,V0,null);}catch(e){why='okuma hatası: '+String((e&&e.message)||e);}
       st.rdSh++;
       if(mm===null){st.rdFall++;if(why&&o.shadow)try{o.shadow('incRead','gölge: '+why);}catch(x){}}
       else{
