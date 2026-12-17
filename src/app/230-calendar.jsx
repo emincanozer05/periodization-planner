@@ -376,14 +376,6 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(teamMode){saveDays(nd);syncAths(dateK,oldS,newS);}else saveDays(nd);
     setDrawerSes(ns);
   };
-  // Duration from the drawer (typed or a quick-pick step); the load follows the logged sRPE
-  // unless it was set by hand.
-  const drwDur=v=>{
-    if(!drawerSes)return;
-    const raw=String(v).replace(/^0+(?=\d)/,'');const d=raw===''?'':Math.max(0,Number(raw));const patch={duration:d};
-    if(!drawerSes.auManual&&drawerSes.sRPE!==''&&drawerSes.sRPE!=null)patch.au=Math.round(Number(drawerSes.sRPE)*(Number(d)||0));
-    drwUpd(patch);
-  };
   /* Renaming from the session panel renames the block heading the editor shows with it
      (the first block's, or the heading of a session with no blocks yet): the card and the
      heading are one name. */
@@ -391,6 +383,18 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(!drawerSes)return;
     const bl=drawerSes.blocks||[];
     drwUpd(bl.length?{name:v,blocks:bl.map((b,i)=>i===0?{...b,name:v}:b)}:{name:v,soloName:v});
+  };
+  /* Who takes part, from the session panel. The same rule as the plan editor's picker
+     (SessEd → setBlkAthletes): ticking one block's list writes out every other block's
+     current list once, so they cannot change with it, and the session's own list is the
+     union of its blocks — what the calendar, the sRPE roster and the sync read. A session
+     with no blocks yet keeps its list on the session. */
+  const drwPick=!!(teamMode&&drawerSes&&!drawerSes.sourceId);
+  const drwAthletes=(bid,ids)=>{
+    if(!drawerSes)return;
+    if(!bid){drwUpd({athletes:ids});return;}
+    const blocks=(drawerSes.blocks||[]).map(b=>({...b,athletes:b.id===bid?ids:blkAthIds(drawerSes,b)}));
+    drwUpd({blocks,athletes:unionBlockAthletes(drawerSes,blocks)});
   };
   // ---- Per-athlete RPE for a team session ----
   // Writes to each athlete's srpeLog (the canonical inner-load record that powers
@@ -517,23 +521,8 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(String(live.sRPE??'')===String(drawerSes.sRPE??'')&&String(live.au??'')===String(drawerSes.au??''))return;
     setDrawerSes(s=>s?{...s,sRPE:live.sRPE,au:live.au,srpeFromManual:live.srpeFromManual}:s);
   },[days,drwDateKey,drawerSes]);
-  /* The two picked answers the meta bar carries next to the clock and the duration: what
-     the session is FOR (its stage-1 focus) and how hard it is planned to be (the RPE
-     target, out of 10). Neither is a new field — both are the ones the session editor and
-     the printed program already read, so a pick made here is the same pick made there. */
-  const drwGoals=drawerSes?sesFocus(drawerSes):[];
   // A team practice, a match or a test day opens its own window instead of the exercise one.
   const drwKind=drawerSes?sesKind(drawerSes):'';
-  const drwRpeT=drawerSes?sesRpeTarget(drawerSes):7;
-  const drwZone=rpeZone(drwRpeT);
-  /* Picking goals here is the same act as picking them in the editor, so it follows the
-     same rule: a sub-focus whose quality is no longer ticked goes with it, because a
-     capacity left behind by the quality that justified it is not a record of anything. */
-  const setDrwGoals=arr=>{
-    if(!drawerSes)return;
-    const sub=sesSubFocus(drawerSes).filter(x=>arr.includes(SUBFOCUS_OWNER[x]));
-    drwUpd({focus:arr,sub,purpose:[...arr,...sub].join(', ')});
-  };
   /* `durOverride` is the minutes this one athlete was actually on for — a match, where
      the load is RPE × their own minutes rather than × the length of the game. */
   const setAthRPE=(athId,rpeRaw,durOverride)=>{
@@ -1082,34 +1071,24 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               })}
             </div>);
           })()}
-          {/* The same stat strip as the team practice card (235): time, duration, what the
-              session is for (one goal or several, picked from the nine qualities the focus
-              tree names — the coach's intent, not read off the exercises) and how hard it is
-              planned to be, on the 1-10 RPE scale the whole app speaks (the same rpeTarget
-              the editor and the printed program show). */}
-          <div className="sk-stats">
-            <SkStat k={L('Saat','Time')} ac="#22d3ee" ic={<SkIcClock/>}
-              sub={<span className="sk-st-sub">{skEnd(drawerSes)?L(`bitiş ${skEnd(drawerSes)}`,`ends ${skEnd(drawerSes)}`):L('başlangıç saati','start time')}</span>}>
-              {canEdit
-                ?<input type="time" className="dw-inp sk-st-in" value={drawerSes.time||''} onChange={e=>drwUpd({time:e.target.value})}/>
-                :<div className="sk-st-v">{drawerSes.time||'—'}</div>}
-            </SkStat>
-            <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}>
-              {canEdit
-                ?<div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={drawerSes.duration??''} aria-label={L('Süre (dk)','Duration (min)')}
-                    onChange={e=>drwDur(e.target.value)}/><span className="dw-unit">{L('dk','min')}</span></div>
-                :<div className="sk-st-v">{Number(drawerSes.duration)||0}<span className="dw-unit">{L('dk','min')}</span></div>}
-            </SkStat>
-            <SkStat k={L('Hedef','Goal')} ac={FOCUS_BY[drwGoals[0]]?.c||'#22c55e'}
-              ic={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>}
-              sub={<span className="sk-st-sub">{drwGoals.length?L(`${drwGoals.length} hedef`,`${drwGoals.length} goal${drwGoals.length===1?'':'s'}`):L('hedef seçilmedi','no goal picked')}</span>}>
-              <div className="sk-st-goal"><GoalPicker value={drwGoals} onChange={setDrwGoals} readOnly={!canEdit}/></div>
-            </SkStat>
-            <SkStat k={L('Yoğunluk','Intensity')} ac={drwZone.c} ic={<SkIcGauge/>}
-              sub={<SkRpeScale value={drwRpeT} readOnly={!canEdit} onPick={n=>drwUpd({rpeTarget:n})}/>}>
-              <div className="sk-st-v"><b style={{color:drwZone.c}}>{drwRpeT}</b><span className="dw-unit">/10</span><span className="sk-st-tag" style={{color:drwZone.c}}>{L(drwZone.tr,drwZone.en)}</span></div>
-            </SkStat>
-          </div>
+          {/* The session's details are entered HERE, not in the plan editor: time, length,
+              target intensity, then what it trains (focus, region, method) — the same two
+              strips the Programs tab carries (SesInfoStrips, 240) — and who takes part.
+              ✎ Edit opens the exercises alone. */}
+          <SesInfoStrips session={drawerSes} u={drwUpd} readOnly={!canEdit}/>
+          {drwPick&&(()=>{
+            /* Participants are a block's own (a guards' block and a forwards' block on one
+               day), so a session of several blocks gets one list per block; one block or
+               none is one list, the session's. */
+            const bl=drawerSes.blocks||[];
+            if(bl.length<=1)return<AthletePicker athletes={athletes} readOnly={!canEdit}
+              selected={bl.length?blkAthIds(drawerSes,bl[0]):(drawerSes.athletes||[])}
+              onChange={ids=>drwAthletes(bl.length?bl[0].id:null,ids)}/>;
+            return bl.map((b,i)=><AthletePicker key={b.id} athletes={athletes} readOnly={!canEdit}
+              title={L('Katılan Sporcular','Participating Athletes')+' · '+(String(b.name||'').trim()||L(`Blok ${i+1}`,`Block ${i+1}`))}
+              sub={i===0?undefined:''}
+              selected={blkAthIds(drawerSes,b)} onChange={ids=>drwAthletes(b.id,ids)}/>);
+          })()}
           {(drawerSes.blocks||[]).length===0&&<div className="dw-empty">{L('Egzersiz bloğu yok','No exercise blocks')}</div>}
           {(drawerSes.blocks||[]).map(b=>{
             const exs=b.exercises||[];
@@ -1174,7 +1153,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
             printContext={{title:labelOwner||setup?.teamName||'',subtitle:fdLong(editDate)}}
             athletes={teamMode?athletes:undefined}
             coach={coachAthlete?{ath:coachAthlete,date:editDate}:null} ownerId={(ownerAth||coachAthlete||{}).id} dateKey={editDate}
-            bank={(ownerAth||coachAthlete||{}).phaseBank||{}}/>)}
+            bank={(ownerAth||coachAthlete||{}).phaseBank||{}} hideDetails/>)}
           <div style={{marginTop:18,display:'flex',gap:8,justifyContent:'flex-end'}}>
             <button className="btn sm" onClick={()=>setEditDate(null)}>{L('Bitti','Done')}</button>
           </div>

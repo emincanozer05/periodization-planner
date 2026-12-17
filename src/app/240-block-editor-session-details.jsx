@@ -566,6 +566,67 @@ function CardColorMenu({x,y,value,auto,title,onPick,onClose}){
       {auto&&<i className="ccm-auto-dot" style={{background:auto}}/>}{L('Otomatik','Auto')}</button>
   </div>,document.body);
 }
+/* What the session IS, as the same stat strip the team practice card wears (235): when it
+   runs, how long, how hard — then a second strip for what it trains and how. The target
+   intensity is set on the ten-step scale (the band ±1 around it is what the athletes' sRPE
+   is read against); it is not the logged sRPE, which only exists once the session has
+   happened.
+   The calendar's session panel (230) is where these are entered for a calendar session;
+   the plan editor opened from there shows only the exercises. The Programs tab and the
+   planner, which have no such panel, still carry them in SessionDetails below.
+   `readOnly` draws the values without the inputs (a viewer's account). */
+function SesInfoStrips({session,u,isTemplate,readOnly}){
+  const rT=sesRpeTarget(session),z=rpeZone(rT),[lo,hi]=sesRpeRange(session);
+  const fc=FOCUS_BY[sesFocus(session)[0]]?.c||'#22c55e';
+  const setDur=v=>{const raw=String(v).replace(/^0+(?=\d)/,'');const d=raw===''?'':Math.max(0,Number(raw));
+    const upd={duration:d};if(!session.auManual&&session.sRPE!==''&&session.sRPE!=null)upd.au=Math.round(Number(session.sRPE)*(Number(d)||0));u(upd);};
+  const focusTxt=[...sesFocus(session).map(focusLabel),...sesSubFocus(session).map(focusLabel)].join(', ');
+  const region=sesRegion(session),methods=sesMethods(session);
+  const roTxt=t=><div className="sk-st-v sk-st-txt">{t||<b className="dim">—</b>}</div>;
+  return<>
+    <div className="sk-stats">
+      {!isTemplate&&<SkStat k={L('Saat','Time')} ac="#22d3ee" ic={<SkIcClock/>}
+        sub={<span className="sk-st-sub">{skEnd(session)?L(`bitiş ${skEnd(session)}`,`ends ${skEnd(session)}`):L('başlangıç saati','start time')}</span>}>
+        {readOnly
+          ?<div className="sk-st-v">{session.time||'—'}</div>
+          :<input type="time" className="dw-inp sk-st-in" value={session.time||''} onChange={e=>u({time:e.target.value})}/>}
+      </SkStat>}
+      <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}>
+        {readOnly
+          ?<div className="sk-st-v">{Number(session.duration)||0}<span className="dw-unit">{L('dk','min')}</span></div>
+          :<div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={session.duration??''}
+            onChange={e=>setDur(e.target.value)} aria-label={L('Süre (dk)','Duration (min)')}/><span className="dw-unit">{L('dk','min')}</span></div>}
+      </SkStat>
+      <SkStat k={L('Hedef Yoğunluk','Target Intensity')} ac={z.c} ic={<SkIcGauge/>}
+        sub={<><SkRpeScale value={rT} readOnly={readOnly} onPick={n=>u({rpeTarget:n})}/>
+          <span className="sk-st-sub" title={L('Sporcuların antrenman sonrası verdiği sRPE bu aralıkla karşılaştırılır','The athletes\' post-session sRPE is read against this band')}>{L(`hedef aralık ${lo}–${hi}`,`target band ${lo}–${hi}`)}</span></>}>
+        <div className="sk-st-v"><b style={{color:z.c}}>{rT}</b><span className="dw-unit">/10</span><span className="sk-st-tag" style={{color:z.c}}>{L(z.tr,z.en)}</span></div>
+      </SkStat>
+    </div>
+    {/* One field, two stages — the focus, then the capacity inside it. `purpose` keeps
+        carrying the answer as text: it is the legacy single-value field the printout
+        and older saved sessions still read. */}
+    <div className="sk-stats sk-stats-f">
+      <SkStat k={L('Seans Odağı','Session Focus')} ac={fc} ic={<TIc k="target" size={14}/>}>
+        {readOnly?roTxt(focusTxt)
+          :<div className="sk-st-fld"><FocusSelect value={sesFocus(session)} sub={sesSubFocus(session)}
+            onChange={arr=>u({focus:arr,purpose:[...arr,...sesSubFocus(session)].join(', ')})}
+            onSubChange={arr=>u({sub:arr,purpose:[...sesFocus(session),...arr].join(', ')})}/></div>}
+      </SkStat>
+      <SkStat k={L('Hedef Bölge','Target Region')} ac="#64748b" ic={<SkIcBody/>}>
+        {readOnly?roTxt(region?exLabel(region):'')
+          :<select className="sf-in sk-st-sel" value={region} onChange={e=>u({region:e.target.value})}>
+            <option value="">{L('Bölge seç…','Select region…')}</option>
+            {SESSION_REGIONS.map(r=><option key={r} value={r}>{exLabel(r)}</option>)}
+          </select>}
+      </SkStat>
+      <SkStat k={L('Antrenman Metodu','Training Method')} ac="#64748b" ic={<TIc k="grid" size={14}/>}>
+        {readOnly?roTxt(methods.join(', '))
+          :<div className="sk-st-fld iv-mrow"><MethodSelect value={methods} onChange={arr=>u({methods:arr})} placeholder={L('Antrenman metodu seç…','Select training method…')}/></div>}
+      </SkStat>
+    </div>
+  </>;
+}
 function SessionDetails({session,u,athletes,showPicker,isTemplate,coach,block,blockUpd,athUpd}){
   const[open,setOpen]=useState(true);
   return(<div className="blk-details">
@@ -574,51 +635,7 @@ function SessionDetails({session,u,athletes,showPicker,isTemplate,coach,block,bl
       <i>{open?'▼':'▶'}</i>{L('Antrenman Özellikleri','Training Details')}
     </button>
     {open&&<div className="blk-details-b sk">
-      {/* What the block IS, as the same stat strip the team practice card wears (235):
-          when it runs, how long, how hard — then a second strip for what it trains and
-          how. The target intensity is set on the ten-step scale (the band ±1 around it is
-          what the athletes' sRPE is read against); it is not the logged sRPE further down,
-          which only exists once the session has happened. */}
-      {(()=>{const rT=sesRpeTarget(session),z=rpeZone(rT),[lo,hi]=sesRpeRange(session);
-        const fc=FOCUS_BY[sesFocus(session)[0]]?.c||'#22c55e';
-        const setDur=v=>{const raw=String(v).replace(/^0+(?=\d)/,'');const d=raw===''?'':Math.max(0,Number(raw));
-          const upd={duration:d};if(!session.auManual&&session.sRPE!==''&&session.sRPE!=null)upd.au=Math.round(Number(session.sRPE)*(Number(d)||0));u(upd);};
-        return<>
-        <div className="sk-stats">
-          {!isTemplate&&<SkStat k={L('Saat','Time')} ac="#22d3ee" ic={<SkIcClock/>}
-            sub={<span className="sk-st-sub">{skEnd(session)?L(`bitiş ${skEnd(session)}`,`ends ${skEnd(session)}`):L('başlangıç saati','start time')}</span>}>
-            <input type="time" className="dw-inp sk-st-in" value={session.time||''} onChange={e=>u({time:e.target.value})}/>
-          </SkStat>}
-          <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}>
-            <div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={session.duration??''}
-              onChange={e=>setDur(e.target.value)} aria-label={L('Süre (dk)','Duration (min)')}/><span className="dw-unit">{L('dk','min')}</span></div>
-          </SkStat>
-          <SkStat k={L('Hedef Yoğunluk','Target Intensity')} ac={z.c} ic={<SkIcGauge/>}
-            sub={<><SkRpeScale value={rT} onPick={n=>u({rpeTarget:n})}/>
-              <span className="sk-st-sub" title={L('Sporcuların antrenman sonrası verdiği sRPE bu aralıkla karşılaştırılır','The athletes\' post-session sRPE is read against this band')}>{L(`hedef aralık ${lo}–${hi}`,`target band ${lo}–${hi}`)}</span></>}>
-            <div className="sk-st-v"><b style={{color:z.c}}>{rT}</b><span className="dw-unit">/10</span><span className="sk-st-tag" style={{color:z.c}}>{L(z.tr,z.en)}</span></div>
-          </SkStat>
-        </div>
-        {/* One field, two stages — the focus, then the capacity inside it. `purpose` keeps
-            carrying the answer as text: it is the legacy single-value field the printout
-            and older saved sessions still read. */}
-        <div className="sk-stats sk-stats-f">
-          <SkStat k={L('Seans Odağı','Session Focus')} ac={fc} ic={<TIc k="target" size={14}/>}>
-            <div className="sk-st-fld"><FocusSelect value={sesFocus(session)} sub={sesSubFocus(session)}
-              onChange={arr=>u({focus:arr,purpose:[...arr,...sesSubFocus(session)].join(', ')})}
-              onSubChange={arr=>u({sub:arr,purpose:[...sesFocus(session),...arr].join(', ')})}/></div>
-          </SkStat>
-          <SkStat k={L('Hedef Bölge','Target Region')} ac="#64748b" ic={<SkIcBody/>}>
-            <select className="sf-in sk-st-sel" value={sesRegion(session)} onChange={e=>u({region:e.target.value})}>
-              <option value="">{L('Bölge seç…','Select region…')}</option>
-              {SESSION_REGIONS.map(r=><option key={r} value={r}>{exLabel(r)}</option>)}
-            </select>
-          </SkStat>
-          <SkStat k={L('Antrenman Metodu','Training Method')} ac="#64748b" ic={<TIc k="grid" size={14}/>}>
-            <div className="sk-st-fld iv-mrow"><MethodSelect value={sesMethods(session)} onChange={arr=>u({methods:arr})} placeholder={L('Antrenman metodu seç…','Select training method…')}/></div>
-          </SkStat>
-        </div>
-      </>;})()}
+      <SesInfoStrips session={session} u={u} isTemplate={isTemplate}/>
       {/* Who takes part, under the block's settings. */}
       {showPicker&&<AthletePicker athletes={athletes}
         selected={block?blkAthIds(session,block):(session.athletes||[])}

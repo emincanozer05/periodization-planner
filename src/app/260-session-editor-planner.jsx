@@ -169,50 +169,6 @@ function FocusSelect({value,sub,onChange,onSubChange,placeholder}){
   </div>);
 }
 
-/* The goal picker that sits in the session panel's meta bar. Stage 1 of the focus tree and
-   nothing else: which qualities is this session for. Multi-select, because a day is rarely
-   one thing — a strength session that also does speed work says so with two goals.
-
-   It shares FocusSelect's panel, options and dropdown mechanics rather than growing its
-   own, so the two controls answer the same question in the same words; what it does not
-   share is stage 2. The sub-focus question belongs in the editor, where the answer has
-   room to be read; the bar has room for the heading.
-
-   Each picked goal is drawn in its own quality's colour — the one the focus tree gives it
-   everywhere else — which is the only colour in the card that moves: the border stays
-   white so the bar reads as one row of boxes rather than a paint chart. */
-function GoalPicker({value,onChange,readOnly}){
-  const[open,setOpen]=useState(false);
-  const ref=useRef(null),ddRef=useRef(null);
-  const close=useCallback(()=>setOpen(false),[]);
-  useDDOutside([ref,ddRef],open,close);
-  const box=useDDAnchor(ref,open,{width:320,minWidth:250,maxHeight:360,ignore:[ddRef]});
-  const sel=Array.isArray(value)?value:[];
-  const toggle=f=>onChange(sel.includes(f)?sel.filter(x=>x!==f):[...sel,f]);
-  const chips=sel.map(f=><span key={f} className="dm-goal-v" style={{color:FOCUS_BY[f]?.c}}>{focusLabel(f)}</span>);
-  const tip=sel.length?sel.map(focusLabel).join(' · '):L('Antrenman hedefi seç','Pick the training goal');
-  if(readOnly)return<div className="v goal">{sel.length?chips:'—'}</div>;
-  return(<div ref={ref} className="dm-goal">
-    <button type="button" className={'dm-goal-trig'+(open?' open':'')} onClick={()=>setOpen(o=>!o)} title={tip}>
-      <span className="dm-goal-txt">{sel.length?chips:<i className="ph">{L('Seç…','Pick…')}</i>}</span>
-      <i className="dm-goal-car">▾</i>
-    </button>
-    {open&&box&&ReactDOM.createPortal(
-      <div ref={ddRef} className="focus-dd fx-dd" style={box}>
-        <FxStage n={1} title={L('Antrenman Hedefi','Training Goal')} hint={L('Neyi geliştiriyoruz?','What are we developing?')}>
-          <div className="fx-grid">
-            {FOCUS_TREE.map(f=><FxOpt key={f.id} v={f.id} c={f.c} on={sel.includes(f.id)} tog={toggle}/>)}
-          </div>
-        </FxStage>
-        <div className="fx-foot">
-          <span>{L(`${sel.length} hedef`,`${sel.length} goal${sel.length===1?'':'s'}`)}</span>
-          {sel.length>0&&<button type="button" className="fx-clear" onClick={()=>onChange([])}>{L('Temizle','Clear')}</button>}
-          <button type="button" className="fx-done" onClick={close}>{L('Bitti','Done')}</button>
-        </div>
-      </div>,document.body)}
-  </div>);
-}
-
 /* Training method picker — same dropdown mechanics as FocusSelect, but the options are
    grouped by method family and filterable (the list is long by design).
    `counts` (optional, method → n) turns it into a filter that also reports how often each
@@ -388,7 +344,11 @@ function RpeGauge({value,onChange,hideZone}){
   </div>);
 }
 
-function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printContext,athletes,coach,ownerId,dateKey,bank}){
+/* `hideDetails`: the calendar's plan editor. A calendar session's time, length, intensity,
+   focus, region, method and participants are entered on its session panel (230) — the
+   editor opened from there shows only the exercises, so the same fields are not written
+   in two places. The Programs tab and the planner keep them here. */
+function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printContext,athletes,coach,ownerId,dateKey,bank,hideDetails}){
   const u=upd=>onUpdate({...session,...upd});
   const isTemplate=String(session.id||'').startsWith('tpl_'); // hide "Save to Templates" inside the Templates editor
   const[dragB,setDragB]=useState(null);
@@ -502,12 +462,12 @@ function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printC
               title={L('Bu seansı sil','Delete this session')}>✕ {L('Kaldır','Remove')}</button>
           </span>
         </div>
-        <SessionDetails session={session} u={u} athletes={athletes}
-          showPicker={showPicker} isTemplate={isTemplate} coach={coach}/>
+        {!hideDetails&&<SessionDetails session={session} u={u} athletes={athletes}
+          showPicker={showPicker} isTemplate={isTemplate} coach={coach}/>}
       </div>}
       {session.blocks.map((b,bi)=><BlockEd key={b.id} block={b} index={bi} onUpdate={nb=>updBlk(b.id,nb)} onRemove={()=>delBlk(b.id)} onDuplicate={()=>dupBlk(b.id)}
         session={session} printContext={printContext} isTemplate={isTemplate}
-        sessionUpd={u} athletes={athletes} showPicker={showPicker} coach={coach}
+        sessionUpd={hideDetails?undefined:u} athletes={athletes} showPicker={showPicker} coach={coach}
         athUpd={ids=>setBlkAthletes(b.id,ids)}
         dragB={dragB} setDragB={setDragB} onDropBlk={()=>{moveBlk(dragB,bi);setDragB(null);}}
         ses={sesCtl} sesMoves={bi===0?headActs:null}
