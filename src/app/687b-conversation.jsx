@@ -78,8 +78,8 @@ async function agAskChat(ai,turns,signal,catalog,ready,quickChat,onText){
   const engine=asAiEngine(ai),system=agSystem()+(quickChat?' Respond concisely unless the user requests detail.':'');
   const opts={signal,maxTokens:3500,effort:'low',temperature:0.55,quickChat};
   if(engine.p==='byok'){
-    const {text}=await aiByokAsk(engine.conn,system,turns,{signal,maxTokens:3500,temperature:0.55,onText});
-    return {text,label:engine.label};
+    const r=await aiByokAskFallback(engine.conn,system,turns,{signal,maxTokens:3500,temperature:0.55,onText});
+    return {text:r.text,label:r.fellBack?aiByokModelLabel(engine.conn.p,r.model)+L(' (seçili modelin kotası dolu)',' (selected model out of quota)'):engine.label};
   }
   if(engine.p==='anthropic'){
     const text=await askCoach(engine.key,engine.model,system,turns,{...opts,onText});
