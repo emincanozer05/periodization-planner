@@ -13260,6 +13260,13 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
   .wv-ckc:hover{z-index:2;scale:1.015}
   .wr-cta .wr-btn:enabled:hover{transform:scale(1.025)}
 }
+
+/* ═════════════ ANTRENMAN PROGRAMI ÇIKTILARI (yazdırma / PDF / haftalık görsel) ═════════════ */
+/* Çıktılar ayrı bir pencerede kendi <style>'ıyla açılan belgeler; bu dosya oraya gitmiyor.
+   Aynı dil kâğıda JS'ten taşınıyor: RPT_TILE_CSS (seans ve bireysel program,
+   src/app/110-print-session-html.jsx) ve RPT_TILE_CAL_CSS (hafta ve ay, 120-print-week.jsx).
+   Köşesiz, 2px birleşik kutucuklar, açık temanın --tile-bg tonları, vurgu limon üstünde koyu
+   yazı; hover yok. Bir kural değişirse oradan değiştir. */
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
 
@@ -18822,6 +18829,45 @@ const RPT_BADGE_CSS=`/* Superset rows get the green badge; a plain sequence numb
 .alt-why{margin-top:3px;font-size:11px;font-weight:400;color:#78350f;line-height:1.5}
 .alt-why-k{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;font-weight:700;letter-spacing:.1em;
   text-transform:uppercase;color:#b45309;margin-right:6px}`;
+/* KUTUCUK KATMANI — antrenman programı çıktıları (seans, bireysel program, hafta, ay).
+   Uygulamanın kutucuk dili (src/19zzzz-tiles.css) yazdırma penceresine gitmiyor: her çıktı
+   kendi <style>'ıyla ayrı bir belge. Aynı dil kâğıda burada taşınıyor ve her program belgesi
+   bunu <style>'ının EN SONUNA koyuyor, belgenin kendi kurallarını aynı özgüllükte geçsin diye.
+   Köşesiz (noktalar, etiketler dahil); kutucuklar arasında 2px beyaz aralık, ayrı kenarlık yok;
+   zemin açık temanın --tile-bg tonları; vurgu limon (koyu yazıyla, yalnız dolgu — kâğıtta ince
+   limon çizgi kaybolur, çizgiler koyu). Yazı tipi, boyutu, kalınlığı olduğu gibi. Hover yok:
+   kâğıt. Hafta/ay takvimine özgü kurallar RPT_TILE_CAL_CSS'te (120). */
+const RPT_TILE_VARS=`:root{--t-bg:#f1f1f3;--t-bg-wk:#ececef;--t-bg-h:#e6e6ea;--t-lime:#d4ff1a;--t-ink:#0b0b0c;--t-line:#dcdce0;--t-lbl:#6b6d73;--tile-gap:2px}
+*,*::before,*::after{border-radius:0 !important}`;
+const RPT_TILE_CSS=RPT_TILE_VARS+`
+.doc-head{border-bottom:2px solid var(--t-ink)}
+.sh-l .sn{background:var(--t-lime);color:var(--t-ink)}
+.sh-own{color:var(--t-lime)}
+.meta-bar{background:var(--t-bg);border:0;margin-top:var(--tile-gap)}
+.pc-hd{background:var(--t-bg);border:0;margin-bottom:var(--tile-gap)}
+.pc-dot{background:var(--t-ink)}
+.pc-tbl thead th{background:var(--t-ink) !important;border-color:var(--t-ink) !important}
+/* Her egzersiz (alternatifiyle) bir kutucuk satırı: zemin dolgu, aralarında 2px beyaz. */
+.pc-tbl tbody:before{height:var(--tile-gap)}
+.pc-tbl td,.pc-tbl td:first-child,.pc-tbl td:last-child,.pc-tbl tr:last-child td{border:0;background:var(--t-bg)}
+.pc-tbl td.ds{background:var(--t-bg-h)}
+.pc-tbl tr.has-alt td,.pc-tbl tr.alt-row td{background:rgba(245,158,11,.09)}
+.ex-badge{background:var(--t-bg-h);color:var(--t-lbl)}
+.ex-badge.ss{background:var(--t-lime);color:var(--t-ink);border:0}
+.ex-badge.ghost{border:0}
+.ex-lnk{background:var(--t-bg-h);color:var(--t-ink);border:0}
+.ex-imgwrap{border:0}
+.bh{border-bottom-color:var(--t-ink)}
+.drill-card{border:0;background:var(--t-bg)}
+.dc-hd{border-bottom:0}
+.court-fig{border:0}
+.dc-nofig{border:0;background:var(--t-bg-h)}
+.dc-presc span{background:var(--t-bg-h);border:0}
+.empty-block{background:var(--t-bg);border:0}
+.sf{background:var(--t-bg);border:0}
+.sf-divider{background:var(--t-line)}
+.page-footer{border-top-color:var(--t-line)}
+.ft{border-top-color:var(--t-line)}`;
 /* The masthead: the product line with the date, then the team's crest, what the sheet is,
    whose it is (with `info` — position, age — under the name) and, opposite, the session's
    numbers (rptHeadStats). `titleHTML` and `statsHTML` go in as markup, `info` as text. */
@@ -19237,6 +19283,7 @@ ${RPT_BADGE_CSS}
 
 /* Page footer */
 .page-footer{font-family:'Google Sans',Arial,sans-serif;margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;text-align:center;font-size:10px;color:#94a3b8;letter-spacing:.3px}
+${RPT_TILE_CSS}
 </style></head><body>
 <table class="pg-frame"><thead><tr><td class="pg-pad"></td></tr></thead>
 <tfoot><tr><td class="pg-pad"></td></tr></tfoot>
@@ -19333,6 +19380,47 @@ function weekShareText(title,weekStart,days,athletes){
 /* The weekly sheet as a document, apart from the window it is printed in. The printout
    and the image the Share panel shows are the SAME page by construction: one builder,
    one layout, and nothing to drift out of step the next time the sheet is edited. */
+/* KUTUCUK KATMANI — hafta ve ay takvimi çıktıları (RPT_TILE_CSS'in takvim yarısı, bkz. 110).
+   Günler 2px aralıklı birleşik, köşesiz kutucuklar; seans kutusu günün zemininde beyaz bir
+   kutucuk, türünün rengi kenarlık yerine solda bir şerit (renk satır içi border-color'dan
+   gelir). Başlıktaki sayılar ve AU limon üstünde koyu; çizgi ve çubuklar koyu. */
+const RPT_TILE_CAL_CSS=RPT_TILE_VARS+`
+:root{--accent:var(--t-ink)}
+.hdr .ttl{color:var(--t-lime) !important}
+.hstat{background:rgba(255,255,255,.08);border:0}
+.hstat-v,.au-pill,.ex-no.ss{background:var(--t-lime);color:var(--t-ink)}
+table{border-spacing:var(--tile-gap)}
+.day-cell{background:var(--t-bg);border:0}
+.sess{background:#fff;border:0;border-left:4px solid;margin:var(--tile-gap)}
+.day-total,.day-notes{background:var(--t-bg-h);border:0;margin-left:var(--tile-gap);margin-right:var(--tile-gap)}
+.ex-no{background:var(--t-bg-h)}
+.mono-row{background:var(--t-bg);border:0;padding:var(--tile-gap);gap:var(--tile-gap)}
+.mono-chart{background:#fff;padding:13px}
+.mono-side{gap:var(--tile-gap)}
+.mono-stats{gap:var(--tile-gap)}
+.stat,.mono-help{background:#fff;border:0}
+.mono-big{border:0}
+.mono-h,.mono-help-line.tr-note{border-color:var(--t-line)}
+.mono-h,.ath-tbl-h{color:var(--t-ink) !important}
+.ath-tbl{border:0;border-spacing:0 var(--tile-gap)}
+.ath-tbl th{background:var(--t-ink)}
+.ath-tbl th,.lt th{color:#fff !important}
+.ath-tbl td,.ath-tbl tr:nth-child(even) td{border:0;background:var(--t-bg)}
+.load-bar-wrap{background:var(--t-bg-h);border:0}
+/* Ay */
+.cal{border-spacing:var(--tile-gap)}
+.cal thead th{background:none !important;color:var(--t-lbl) !important;border:0 !important}
+.mc{background:var(--t-bg);border:0}
+.mc.wk{background:var(--t-bg-wk)}
+.mc.out{background:none}
+.ms{background:#fff;border:0;border-left:4px solid}
+.lt{border:0;border-spacing:0 var(--tile-gap)}
+.lt th{background:var(--t-ink) !important;border-color:var(--t-ink) !important}
+.lt td{border:0;background:var(--t-bg)}
+.lt tr.sum td{background:var(--t-bg-h)}
+.subs span{background:var(--t-bg-h);border:0}
+.shr .bar{background:var(--t-bg-h);border:0}
+.lt-none{background:var(--t-bg);border:0}`;
 function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
   const dates=Array.from({length:7},(_,i)=>fmt(addD(parseD(weekStart),i)));
   /* Per-day AU loads (Mon..Sun) — through teamDailyLoadMap, the same helper the
@@ -19376,12 +19464,12 @@ function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
   const bars=rDay.map((load,i)=>{
     const h=Math.max(yOf(0)-yOf(load),0);
     const x=cGut+i*(cBarW+cGap);const y=yOf(load);
-    return`<rect x="${x}" y="${y}" width="${cBarW}" height="${h||0}" fill="#1f7cc2" rx="4" ry="4"/><text x="${x+cBarW/2}" y="${y-6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0a0b0d">${Math.round(load)}</text><text x="${x+cBarW/2}" y="${cH-4}" text-anchor="middle" font-size="10" font-weight="600" fill="#5c626c" font-family="'Google Sans',Arial,sans-serif">${dnL(i)}</text>`;
+    return`<rect x="${x}" y="${y}" width="${cBarW}" height="${h||0}" fill="#2a2b2f"/><text x="${x+cBarW/2}" y="${y-6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0a0b0d">${Math.round(load)}</text><text x="${x+cBarW/2}" y="${cH-4}" text-anchor="middle" font-size="10" font-weight="600" fill="#5c626c" font-family="'Google Sans',Arial,sans-serif">${dnL(i)}</text>`;
   }).join('');
   const meanY=chartMean>0?yOf(chartMean):0;
   const meanTx=`${L('Ort.','Mean')} ${Math.round(chartMean)} AU`;
   const meanW=meanTx.length*5.6+14;
-  const meanLine=chartMean>0?`<line x1="${cGut}" y1="${meanY}" x2="${cTotalW}" y2="${meanY}" stroke="#334155" stroke-width="1.4" stroke-dasharray="6,4" opacity="0.8"/><rect x="${cTotalW-meanW}" y="${meanY-9.5}" width="${meanW}" height="17" rx="5" fill="#f4f5f7" stroke="#cbd5e1" stroke-width="1"/><text x="${cTotalW-meanW/2}" y="${meanY+2.5}" text-anchor="middle" font-size="9" fill="#3b4252" font-weight="700" font-family="'Google Sans',Arial,sans-serif">${meanTx}</text>`:'';
+  const meanLine=chartMean>0?`<line x1="${cGut}" y1="${meanY}" x2="${cTotalW}" y2="${meanY}" stroke="#334155" stroke-width="1.4" stroke-dasharray="6,4" opacity="0.8"/><rect x="${cTotalW-meanW}" y="${meanY-9.5}" width="${meanW}" height="17" fill="#f1f1f3"/><text x="${cTotalW-meanW/2}" y="${meanY+2.5}" text-anchor="middle" font-size="9" fill="#3b4252" font-weight="700" font-family="'Google Sans',Arial,sans-serif">${meanTx}</text>`:'';
   const chartSvg=`<svg viewBox="0 0 ${cTotalW} ${cH}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;max-height:190px">${grid}${bars}${meanLine}</svg>`;
   // Monotony flag
   const mF=!monotony?{c:'#8b9099',t:'—'}:monotony>2?{c:'#ff6b5b',t:L('YÜKSEK','HIGH')}:monotony>=1.5?{c:'#f59e0b',t:L('İZLE','WATCH')}:monotony>=1?{c:'#1f7cc2',t:L('NORMAL','NORMAL')}:{c:'#5b8cff',t:L('DÜŞÜK','LOW')};
@@ -19579,6 +19667,7 @@ table{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}
 .load-bar-wrap{background:var(--bg2);border:1px solid var(--border);height:10px;border-radius:5px;overflow:hidden;position:relative}
 .load-bar{height:100%;background:var(--accent);border-radius:2px}
 .footer{margin-top:10px;text-align:center;font-family:'Google Sans',Arial,sans-serif;font-size:8px;color:var(--dim);letter-spacing:.06em}
+${RPT_TILE_CAL_CSS}
 </style></head><body>
 <div class="fit">
 <div class="hdr">
@@ -19914,6 +20003,7 @@ body{font-family:'Google Sans',Arial,sans-serif;font-size:10px;color:var(--text)
 .lt tr.sum td{background:var(--bg2);font-weight:600}
 .lt-none{border:1px dashed var(--border2);border-radius:2px;padding:30px;text-align:center;color:var(--muted);font-size:11px}
 .lt-foot{margin-top:8px;font-size:8.5px;color:var(--dim);line-height:1.5}
+${RPT_TILE_CAL_CSS}
 </style></head><body>
 <section class="pg fit">
 ${hdr(`${monthName} · ${L('Aylık plan','Monthly plan')}`)}
@@ -58752,6 +58842,7 @@ ${RPT_BADGE_CSS}
 .print-bar button{background:var(--accent);color:#fff;border:none;padding:7px 16px;border-radius:2px;font-weight:600;cursor:pointer;margin:0 4px;font-size:12.5px}
 .print-bar button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
 @media print{.print-bar,.scr-sp{display:none}}
+${RPT_TILE_CSS}
 </style></head><body>
 <div class="print-bar">${L('Program hazır','The programme is ready')} · <button onclick="window.print()">${L('Yazdır / PDF','Print / Save as PDF')}</button> <button class="sec" onclick="window.close()">${L('Kapat','Close')}</button></div>
 <div class="scr-sp" style="height:66px"></div>

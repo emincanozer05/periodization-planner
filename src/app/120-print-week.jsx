@@ -78,6 +78,47 @@ function weekShareText(title,weekStart,days,athletes){
 /* The weekly sheet as a document, apart from the window it is printed in. The printout
    and the image the Share panel shows are the SAME page by construction: one builder,
    one layout, and nothing to drift out of step the next time the sheet is edited. */
+/* KUTUCUK KATMANI — hafta ve ay takvimi çıktıları (RPT_TILE_CSS'in takvim yarısı, bkz. 110).
+   Günler 2px aralıklı birleşik, köşesiz kutucuklar; seans kutusu günün zemininde beyaz bir
+   kutucuk, türünün rengi kenarlık yerine solda bir şerit (renk satır içi border-color'dan
+   gelir). Başlıktaki sayılar ve AU limon üstünde koyu; çizgi ve çubuklar koyu. */
+const RPT_TILE_CAL_CSS=RPT_TILE_VARS+`
+:root{--accent:var(--t-ink)}
+.hdr .ttl{color:var(--t-lime) !important}
+.hstat{background:rgba(255,255,255,.08);border:0}
+.hstat-v,.au-pill,.ex-no.ss{background:var(--t-lime);color:var(--t-ink)}
+table{border-spacing:var(--tile-gap)}
+.day-cell{background:var(--t-bg);border:0}
+.sess{background:#fff;border:0;border-left:4px solid;margin:var(--tile-gap)}
+.day-total,.day-notes{background:var(--t-bg-h);border:0;margin-left:var(--tile-gap);margin-right:var(--tile-gap)}
+.ex-no{background:var(--t-bg-h)}
+.mono-row{background:var(--t-bg);border:0;padding:var(--tile-gap);gap:var(--tile-gap)}
+.mono-chart{background:#fff;padding:13px}
+.mono-side{gap:var(--tile-gap)}
+.mono-stats{gap:var(--tile-gap)}
+.stat,.mono-help{background:#fff;border:0}
+.mono-big{border:0}
+.mono-h,.mono-help-line.tr-note{border-color:var(--t-line)}
+.mono-h,.ath-tbl-h{color:var(--t-ink) !important}
+.ath-tbl{border:0;border-spacing:0 var(--tile-gap)}
+.ath-tbl th{background:var(--t-ink)}
+.ath-tbl th,.lt th{color:#fff !important}
+.ath-tbl td,.ath-tbl tr:nth-child(even) td{border:0;background:var(--t-bg)}
+.load-bar-wrap{background:var(--t-bg-h);border:0}
+/* Ay */
+.cal{border-spacing:var(--tile-gap)}
+.cal thead th{background:none !important;color:var(--t-lbl) !important;border:0 !important}
+.mc{background:var(--t-bg);border:0}
+.mc.wk{background:var(--t-bg-wk)}
+.mc.out{background:none}
+.ms{background:#fff;border:0;border-left:4px solid}
+.lt{border:0;border-spacing:0 var(--tile-gap)}
+.lt th{background:var(--t-ink) !important;border-color:var(--t-ink) !important}
+.lt td{border:0;background:var(--t-bg)}
+.lt tr.sum td{background:var(--t-bg-h)}
+.subs span{background:var(--t-bg-h);border:0}
+.shr .bar{background:var(--t-bg-h);border:0}
+.lt-none{background:var(--t-bg);border:0}`;
 function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
   const dates=Array.from({length:7},(_,i)=>fmt(addD(parseD(weekStart),i)));
   /* Per-day AU loads (Mon..Sun) — through teamDailyLoadMap, the same helper the
@@ -121,12 +162,12 @@ function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
   const bars=rDay.map((load,i)=>{
     const h=Math.max(yOf(0)-yOf(load),0);
     const x=cGut+i*(cBarW+cGap);const y=yOf(load);
-    return`<rect x="${x}" y="${y}" width="${cBarW}" height="${h||0}" fill="#1f7cc2" rx="4" ry="4"/><text x="${x+cBarW/2}" y="${y-6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0a0b0d">${Math.round(load)}</text><text x="${x+cBarW/2}" y="${cH-4}" text-anchor="middle" font-size="10" font-weight="600" fill="#5c626c" font-family="'Google Sans',Arial,sans-serif">${dnL(i)}</text>`;
+    return`<rect x="${x}" y="${y}" width="${cBarW}" height="${h||0}" fill="#2a2b2f"/><text x="${x+cBarW/2}" y="${y-6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0a0b0d">${Math.round(load)}</text><text x="${x+cBarW/2}" y="${cH-4}" text-anchor="middle" font-size="10" font-weight="600" fill="#5c626c" font-family="'Google Sans',Arial,sans-serif">${dnL(i)}</text>`;
   }).join('');
   const meanY=chartMean>0?yOf(chartMean):0;
   const meanTx=`${L('Ort.','Mean')} ${Math.round(chartMean)} AU`;
   const meanW=meanTx.length*5.6+14;
-  const meanLine=chartMean>0?`<line x1="${cGut}" y1="${meanY}" x2="${cTotalW}" y2="${meanY}" stroke="#334155" stroke-width="1.4" stroke-dasharray="6,4" opacity="0.8"/><rect x="${cTotalW-meanW}" y="${meanY-9.5}" width="${meanW}" height="17" rx="5" fill="#f4f5f7" stroke="#cbd5e1" stroke-width="1"/><text x="${cTotalW-meanW/2}" y="${meanY+2.5}" text-anchor="middle" font-size="9" fill="#3b4252" font-weight="700" font-family="'Google Sans',Arial,sans-serif">${meanTx}</text>`:'';
+  const meanLine=chartMean>0?`<line x1="${cGut}" y1="${meanY}" x2="${cTotalW}" y2="${meanY}" stroke="#334155" stroke-width="1.4" stroke-dasharray="6,4" opacity="0.8"/><rect x="${cTotalW-meanW}" y="${meanY-9.5}" width="${meanW}" height="17" fill="#f1f1f3"/><text x="${cTotalW-meanW/2}" y="${meanY+2.5}" text-anchor="middle" font-size="9" fill="#3b4252" font-weight="700" font-family="'Google Sans',Arial,sans-serif">${meanTx}</text>`:'';
   const chartSvg=`<svg viewBox="0 0 ${cTotalW} ${cH}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;max-height:190px">${grid}${bars}${meanLine}</svg>`;
   // Monotony flag
   const mF=!monotony?{c:'#8b9099',t:'—'}:monotony>2?{c:'#ff6b5b',t:L('YÜKSEK','HIGH')}:monotony>=1.5?{c:'#f59e0b',t:L('İZLE','WATCH')}:monotony>=1?{c:'#1f7cc2',t:L('NORMAL','NORMAL')}:{c:'#5b8cff',t:L('DÜŞÜK','LOW')};
@@ -324,6 +365,7 @@ table{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}
 .load-bar-wrap{background:var(--bg2);border:1px solid var(--border);height:10px;border-radius:5px;overflow:hidden;position:relative}
 .load-bar{height:100%;background:var(--accent);border-radius:2px}
 .footer{margin-top:10px;text-align:center;font-family:'Google Sans',Arial,sans-serif;font-size:8px;color:var(--dim);letter-spacing:.06em}
+${RPT_TILE_CAL_CSS}
 </style></head><body>
 <div class="fit">
 <div class="hdr">

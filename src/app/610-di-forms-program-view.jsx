@@ -605,6 +605,7 @@ ${RPT_BADGE_CSS}
 .print-bar button{background:var(--accent);color:#fff;border:none;padding:7px 16px;border-radius:2px;font-weight:600;cursor:pointer;margin:0 4px;font-size:12.5px}
 .print-bar button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
 @media print{.print-bar,.scr-sp{display:none}}
+${RPT_TILE_CSS}
 </style></head><body>
 <div class="print-bar">${L('Program hazır','The programme is ready')} · <button onclick="window.print()">${L('Yazdır / PDF','Print / Save as PDF')}</button> <button class="sec" onclick="window.close()">${L('Kapat','Close')}</button></div>
 <div class="scr-sp" style="height:66px"></div>

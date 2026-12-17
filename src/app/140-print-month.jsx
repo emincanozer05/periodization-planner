@@ -167,6 +167,7 @@ body{font-family:'Google Sans',Arial,sans-serif;font-size:10px;color:var(--text)
 .lt tr.sum td{background:var(--bg2);font-weight:600}
 .lt-none{border:1px dashed var(--border2);border-radius:2px;padding:30px;text-align:center;color:var(--muted);font-size:11px}
 .lt-foot{margin-top:8px;font-size:8.5px;color:var(--dim);line-height:1.5}
+${RPT_TILE_CAL_CSS}
 </style></head><body>
 <section class="pg fit">
 ${hdr(`${monthName} · ${L('Aylık plan','Monthly plan')}`)}
