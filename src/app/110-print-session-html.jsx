@@ -78,13 +78,24 @@ const RPT_PHASE_CSS=`.pc-card{margin-bottom:12px}
 .pc-hd{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#f2f4f6;border:1px solid #e3e7eb;margin-bottom:8px;break-after:avoid;page-break-after:avoid}
 .pc-dot{flex:none;width:3px;height:20px;background:#1f7cc2}
 .pc-t{font-size:15px;font-weight:800;letter-spacing:-.005em;color:#0a0b0d}
-.pc-tbl{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #dfe3e8}
+.pc-tbl{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:0}
 .pc-tbl thead{display:table-header-group}
 /* White column names on the dark head: the shared print layer (KX_PRINT) paints every
    thead light blue with !important, so this table's head answers in kind. */
 .pc-tbl thead th{background:#1e2124 !important;color:#fff !important;border-color:#1e2124 !important;font-size:10px;font-weight:600;letter-spacing:.02em;padding:7px 6px;text-align:center}
 .pc-tbl td{padding:6px;text-align:center;vertical-align:middle;border-top:1px solid #e3e7eb;font-size:10.5px;color:#3b4252;background:#fff}
-.pc-tbl tbody tr:first-child td{border-top:0}
+/* One printable box per exercise, including its optional alternative. */
+.pc-tbl tbody{break-inside:avoid;page-break-inside:avoid}
+.pc-tbl tbody:before{content:"";display:table-row;height:6px}
+.pc-tbl td{overflow-wrap:anywhere;border-top:1px solid #bfcddb}
+.pc-tbl td:first-child{border-left:3px solid #1f7cc2}
+.pc-tbl td:last-child{border-right:1px solid #bfcddb}
+.pc-tbl tr:first-child td:first-child{border-top-left-radius:7px}
+.pc-tbl tr:first-child td:last-child{border-top-right-radius:7px}
+.pc-tbl tr:last-child td{border-bottom:1px solid #bfcddb}
+.pc-tbl tr:last-child td:first-child{border-bottom-left-radius:7px}
+.pc-tbl tr:last-child td:last-child{border-bottom-right-radius:7px}
+.pc-tbl td.ds{background:#edf5fc}
 .pc-tbl tr{break-inside:avoid;page-break-inside:avoid}
 .pc-tbl th.n,.pc-tbl td.n{width:5%;color:#0a0b0d;font-weight:800;font-size:12px}
 .pc-tbl th.ex,.pc-tbl td.ex{width:38%;text-align:left}
@@ -97,7 +108,7 @@ const RPT_PHASE_CSS=`.pc-card{margin-bottom:12px}
 .pc-nm{font-size:12px;font-weight:700;color:#0a0b0d}
 .pc-why{font-size:10px;color:#3b4252;line-height:1.4}
 .pc-why+.pc-why{margin-top:2px}
-.pc-tbl td.ds b{font-size:12px;color:#0a0b0d;white-space:nowrap}
+.pc-tbl td.ds b{font-size:12px;color:#0a0b0d}
 .pc-tbl td.ds s{color:#8b9099}
 .pc-dd{font-size:9.5px;color:#5c626c;margin-top:2px}`;
 /* The # column's badges (a superset's A1 in green, a plain number in grey) and the amber
@@ -221,7 +232,7 @@ function rptPhaseCard(title,tag,rowsHTML){
   const t=String(title||'').trim();
   return`<div class="pc-card">${t?`<div class="pc-hd"><span class="pc-dot"></span><span class="pc-t">${escHTML(t)}</span></div>`:''}
     <table class="pc-tbl"><thead><tr><th class="n">#</th><th class="ex">${L('Egzersiz','Exercise')}</th><th class="ds">${L('Set × Tekrar','Sets × Reps')}</th>
-      <th>${L('Yük','Load')}</th><th>${L('Tempo','Tempo')}</th><th>RPE</th><th>${L('Dinlenme','Rest')}</th><th class="nt">${L('Not','Note')}</th></tr></thead><tbody>${rowsHTML}</tbody></table></div>`;
+      <th>${L('Yük','Load')}</th><th>${L('Tempo','Tempo')}</th><th>RPE</th><th>${L('Dinlenme','Rest')}</th><th class="nt">${L('Not','Note')}</th></tr></thead>${rowsHTML.map(row=>`<tbody>${row}</tbody>`).join('')}</table></div>`;
 }
 /* Best-effort volume summary for the printed program's "Training Volume" line — total
    sets and reps are exact sums of what the coach typed; total load is a tonnage estimate
@@ -347,7 +358,7 @@ function buildSessionHTMLDoc(title,subtitle,sessions,opts){
         <td class="nt">${rptNoteCell(notes,e.name,e.pattern)}</td>
       </tr>${altRow}`);
     });
-    return cards.map(c=>rptPhaseCard(c.title,c.tag,c.rows.join(''))).join('');
+    return cards.map(c=>rptPhaseCard(c.title,c.tag,c.rows)).join('');
   };
   /* A ball-practice block does not go in a table. What a coach needs off the sheet at the
      side of a court is the picture — so each drill prints as a card: the diagram at the

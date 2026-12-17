@@ -579,7 +579,7 @@ function printDiProgram({ath,date,title,rows,pct,time,duration,focus,rpe,withIma
         <td class="ds">${d}${r.distance?`<div class="pc-dd">${esc(r.distance)}</div>`:''}</td>
         <td>${esc(r.load)||'—'}</td><td>${esc(r.tempo)||'—'}</td><td>${esc(r.rpe)||'—'}</td><td>${esc(r.rest)||'—'}</td>
         <td class="nt">${rptNoteCell(String(r.why||'').split('\n'),r.name,r.pattern)}</td></tr>${alRow}`;
-    }).join('');
+    });
     return rptPhaseCard(bl.title,bl.tag,trs);
   }).join('');
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)} — ${esc(a.name||'')}</title>
