@@ -90,7 +90,7 @@ function loadApp() {
     'DI_ADJ_BANDS', 'DI_SET_FLOOR', 'DI_REP_FLOOR', 'DI_RD_REDUCE', 'DI_RD_REVIEW',
     'DI_PAIN_BLOCK', 'DI_MIN_PER_EX', 'DI_SIM_SELF', 'DI_SIM_PEER', 'DI_TIER_CAPS',
     'IV_PATTERNS', 'fmt', 'addD', 'parseD', 'recNum',
-    'aiKeyOf', 'aiByokSave', 'aiByokGet', 'aiByokAsk', 'asAiEngine', 'migrate', 'diPain', 'diFlag', 'blkPhases', 'exPhase', 'blkPhaseLbl', 'buildIndivPlan', 'planToSession',
+    'aiKeyOf', 'aiByokSave', 'aiByokGet', 'aiByokAsk', 'aiByokAskFallback', 'asAiEngine', 'migrate', 'diPain', 'diFlag', 'blkPhases', 'exPhase', 'blkPhaseLbl', 'buildIndivPlan', 'planToSession',
     'geminiListModels', 'diWriteReviews', 'diManualProgram', 'diMovePatterns', 'diPickTags', 'buildSessionHTMLDoc', 'rememberExerciseLink', 'libLinkOf', 'setLibItems', 'registerLibLink', 'diMovePhases', 'diReadReview',
     'atpClassify', 'atpExposure', 'atpSnapshot', 'atpRead', 'ATP_QUALITIES', 'ATP_GROUPS', 'ATP_JOINTS', 'ATP_JOINT_ROWS', 'L', 'painRegionEn', 'monthFocusLoad', 'buildMonthHTMLDoc', 'MODELS', 'phaseModel', 'modelOf', 'defWeek', 'exDesc', 'descI18nFor', 'descLangOf', 'indivSig', 'exLibraryEntries', 'exLibraryPDF', 'exPicture', 'EXPDF_IMG', 'exLibraryDescriptions', 'syncCompetitions', 'merge3', 'mergeCloud', 'backfillMatchesFromComps', 'compRowToSesPatch', 'diCompetition', 'diBrief', 'DN', 'MN', 'exLibraryText', 'IV_PATTERNS', 'exLibraryNote', 'ctLabelIn', 'exPatternOf', 'diMovePatterns', 'DI_MOVE_PATTERNS', 'diMoveIdOf', 'ATP_HIGH_MAX', 'atpT', 'athACWR', 'athDayLoad', 'acwrZoneOf', 'loadWindows', 'athLoadWindows', 'athFirstLoad', 'firstLoadKey', 'diVolumeAdj', 'DI_INTENSITY',
     'nightSleepMin', 'athLatestTests', 'scRead', 'SC_TECH', 'weekMono', 'athWeekLoads', 'cardCol', 'CARD_COLORS', 'CardColorMenu', 'sesTypeColor', 'sesCardColor', 'SPRESETS',
@@ -587,6 +587,38 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     let er = null;
     try { await A.aiByokAsk({ p: 'anthropic', key: 'bad', model: 'claude-sonnet-5-5' }, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { er = err; }
     check('geçersiz anahtar koçun okuyacağı bir hatayla dönüyor', er && er.byok && er.status === 401 && /Anthropic/.test(er.message), er && er.message);
+    // Google 429: "billing" dese de bakiye değil kota; sınır 0 ise açıkça söylenir ve daha hafif modele geçilir
+    const g429 = { error: { code: 429, status: 'RESOURCE_EXHAUSTED',
+      message: 'You exceeded your current quota, please check your plan and billing details. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-3.8-flash',
+      details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] },
+                { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '31s' }] } };
+    const tried = [];
+    global.fetch = async url => { const id = /models\/([^:]+):/.exec(String(url))[1]; tried.push(id);
+      if (id === 'gemini-3.8-flash') return { ok: false, status: 429, json: async () => g429 };
+      return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'Merhaba' }] } }] }) }; };
+    const gc = { p: 'gemini', key: 'AQ.x', model: 'gemini-3.8-flash' };
+    let ge = null;
+    try { await A.aiByokAsk(gc, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { ge = err; }
+    check('Google 429 kota olarak sınıflanıyor, "bakiye yok" denmiyor; sınır 0 açıkça söyleniyor',
+      ge && ge.kind === 'quota' && ge.quota.zero && ge.quota.free && ge.quota.retry === 31 && /sınır 0|limit 0/.test(ge.message) && !/bakiye|out of credit/.test(ge.message), ge && ge.message);
+    tried.length = 0;
+    const fr = await A.aiByokAskFallback(gc, 's', [{ role: 'user', content: 'x' }], {});
+    check('kota dolunca aynı anahtarla daha hafif Gemini modeline geçiliyor ve bildiriliyor',
+      fr.text === 'Merhaba' && fr.model === 'gemini-3.5-flash-lite' && fr.fellBack && fr.fellBack.kind === 'quota' && tried.join() === 'gemini-3.8-flash,gemini-3.5-flash-lite', JSON.stringify({ tried, m: fr.model }));
+    tried.length = 0;
+    global.fetch = async url => { tried.push(String(url)); return { ok: false, status: 400, json: async () => ({ error: { message: 'API key not valid. Please pass a valid API key.' } }) }; };
+    let ae = null;
+    try { await A.aiByokAskFallback(gc, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { ae = err; }
+    check('geçersiz anahtarda yedek model denenmiyor', ae && ae.kind === 'auth' && tried.length === 1, JSON.stringify(tried));
+    global.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'Rate limit', type: 'tokens', code: 'rate_limit_exceeded' } }) });
+    tried.length = 0;
+    let oe = null;
+    try { await A.aiByokAskFallback({ p: 'openai', key: 'k', model: 'gpt-5' }, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { oe = err; }
+    check('OpenAI\'da model kendiliğinden değiştirilmiyor', oe && oe.kind === 'quota', oe && oe.message);
+    global.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'You exceeded your current quota', code: 'insufficient_quota' } }) });
+    let be = null;
+    try { await A.aiByokAsk({ p: 'openai', key: 'k', model: 'gpt-5' }, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { be = err; }
+    check('OpenAI insufficient_quota bakiye olarak söyleniyor', be && be.kind === 'billing', be && be.message);
     A.aiByokSave('coach1', null);
     check('bağlantıyı kesince sunucuya dönülüyor', A.aiByokGet('coach1') === null && A.asAiEngine(null).p === 'gemini');
   }

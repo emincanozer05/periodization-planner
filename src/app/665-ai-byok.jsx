@@ -66,28 +66,58 @@ const aiByokLabel=c=>{if(!c)return'';const P=AI_BYOK_PROVIDERS[c.p];
   const m=(P.models||[]).find(x=>x.id===c.model);const l=c.label||(m&&m.label)||c.model;
   return l===c.model&&!l.toLowerCase().startsWith(P.label.toLowerCase())?`${P.label} ${l}`:l;};
 
-/* ---- Hatalar: koçun okuyacağı dille, `byok` işaretiyle -------------------------------- */
-function aiByokError(p,status,msg){
+/* ---- Hatalar: koçun okuyacağı dille, `byok` işaretiyle --------------------------------
+   429 bir KOTA hatasıdır, bakiye değil: Google'ın 429 mesajı "check your plan and billing"
+   dese de asıl bilgi `details` içindedir: hangi kota (günlük / dakikalık, ücretsiz katman),
+   sınırı (0 ise bu model bu projede hiç açık değil) ve ne kadar sonra yeniden denenebileceği.
+   `err` sağlayıcının JSON'daki `error` nesnesi (yoksa düz metin). */
+function aiByokQuota(err,msg){
+  const d=(err&&typeof err==='object'&&Array.isArray(err.details))?err.details:[];
+  const ids=[];let retry=null;
+  d.forEach(x=>{
+    if(!x||typeof x!=='object')return;
+    (x.violations||[]).forEach(v=>{if(v&&(v.quotaId||v.quotaMetric))ids.push(String(v.quotaId||v.quotaMetric));});
+    if(x.retryDelay!=null){const n=parseFloat(String(x.retryDelay));if(isFinite(n))retry=Math.ceil(n);}
+  });
+  const all=ids.join(' ')+' '+msg;
+  return{
+    zero:/limit:\s*0\b/i.test(msg),
+    day:/PerDay|per[_ ]?day|daily/i.test(all),
+    minute:/PerMinute|per[_ ]?minute/i.test(all),
+    free:/free[_ ]?tier/i.test(all),
+    retry:retry==null?((/retry in ([\d.]+)\s*s/i.exec(msg)||[])[1]?Math.ceil(parseFloat(/retry in ([\d.]+)\s*s/i.exec(msg)[1])):null):retry,
+  };
+}
+function aiByokError(p,status,msg,err,model){
   const who=(AI_BYOK_PROVIDERS[p]||{}).vendor||p;
   const m=String(msg||'').slice(0,240);
-  let t;
-  if(status===401||status===403||/api[_ ]?key|invalid.*key|unauthori[sz]ed|permission/i.test(m)&&status<500)
-    t=L(`${who} anahtarı reddetti (${status}). Anahtarı ve modele erişimini kontrol et.`,`${who} rejected the key (${status}). Check the key and its model access.`);
-  else if(status===402||/credit|balance|billing|insufficient_quota|payment/i.test(m))
-    t=L(`${who} hesabında bakiye ya da kota yok.`,`${who} account has no credit or quota left.`)+(m?' — '+m:'');
-  else if(status===429)t=L(`${who} kullanım sınırına ulaşıldı (429). Biraz sonra yeniden dene.`,`${who} rate limit reached (429). Try again later.`);
-  else if(status===404)t=L(`${who} bu modeli bulamadı (404). Ayarlardan başka bir model seç.`,`${who} could not find this model (404). Pick another model in Settings.`);
-  else if(status===0)t=L('Ağ hatası — internet bağlantını kontrol et.','Network error — check your connection.');
+  const code=String((err&&typeof err==='object'&&(err.code||err.type))||'');
+  const mdl=model?` (${model})`:'';
+  let t,kind='other',q=null;
+  if(status===401||status===403||/api[_ ]?key|invalid.*key|unauthori[sz]ed|permission/i.test(m)&&status<500){kind='auth';
+    t=L(`${who} anahtarı reddetti (${status}). Anahtarı ve modele erişimini kontrol et.`,`${who} rejected the key (${status}). Check the key and its model access.`);}
+  else if(status===402||code==='insufficient_quota'||(status!==429&&/credit balance|insufficient.*(credit|balance|funds)|payment required/i.test(m))){kind='billing';
+    t=L(`${who} hesabında bakiye yok. Sağlayıcının faturalandırma sayfasından bakiye yükle.`,`${who} account is out of credit. Add credit on the provider's billing page.`);}
+  else if(status===429){kind='quota';q=aiByokQuota(err,m);
+    const wait=q.retry!=null?L(` ${q.retry} sn sonra yeniden dene.`,` Try again in ${q.retry} s.`):'';
+    if(q.zero)t=L(`${who}: bu modelin${mdl} bu anahtarın projesinde kotası yok (sınır 0)${q.free?' — ücretsiz katmanda açık değil':''}. Başka bir model seç ya da projede faturalandırmayı aç.`,
+      `${who}: this model${mdl} has no quota on this key's project (limit 0)${q.free?' — not available on the free tier':''}. Pick another model or enable billing on the project.`);
+    else if(q.day)t=L(`${who}: bu modelin${mdl} günlük kotası doldu. Yarın yenilenir; o zamana kadar başka bir model seç.`,`${who}: the daily quota for this model${mdl} is used up. It resets tomorrow; pick another model meanwhile.`);
+    else if(q.minute)t=L(`${who}: dakikalık istek sınırı doldu${mdl}.`,`${who}: per-minute request limit reached${mdl}.`)+(wait||L(' Biraz sonra yeniden dene.',' Try again shortly.'));
+    else t=L(`${who}: kullanım kotası doldu (429)${mdl}.`,`${who}: usage quota reached (429)${mdl}.`)+(wait||L(' Biraz sonra yeniden dene ya da başka bir model seç.',' Try again later or pick another model.'));}
+  else if(status===404){kind='model';t=L(`${who} bu modeli bulamadı (404)${mdl}. Ayarlardan başka bir model seç.`,`${who} could not find this model (404)${mdl}. Pick another model in Settings.`);}
+  else if(status===0){kind='net';t=L('Ağ hatası — internet bağlantını kontrol et.','Network error — check your connection.');}
   else t=`${who} ${status}`+(m?': '+m:'');
-  return Object.assign(new Error(t),{byok:true,status,code:'BYOK_'+(status||'NET')});
+  return Object.assign(new Error(t),{byok:true,status,kind,quota:q,detail:m,code:'BYOK_'+(status||'NET')});
 }
-async function aiByokFetch(p,url,init){
+async function aiByokFetch(p,url,init,model){
   let r;
   try{r=await fetch(url,init);}
   catch(e){if(init&&init.signal&&init.signal.aborted)throw e;throw aiByokError(p,0,'');}
   if(!r.ok){
-    let msg='';try{const j=await r.json();msg=(j&&j.error&&(j.error.message||(typeof j.error==='string'?j.error:'')))||(j&&j.message)||'';}catch(e){}
-    throw aiByokError(p,r.status,msg);
+    let msg='',err=null;
+    try{const j=await r.json();err=j&&j.error;msg=(err&&(err.message||(typeof err==='string'?err:'')))||(j&&j.message)||'';}catch(e){}
+    throw aiByokError(p,r.status,msg,err,model);
   }
   return r;
 }
@@ -131,7 +161,7 @@ async function aiByokAsk(c,system,messages,opts){
     const body={model:c.model,max_tokens:max,system,messages:msgs};
     if(o.temperature!=null)body.temperature=o.temperature;
     if(stream)body.stream=true;
-    const r=await aiByokFetch(c.p,'https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:aiByokHeaders(c),body:JSON.stringify(body)});
+    const r=await aiByokFetch(c.p,'https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:aiByokHeaders(c),body:JSON.stringify(body)},c.model);
     if(stream){await aiByokSSE(r.body,ev=>{
         if(ev.type==='error')throw aiByokError(c.p,500,ev.error&&ev.error.message);
         if(ev.delta&&ev.delta.type==='text_delta')push(ev.delta.text);});}
@@ -142,7 +172,7 @@ async function aiByokAsk(c,system,messages,opts){
       generationConfig:{maxOutputTokens:Math.max(max,8192),...(o.temperature!=null?{temperature:o.temperature}:{})}};
     const base='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model);
     const r=await aiByokFetch(c.p,base+(stream?':streamGenerateContent?alt=sse':':generateContent'),
-      {method:'POST',signal:o.signal,headers:aiByokHeaders(c),body:JSON.stringify(body)});
+      {method:'POST',signal:o.signal,headers:aiByokHeaders(c),body:JSON.stringify(body)},c.model);
     const take=j=>(((j.candidates||[])[0]||{}).content||{}).parts||[];
     if(stream)await aiByokSSE(r.body,j=>take(j).forEach(p=>{if(!p.thought)push(p.text);}));
     else{const j=await r.json();text=take(j).filter(p=>!p.thought).map(p=>p.text||'').join('');
@@ -153,15 +183,37 @@ async function aiByokAsk(c,system,messages,opts){
       if(aiByokReasoning(c.model))body.reasoning_effort='low';else if(o.temperature!=null)body.temperature=o.temperature;}
     else{body.max_tokens=max;if(o.temperature!=null)body.temperature=o.temperature;}
     if(stream)body.stream=true;
-    const r=await aiByokFetch(c.p,AI_BYOK_OPENAI_BASE[c.p]+'/chat/completions',{method:'POST',signal:o.signal,headers:aiByokHeaders(c),body:JSON.stringify(body)});
+    const r=await aiByokFetch(c.p,AI_BYOK_OPENAI_BASE[c.p]+'/chat/completions',{method:'POST',signal:o.signal,headers:aiByokHeaders(c),body:JSON.stringify(body)},c.model);
     if(stream)await aiByokSSE(r.body,j=>{if(j.error)throw aiByokError(c.p,500,j.error.message);
       const d=((j.choices||[])[0]||{}).delta;if(d&&typeof d.content==='string')push(d.content);});
     else{const j=await r.json();const m=((j.choices||[])[0]||{}).message;text=(m&&typeof m.content==='string')?m.content:'';}
   }
   text=String(text||'').trim();
   if(!text)throw Object.assign(new Error(L('Model boş yanıt döndürdü — tekrar dene.','The model returned an empty reply — try again.')),{byok:true,code:'BYOK_EMPTY'});
-  return{text};
+  return{text,model:c.model};
 }
+
+/* Kota dolunca (429) ya da model bu anahtarda yoksa (404) aynı anahtarla daha hafif bir Gemini
+   modeli denenir: yeni modellerin ücretsiz kotası çoğu zaman 0'dır, Flash-Lite ve önceki nesil
+   Flash ise genelde açıktır. Anahtar, ağ ya da bakiye hatasında zincir hemen durur; başka bir
+   sağlayıcıya asla geçilmez. Dönen `model` yanıtı gerçekten yazan modeldir, `fellBack` ilk
+   modelin hatasıdır (ekran söyler). Yalnız Gemini'de: öbür sağlayıcılarda model seçimi ücreti
+   değiştirir, koç seçmeden değiştirilmez. */
+const AI_BYOK_GEMINI_FALLBACK=['gemini-3.5-flash-lite','gemini-2.5-flash'];
+const aiByokChain=c=>c.p!=='gemini'?[c.model]:[...new Set([c.model,...AI_BYOK_GEMINI_FALLBACK])].slice(0,3);
+async function aiByokAskFallback(c,system,messages,opts){
+  const o=opts||{};let first=null;
+  for(const id of aiByokChain(c)){
+    if(o.signal&&o.signal.aborted)throw new Error('ABORTED');
+    try{const r=await aiByokAsk({...c,model:id},system,messages,o);return{...r,fellBack:id===c.model?null:first};}
+    catch(e){
+      if(!(e&&e.byok&&(e.kind==='quota'||e.kind==='model')))throw first&&e&&e.byok&&e.kind!=='net'?first:e;
+      if(!first)first=e;
+    }
+  }
+  throw first;
+}
+const aiByokModelLabel=(p,id)=>{const m=((AI_BYOK_PROVIDERS[p]||{}).models||[]).find(x=>x.id===id);return(m&&m.label)||id;};
 
 /* Anahtarın çağırabildiği metin modelleri, sağlayıcının kendisinden. Aynı çağrı anahtarı da
    doğrular: geçersizse aiByokError fırlar. [{id,label}] */

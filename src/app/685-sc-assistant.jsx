@@ -1033,7 +1033,8 @@ const asGeminiLabel=id=>{const m=GEMINI_SEED_MODELS.find(x=>x.id===id);return(m&
 async function asAsk(ai,system,facts){
   const e=asAiEngine(ai);
   const msgs=[{role:'user',content:'FACTS (JSON):\n'+JSON.stringify(facts)}];
-  if(e.p==='byok')return{text:(await aiByokAsk(e.conn,system,msgs,{maxTokens:3000,temperature:0.4})).text,label:e.label};
+  if(e.p==='byok'){const r=await aiByokAskFallback(e.conn,system,msgs,{maxTokens:3000,temperature:0.4});
+    return{text:r.text,label:r.fellBack?aiByokModelLabel(e.conn.p,r.model):e.label};}
   if(e.p==='anthropic')return{text:await askCoach(e.key,e.model,system,msgs,{maxTokens:3000,effort:'low'}),label:e.label};
   const r=await askGeminiFallback(e.model,system,msgs,{maxTokens:2000,temperature:0.4});
   return{text:r.text,label:asGeminiLabel(r.model)};
@@ -1667,9 +1668,9 @@ function AsModelConnect({user}){
     const m=all.find(x=>x.id===id);setErr('');setTest('');
     try{aiByokSave(uid,{...conn,model:id,label:(m&&m.label)||''});}catch(e){setErr(String(e.message||e));}};
   const tryIt=()=>{if(!conn)return;setTest('');
-    run('test',async signal=>{const r=await aiByokAsk(conn,'You are a strength & conditioning assistant. Answer in one short sentence.',
+    run('test',async signal=>{const r=await aiByokAskFallback(conn,'You are a strength & conditioning assistant. Answer in one short sentence.',
       [{role:'user',content:L('Merhaba! Bağlantı çalışıyor mu? Türkçe tek cümleyle yanıtla.','Hello! Is the connection working? Reply in one short sentence.')}],{maxTokens:1024,signal});
-      setTest(r.text.slice(0,300));});};
+      setTest(r.fellBack?{text:r.text.slice(0,300),why:r.fellBack.message,model:r.model}:{text:r.text.slice(0,300)});});};
   const cut=()=>{if(ctrl.current)ctrl.current.abort();try{aiByokSave(uid,null);}catch(e){}setModels(null);setTest('');setErr('');};
   const P=conn&&AI_BYOK_PROVIDERS[conn.p];
   const opts=conn?(()=>{const live=models&&models.p===conn.p?models.list:null;const base=live&&live.length?live:P.models;
@@ -1717,7 +1718,11 @@ function AsModelConnect({user}){
       <p className="as-conn-hint">{L('Anahtarı al:','Get a key:')} <a href={F.keyUrl} target="_blank" rel="noopener noreferrer">{F.keyWhere}</a> · {L(F.note[0],F.note[1])}
         {' '}{L('Anahtar bu cihazda, bu hesaba özel saklanır; ekip arkadaşlarınla paylaşılmaz.','The key is stored on this device for this account only; it is not shared with your staff.')}</p>
     </form>}
-    {test&&<div className="as-conn-ok" role="status"><AsIcon k="check" size={14}/> <span>{test}</span></div>}
+    {test&&test.why&&<div className="as-conn-warn" role="status">
+      <span>{test.why} {L(`Asistan bu durumda aynı anahtarla otomatik olarak ${aiByokModelLabel(conn.p,test.model)} modeline geçiyor.`,
+        `In that case the assistant switches to ${aiByokModelLabel(conn.p,test.model)} automatically with the same key.`)}</span>
+      <button type="button" className="btn sec sm" onClick={()=>{choose(test.model);}}>{L(`${aiByokModelLabel(conn.p,test.model)} modelini seç`,`Use ${aiByokModelLabel(conn.p,test.model)}`)}</button></div>}
+    {test&&<div className="as-conn-ok" role="status"><AsIcon k="check" size={14}/> <span>{test.text}</span></div>}
     {err&&<div className="as-err" role="alert">{err}</div>}
   </div>);
 }
