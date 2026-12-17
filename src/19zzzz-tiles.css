@@ -565,3 +565,10 @@
   .wv-ckc:hover{z-index:2;scale:1.015}
   .wr-cta .wr-btn:enabled:hover{transform:scale(1.025)}
 }
+
+/* ═════════════ ANTRENMAN PROGRAMI ÇIKTILARI (yazdırma / PDF / haftalık görsel) ═════════════ */
+/* Çıktılar ayrı bir pencerede kendi <style>'ıyla açılan belgeler; bu dosya oraya gitmiyor.
+   Aynı dil kâğıda JS'ten taşınıyor: RPT_TILE_CSS (seans ve bireysel program,
+   src/app/110-print-session-html.jsx) ve RPT_TILE_CAL_CSS (hafta ve ay, 120-print-week.jsx).
+   Köşesiz, 2px birleşik kutucuklar, açık temanın --tile-bg tonları, vurgu limon üstünde koyu
+   yazı; hover yok. Bir kural değişirse oradan değiştir. */

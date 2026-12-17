@@ -145,6 +145,45 @@ const RPT_BADGE_CSS=`/* Superset rows get the green badge; a plain sequence numb
 .alt-why{margin-top:3px;font-size:11px;font-weight:400;color:#78350f;line-height:1.5}
 .alt-why-k{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;font-weight:700;letter-spacing:.1em;
   text-transform:uppercase;color:#b45309;margin-right:6px}`;
+/* KUTUCUK KATMANI — antrenman programı çıktıları (seans, bireysel program, hafta, ay).
+   Uygulamanın kutucuk dili (src/19zzzz-tiles.css) yazdırma penceresine gitmiyor: her çıktı
+   kendi <style>'ıyla ayrı bir belge. Aynı dil kâğıda burada taşınıyor ve her program belgesi
+   bunu <style>'ının EN SONUNA koyuyor, belgenin kendi kurallarını aynı özgüllükte geçsin diye.
+   Köşesiz (noktalar, etiketler dahil); kutucuklar arasında 2px beyaz aralık, ayrı kenarlık yok;
+   zemin açık temanın --tile-bg tonları; vurgu limon (koyu yazıyla, yalnız dolgu — kâğıtta ince
+   limon çizgi kaybolur, çizgiler koyu). Yazı tipi, boyutu, kalınlığı olduğu gibi. Hover yok:
+   kâğıt. Hafta/ay takvimine özgü kurallar RPT_TILE_CAL_CSS'te (120). */
+const RPT_TILE_VARS=`:root{--t-bg:#f1f1f3;--t-bg-wk:#ececef;--t-bg-h:#e6e6ea;--t-lime:#d4ff1a;--t-ink:#0b0b0c;--t-line:#dcdce0;--t-lbl:#6b6d73;--tile-gap:2px}
+*,*::before,*::after{border-radius:0 !important}`;
+const RPT_TILE_CSS=RPT_TILE_VARS+`
+.doc-head{border-bottom:2px solid var(--t-ink)}
+.sh-l .sn{background:var(--t-lime);color:var(--t-ink)}
+.sh-own{color:var(--t-lime)}
+.meta-bar{background:var(--t-bg);border:0;margin-top:var(--tile-gap)}
+.pc-hd{background:var(--t-bg);border:0;margin-bottom:var(--tile-gap)}
+.pc-dot{background:var(--t-ink)}
+.pc-tbl thead th{background:var(--t-ink) !important;border-color:var(--t-ink) !important}
+/* Her egzersiz (alternatifiyle) bir kutucuk satırı: zemin dolgu, aralarında 2px beyaz. */
+.pc-tbl tbody:before{height:var(--tile-gap)}
+.pc-tbl td,.pc-tbl td:first-child,.pc-tbl td:last-child,.pc-tbl tr:last-child td{border:0;background:var(--t-bg)}
+.pc-tbl td.ds{background:var(--t-bg-h)}
+.pc-tbl tr.has-alt td,.pc-tbl tr.alt-row td{background:rgba(245,158,11,.09)}
+.ex-badge{background:var(--t-bg-h);color:var(--t-lbl)}
+.ex-badge.ss{background:var(--t-lime);color:var(--t-ink);border:0}
+.ex-badge.ghost{border:0}
+.ex-lnk{background:var(--t-bg-h);color:var(--t-ink);border:0}
+.ex-imgwrap{border:0}
+.bh{border-bottom-color:var(--t-ink)}
+.drill-card{border:0;background:var(--t-bg)}
+.dc-hd{border-bottom:0}
+.court-fig{border:0}
+.dc-nofig{border:0;background:var(--t-bg-h)}
+.dc-presc span{background:var(--t-bg-h);border:0}
+.empty-block{background:var(--t-bg);border:0}
+.sf{background:var(--t-bg);border:0}
+.sf-divider{background:var(--t-line)}
+.page-footer{border-top-color:var(--t-line)}
+.ft{border-top-color:var(--t-line)}`;
 /* The masthead: the product line with the date, then the team's crest, what the sheet is,
    whose it is (with `info` — position, age — under the name) and, opposite, the session's
    numbers (rptHeadStats). `titleHTML` and `statsHTML` go in as markup, `info` as text. */
@@ -560,6 +599,7 @@ ${RPT_BADGE_CSS}
 
 /* Page footer */
 .page-footer{font-family:'Google Sans',Arial,sans-serif;margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;text-align:center;font-size:10px;color:#94a3b8;letter-spacing:.3px}
+${RPT_TILE_CSS}
 </style></head><body>
 <table class="pg-frame"><thead><tr><td class="pg-pad"></td></tr></thead>
 <tfoot><tr><td class="pg-pad"></td></tr></tfoot>
