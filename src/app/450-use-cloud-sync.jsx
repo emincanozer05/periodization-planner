@@ -52,7 +52,7 @@ function useCloudSync(data,setData,getData){
   const sawServer=useRef(false);        // bu oturumda SUNUCUDAN hiç anlık görüntü geldi mi (teşhisin ana ayracı)
   const snapCount=useRef(0);            // dinleyici kaç kez uyandı (bir kez = kilitlenmiş demektir)
   const lastDocs=useRef(0);             // son görüntüdeki doküman sayısı
-  const pendSince=useRef(0);            // hazır olmadan 'bekleyen yazım' görmeye ne zaman başladık
+  const pendSince=useRef(0);            // güncel veriyi etkileyen yazım ne zamandır bekliyor
   const pendTimer=useRef(null);         // o hâlden çıkış denemesi (dinleyici bir daha uyanmayabilir)
   const fromPending=useRef(false);      // bu tur bekleyen yazım taşıyan bir görüntüden açıldı → yeşil yakma
   const queued=useRef(false);           // uçuş sırasında yeni yazım istendi mi
@@ -1098,19 +1098,15 @@ function useCloudSync(data,setData,getData){
         try{
           const t0=Date.now();   // bu görüntünün İŞLENMESİ ne kadar sürdü (aşağıdaki ölçüm için)
           // Sunucuyla temas var mı? (yazım öncesi güvenlik okumasının gerekip gerekmediğini bu söyler)
-          const _cache=!!(snap.metadata&&snap.metadata.fromCache),_pend=!!(snap.metadata&&snap.metadata.hasPendingWrites);
+          const _cache=!!(snap.metadata&&snap.metadata.fromCache);
+          const queryPending=!!(snap.metadata&&snap.metadata.hasPendingWrites);
           /* Bu satır teşhisin kilit taşı: kaynak SUNUCU mu ÖNBELLEK mi? Her anlık görüntü
              sürekli önbellekten geliyorsa cihaz Firestore'a hiç bağlanamıyor demektir ve
              sarıda kalmasının sebebi kodun mantığı değil, taşıma katmanıdır. */
           if(!_cache){sawServer.current=true;lastServerAt.current=Date.now();
-            if(!_pend&&writeAcked.current)netKick.current.n=0;   // bağlantı sağlıklı: yeniden açma aralığı baştan
             // Bu taşıma gerçekten sunucuya ulaşıyor → bu cihazın seçimi olarak saklansın.
             if(typeof window.__fsTransportWorks==='function')window.__fsTransportWorks();}
           snapCount.current++;lastDocs.current=snap.size;
-          slog('snap',(_cache?'ÖNBELLEK':'SUNUCU')+' dok='+snap.size+(_pend?' bekleyen-yazım':''));
-          fromServer.current=!_cache;
-          confirmed.current=!_cache&&!_pend;
-          if(!confirmed.current)setStatus(s=>s==='synced'?'syncing':s);
           /* SADECE DEĞİŞEN DOKÜMAN AÇILIR. Anlık görüntü sorguya uyan TÜM dokümanları taşır
              ve her birinde d.data() çağırmak, dokümanı baştan çözmek demektir: birkaç MB'lık
              bir durum ~200 parçadır, üstüne bir de henüz toplanmamış eskiler biner ve bu iş
@@ -1124,6 +1120,27 @@ function useCloudSync(data,setData,getData){
             else cache.set(ch.doc.id,ch.doc.data());
           });
           if(cache.size!==snap.size){cache.clear();snap.forEach(d=>cache.set(d.id,d.data()));}
+          /* Sorgunun bekleyen yazımı artık kullanılmayan bir parçaya ait olabilir.
+             Yalnızca sunucu görüntüsünde, manifest VE işaret ettiği bütün parçalar
+             tek tek onaylıysa bu beklemeyi yok say. Belge içeriğini tekrar çözme.
+             Kendi yazımımızın ara görüntüsünde eski manifest hâlâ durabilir. */
+          let _pend=queryPending;
+          if(queryPending&&!_cache){
+            const mf=cache.get(user.uid);
+            if(mf&&Array.isArray(mf.ids)&&mf.ids.length&&(writeAcked.current||mf.rev===curRev.current)){
+              const need=new Set(mf.ids.map(h=>chunkDocId(user.uid,h)));
+              need.add(user.uid);
+              snap.forEach(d=>{
+                if(d.metadata&&d.metadata.hasPendingWrites===false&&d.metadata.fromCache===false)need.delete(d.id);
+              });
+              _pend=need.size>0;
+            }
+          }
+          slog('snap',(_cache?'ÖNBELLEK':'SUNUCU')+' dok='+snap.size+(_pend?' bekleyen-yazım':queryPending?' yalnızca eski parça bekliyor':''));
+          fromServer.current=!_cache;
+          confirmed.current=!_cache&&!_pend;
+          if(confirmed.current&&writeAcked.current)netKick.current.n=0;
+          if(!confirmed.current)setStatus(s=>s==='synced'?'syncing':s);
           /* Kendi yazımımızın yankısı atlanır — ama sonsuza kadar değil. Yukarıdaki
              üst veri aboneliği normalde yazım oturur oturmaz bizi uyandırır. Uyandırmıyorsa
              (kuyrukta oturmayan bir kayıt kalmışsa) cihazı ölü bırakmaktansa, bir süre sonra
@@ -1144,12 +1161,12 @@ function useCloudSync(data,setData,getData){
              rev'lerden biriyse görüntü gerçekten kendi yankımızdır ve eskisi gibi atlanır;
              değilse bulutta BAŞKA bir cihazın hâli duruyor demektir ve okunmalıdır. Yeşil
              yine yakılmaz (fromPending) — kendi yazımımız hâlâ yolda. */
-          if(snap.metadata&&snap.metadata.hasPendingWrites){
+          if(_pend){
+            if(!pendSince.current)pendSince.current=Date.now();
             const mf=cache.get(user.uid);
             const mfMine=!mf||typeof mf.rev!=='number'||myRevs.current.has(mf.rev);
             if(mfMine){
               if(ready.current){slog('snap: atlandı (kendi yankımız)');return;}
-              if(!pendSince.current)pendSince.current=Date.now();
               if(Date.now()-pendSince.current<PEND_STUCK_MS){
                 slog('snap: atlandı (kendi yankımız, henüz hazır değiliz)');
                 armPendEscape();
@@ -1158,7 +1175,6 @@ function useCloudSync(data,setData,getData){
               slog('snap: bekleyen yazım oturmuyor → yine de okunuyor');
             }else{
               slog('snap: bekleyen yazımımız var, ama manifest başka cihazın → okunuyor','rev='+mf.rev);
-              pendSince.current=0;
               if(pendTimer.current){clearTimeout(pendTimer.current);pendTimer.current=null;}
             }
             fromPending.current=true;   // bu turda yeşil yakma, lastSynced'i buradan kurma
@@ -1275,7 +1291,7 @@ function useCloudSync(data,setData,getData){
             const netMs=(mAt&&skew.current!=null)?Math.round(Date.now()+skew.current-mAt):-1;
             slog('snap: uzak hâl uygulandı',
               (netMs>=0?'ağ='+netMs+'ms ':'')+'işleme='+(Date.now()-t0)+'ms '+
-              (back?'geri yazılacak var':(fromPending.current?'(bekleyen yazım var, sarı kalıyor)':'→ YEŞİL')));
+              (back?'geri yazılacak var':(fromPending.current?'(bekleyen yazım var, sarı kalıyor)':_cache?'sunucu bekleniyor':'→ YEŞİL')));
             if(!back&&!fromPending.current)showConfirmed();   // geri yazılacak varsa yeşili yazım turu yakar
             if(url||icerik||oldDocs.length)cleanupLegacy(fb,user.uid);
           }else if(chunkDocs.length){
@@ -1645,6 +1661,11 @@ function useCloudSync(data,setData,getData){
       else if(!unackedSince.current)unackedSince.current=now;
       if(unackedSince.current&&now-unackedSince.current>COMMIT_MS)
         kickNetwork('yazım '+Math.round((now-unackedSince.current)/1000)+' sn\'dir onay bekliyor');
+      // Önceki oturumun kuyruğu için bu oturumda commit sözü yok. Okumalar
+      // sürse de yazım kanalı takılabilir. Mevcut geri çekilme aralıklarını koru.
+      if(ready.current&&writeAcked.current&&pendSince.current&&now-pendSince.current>PEND_STUCK_MS
+         &&!writing.current&&!queued.current&&!dirty.current&&st==='syncing')
+        kickNetwork('güncel verinin bekleyen yazımı oturmadı');
 
       // 1) Dinleyici bir hata alıp öldü → yerine yenisini kur (art arda tekrarlarsa seyrelterek).
       if(resub.current&&now-lastResub.current>RESUB_MS){

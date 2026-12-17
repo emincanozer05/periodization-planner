@@ -125,9 +125,10 @@ function fakeFirestore() {
     const rows = [...docs.entries()].filter(([, v]) => v.userId === uid);
     const changes = rows.map(([id, v]) => ({ type: 'added', doc: { id, data: () => v } }));
     return {
-      metadata: { fromCache: !api.serverSnaps || api.wedged, hasPendingWrites: !!(opts && opts.pending) || api.queue.length > 0 },
+      metadata: { fromCache: !api.serverSnaps || api.wedged, hasPendingWrites: !!(opts && opts.pending) || api.queue.length > 0 || !!api.pendingId },
       size: rows.length,
-      forEach: cb => rows.forEach(([id, v]) => cb({ id, data: () => v })),
+      forEach: cb => rows.forEach(([id, v]) => cb({ id, data: () => v,
+        metadata: { fromCache: !api.serverSnaps || api.wedged, hasPendingWrites: id === api.pendingId || !!(opts && opts.pending) || api.queue.length > 0 } })),
       docChanges: () => changes,
     };
   };
@@ -1186,6 +1187,48 @@ async function scenarioOpeningAndRemoval() {
   endScene(); h.unmount();
 }
 
+async function scenarioPendingDocuments() {
+  scene('önbellekten açılışta eski parça bekliyor, sunucu güncel parçaları onaylıyor');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  remoteWrite(w, realState(1), 1000, 0);
+  remoteWrite(w, realState(2), 2000, 1000);
+  w.fake.pendingId = 'coach1_uzak1000';
+  w.fake.serverSnaps = false;
+  const { out, h } = mountAppStore();
+  await sleep(150);
+  check('önbellek tek başına sarı', out.sync.status === 'syncing');
+  w.fake.serverSnaps = true; w.fake.emit({}); await sleep(100);
+  check('eski parça beklerken güncel veri ilk sunucu yanıtında yeşil', out.sync.status === 'synced' && JSON.stringify(out.data).includes('n2'));
+  check('güncel veride bekleyen yok', !out.sync.diag().pending);
+  for (const id of ['coach1', 'coach1_uzak2000']) {
+    w.fake.pendingId = id; w.fake.emit({}); await sleep(100);
+    check('güncel belge beklerken sarı ve teşhiste görünür ' + id, out.sync.status === 'syncing' && out.sync.diag().pending);
+    w.fake.pendingId = 'coach1_uzak1000'; w.fake.emit({}); await sleep(100);
+    check('güncel belge onaylanınca yeşil ' + id, out.sync.status === 'synced');
+  }
+  check('fazladan yazım veya bağlantı yenileme yok', !w.fake.commits && !w.fake.kicks);
+  endScene(); h.unmount();
+}
+
+async function scenarioPreviousSessionQueue() {
+  scene('önceki oturumdan kalan yazımın kanalı takıldı, sunucudan okuma çalışıyor');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  remoteWrite(w, realState(3), 3000, 0);
+  w.fake.pendingId = 'coach1';
+  const reopen = w.fake.db.enableNetwork;
+  w.fake.db.enableNetwork = async () => {
+    await reopen();
+    w.fake.pendingId = null; w.fake.emit({});
+  };
+  const { out, h } = mountAppStore();
+  await sleep(2500);
+  check('güncel kayıt onaysızken sarı', out.sync.diag().sawServer && out.sync.diag().pending && out.sync.status === 'syncing' && !w.fake.kicks);
+  await sleep(13000);
+  check('yalnızca bağlantı yeniden açıldı', w.fake.kicks === 1 && !w.win.reloaded && !w.fake.commits);
+  check('onay gelince yeşil, veri korundu', out.sync.status === 'synced' && !out.sync.diag().pending && JSON.stringify(out.data).includes('n3'));
+  endScene(); h.unmount();
+}
+
 async function scenarioCacheConfirmation() {
   scene('tek başına önbellek ve farklı aboneliklerin onayları');
   const w = makeWorld(); BAG = loadSyncModule(w);
@@ -1270,7 +1313,8 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioMissingChunkRepaired, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
     scenarioNoNeedlessKick, scenarioSlowAckNoLoss, scenarioCloseDuringPreRead, scenarioAutoWriteLoop, scenarioLogSurvivesCrash, scenarioSigCompactWritten,
     scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags, scenarioUnrenderedEditStore,
-    scenarioWorkspaceIsolation, scenarioOpeningAndRemoval, scenarioCacheConfirmation, scenarioReadBaseline,
+    scenarioWorkspaceIsolation, scenarioOpeningAndRemoval, scenarioCacheConfirmation, scenarioPendingDocuments,
+    scenarioPreviousSessionQueue, scenarioReadBaseline,
   ];
   // Yalnızca bazılarını koşmak için:  SYNCTEST_ONLY=Wedged node sync-test.js
   const only = process.env.SYNCTEST_ONLY;
