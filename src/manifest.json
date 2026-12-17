@@ -123,6 +123,7 @@
   "app/640-individualization-view.jsx",
   "app/650-language-selector-nav-icons.jsx",
   "app/660-ai-coach.jsx",
+  "app/665-ai-byok.jsx",
   "app/670-checkin-wellness-alerts-client.jsx",
   "app/675-lift-log.jsx",
   "app/676-weight-room.jsx",

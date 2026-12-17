@@ -12435,6 +12435,46 @@ button.as-sw{border:0;padding:0;cursor:pointer}
 button.as-sw:disabled{opacity:.6;cursor:default}
 button.as-sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 @media (max-width:900px){.as-set-top{flex-direction:column}.as-set-side{max-width:none;width:100%}}
+/* S&C Asistanı → Model bağlantısı (665, AsModelConnect) */
+.as-conn{margin-top:14px;padding:14px;background:var(--k-card);border:1px solid var(--k-card-line,var(--border));border-radius:var(--r-sm)}
+.as-conn-h{display:flex;gap:10px;align-items:flex-start}
+.as-conn-h>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.as-conn-h b{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.as-conn-h span{font-size:12.5px;line-height:1.5;color:var(--muted)}
+.as-conn-ic{flex:none;color:var(--k-blue);display:inline-flex;padding-top:1px}
+.as-conn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+button.as-conn-p{display:flex;align-items:center;gap:10px;padding:10px 12px;text-align:left;background:var(--surface2,rgba(255,255,255,.03));border:1px solid var(--k-card-line,var(--border));border-radius:var(--r-sm);color:var(--text);cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
+button.as-conn-p:hover{border-color:var(--k-blue)}
+button.as-conn-p:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(--k-blue) 10%,transparent)}
+.as-conn-p>span:nth-child(2){display:flex;flex-direction:column;min-width:0;flex:1}
+.as-conn-p b{font-size:13px;font-weight:700}
+.as-conn-p small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-conn-p em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--k-blue)}
+.as-conn-logo{flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font-size:13px;font-weight:800;color:#fff;background:#555}
+.as-conn-logo.as-p-gemini{background:linear-gradient(135deg,#4285f4,#9b72cb)}
+.as-conn-logo.as-p-anthropic{background:#d97757}
+.as-conn-logo.as-p-openai{background:#10a37f}
+.as-conn-logo.as-p-openrouter{background:#6467f2}
+.as-conn-form{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.as-conn-form label{font-size:12px;font-weight:700;color:var(--text2)}
+.as-conn-row{display:flex;gap:8px;flex-wrap:wrap}
+.as-conn-row input{flex:1;min-width:220px;font-family:var(--mono,monospace)}
+.as-conn-hint{margin:2px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.as-conn-hint a{color:var(--k-blue)}
+.as-conn-on{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.as-conn-id{display:flex;align-items:center;gap:10px;min-width:150px}
+.as-conn-id>div{display:flex;flex-direction:column;gap:2px}
+.as-conn-id b{font-size:13px}
+.as-conn-id span{font-size:12px;color:var(--muted)}
+.as-conn-model{display:flex;flex-direction:column;gap:3px;flex:1;min-width:220px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.as-conn-model select{text-transform:none;letter-spacing:normal;font-weight:400}
+.as-conn-model small{text-transform:none;letter-spacing:normal;font-weight:400}
+.as-conn-act{display:flex;gap:8px;flex-wrap:wrap}
+.as-conn-ok{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;font-size:12.5px;color:var(--text2);background:color-mix(in srgb,var(--k-green) 10%,transparent);border-radius:var(--r-sm)}
+.as-conn-ok svg{flex:none;color:var(--k-green);margin-top:2px}
+@media (max-width:900px){.as-conn-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.as-conn-grid{grid-template-columns:1fr}}
 
 /* ═════════════ CHECK-IN · SPORCU KARTLARI (Günün Özeti) ═════════════
    Büyük yuvarlak kart; sağ üst köşesi oyulmuş, oyuğun içinde yuvarlak kalem düğmesi (o sporcunun
@@ -60014,6 +60054,207 @@ async function askGeminiFallback(model,system,messages,opts){
   throw last;
 }
 
+/* =========================================================
+   KİŞİSEL MODEL BAĞLANTISI — "kendi anahtarını getir"
+
+   Varsayılan olarak asistan sunucudaki Gemini anahtarıyla konuşur (660, geminiProxy).
+   Koç isterse Ayarlar → S&C Asistanı'ndan KENDİ hesabını bağlar: Gemini, Claude,
+   ChatGPT (OpenAI) ya da OpenRouter (tek anahtarla yüzlerce model). Bağlıyken
+   asistanın sohbeti, günlük raporu ve program yorumu o modelle yazılır.
+
+   ANAHTAR NEREDE. Yalnızca bu cihazda, bu hesaba ait localStorage girdisinde
+   (`coachos_ai_byok_<uid>`). Senkronlanan çalışma alanına, Firestore'a ya da
+   sunucuya hiç gitmez: tarayıcı sağlayıcıya DOĞRUDAN bağlanır. Başka bir hesap aynı
+   cihazda oturum açarsa bu anahtarı görmez ve kullanmaz. Bağlantıyı kesmek girdiyi siler.
+
+   GİZLİLİK. Modele giden şey sunucu yolundakiyle aynıdır: sporcu adları [A3] gibi
+   kodlanır (687, agMask), kod yanıt geldikten sonra tarayıcıda ada çevrilir.
+   ========================================================= */
+const AI_BYOK_LS='coachos_ai_byok_';
+const AI_BYOK_EVT='coachos-byok';
+
+/* `models` yalnızca bir başlangıç listesi: bağlanınca liste sağlayıcının kendisinden
+   alınır (aiByokModels), böylece yeni çıkan bir model sürüm beklemeden seçilebilir. */
+const AI_BYOK_PROVIDERS={
+  gemini:{label:'Gemini',vendor:'Google',placeholder:'AIza…',keyUrl:'https://aistudio.google.com/apikey',keyWhere:'aistudio.google.com/apikey',
+    note:['Ücretsiz kotası olan anahtar Google AI Studio\'dan alınır.','A key with a free quota comes from Google AI Studio.'],
+    models:GEMINI_SEED_MODELS.map(m=>({id:m.id,label:m.label}))},
+  anthropic:{label:'Claude',vendor:'Anthropic',placeholder:'sk-ant-…',keyUrl:'https://console.anthropic.com/settings/keys',keyWhere:'console.anthropic.com',
+    note:['Kullandıkça öde; hesabında bakiye olmalı.','Pay as you go; the account needs credit.'],
+    models:[{id:'claude-sonnet-5-5',label:'Claude Sonnet 5.5'},{id:'claude-opus-5-5',label:'Claude Opus 5.5'},{id:'claude-haiku-5-5',label:'Claude Haiku 5.5'}]},
+  openai:{label:'ChatGPT',vendor:'OpenAI',placeholder:'sk-…',keyUrl:'https://platform.openai.com/api-keys',keyWhere:'platform.openai.com/api-keys',
+    note:['ChatGPT aboneliğinden ayrıdır: API hesabında bakiye olmalı.','Separate from a ChatGPT subscription: the API account needs credit.'],
+    models:[{id:'gpt-5',label:'GPT-5'},{id:'gpt-5-mini',label:'GPT-5 mini'}]},
+  openrouter:{label:'OpenRouter',vendor:'OpenRouter',placeholder:'sk-or-…',keyUrl:'https://openrouter.ai/keys',keyWhere:'openrouter.ai/keys',
+    note:['Tek anahtarla Gemini, Claude, GPT, Llama, Mistral, DeepSeek…','One key for Gemini, Claude, GPT, Llama, Mistral, DeepSeek…'],
+    models:[{id:'openrouter/auto',label:'Otomatik (OpenRouter seçer)'}]},
+};
+const AI_BYOK_IDS=Object.keys(AI_BYOK_PROVIDERS);
+
+/* ---- Saklama ---------------------------------------------------------------------- */
+function aiByokUid(){try{const fb=FB();const u=fb&&fb.auth&&fb.auth().currentUser;return(u&&u.uid)||'';}catch(e){return'';}}
+function aiByokValid(c){return!!(c&&typeof c==='object'&&AI_BYOK_PROVIDERS[c.p]&&typeof c.key==='string'&&c.key.trim()&&typeof c.model==='string'&&c.model.trim());}
+function aiByokGet(uid){
+  const u=uid===undefined?aiByokUid():uid;
+  if(!u)return null;
+  try{const c=JSON.parse(localStorage.getItem(AI_BYOK_LS+u)||'null');return aiByokValid(c)?c:null;}catch(e){return null;}
+}
+function aiByokSave(uid,c){
+  if(!uid)throw new Error(L('Oturum bulunamadı — sayfayı yenile.','No session — reload the page.'));
+  if(c&&!aiByokValid(c))throw new Error(L('Bağlantı bilgisi eksik.','The connection is incomplete.'));
+  try{c?localStorage.setItem(AI_BYOK_LS+uid,JSON.stringify({p:c.p,key:c.key.trim(),model:c.model.trim(),label:c.label||'',at:Date.now()}))
+       :localStorage.removeItem(AI_BYOK_LS+uid);}
+  catch(e){throw new Error(L('Tarayıcı bu cihazda kayda izin vermedi.','The browser refused to store it on this device.'));}
+  try{window.dispatchEvent(new Event(AI_BYOK_EVT));}catch(e){}
+}
+function useAiByok(uid){
+  const[c,setC]=useState(()=>aiByokGet(uid||''));
+  useEffect(()=>{
+    const f=()=>setC(aiByokGet(uid||''));f();
+    window.addEventListener(AI_BYOK_EVT,f);window.addEventListener('storage',f);
+    return()=>{window.removeEventListener(AI_BYOK_EVT,f);window.removeEventListener('storage',f);};
+  },[uid]);
+  return c;
+}
+/* Anahtarın yalnızca başı ve sonu: ekranda hangi anahtarın bağlı olduğunu tanımaya yeter. */
+const aiByokMask=k=>{const s=String(k||'');return s.length<=10?'••••':s.slice(0,5)+'…'+s.slice(-4);};
+const aiByokLabel=c=>{if(!c)return'';const P=AI_BYOK_PROVIDERS[c.p];
+  const m=(P.models||[]).find(x=>x.id===c.model);const l=c.label||(m&&m.label)||c.model;
+  return l===c.model&&!l.toLowerCase().startsWith(P.label.toLowerCase())?`${P.label} ${l}`:l;};
+
+/* ---- Hatalar: koçun okuyacağı dille, `byok` işaretiyle -------------------------------- */
+function aiByokError(p,status,msg){
+  const who=(AI_BYOK_PROVIDERS[p]||{}).vendor||p;
+  const m=String(msg||'').slice(0,240);
+  let t;
+  if(status===401||status===403||/api[_ ]?key|invalid.*key|unauthori[sz]ed|permission/i.test(m)&&status<500)
+    t=L(`${who} anahtarı reddetti (${status}). Anahtarı ve modele erişimini kontrol et.`,`${who} rejected the key (${status}). Check the key and its model access.`);
+  else if(status===402||/credit|balance|billing|insufficient_quota|payment/i.test(m))
+    t=L(`${who} hesabında bakiye ya da kota yok.`,`${who} account has no credit or quota left.`)+(m?' — '+m:'');
+  else if(status===429)t=L(`${who} kullanım sınırına ulaşıldı (429). Biraz sonra yeniden dene.`,`${who} rate limit reached (429). Try again later.`);
+  else if(status===404)t=L(`${who} bu modeli bulamadı (404). Ayarlardan başka bir model seç.`,`${who} could not find this model (404). Pick another model in Settings.`);
+  else if(status===0)t=L('Ağ hatası — internet bağlantını kontrol et.','Network error — check your connection.');
+  else t=`${who} ${status}`+(m?': '+m:'');
+  return Object.assign(new Error(t),{byok:true,status,code:'BYOK_'+(status||'NET')});
+}
+async function aiByokFetch(p,url,init){
+  let r;
+  try{r=await fetch(url,init);}
+  catch(e){if(init&&init.signal&&init.signal.aborted)throw e;throw aiByokError(p,0,'');}
+  if(!r.ok){
+    let msg='';try{const j=await r.json();msg=(j&&j.error&&(j.error.message||(typeof j.error==='string'?j.error:'')))||(j&&j.message)||'';}catch(e){}
+    throw aiByokError(p,r.status,msg);
+  }
+  return r;
+}
+/* Sağlayıcıların SSE akışı: her `data:` satırı bir JSON; OpenAI uyumlular "[DONE]" ile biter. */
+async function aiByokSSE(body,receive){
+  const reader=body.getReader(),dec=new TextDecoder();let rest='';
+  const line=raw=>{const v=raw.replace(/\r$/,'');if(!v.startsWith('data:'))return;const d=v.slice(5).trim();
+    if(!d||d==='[DONE]')return;let j;try{j=JSON.parse(d);}catch(e){return;}receive(j);};
+  try{
+    while(true){const{done,value}=await reader.read();if(done)break;
+      const ls=(rest+dec.decode(value,{stream:true})).split('\n');rest=ls.pop();ls.forEach(line);}
+    line(rest+dec.decode());
+  }catch(e){await reader.cancel().catch(()=>{});throw e;}
+  finally{reader.releaseLock();}
+}
+
+/* ---- Sağlayıcıya göre istek ---------------------------------------------------------- */
+const AI_BYOK_OPENAI_BASE={openai:'https://api.openai.com/v1',openrouter:'https://openrouter.ai/api/v1'};
+function aiByokHeaders(c){
+  if(c.p==='anthropic')return{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+  if(c.p==='gemini')return{'content-type':'application/json','x-goog-api-key':c.key};
+  const h={'content-type':'application/json',authorization:'Bearer '+c.key};
+  if(c.p==='openrouter'){try{h['HTTP-Referer']=location.origin;}catch(e){}h['X-Title']='CoachOS';}
+  return h;
+}
+/* OpenAI'nin akıl yürüten modelleri (o-serisi, GPT-5) `temperature` kabul etmez ve
+   düşünme jetonlarını da çıktı sınırından düşer: sınır geniş, sıcaklık gönderilmez. */
+const aiByokReasoning=id=>/^(o\d|gpt-5)/i.test(String(id||''));
+
+/* Gemini'nin düşünen modellerinde düşünme jetonları da çıktı sınırından düşer: sınır en az 8192.
+   {text}: `messages` [{role:'user'|'assistant', content}], `system` düz metin.
+   opts: maxTokens, temperature, signal, onText(birikmiş metin) — verilirse akış açılır. */
+async function aiByokAsk(c,system,messages,opts){
+  const o=opts||{},stream=typeof o.onText==='function';
+  const msgs=(messages||[]).map(m=>({role:m.role==='assistant'?'assistant':'user',content:String(m.content||'')}));
+  const max=o.maxTokens||4000;
+  aiDebugLog('byok:'+c.p,c.model,'');
+  let text='';
+  const push=t=>{if(!t)return;text+=t;if(stream)o.onText(text);};
+  if(c.p==='anthropic'){
+    const body={model:c.model,max_tokens:max,system,messages:msgs};
+    if(o.temperature!=null)body.temperature=o.temperature;
+    if(stream)body.stream=true;
+    const r=await aiByokFetch(c.p,'https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:aiByokHeaders(c),body:JSON.stringify(body)});
+    if(stream){await aiByokSSE(r.body,ev=>{
+        if(ev.type==='error')throw aiByokError(c.p,500,ev.error&&ev.error.message);
+        if(ev.delta&&ev.delta.type==='text_delta')push(ev.delta.text);});}
+    else{const j=await r.json();text=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');}
+  }else if(c.p==='gemini'){
+    const body={systemInstruction:{parts:[{text:system}]},
+      contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),
+      generationConfig:{maxOutputTokens:Math.max(max,8192),...(o.temperature!=null?{temperature:o.temperature}:{})}};
+    const base='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model);
+    const r=await aiByokFetch(c.p,base+(stream?':streamGenerateContent?alt=sse':':generateContent'),
+      {method:'POST',signal:o.signal,headers:aiByokHeaders(c),body:JSON.stringify(body)});
+    const take=j=>(((j.candidates||[])[0]||{}).content||{}).parts||[];
+    if(stream)await aiByokSSE(r.body,j=>take(j).forEach(p=>{if(!p.thought)push(p.text);}));
+    else{const j=await r.json();text=take(j).filter(p=>!p.thought).map(p=>p.text||'').join('');
+      if(!text&&j.promptFeedback&&j.promptFeedback.blockReason)throw aiByokError(c.p,400,'blocked: '+j.promptFeedback.blockReason);}
+  }else{
+    const body={model:c.model,messages:[{role:'system',content:system},...msgs]};
+    if(c.p==='openai'){body.max_completion_tokens=aiByokReasoning(c.model)?Math.max(max,8000):max;
+      if(aiByokReasoning(c.model))body.reasoning_effort='low';else if(o.temperature!=null)body.temperature=o.temperature;}
+    else{body.max_tokens=max;if(o.temperature!=null)body.temperature=o.temperature;}
+    if(stream)body.stream=true;
+    const r=await aiByokFetch(c.p,AI_BYOK_OPENAI_BASE[c.p]+'/chat/completions',{method:'POST',signal:o.signal,headers:aiByokHeaders(c),body:JSON.stringify(body)});
+    if(stream)await aiByokSSE(r.body,j=>{if(j.error)throw aiByokError(c.p,500,j.error.message);
+      const d=((j.choices||[])[0]||{}).delta;if(d&&typeof d.content==='string')push(d.content);});
+    else{const j=await r.json();const m=((j.choices||[])[0]||{}).message;text=(m&&typeof m.content==='string')?m.content:'';}
+  }
+  text=String(text||'').trim();
+  if(!text)throw Object.assign(new Error(L('Model boş yanıt döndürdü — tekrar dene.','The model returned an empty reply — try again.')),{byok:true,code:'BYOK_EMPTY'});
+  return{text};
+}
+
+/* Anahtarın çağırabildiği metin modelleri, sağlayıcının kendisinden. Aynı çağrı anahtarı da
+   doğrular: geçersizse aiByokError fırlar. [{id,label}] */
+const AI_BYOK_NON_CHAT=/embed|whisper|tts|audio|realtime|transcribe|dall-e|image|moderation|search|davinci|babbage|instruct|codex|computer-use|sora|veo|imagen|aqa|live/i;
+async function aiByokModels(p,key,signal){
+  const c={p,key,model:'x'};
+  const ver=id=>{const m=String(id).match(/(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0;};
+  if(p==='gemini'){
+    const r=await aiByokFetch(p,'https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{signal,headers:{'x-goog-api-key':key}});
+    const j=await r.json();
+    return(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent'))
+      .map(m=>({id:String(m.name||'').replace(/^models\//,''),label:m.displayName||''}))
+      .filter(m=>m.id&&!GEMINI_NON_TEXT.test(m.id)&&/^gemini/i.test(m.id))
+      .sort((a,b)=>ver(b.id)-ver(a.id)||a.id.localeCompare(b.id));
+  }
+  if(p==='anthropic'){
+    const r=await aiByokFetch(p,'https://api.anthropic.com/v1/models?limit=100',{signal,headers:aiByokHeaders(c)});
+    const j=await r.json();
+    return(j.data||[]).map(m=>({id:m.id,label:m.display_name||m.id}));
+  }
+  if(p==='openai'){
+    const r=await aiByokFetch(p,'https://api.openai.com/v1/models',{signal,headers:aiByokHeaders(c)});
+    const j=await r.json();
+    return(j.data||[]).map(m=>String(m.id||'')).filter(id=>/^(gpt-|o\d|chatgpt)/i.test(id)&&!AI_BYOK_NON_CHAT.test(id))
+      .sort((a,b)=>ver(b)-ver(a)||a.localeCompare(b)).map(id=>({id,label:id}));
+  }
+  if(p==='openrouter'){
+    /* Model listesi herkese açık; anahtarı ayrıca /key doğrular. */
+    await aiByokFetch(p,'https://openrouter.ai/api/v1/key',{signal,headers:aiByokHeaders(c)});
+    const r=await aiByokFetch(p,'https://openrouter.ai/api/v1/models',{signal});
+    const j=await r.json();
+    const list=(j.data||[]).filter(m=>{const io=m.architecture&&m.architecture.output_modalities;return!io||io.includes('text');})
+      .map(m=>({id:m.id,label:m.name||m.id})).sort((a,b)=>a.label.localeCompare(b.label));
+    return[{id:'openrouter/auto',label:L('Otomatik (OpenRouter seçer)','Auto (OpenRouter picks)')},...list.filter(m=>m.id!=='openrouter/auto')];
+  }
+  return[];
+}
 /* ═══════════════════════════════════════════════════════════════════════════
    CHECK-IN FORMLARI — uygulamanın kendi anketleri (Tally'siz yol)
 
@@ -62278,7 +62519,8 @@ function PushBridge({sync,openAlert}){
    yük sayıları ve kodlanmış sporcu durumlarıdır.
 
    MALİYET. Yapay zekâ sunucudaki Gemini anahtarıyla (geminiProxy, 660) çağrılır: koçtan
-   anahtar istenmez, ücretsiz kotayla çalışır. Günlük yorum gün başına takım başına bir
+   anahtar istenmez, ücretsiz kotayla çalışır. Koç isterse kendi Gemini / Claude / ChatGPT /
+   OpenRouter hesabını bağlar (665, AsModelConnect); o zaman çağrılar o hesaptan gider. Günlük yorum gün başına takım başına bir
    kez üretilir ve cihazda saklanır (veri değişince "güncelle" önerilir); program
    değerlendirmesinin yapay zekâ yorumu yalnızca koç isteyince çağrılır.
 
@@ -63273,6 +63515,9 @@ ${asRules()}`;
    Koçun Yapay Zekâ ayarı Claude'u kendi anahtarıyla seçmişse o; yoksa sunucudaki Gemini
    (anahtar istemez, ücretsiz kotayla). */
 function asAiEngine(ai){
+  /* Koç kendi model hesabını bağladıysa (665, yalnız bu cihazda) her şey o modelle yazılır. */
+  const own=aiByokGet();
+  if(own)return{p:'byok',conn:own,key:own.key,model:own.model,label:aiByokLabel(own)};
   const p=aiProviderOf(ai),key=aiKeyOf(ai);
   if(p==='anthropic'&&key&&key!==AI_SERVER_KEY){const id=aiModelOf(ai);
     const m=(AIC_PROVIDERS.anthropic.models||[]).find(x=>x.id===id);return{p:'anthropic',key,model:id,label:'Claude '+((m&&m.label)||id)};}
@@ -63284,6 +63529,7 @@ const asGeminiLabel=id=>{const m=GEMINI_SEED_MODELS.find(x=>x.id===id);return(m&
 async function asAsk(ai,system,facts){
   const e=asAiEngine(ai);
   const msgs=[{role:'user',content:'FACTS (JSON):\n'+JSON.stringify(facts)}];
+  if(e.p==='byok')return{text:(await aiByokAsk(e.conn,system,msgs,{maxTokens:3000,temperature:0.4})).text,label:e.label};
   if(e.p==='anthropic')return{text:await askCoach(e.key,e.model,system,msgs,{maxTokens:3000,effort:'low'}),label:e.label};
   const r=await askGeminiFallback(e.model,system,msgs,{maxTokens:2000,temperature:0.4});
   return{text:r.text,label:asGeminiLabel(r.model)};
@@ -63438,6 +63684,7 @@ const AsIcon=({k,size})=>{
   if(k==='shield')return<svg {...P}><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>;
   if(k==='sun')return<svg {...P}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>;
   if(k==='check')return<svg {...P}><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>;
+  if(k==='plug')return<svg {...P}><path d="M9 7V3M15 7V3"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>;
   if(k==='lock')return<svg {...P}><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>;
   return null;
 };
@@ -63878,9 +64125,102 @@ function AsEnableModal({user,onClose,onDone}){
     </div>
   </div>);
 }
+/* ---- Ayarlar → S&C Asistanı → Model bağlantısı (665) ----------------------------------
+   Koç kendi Gemini / Claude / ChatGPT / OpenRouter anahtarını bağlar. "Bağlan" anahtarı
+   sağlayıcının model listesini isteyerek doğrular; geçerliyse bu cihaza kaydedilir ve
+   asistan o modelle konuşur. Anahtar senkronlanmaz, sunucuya gitmez. */
+function AsModelConnect({user}){
+  const uid=user.uid;
+  const conn=useAiByok(uid);
+  const[pick,setPick]=useState(null);
+  const[key,setKey]=useState('');
+  const[busy,setBusy]=useState('');
+  const[err,setErr]=useState('');
+  const[models,setModels]=useState(null);
+  const[test,setTest]=useState('');
+  const ctrl=useRef(null);
+  useEffect(()=>()=>{if(ctrl.current)ctrl.current.abort();},[]);
+  const run=async(what,fn)=>{
+    if(ctrl.current)ctrl.current.abort();
+    const c=new AbortController();ctrl.current=c;
+    setErr('');setBusy(what);
+    try{await fn(c.signal);}
+    catch(e){if(!c.signal.aborted)setErr(String((e&&e.message)||e));}
+    finally{if(ctrl.current===c){ctrl.current=null;setBusy('');}}
+  };
+  const connect=e=>{e.preventDefault();const p=pick,k=key.trim();if(!p||!k)return;
+    run('connect',async signal=>{
+      const list=await aiByokModels(p,k,signal);
+      const P=AI_BYOK_PROVIDERS[p];
+      const m=P.models.find(x=>list.some(y=>y.id===x.id))||list[0]||P.models[0];
+      const hit=list.find(y=>y.id===m.id);
+      aiByokSave(uid,{p,key:k,model:m.id,label:(hit&&hit.label)||m.label||''});
+      setModels({p,list});setPick(null);setKey('');setTest('');
+    });};
+  const loadModels=()=>{if(!conn||busy||(models&&models.p===conn.p))return;
+    run('models',async signal=>{setModels({p:conn.p,list:await aiByokModels(conn.p,conn.key,signal)});});};
+  const choose=id=>{if(!conn)return;const all=[...((models&&models.p===conn.p&&models.list)||[]),...AI_BYOK_PROVIDERS[conn.p].models];
+    const m=all.find(x=>x.id===id);setErr('');setTest('');
+    try{aiByokSave(uid,{...conn,model:id,label:(m&&m.label)||''});}catch(e){setErr(String(e.message||e));}};
+  const tryIt=()=>{if(!conn)return;setTest('');
+    run('test',async signal=>{const r=await aiByokAsk(conn,'You are a strength & conditioning assistant. Answer in one short sentence.',
+      [{role:'user',content:L('Merhaba! Bağlantı çalışıyor mu? Türkçe tek cümleyle yanıtla.','Hello! Is the connection working? Reply in one short sentence.')}],{maxTokens:1024,signal});
+      setTest(r.text.slice(0,300));});};
+  const cut=()=>{if(ctrl.current)ctrl.current.abort();try{aiByokSave(uid,null);}catch(e){}setModels(null);setTest('');setErr('');};
+  const P=conn&&AI_BYOK_PROVIDERS[conn.p];
+  const opts=conn?(()=>{const live=models&&models.p===conn.p?models.list:null;const base=live&&live.length?live:P.models;
+    return base.some(m=>m.id===conn.model)?base:[{id:conn.model,label:aiByokLabel(conn)},...base];})():[];
+  const F=pick&&AI_BYOK_PROVIDERS[pick];
+  return(<div className="as-conn">
+    <div className="as-conn-h">
+      <span className="as-conn-ic"><AsIcon k="plug" size={15}/></span>
+      <div><b>{L('Model bağlantısı','Model connection')}</b>
+        <span>{conn?L(`Asistan senin ${P.vendor} hesabınla konuşuyor. Anahtar yalnızca bu cihazda saklanır.`,`The assistant talks through your ${P.vendor} account. The key stays on this device only.`)
+          :L(`Şu an CoachOS sunucusundaki ${asGeminiLabel(GEMINI_SEED_MODELS[0].id)} kullanılıyor. Kendi API anahtarını bağlarsan asistan koç seçtiğin modelle konuşur.`,
+             `The assistant uses ${asGeminiLabel(GEMINI_SEED_MODELS[0].id)} on the CoachOS server. Connect your own API key to talk through the model you choose.`)}</span></div>
+    </div>
+    {conn?<div className="as-conn-on">
+      <div className="as-conn-id"><span className={`as-conn-logo as-p-${conn.p}`}>{P.label.slice(0,1)}</span>
+        <div><b>{P.label}</b><span>{L('Anahtar','Key')} <code>{aiByokMask(conn.key)}</code></span></div></div>
+      <label className="as-conn-model"><span>{L('Model','Model')}</span>
+        <select value={conn.model} onFocus={loadModels} onMouseDown={loadModels} onChange={e=>choose(e.target.value)} disabled={busy==='connect'}>
+          {opts.map(m=><option key={m.id} value={m.id}>{m.label&&m.label!==m.id?`${m.label} · ${m.id}`:m.id}</option>)}
+        </select>
+        {busy==='models'&&<small>{L('Modeller yükleniyor…','Loading models…')}</small>}
+      </label>
+      <div className="as-conn-act">
+        <button type="button" className="btn sec sm" onClick={tryIt} disabled={!!busy}>{busy==='test'?L('Deneniyor…','Testing…'):L('Bağlantıyı dene','Test connection')}</button>
+        <button type="button" className="btn sec sm" onClick={cut}>{L('Bağlantıyı kes','Disconnect')}</button>
+      </div>
+    </div>
+    :<div className="as-conn-grid" role="group" aria-label={L('Sağlayıcı seç','Choose a provider')}>
+      {AI_BYOK_IDS.map(id=>{const X=AI_BYOK_PROVIDERS[id];return(
+        <button key={id} type="button" className={`as-conn-p ${pick===id?'on':''}`} aria-pressed={pick===id}
+          onClick={()=>{setPick(pick===id?null:id);setKey('');setErr('');}}>
+          <span className={`as-conn-logo as-p-${id}`}>{X.label.slice(0,1)}</span>
+          <span><b>{X.label}</b><small>{X.vendor===X.label?L(X.note[0],X.note[1]):X.vendor}</small></span>
+          <em>{pick===id?L('Seçildi','Selected'):L('Bağla','Connect')}</em>
+        </button>);})}
+    </div>}
+    {F&&!conn&&<form className="as-conn-form" onSubmit={connect}>
+      <label htmlFor="as-conn-key">{L(`${F.label} API anahtarı`,`${F.label} API key`)}</label>
+      <div className="as-conn-row">
+        <input id="as-conn-key" type="password" value={key} onChange={e=>setKey(e.target.value)} placeholder={F.placeholder}
+          autoComplete="off" spellCheck={false} autoFocus disabled={busy==='connect'}/>
+        <button type="submit" className="btn" disabled={!key.trim()||busy==='connect'}>{busy==='connect'?L('Doğrulanıyor…','Verifying…'):L('Bağlan','Connect')}</button>
+        <button type="button" className="btn sec" onClick={()=>{if(ctrl.current)ctrl.current.abort();setPick(null);setKey('');setErr('');}}>{L('Vazgeç','Cancel')}</button>
+      </div>
+      <p className="as-conn-hint">{L('Anahtarı al:','Get a key:')} <a href={F.keyUrl} target="_blank" rel="noopener noreferrer">{F.keyWhere}</a> · {L(F.note[0],F.note[1])}
+        {' '}{L('Anahtar bu cihazda, bu hesaba özel saklanır; ekip arkadaşlarınla paylaşılmaz.','The key is stored on this device for this account only; it is not shared with your staff.')}</p>
+    </form>}
+    {test&&<div className="as-conn-ok" role="status"><AsIcon k="check" size={14}/> <span>{test}</span></div>}
+    {err&&<div className="as-err" role="alert">{err}</div>}
+  </div>);
+}
 function AssistantSettingsCard({sync}){
   const st=useAsStore();
   const user=sync&&sync.user;
+  const own=useAiByok(user&&user.uid);
   const[modal,setModal]=useState(false);
   const[busy,setBusy]=useState(false);
   const[err,setErr]=useState('');
@@ -63914,8 +64254,9 @@ function AssistantSettingsCard({sync}){
     <div className="as-feat">
       <div><AsIcon k="sun"/><b>{L('Günlük rapor','Daily report')}</b><span>{L('Maça kalan gün, yük, ACWR, check-in\'ler, sakat ve ağrılı sporcular, bugünün öncelikleri.','Days to the match, load, ACWR, check-ins, injured and sore athletes, today\'s priorities.')}</span></div>
       <div><AsIcon k="check"/><b>{L('Program uygunluğu','Program fit')}</b><span>{L('Programı takvime göre 0–100 puanlar: maça yakınlık, günün yükü, üst üste zor günler, taper.','Scores the program 0–100 against the calendar: match proximity, day load, hard days in a row, taper.')}</span></div>
-      <div><AsIcon k="shield"/><b>{L('Gizlilik ve maliyet','Privacy and cost')}</b><span>{L(`Komutlar cihazda işlenir. AI yorumu için mesajın ve seçili verilerin özeti ${eng.label} modeline gider. Kadro adları kodlanır. Kimlik bilgisi yazma.`,`Commands run locally. AI commentary sends your message and selected summaries to ${eng.label} with roster names coded. Avoid identifying details.`)}</span></div>
+      <div><AsIcon k="shield"/><b>{L('Gizlilik ve maliyet','Privacy and cost')}</b><span>{L(`Komutlar cihazda işlenir. AI yorumu için mesajın ve seçili verilerin özeti ${eng.label} modeline gider${own?` (${AI_BYOK_PROVIDERS[own.p].vendor} hesabın, ücret senin hesabından)`:''}. Kadro adları kodlanır. Kimlik bilgisi yazma.`,`Commands run locally. AI commentary sends your message and selected summaries to ${eng.label}${own?` (your ${AI_BYOK_PROVIDERS[own.p].vendor} account, billed to you)`:''} with roster names coded. Avoid identifying details.`)}</span></div>
     </div>
+    <AsModelConnect user={user}/>
     {err&&<div className="as-err" role="alert">{err}</div>}
     {modal&&<AsEnableModal user={user} onClose={()=>setModal(false)} onDone={()=>{setModal(false);asOpen('chat');}}/>}
   </div>);
@@ -64430,6 +64771,10 @@ function agQuickChat(q,withData){
 async function agAskChat(ai,turns,signal,catalog,ready,quickChat,onText){
   const engine=asAiEngine(ai),system=agSystem()+(quickChat?' Respond concisely unless the user requests detail.':'');
   const opts={signal,maxTokens:3500,effort:'low',temperature:0.55,quickChat};
+  if(engine.p==='byok'){
+    const {text}=await aiByokAsk(engine.conn,system,turns,{signal,maxTokens:3500,temperature:0.55,onText});
+    return {text,label:engine.label};
+  }
   if(engine.p==='anthropic'){
     const text=await askCoach(engine.key,engine.model,system,turns,{...opts,onText});
     if(!text)throw new Error('EMPTY_RESPONSE');
@@ -64467,6 +64812,8 @@ async function agAskChat(ai,turns,signal,catalog,ready,quickChat,onText){
 
 function agFailure(e){
   const msg=String(e?.message||'');
+  // Own-key provider errors are already worded for the coach and name the provider.
+  if(e?.byok)return msg+L(' (Ayarlar → S&C Asistanı → Model bağlantısı)',' (Settings → S&C Assistant → Model connection)');
   if(e?.code==='UNAUTHENTICATED'||e?.status===401||/oturum/i.test(msg))return L('Oturumunu doğrulayamadım. Yeniden giriş yapıp mesajı tekrar gönder.','Sign in again and resend your message.');
   if(e?.code==='SUBSCRIPTION_REQUIRED')return L('AI sohbeti için aktif abonelik gerekiyor. Ayarlar → Abonelik bölümünü kontrol et.','Chat needs an active subscription. Check Settings → Subscription.');
   if(e?.status===429||['RATE_LIMITED_USER','RATE_LIMITED','QUOTA_EXHAUSTED_DAILY'].includes(e?.code)||/kota|429/.test(msg))return L('Şu an AI kullanım sınırına ulaşıldı. Biraz sonra yeniden deneyebilirsin.','AI usage limit reached. Try again later.');

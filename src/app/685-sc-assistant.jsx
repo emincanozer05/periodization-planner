@@ -23,7 +23,8 @@
    yük sayıları ve kodlanmış sporcu durumlarıdır.
 
    MALİYET. Yapay zekâ sunucudaki Gemini anahtarıyla (geminiProxy, 660) çağrılır: koçtan
-   anahtar istenmez, ücretsiz kotayla çalışır. Günlük yorum gün başına takım başına bir
+   anahtar istenmez, ücretsiz kotayla çalışır. Koç isterse kendi Gemini / Claude / ChatGPT /
+   OpenRouter hesabını bağlar (665, AsModelConnect); o zaman çağrılar o hesaptan gider. Günlük yorum gün başına takım başına bir
    kez üretilir ve cihazda saklanır (veri değişince "güncelle" önerilir); program
    değerlendirmesinin yapay zekâ yorumu yalnızca koç isteyince çağrılır.
 
@@ -1018,6 +1019,9 @@ ${asRules()}`;
    Koçun Yapay Zekâ ayarı Claude'u kendi anahtarıyla seçmişse o; yoksa sunucudaki Gemini
    (anahtar istemez, ücretsiz kotayla). */
 function asAiEngine(ai){
+  /* Koç kendi model hesabını bağladıysa (665, yalnız bu cihazda) her şey o modelle yazılır. */
+  const own=aiByokGet();
+  if(own)return{p:'byok',conn:own,key:own.key,model:own.model,label:aiByokLabel(own)};
   const p=aiProviderOf(ai),key=aiKeyOf(ai);
   if(p==='anthropic'&&key&&key!==AI_SERVER_KEY){const id=aiModelOf(ai);
     const m=(AIC_PROVIDERS.anthropic.models||[]).find(x=>x.id===id);return{p:'anthropic',key,model:id,label:'Claude '+((m&&m.label)||id)};}
@@ -1029,6 +1033,7 @@ const asGeminiLabel=id=>{const m=GEMINI_SEED_MODELS.find(x=>x.id===id);return(m&
 async function asAsk(ai,system,facts){
   const e=asAiEngine(ai);
   const msgs=[{role:'user',content:'FACTS (JSON):\n'+JSON.stringify(facts)}];
+  if(e.p==='byok')return{text:(await aiByokAsk(e.conn,system,msgs,{maxTokens:3000,temperature:0.4})).text,label:e.label};
   if(e.p==='anthropic')return{text:await askCoach(e.key,e.model,system,msgs,{maxTokens:3000,effort:'low'}),label:e.label};
   const r=await askGeminiFallback(e.model,system,msgs,{maxTokens:2000,temperature:0.4});
   return{text:r.text,label:asGeminiLabel(r.model)};
@@ -1183,6 +1188,7 @@ const AsIcon=({k,size})=>{
   if(k==='shield')return<svg {...P}><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>;
   if(k==='sun')return<svg {...P}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>;
   if(k==='check')return<svg {...P}><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>;
+  if(k==='plug')return<svg {...P}><path d="M9 7V3M15 7V3"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>;
   if(k==='lock')return<svg {...P}><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>;
   return null;
 };
@@ -1623,9 +1629,102 @@ function AsEnableModal({user,onClose,onDone}){
     </div>
   </div>);
 }
+/* ---- Ayarlar → S&C Asistanı → Model bağlantısı (665) ----------------------------------
+   Koç kendi Gemini / Claude / ChatGPT / OpenRouter anahtarını bağlar. "Bağlan" anahtarı
+   sağlayıcının model listesini isteyerek doğrular; geçerliyse bu cihaza kaydedilir ve
+   asistan o modelle konuşur. Anahtar senkronlanmaz, sunucuya gitmez. */
+function AsModelConnect({user}){
+  const uid=user.uid;
+  const conn=useAiByok(uid);
+  const[pick,setPick]=useState(null);
+  const[key,setKey]=useState('');
+  const[busy,setBusy]=useState('');
+  const[err,setErr]=useState('');
+  const[models,setModels]=useState(null);
+  const[test,setTest]=useState('');
+  const ctrl=useRef(null);
+  useEffect(()=>()=>{if(ctrl.current)ctrl.current.abort();},[]);
+  const run=async(what,fn)=>{
+    if(ctrl.current)ctrl.current.abort();
+    const c=new AbortController();ctrl.current=c;
+    setErr('');setBusy(what);
+    try{await fn(c.signal);}
+    catch(e){if(!c.signal.aborted)setErr(String((e&&e.message)||e));}
+    finally{if(ctrl.current===c){ctrl.current=null;setBusy('');}}
+  };
+  const connect=e=>{e.preventDefault();const p=pick,k=key.trim();if(!p||!k)return;
+    run('connect',async signal=>{
+      const list=await aiByokModels(p,k,signal);
+      const P=AI_BYOK_PROVIDERS[p];
+      const m=P.models.find(x=>list.some(y=>y.id===x.id))||list[0]||P.models[0];
+      const hit=list.find(y=>y.id===m.id);
+      aiByokSave(uid,{p,key:k,model:m.id,label:(hit&&hit.label)||m.label||''});
+      setModels({p,list});setPick(null);setKey('');setTest('');
+    });};
+  const loadModels=()=>{if(!conn||busy||(models&&models.p===conn.p))return;
+    run('models',async signal=>{setModels({p:conn.p,list:await aiByokModels(conn.p,conn.key,signal)});});};
+  const choose=id=>{if(!conn)return;const all=[...((models&&models.p===conn.p&&models.list)||[]),...AI_BYOK_PROVIDERS[conn.p].models];
+    const m=all.find(x=>x.id===id);setErr('');setTest('');
+    try{aiByokSave(uid,{...conn,model:id,label:(m&&m.label)||''});}catch(e){setErr(String(e.message||e));}};
+  const tryIt=()=>{if(!conn)return;setTest('');
+    run('test',async signal=>{const r=await aiByokAsk(conn,'You are a strength & conditioning assistant. Answer in one short sentence.',
+      [{role:'user',content:L('Merhaba! Bağlantı çalışıyor mu? Türkçe tek cümleyle yanıtla.','Hello! Is the connection working? Reply in one short sentence.')}],{maxTokens:1024,signal});
+      setTest(r.text.slice(0,300));});};
+  const cut=()=>{if(ctrl.current)ctrl.current.abort();try{aiByokSave(uid,null);}catch(e){}setModels(null);setTest('');setErr('');};
+  const P=conn&&AI_BYOK_PROVIDERS[conn.p];
+  const opts=conn?(()=>{const live=models&&models.p===conn.p?models.list:null;const base=live&&live.length?live:P.models;
+    return base.some(m=>m.id===conn.model)?base:[{id:conn.model,label:aiByokLabel(conn)},...base];})():[];
+  const F=pick&&AI_BYOK_PROVIDERS[pick];
+  return(<div className="as-conn">
+    <div className="as-conn-h">
+      <span className="as-conn-ic"><AsIcon k="plug" size={15}/></span>
+      <div><b>{L('Model bağlantısı','Model connection')}</b>
+        <span>{conn?L(`Asistan senin ${P.vendor} hesabınla konuşuyor. Anahtar yalnızca bu cihazda saklanır.`,`The assistant talks through your ${P.vendor} account. The key stays on this device only.`)
+          :L(`Şu an CoachOS sunucusundaki ${asGeminiLabel(GEMINI_SEED_MODELS[0].id)} kullanılıyor. Kendi API anahtarını bağlarsan asistan koç seçtiğin modelle konuşur.`,
+             `The assistant uses ${asGeminiLabel(GEMINI_SEED_MODELS[0].id)} on the CoachOS server. Connect your own API key to talk through the model you choose.`)}</span></div>
+    </div>
+    {conn?<div className="as-conn-on">
+      <div className="as-conn-id"><span className={`as-conn-logo as-p-${conn.p}`}>{P.label.slice(0,1)}</span>
+        <div><b>{P.label}</b><span>{L('Anahtar','Key')} <code>{aiByokMask(conn.key)}</code></span></div></div>
+      <label className="as-conn-model"><span>{L('Model','Model')}</span>
+        <select value={conn.model} onFocus={loadModels} onMouseDown={loadModels} onChange={e=>choose(e.target.value)} disabled={busy==='connect'}>
+          {opts.map(m=><option key={m.id} value={m.id}>{m.label&&m.label!==m.id?`${m.label} · ${m.id}`:m.id}</option>)}
+        </select>
+        {busy==='models'&&<small>{L('Modeller yükleniyor…','Loading models…')}</small>}
+      </label>
+      <div className="as-conn-act">
+        <button type="button" className="btn sec sm" onClick={tryIt} disabled={!!busy}>{busy==='test'?L('Deneniyor…','Testing…'):L('Bağlantıyı dene','Test connection')}</button>
+        <button type="button" className="btn sec sm" onClick={cut}>{L('Bağlantıyı kes','Disconnect')}</button>
+      </div>
+    </div>
+    :<div className="as-conn-grid" role="group" aria-label={L('Sağlayıcı seç','Choose a provider')}>
+      {AI_BYOK_IDS.map(id=>{const X=AI_BYOK_PROVIDERS[id];return(
+        <button key={id} type="button" className={`as-conn-p ${pick===id?'on':''}`} aria-pressed={pick===id}
+          onClick={()=>{setPick(pick===id?null:id);setKey('');setErr('');}}>
+          <span className={`as-conn-logo as-p-${id}`}>{X.label.slice(0,1)}</span>
+          <span><b>{X.label}</b><small>{X.vendor===X.label?L(X.note[0],X.note[1]):X.vendor}</small></span>
+          <em>{pick===id?L('Seçildi','Selected'):L('Bağla','Connect')}</em>
+        </button>);})}
+    </div>}
+    {F&&!conn&&<form className="as-conn-form" onSubmit={connect}>
+      <label htmlFor="as-conn-key">{L(`${F.label} API anahtarı`,`${F.label} API key`)}</label>
+      <div className="as-conn-row">
+        <input id="as-conn-key" type="password" value={key} onChange={e=>setKey(e.target.value)} placeholder={F.placeholder}
+          autoComplete="off" spellCheck={false} autoFocus disabled={busy==='connect'}/>
+        <button type="submit" className="btn" disabled={!key.trim()||busy==='connect'}>{busy==='connect'?L('Doğrulanıyor…','Verifying…'):L('Bağlan','Connect')}</button>
+        <button type="button" className="btn sec" onClick={()=>{if(ctrl.current)ctrl.current.abort();setPick(null);setKey('');setErr('');}}>{L('Vazgeç','Cancel')}</button>
+      </div>
+      <p className="as-conn-hint">{L('Anahtarı al:','Get a key:')} <a href={F.keyUrl} target="_blank" rel="noopener noreferrer">{F.keyWhere}</a> · {L(F.note[0],F.note[1])}
+        {' '}{L('Anahtar bu cihazda, bu hesaba özel saklanır; ekip arkadaşlarınla paylaşılmaz.','The key is stored on this device for this account only; it is not shared with your staff.')}</p>
+    </form>}
+    {test&&<div className="as-conn-ok" role="status"><AsIcon k="check" size={14}/> <span>{test}</span></div>}
+    {err&&<div className="as-err" role="alert">{err}</div>}
+  </div>);
+}
 function AssistantSettingsCard({sync}){
   const st=useAsStore();
   const user=sync&&sync.user;
+  const own=useAiByok(user&&user.uid);
   const[modal,setModal]=useState(false);
   const[busy,setBusy]=useState(false);
   const[err,setErr]=useState('');
@@ -1659,8 +1758,9 @@ function AssistantSettingsCard({sync}){
     <div className="as-feat">
       <div><AsIcon k="sun"/><b>{L('Günlük rapor','Daily report')}</b><span>{L('Maça kalan gün, yük, ACWR, check-in\'ler, sakat ve ağrılı sporcular, bugünün öncelikleri.','Days to the match, load, ACWR, check-ins, injured and sore athletes, today\'s priorities.')}</span></div>
       <div><AsIcon k="check"/><b>{L('Program uygunluğu','Program fit')}</b><span>{L('Programı takvime göre 0–100 puanlar: maça yakınlık, günün yükü, üst üste zor günler, taper.','Scores the program 0–100 against the calendar: match proximity, day load, hard days in a row, taper.')}</span></div>
-      <div><AsIcon k="shield"/><b>{L('Gizlilik ve maliyet','Privacy and cost')}</b><span>{L(`Komutlar cihazda işlenir. AI yorumu için mesajın ve seçili verilerin özeti ${eng.label} modeline gider. Kadro adları kodlanır. Kimlik bilgisi yazma.`,`Commands run locally. AI commentary sends your message and selected summaries to ${eng.label} with roster names coded. Avoid identifying details.`)}</span></div>
+      <div><AsIcon k="shield"/><b>{L('Gizlilik ve maliyet','Privacy and cost')}</b><span>{L(`Komutlar cihazda işlenir. AI yorumu için mesajın ve seçili verilerin özeti ${eng.label} modeline gider${own?` (${AI_BYOK_PROVIDERS[own.p].vendor} hesabın, ücret senin hesabından)`:''}. Kadro adları kodlanır. Kimlik bilgisi yazma.`,`Commands run locally. AI commentary sends your message and selected summaries to ${eng.label}${own?` (your ${AI_BYOK_PROVIDERS[own.p].vendor} account, billed to you)`:''} with roster names coded. Avoid identifying details.`)}</span></div>
     </div>
+    <AsModelConnect user={user}/>
     {err&&<div className="as-err" role="alert">{err}</div>}
     {modal&&<AsEnableModal user={user} onClose={()=>setModal(false)} onDone={()=>{setModal(false);asOpen('chat');}}/>}
   </div>);

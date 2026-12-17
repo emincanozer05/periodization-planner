@@ -90,7 +90,7 @@ function loadApp() {
     'DI_ADJ_BANDS', 'DI_SET_FLOOR', 'DI_REP_FLOOR', 'DI_RD_REDUCE', 'DI_RD_REVIEW',
     'DI_PAIN_BLOCK', 'DI_MIN_PER_EX', 'DI_SIM_SELF', 'DI_SIM_PEER', 'DI_TIER_CAPS',
     'IV_PATTERNS', 'fmt', 'addD', 'parseD', 'recNum',
-    'aiKeyOf', 'migrate', 'diPain', 'diFlag', 'blkPhases', 'exPhase', 'blkPhaseLbl', 'buildIndivPlan', 'planToSession',
+    'aiKeyOf', 'aiByokSave', 'aiByokGet', 'aiByokAsk', 'asAiEngine', 'migrate', 'diPain', 'diFlag', 'blkPhases', 'exPhase', 'blkPhaseLbl', 'buildIndivPlan', 'planToSession',
     'geminiListModels', 'diWriteReviews', 'diManualProgram', 'diMovePatterns', 'diPickTags', 'buildSessionHTMLDoc', 'rememberExerciseLink', 'libLinkOf', 'setLibItems', 'registerLibLink', 'diMovePhases', 'diReadReview',
     'atpClassify', 'atpExposure', 'atpSnapshot', 'atpRead', 'ATP_QUALITIES', 'ATP_GROUPS', 'ATP_JOINTS', 'ATP_JOINT_ROWS', 'L', 'painRegionEn', 'monthFocusLoad', 'buildMonthHTMLDoc', 'MODELS', 'phaseModel', 'modelOf', 'defWeek', 'exDesc', 'descI18nFor', 'descLangOf', 'indivSig', 'exLibraryEntries', 'exLibraryPDF', 'exPicture', 'EXPDF_IMG', 'exLibraryDescriptions', 'syncCompetitions', 'merge3', 'mergeCloud', 'backfillMatchesFromComps', 'compRowToSesPatch', 'diCompetition', 'diBrief', 'DN', 'MN', 'exLibraryText', 'IV_PATTERNS', 'exLibraryNote', 'ctLabelIn', 'exPatternOf', 'diMovePatterns', 'DI_MOVE_PATTERNS', 'diMoveIdOf', 'ATP_HIGH_MAX', 'atpT', 'athACWR', 'athDayLoad', 'acwrZoneOf', 'loadWindows', 'athLoadWindows', 'athFirstLoad', 'firstLoadKey', 'diVolumeAdj', 'DI_INTENSITY',
     'nightSleepMin', 'athLatestTests', 'scRead', 'SC_TECH', 'weekMono', 'athWeekLoads', 'cardCol', 'CARD_COLORS', 'CardColorMenu', 'sesTypeColor', 'sesCardColor', 'SPRESETS',
@@ -494,9 +494,14 @@ group('13 / 19 — Site içinde otomatik program üretimi yok');
 group('AI güvenliği — Gemini anahtarı tarayıcıda yok');
 {
   const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
-  const script = html.slice(html.indexOf('<script type="text/babel"'));
-  check('uygulama Gemini API\'sine doğrudan istek atmıyor', !/generativelanguage\.googleapis\.com/.test(script));
-  check('x-goog-api-key başlığı istemcide yok', !/x-goog-api-key/.test(script));
+  /* Tek istisna 665: koçun KENDİ anahtarıyla (yalnız bu cihazda) doğrudan bağlantı. Sunucunun
+     anahtarı yine hiçbir yerde yok; o parçanın dışındaki betik Gemini'ye doğrudan gitmiyor. */
+  const byok = fs.readFileSync(__dirname + '/src/app/665-ai-byok.jsx', 'utf8');
+  const script = html.slice(html.indexOf('<script type="text/babel"')).replace(byok, '');
+  check('kişisel bağlantı parçası betikte olduğu gibi var (aşağıdaki denetim onu atlıyor)', html.includes(byok));
+  check('uygulama Gemini API\'sine doğrudan istek atmıyor (665 dışında)', !/generativelanguage\.googleapis\.com/.test(script));
+  check('x-goog-api-key başlığı istemcide yok (665 dışında)', !/x-goog-api-key/.test(script));
+  check('665 anahtarı senkron veriden okumuyor (yalnız localStorage)', !/data\.ai|\.gkey|\.akey|firestore\(\)/.test(byok));
   check('Gemini için anahtar okuması senkron veriden değil', A.aiKeyOf({ provider: 'gemini', gkey: 'AIzaSECRET' }) !== 'AIzaSECRET');
   const m = A.migrate({ teams: [], exercises: [], templates: [], ai: { provider: 'gemini', gkey: 'AIzaSECRET', gmodel: 'gemini-3.5-flash' } });
   check('eski gkey senkron veriden siliniyor, sağlayıcı ve model kalıyor',
@@ -559,6 +564,31 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     let threw = false;
     try { await A.askGeminiFallback('gemini-3.8-flash', 'sys', [{ role: 'user', content: 'x' }], {}); } catch (e) { threw = true; }
     check('16h — koçun kendi kota hatasında yedek model denenmiyor', threw && tried.length === 1, JSON.stringify(tried));
+  }
+
+  group('16i — Kişisel model bağlantısı (kendi anahtarı)');
+  {
+    check('bağlantı yokken asistan sunucudaki Gemini\'yi kullanıyor', A.asAiEngine(null).p === 'gemini');
+    A.aiByokSave('coach1', { p: 'openai', key: 'sk-test-123456', model: 'gpt-5-mini', label: 'GPT-5 mini' });
+    const e = A.asAiEngine({ provider: 'gemini' });
+    check('bağlıyken asistan koçun modelini kullanıyor', e.p === 'byok' && e.model === 'gpt-5-mini' && e.conn.p === 'openai', JSON.stringify(e));
+    check('anahtar başka hesapta görünmüyor', A.aiByokGet('coach2') === null && !!A.aiByokGet('coach1'));
+    const seen = [];
+    global.fetch = async (url, opt) => { seen.push({ url: String(url), body: JSON.parse(opt.body), headers: opt.headers || {} });
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'Merhaba koç' } }] }) }; };
+    try {
+      const r = await A.aiByokAsk(A.aiByokGet('coach1'), 'sys', [{ role: 'user', content: 'x' }], { maxTokens: 100, temperature: 0.5 });
+      check('OpenAI: seçilen model ve koçun anahtarı doğrudan api.openai.com\'a gidiyor',
+        r.text === 'Merhaba koç' && seen[0].url === 'https://api.openai.com/v1/chat/completions' && seen[0].body.model === 'gpt-5-mini'
+        && seen[0].headers.authorization === 'Bearer sk-test-123456' && !('temperature' in seen[0].body) && seen[0].body.messages[0].role === 'system',
+        JSON.stringify(seen[0]));
+    } catch (err) { check('OpenAI çağrısı', false, err.message); }
+    global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: 'Incorrect API key' } }) });
+    let er = null;
+    try { await A.aiByokAsk({ p: 'anthropic', key: 'bad', model: 'claude-sonnet-5-5' }, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { er = err; }
+    check('geçersiz anahtar koçun okuyacağı bir hatayla dönüyor', er && er.byok && er.status === 401 && /Anthropic/.test(er.message), er && er.message);
+    A.aiByokSave('coach1', null);
+    check('bağlantıyı kesince sunucuya dönülüyor', A.aiByokGet('coach1') === null && A.asAiEngine(null).p === 'gemini');
   }
 
   group('17 — Doğrudan / bypass kayıt denemesi');

@@ -77,6 +77,10 @@ function agQuickChat(q,withData){
 async function agAskChat(ai,turns,signal,catalog,ready,quickChat,onText){
   const engine=asAiEngine(ai),system=agSystem()+(quickChat?' Respond concisely unless the user requests detail.':'');
   const opts={signal,maxTokens:3500,effort:'low',temperature:0.55,quickChat};
+  if(engine.p==='byok'){
+    const {text}=await aiByokAsk(engine.conn,system,turns,{signal,maxTokens:3500,temperature:0.55,onText});
+    return {text,label:engine.label};
+  }
   if(engine.p==='anthropic'){
     const text=await askCoach(engine.key,engine.model,system,turns,{...opts,onText});
     if(!text)throw new Error('EMPTY_RESPONSE');
@@ -114,6 +118,8 @@ async function agAskChat(ai,turns,signal,catalog,ready,quickChat,onText){
 
 function agFailure(e){
   const msg=String(e?.message||'');
+  // Own-key provider errors are already worded for the coach and name the provider.
+  if(e?.byok)return msg+L(' (Ayarlar → S&C Asistanı → Model bağlantısı)',' (Settings → S&C Assistant → Model connection)');
   if(e?.code==='UNAUTHENTICATED'||e?.status===401||/oturum/i.test(msg))return L('Oturumunu doğrulayamadım. Yeniden giriş yapıp mesajı tekrar gönder.','Sign in again and resend your message.');
   if(e?.code==='SUBSCRIPTION_REQUIRED')return L('AI sohbeti için aktif abonelik gerekiyor. Ayarlar → Abonelik bölümünü kontrol et.','Chat needs an active subscription. Check Settings → Subscription.');
   if(e?.status===429||['RATE_LIMITED_USER','RATE_LIMITED','QUOTA_EXHAUSTED_DAILY'].includes(e?.code)||/kota|429/.test(msg))return L('Şu an AI kullanım sınırına ulaşıldı. Biraz sonra yeniden deneyebilirsin.','AI usage limit reached. Try again later.');
