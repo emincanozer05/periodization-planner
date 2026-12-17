@@ -310,6 +310,7 @@ function diBundle(ath,setup,ref,opts){
     season_phase:(()=>{const p=diSeasonPhase(setup,ref);
       return{id:p.id,label:p.label?L(p.label[0],p.label[1]):null,
         focus:p.focus.map(f=>L(f[0],f[1])),period:p.period};})(),
+    ...(ath.athletic?{development:apPlanning(ath,ref)}:{}),
     test_baselines:DI_TEST_METRICS.map(m=>diTestBaseline(ath,m,ref)).filter(Boolean)
       .map(x=>({metric:L(x.label[0],x.label[1]),current:x.current,baseline:x.baseline,
         deviation_pct:x.deviation,unit:x.unit.trim()||null,date:x.date,readings:x.n})),
