@@ -95,8 +95,11 @@ async function agAskChat(ai,turns,signal,catalog,ready,quickChat,onText){
   for(const id of candidates){
     if(signal.aborted)throw new Error('ABORTED');
     try{
+      /* Chat asks for low effort, so a longer question gets a capped thinking budget
+         rather than the model's own open-ended one: a whole-squad question with its
+         data used to think for most of a minute before writing a word. */
       const text=await askGemini(engine.key,id,system,turns,{...opts,
-        thinkingBudget:quickChat&&/^gemini-2\.5-flash/.test(id)?0:null,
+        thinkingBudget:quickChat?(/^gemini-2\.5-flash/.test(id)?0:null):(/flash/.test(id)?1024:null),
         chatEU:live?.chatEU});
       if(live&&catalog.current?.ready===ready&&!signal.aborted)catalog.current[slot]=id;
       return {text,label:asGeminiLabel(id)};

@@ -11131,19 +11131,20 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
 .sk-st .sk-st-sel option{background:var(--panel);color:var(--text)}
 .sk-st .focus-sel{width:100%}
 .sk-st .focus-trig{padding:3px 0!important}
-/* Takvim çekmecesi: Hedef hücresindeki hedef seçici */
-.sk-st-goal .dm-goal{margin-top:0}
-.sk-st-goal .dm-goal-trig{min-height:31px;font-size:16px;align-items:center;border-bottom:1px dashed transparent}
-.sk-st-goal .dm-goal-trig:hover{border-bottom-color:var(--border2)}
-.sk-st-goal .v.goal{margin-top:0;font-size:16px}
 
 /* S&C / top bloğunun "Antrenman Özellikleri" gövdesi: oyuncular + iki şerit */
 .blk-details-b.sk{gap:12px;padding-top:4px}
 .blk-details-b .sk-stats{margin:0}
 .ath-pick.sk .sk-sec{margin-top:8px}
 
-/* Takvim çekmecesi: düğme satırının altındaki şerit, ve başlıktaki seans adı kutusuz */
+/* Takvim çekmecesi: düğme satırının altındaki iki şerit (antrenman bilgileri burada
+   girilir), katılan sporcular, ve başlıktaki seans adı kutusuz */
 .dw-b>.sk-stats{margin:14px 0 20px}
+.dw-b>.sk-stats:has(+.sk-stats-f){margin-bottom:0}
+.dw-b>.sk-stats+.sk-stats-f{margin-top:12px}
+.dw-b>.ath-pick{background:transparent;border:none;border-radius:0;padding:0;margin:0 0 20px}
+.dw-b>.ath-pick .sk-sec{margin-top:0}
+.dw-b>.ath-pick+.ath-pick .sk-sec{margin-top:4px}
 .dw-h .dw-ti-in{background:transparent!important;border:1px solid transparent!important}
 .dw-h .dw-ti-in:hover{border-color:var(--border2)!important}
 .dw-h .dw-ti-in:focus{border-color:var(--text2)!important}
@@ -18156,13 +18157,15 @@ function syncSessionsToAthletes(athletes,dateKey,oldSessions,newSessions){
 /* =========================================================
    ATHLETE PICKER (checkbox grid for session participants)
    ========================================================= */
-function AthletePicker({athletes,selected,onChange}){
+function AthletePicker({athletes,selected,onChange,title,sub,readOnly}){
   /* The same photo chips as the team practice card (SkPlayerPick, 235), under a section
-     heading — one look for "who takes part" wherever a session is planned. */
+     heading — one look for "who takes part" wherever a session is planned. `title` / `sub`
+     name a block's own list when a session has several (the calendar's session panel);
+     an empty `sub` drops the line. */
   return(<div className="sk ath-pick">
-    <SkSec title={L('Katılan Sporcular','Participating Athletes')}
-      sub={L('Seçilenlerin kişisel takvimine eklenir · her blok ayrı işaretlenir, sRPE ve AU korunur','Added to the chosen athletes\' own calendars · each block is ticked on its own; their sRPE & AU are kept')}>
-      <SkPlayerPick athletes={athletes||[]} selected={selected||[]} onChange={onChange}/>
+    <SkSec title={title||L('Katılan Sporcular','Participating Athletes')}
+      sub={sub!=null?sub:L('Seçilenlerin kişisel takvimine eklenir · her blok ayrı işaretlenir, sRPE ve AU korunur','Added to the chosen athletes\' own calendars · each block is ticked on its own; their sRPE & AU are kept')}>
+      <SkPlayerPick athletes={athletes||[]} selected={selected||[]} onChange={onChange} readOnly={readOnly}/>
     </SkSec>
   </div>);
 }
@@ -24258,14 +24261,6 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(teamMode){saveDays(nd);syncAths(dateK,oldS,newS);}else saveDays(nd);
     setDrawerSes(ns);
   };
-  // Duration from the drawer (typed or a quick-pick step); the load follows the logged sRPE
-  // unless it was set by hand.
-  const drwDur=v=>{
-    if(!drawerSes)return;
-    const raw=String(v).replace(/^0+(?=\d)/,'');const d=raw===''?'':Math.max(0,Number(raw));const patch={duration:d};
-    if(!drawerSes.auManual&&drawerSes.sRPE!==''&&drawerSes.sRPE!=null)patch.au=Math.round(Number(drawerSes.sRPE)*(Number(d)||0));
-    drwUpd(patch);
-  };
   /* Renaming from the session panel renames the block heading the editor shows with it
      (the first block's, or the heading of a session with no blocks yet): the card and the
      heading are one name. */
@@ -24273,6 +24268,18 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(!drawerSes)return;
     const bl=drawerSes.blocks||[];
     drwUpd(bl.length?{name:v,blocks:bl.map((b,i)=>i===0?{...b,name:v}:b)}:{name:v,soloName:v});
+  };
+  /* Who takes part, from the session panel. The same rule as the plan editor's picker
+     (SessEd → setBlkAthletes): ticking one block's list writes out every other block's
+     current list once, so they cannot change with it, and the session's own list is the
+     union of its blocks — what the calendar, the sRPE roster and the sync read. A session
+     with no blocks yet keeps its list on the session. */
+  const drwPick=!!(teamMode&&drawerSes&&!drawerSes.sourceId);
+  const drwAthletes=(bid,ids)=>{
+    if(!drawerSes)return;
+    if(!bid){drwUpd({athletes:ids});return;}
+    const blocks=(drawerSes.blocks||[]).map(b=>({...b,athletes:b.id===bid?ids:blkAthIds(drawerSes,b)}));
+    drwUpd({blocks,athletes:unionBlockAthletes(drawerSes,blocks)});
   };
   // ---- Per-athlete RPE for a team session ----
   // Writes to each athlete's srpeLog (the canonical inner-load record that powers
@@ -24399,23 +24406,8 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(String(live.sRPE??'')===String(drawerSes.sRPE??'')&&String(live.au??'')===String(drawerSes.au??''))return;
     setDrawerSes(s=>s?{...s,sRPE:live.sRPE,au:live.au,srpeFromManual:live.srpeFromManual}:s);
   },[days,drwDateKey,drawerSes]);
-  /* The two picked answers the meta bar carries next to the clock and the duration: what
-     the session is FOR (its stage-1 focus) and how hard it is planned to be (the RPE
-     target, out of 10). Neither is a new field — both are the ones the session editor and
-     the printed program already read, so a pick made here is the same pick made there. */
-  const drwGoals=drawerSes?sesFocus(drawerSes):[];
   // A team practice, a match or a test day opens its own window instead of the exercise one.
   const drwKind=drawerSes?sesKind(drawerSes):'';
-  const drwRpeT=drawerSes?sesRpeTarget(drawerSes):7;
-  const drwZone=rpeZone(drwRpeT);
-  /* Picking goals here is the same act as picking them in the editor, so it follows the
-     same rule: a sub-focus whose quality is no longer ticked goes with it, because a
-     capacity left behind by the quality that justified it is not a record of anything. */
-  const setDrwGoals=arr=>{
-    if(!drawerSes)return;
-    const sub=sesSubFocus(drawerSes).filter(x=>arr.includes(SUBFOCUS_OWNER[x]));
-    drwUpd({focus:arr,sub,purpose:[...arr,...sub].join(', ')});
-  };
   /* `durOverride` is the minutes this one athlete was actually on for — a match, where
      the load is RPE × their own minutes rather than × the length of the game. */
   const setAthRPE=(athId,rpeRaw,durOverride)=>{
@@ -24964,34 +24956,24 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               })}
             </div>);
           })()}
-          {/* The same stat strip as the team practice card (235): time, duration, what the
-              session is for (one goal or several, picked from the nine qualities the focus
-              tree names — the coach's intent, not read off the exercises) and how hard it is
-              planned to be, on the 1-10 RPE scale the whole app speaks (the same rpeTarget
-              the editor and the printed program show). */}
-          <div className="sk-stats">
-            <SkStat k={L('Saat','Time')} ac="#22d3ee" ic={<SkIcClock/>}
-              sub={<span className="sk-st-sub">{skEnd(drawerSes)?L(`bitiş ${skEnd(drawerSes)}`,`ends ${skEnd(drawerSes)}`):L('başlangıç saati','start time')}</span>}>
-              {canEdit
-                ?<input type="time" className="dw-inp sk-st-in" value={drawerSes.time||''} onChange={e=>drwUpd({time:e.target.value})}/>
-                :<div className="sk-st-v">{drawerSes.time||'—'}</div>}
-            </SkStat>
-            <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}>
-              {canEdit
-                ?<div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={drawerSes.duration??''} aria-label={L('Süre (dk)','Duration (min)')}
-                    onChange={e=>drwDur(e.target.value)}/><span className="dw-unit">{L('dk','min')}</span></div>
-                :<div className="sk-st-v">{Number(drawerSes.duration)||0}<span className="dw-unit">{L('dk','min')}</span></div>}
-            </SkStat>
-            <SkStat k={L('Hedef','Goal')} ac={FOCUS_BY[drwGoals[0]]?.c||'#22c55e'}
-              ic={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>}
-              sub={<span className="sk-st-sub">{drwGoals.length?L(`${drwGoals.length} hedef`,`${drwGoals.length} goal${drwGoals.length===1?'':'s'}`):L('hedef seçilmedi','no goal picked')}</span>}>
-              <div className="sk-st-goal"><GoalPicker value={drwGoals} onChange={setDrwGoals} readOnly={!canEdit}/></div>
-            </SkStat>
-            <SkStat k={L('Yoğunluk','Intensity')} ac={drwZone.c} ic={<SkIcGauge/>}
-              sub={<SkRpeScale value={drwRpeT} readOnly={!canEdit} onPick={n=>drwUpd({rpeTarget:n})}/>}>
-              <div className="sk-st-v"><b style={{color:drwZone.c}}>{drwRpeT}</b><span className="dw-unit">/10</span><span className="sk-st-tag" style={{color:drwZone.c}}>{L(drwZone.tr,drwZone.en)}</span></div>
-            </SkStat>
-          </div>
+          {/* The session's details are entered HERE, not in the plan editor: time, length,
+              target intensity, then what it trains (focus, region, method) — the same two
+              strips the Programs tab carries (SesInfoStrips, 240) — and who takes part.
+              ✎ Edit opens the exercises alone. */}
+          <SesInfoStrips session={drawerSes} u={drwUpd} readOnly={!canEdit}/>
+          {drwPick&&(()=>{
+            /* Participants are a block's own (a guards' block and a forwards' block on one
+               day), so a session of several blocks gets one list per block; one block or
+               none is one list, the session's. */
+            const bl=drawerSes.blocks||[];
+            if(bl.length<=1)return<AthletePicker athletes={athletes} readOnly={!canEdit}
+              selected={bl.length?blkAthIds(drawerSes,bl[0]):(drawerSes.athletes||[])}
+              onChange={ids=>drwAthletes(bl.length?bl[0].id:null,ids)}/>;
+            return bl.map((b,i)=><AthletePicker key={b.id} athletes={athletes} readOnly={!canEdit}
+              title={L('Katılan Sporcular','Participating Athletes')+' · '+(String(b.name||'').trim()||L(`Blok ${i+1}`,`Block ${i+1}`))}
+              sub={i===0?undefined:''}
+              selected={blkAthIds(drawerSes,b)} onChange={ids=>drwAthletes(b.id,ids)}/>);
+          })()}
           {(drawerSes.blocks||[]).length===0&&<div className="dw-empty">{L('Egzersiz bloğu yok','No exercise blocks')}</div>}
           {(drawerSes.blocks||[]).map(b=>{
             const exs=b.exercises||[];
@@ -25056,7 +25038,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
             printContext={{title:labelOwner||setup?.teamName||'',subtitle:fdLong(editDate)}}
             athletes={teamMode?athletes:undefined}
             coach={coachAthlete?{ath:coachAthlete,date:editDate}:null} ownerId={(ownerAth||coachAthlete||{}).id} dateKey={editDate}
-            bank={(ownerAth||coachAthlete||{}).phaseBank||{}}/>)}
+            bank={(ownerAth||coachAthlete||{}).phaseBank||{}} hideDetails/>)}
           <div style={{marginTop:18,display:'flex',gap:8,justifyContent:'flex-end'}}>
             <button className="btn sm" onClick={()=>setEditDate(null)}>{L('Bitti','Done')}</button>
           </div>
@@ -26267,6 +26249,67 @@ function CardColorMenu({x,y,value,auto,title,onPick,onClose}){
       {auto&&<i className="ccm-auto-dot" style={{background:auto}}/>}{L('Otomatik','Auto')}</button>
   </div>,document.body);
 }
+/* What the session IS, as the same stat strip the team practice card wears (235): when it
+   runs, how long, how hard — then a second strip for what it trains and how. The target
+   intensity is set on the ten-step scale (the band ±1 around it is what the athletes' sRPE
+   is read against); it is not the logged sRPE, which only exists once the session has
+   happened.
+   The calendar's session panel (230) is where these are entered for a calendar session;
+   the plan editor opened from there shows only the exercises. The Programs tab and the
+   planner, which have no such panel, still carry them in SessionDetails below.
+   `readOnly` draws the values without the inputs (a viewer's account). */
+function SesInfoStrips({session,u,isTemplate,readOnly}){
+  const rT=sesRpeTarget(session),z=rpeZone(rT),[lo,hi]=sesRpeRange(session);
+  const fc=FOCUS_BY[sesFocus(session)[0]]?.c||'#22c55e';
+  const setDur=v=>{const raw=String(v).replace(/^0+(?=\d)/,'');const d=raw===''?'':Math.max(0,Number(raw));
+    const upd={duration:d};if(!session.auManual&&session.sRPE!==''&&session.sRPE!=null)upd.au=Math.round(Number(session.sRPE)*(Number(d)||0));u(upd);};
+  const focusTxt=[...sesFocus(session).map(focusLabel),...sesSubFocus(session).map(focusLabel)].join(', ');
+  const region=sesRegion(session),methods=sesMethods(session);
+  const roTxt=t=><div className="sk-st-v sk-st-txt">{t||<b className="dim">—</b>}</div>;
+  return<>
+    <div className="sk-stats">
+      {!isTemplate&&<SkStat k={L('Saat','Time')} ac="#22d3ee" ic={<SkIcClock/>}
+        sub={<span className="sk-st-sub">{skEnd(session)?L(`bitiş ${skEnd(session)}`,`ends ${skEnd(session)}`):L('başlangıç saati','start time')}</span>}>
+        {readOnly
+          ?<div className="sk-st-v">{session.time||'—'}</div>
+          :<input type="time" className="dw-inp sk-st-in" value={session.time||''} onChange={e=>u({time:e.target.value})}/>}
+      </SkStat>}
+      <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}>
+        {readOnly
+          ?<div className="sk-st-v">{Number(session.duration)||0}<span className="dw-unit">{L('dk','min')}</span></div>
+          :<div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={session.duration??''}
+            onChange={e=>setDur(e.target.value)} aria-label={L('Süre (dk)','Duration (min)')}/><span className="dw-unit">{L('dk','min')}</span></div>}
+      </SkStat>
+      <SkStat k={L('Hedef Yoğunluk','Target Intensity')} ac={z.c} ic={<SkIcGauge/>}
+        sub={<><SkRpeScale value={rT} readOnly={readOnly} onPick={n=>u({rpeTarget:n})}/>
+          <span className="sk-st-sub" title={L('Sporcuların antrenman sonrası verdiği sRPE bu aralıkla karşılaştırılır','The athletes\' post-session sRPE is read against this band')}>{L(`hedef aralık ${lo}–${hi}`,`target band ${lo}–${hi}`)}</span></>}>
+        <div className="sk-st-v"><b style={{color:z.c}}>{rT}</b><span className="dw-unit">/10</span><span className="sk-st-tag" style={{color:z.c}}>{L(z.tr,z.en)}</span></div>
+      </SkStat>
+    </div>
+    {/* One field, two stages — the focus, then the capacity inside it. `purpose` keeps
+        carrying the answer as text: it is the legacy single-value field the printout
+        and older saved sessions still read. */}
+    <div className="sk-stats sk-stats-f">
+      <SkStat k={L('Seans Odağı','Session Focus')} ac={fc} ic={<TIc k="target" size={14}/>}>
+        {readOnly?roTxt(focusTxt)
+          :<div className="sk-st-fld"><FocusSelect value={sesFocus(session)} sub={sesSubFocus(session)}
+            onChange={arr=>u({focus:arr,purpose:[...arr,...sesSubFocus(session)].join(', ')})}
+            onSubChange={arr=>u({sub:arr,purpose:[...sesFocus(session),...arr].join(', ')})}/></div>}
+      </SkStat>
+      <SkStat k={L('Hedef Bölge','Target Region')} ac="#64748b" ic={<SkIcBody/>}>
+        {readOnly?roTxt(region?exLabel(region):'')
+          :<select className="sf-in sk-st-sel" value={region} onChange={e=>u({region:e.target.value})}>
+            <option value="">{L('Bölge seç…','Select region…')}</option>
+            {SESSION_REGIONS.map(r=><option key={r} value={r}>{exLabel(r)}</option>)}
+          </select>}
+      </SkStat>
+      <SkStat k={L('Antrenman Metodu','Training Method')} ac="#64748b" ic={<TIc k="grid" size={14}/>}>
+        {readOnly?roTxt(methods.join(', '))
+          :<div className="sk-st-fld iv-mrow"><MethodSelect value={methods} onChange={arr=>u({methods:arr})} placeholder={L('Antrenman metodu seç…','Select training method…')}/></div>}
+      </SkStat>
+    </div>
+  </>;
+}
 function SessionDetails({session,u,athletes,showPicker,isTemplate,coach,block,blockUpd,athUpd}){
   const[open,setOpen]=useState(true);
   return(<div className="blk-details">
@@ -26275,51 +26318,7 @@ function SessionDetails({session,u,athletes,showPicker,isTemplate,coach,block,bl
       <i>{open?'▼':'▶'}</i>{L('Antrenman Özellikleri','Training Details')}
     </button>
     {open&&<div className="blk-details-b sk">
-      {/* What the block IS, as the same stat strip the team practice card wears (235):
-          when it runs, how long, how hard — then a second strip for what it trains and
-          how. The target intensity is set on the ten-step scale (the band ±1 around it is
-          what the athletes' sRPE is read against); it is not the logged sRPE further down,
-          which only exists once the session has happened. */}
-      {(()=>{const rT=sesRpeTarget(session),z=rpeZone(rT),[lo,hi]=sesRpeRange(session);
-        const fc=FOCUS_BY[sesFocus(session)[0]]?.c||'#22c55e';
-        const setDur=v=>{const raw=String(v).replace(/^0+(?=\d)/,'');const d=raw===''?'':Math.max(0,Number(raw));
-          const upd={duration:d};if(!session.auManual&&session.sRPE!==''&&session.sRPE!=null)upd.au=Math.round(Number(session.sRPE)*(Number(d)||0));u(upd);};
-        return<>
-        <div className="sk-stats">
-          {!isTemplate&&<SkStat k={L('Saat','Time')} ac="#22d3ee" ic={<SkIcClock/>}
-            sub={<span className="sk-st-sub">{skEnd(session)?L(`bitiş ${skEnd(session)}`,`ends ${skEnd(session)}`):L('başlangıç saati','start time')}</span>}>
-            <input type="time" className="dw-inp sk-st-in" value={session.time||''} onChange={e=>u({time:e.target.value})}/>
-          </SkStat>}
-          <SkStat k={L('Süre','Duration')} ac="#a78bfa" ic={<SkIcTimer/>}>
-            <div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={session.duration??''}
-              onChange={e=>setDur(e.target.value)} aria-label={L('Süre (dk)','Duration (min)')}/><span className="dw-unit">{L('dk','min')}</span></div>
-          </SkStat>
-          <SkStat k={L('Hedef Yoğunluk','Target Intensity')} ac={z.c} ic={<SkIcGauge/>}
-            sub={<><SkRpeScale value={rT} onPick={n=>u({rpeTarget:n})}/>
-              <span className="sk-st-sub" title={L('Sporcuların antrenman sonrası verdiği sRPE bu aralıkla karşılaştırılır','The athletes\' post-session sRPE is read against this band')}>{L(`hedef aralık ${lo}–${hi}`,`target band ${lo}–${hi}`)}</span></>}>
-            <div className="sk-st-v"><b style={{color:z.c}}>{rT}</b><span className="dw-unit">/10</span><span className="sk-st-tag" style={{color:z.c}}>{L(z.tr,z.en)}</span></div>
-          </SkStat>
-        </div>
-        {/* One field, two stages — the focus, then the capacity inside it. `purpose` keeps
-            carrying the answer as text: it is the legacy single-value field the printout
-            and older saved sessions still read. */}
-        <div className="sk-stats sk-stats-f">
-          <SkStat k={L('Seans Odağı','Session Focus')} ac={fc} ic={<TIc k="target" size={14}/>}>
-            <div className="sk-st-fld"><FocusSelect value={sesFocus(session)} sub={sesSubFocus(session)}
-              onChange={arr=>u({focus:arr,purpose:[...arr,...sesSubFocus(session)].join(', ')})}
-              onSubChange={arr=>u({sub:arr,purpose:[...sesFocus(session),...arr].join(', ')})}/></div>
-          </SkStat>
-          <SkStat k={L('Hedef Bölge','Target Region')} ac="#64748b" ic={<SkIcBody/>}>
-            <select className="sf-in sk-st-sel" value={sesRegion(session)} onChange={e=>u({region:e.target.value})}>
-              <option value="">{L('Bölge seç…','Select region…')}</option>
-              {SESSION_REGIONS.map(r=><option key={r} value={r}>{exLabel(r)}</option>)}
-            </select>
-          </SkStat>
-          <SkStat k={L('Antrenman Metodu','Training Method')} ac="#64748b" ic={<TIc k="grid" size={14}/>}>
-            <div className="sk-st-fld iv-mrow"><MethodSelect value={sesMethods(session)} onChange={arr=>u({methods:arr})} placeholder={L('Antrenman metodu seç…','Select training method…')}/></div>
-          </SkStat>
-        </div>
-      </>;})()}
+      <SesInfoStrips session={session} u={u} isTemplate={isTemplate}/>
       {/* Who takes part, under the block's settings. */}
       {showPicker&&<AthletePicker athletes={athletes}
         selected={block?blkAthIds(session,block):(session.athletes||[])}
@@ -28236,50 +28235,6 @@ function FocusSelect({value,sub,onChange,onSubChange,placeholder}){
   </div>);
 }
 
-/* The goal picker that sits in the session panel's meta bar. Stage 1 of the focus tree and
-   nothing else: which qualities is this session for. Multi-select, because a day is rarely
-   one thing — a strength session that also does speed work says so with two goals.
-
-   It shares FocusSelect's panel, options and dropdown mechanics rather than growing its
-   own, so the two controls answer the same question in the same words; what it does not
-   share is stage 2. The sub-focus question belongs in the editor, where the answer has
-   room to be read; the bar has room for the heading.
-
-   Each picked goal is drawn in its own quality's colour — the one the focus tree gives it
-   everywhere else — which is the only colour in the card that moves: the border stays
-   white so the bar reads as one row of boxes rather than a paint chart. */
-function GoalPicker({value,onChange,readOnly}){
-  const[open,setOpen]=useState(false);
-  const ref=useRef(null),ddRef=useRef(null);
-  const close=useCallback(()=>setOpen(false),[]);
-  useDDOutside([ref,ddRef],open,close);
-  const box=useDDAnchor(ref,open,{width:320,minWidth:250,maxHeight:360,ignore:[ddRef]});
-  const sel=Array.isArray(value)?value:[];
-  const toggle=f=>onChange(sel.includes(f)?sel.filter(x=>x!==f):[...sel,f]);
-  const chips=sel.map(f=><span key={f} className="dm-goal-v" style={{color:FOCUS_BY[f]?.c}}>{focusLabel(f)}</span>);
-  const tip=sel.length?sel.map(focusLabel).join(' · '):L('Antrenman hedefi seç','Pick the training goal');
-  if(readOnly)return<div className="v goal">{sel.length?chips:'—'}</div>;
-  return(<div ref={ref} className="dm-goal">
-    <button type="button" className={'dm-goal-trig'+(open?' open':'')} onClick={()=>setOpen(o=>!o)} title={tip}>
-      <span className="dm-goal-txt">{sel.length?chips:<i className="ph">{L('Seç…','Pick…')}</i>}</span>
-      <i className="dm-goal-car">▾</i>
-    </button>
-    {open&&box&&ReactDOM.createPortal(
-      <div ref={ddRef} className="focus-dd fx-dd" style={box}>
-        <FxStage n={1} title={L('Antrenman Hedefi','Training Goal')} hint={L('Neyi geliştiriyoruz?','What are we developing?')}>
-          <div className="fx-grid">
-            {FOCUS_TREE.map(f=><FxOpt key={f.id} v={f.id} c={f.c} on={sel.includes(f.id)} tog={toggle}/>)}
-          </div>
-        </FxStage>
-        <div className="fx-foot">
-          <span>{L(`${sel.length} hedef`,`${sel.length} goal${sel.length===1?'':'s'}`)}</span>
-          {sel.length>0&&<button type="button" className="fx-clear" onClick={()=>onChange([])}>{L('Temizle','Clear')}</button>}
-          <button type="button" className="fx-done" onClick={close}>{L('Bitti','Done')}</button>
-        </div>
-      </div>,document.body)}
-  </div>);
-}
-
 /* Training method picker — same dropdown mechanics as FocusSelect, but the options are
    grouped by method family and filterable (the list is long by design).
    `counts` (optional, method → n) turns it into a filter that also reports how often each
@@ -28455,7 +28410,11 @@ function RpeGauge({value,onChange,hideZone}){
   </div>);
 }
 
-function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printContext,athletes,coach,ownerId,dateKey,bank}){
+/* `hideDetails`: the calendar's plan editor. A calendar session's time, length, intensity,
+   focus, region, method and participants are entered on its session panel (230) — the
+   editor opened from there shows only the exercises, so the same fields are not written
+   in two places. The Programs tab and the planner keep them here. */
+function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printContext,athletes,coach,ownerId,dateKey,bank,hideDetails}){
   const u=upd=>onUpdate({...session,...upd});
   const isTemplate=String(session.id||'').startsWith('tpl_'); // hide "Save to Templates" inside the Templates editor
   const[dragB,setDragB]=useState(null);
@@ -28569,12 +28528,12 @@ function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printC
               title={L('Bu seansı sil','Delete this session')}>✕ {L('Kaldır','Remove')}</button>
           </span>
         </div>
-        <SessionDetails session={session} u={u} athletes={athletes}
-          showPicker={showPicker} isTemplate={isTemplate} coach={coach}/>
+        {!hideDetails&&<SessionDetails session={session} u={u} athletes={athletes}
+          showPicker={showPicker} isTemplate={isTemplate} coach={coach}/>}
       </div>}
       {session.blocks.map((b,bi)=><BlockEd key={b.id} block={b} index={bi} onUpdate={nb=>updBlk(b.id,nb)} onRemove={()=>delBlk(b.id)} onDuplicate={()=>dupBlk(b.id)}
         session={session} printContext={printContext} isTemplate={isTemplate}
-        sessionUpd={u} athletes={athletes} showPicker={showPicker} coach={coach}
+        sessionUpd={hideDetails?undefined:u} athletes={athletes} showPicker={showPicker} coach={coach}
         athUpd={ids=>setBlkAthletes(b.id,ids)}
         dragB={dragB} setDragB={setDragB} onDropBlk={()=>{moveBlk(dragB,bi);setDragB(null);}}
         ses={sesCtl} sesMoves={bi===0?headActs:null}
@@ -64468,8 +64427,11 @@ async function agAskChat(ai,turns,signal,catalog,ready,quickChat,onText){
   for(const id of candidates){
     if(signal.aborted)throw new Error('ABORTED');
     try{
+      /* Chat asks for low effort, so a longer question gets a capped thinking budget
+         rather than the model's own open-ended one: a whole-squad question with its
+         data used to think for most of a minute before writing a word. */
       const text=await askGemini(engine.key,id,system,turns,{...opts,
-        thinkingBudget:quickChat&&/^gemini-2\.5-flash/.test(id)?0:null,
+        thinkingBudget:quickChat?(/^gemini-2\.5-flash/.test(id)?0:null):(/flash/.test(id)?1024:null),
         chatEU:live?.chatEU});
       if(live&&catalog.current?.ready===ready&&!signal.aborted)catalog.current[slot]=id;
       return {text,label:asGeminiLabel(id)};
@@ -64913,18 +64875,25 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
       patch(key,{wait:false,partial:null,error:L('Kadro değişti. Sporcuyu yeniden seç.','Roster changed. Select the athlete again.')});return;
     }
     const controller=new AbortController(),signal=controller.signal;
-    const timer=setTimeout(()=>{
+    /* A whole-squad question with its data is a long answer, and the server gives the
+       model up to 120 s. Cutting it off at 45 s threw away answers that were nearly done,
+       so the wait now runs to just under the server's own limit, and a streamed answer
+       that is still arriving is never cut while text keeps coming. */
+    const item={key,controller,timer:null};
+    const expire=()=>{
       if(pending.current?.key!==key)return;
       cancel();
-      patch(key,{wait:false,partial:null,error:L('Yanıt gecikti. Mesajını yeniden deneyebilirsin.','The response timed out. Try again.')});
-    },45000);
-    const item={key,controller,timer};
+      patch(key,{wait:false,partial:null,error:L('Yanıt alınamadı. Mesajını yeniden deneyebilirsin.','No response arrived. Try again.')});
+    };
+    const arm=ms=>{clearTimeout(item.timer);item.timer=setTimeout(expire,ms);};
+    arm(115000);
     pending.current=item;
     const ready=warm();
     let latest='';
     const onText=text=>{
       if(signal.aborted)return;
       latest=text;
+      arm(60000);
       if(item.paint)return;
       item.paint=setTimeout(()=>{
         item.paint=null;
@@ -64972,7 +64941,7 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
       const offline=agLocalReply(q,facts,people,date);
       patch(key,{wait:false,partial:null,error:agFailure(e),offline});
     }finally{
-      clearTimeout(timer);clearTimeout(item.paint);
+      clearTimeout(item.timer);clearTimeout(item.paint);
       if(pending.current?.controller===controller)pending.current=null;
     }
   };

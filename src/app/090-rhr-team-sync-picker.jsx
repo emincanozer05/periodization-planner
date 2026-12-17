@@ -427,13 +427,15 @@ function syncSessionsToAthletes(athletes,dateKey,oldSessions,newSessions){
 /* =========================================================
    ATHLETE PICKER (checkbox grid for session participants)
    ========================================================= */
-function AthletePicker({athletes,selected,onChange}){
+function AthletePicker({athletes,selected,onChange,title,sub,readOnly}){
   /* The same photo chips as the team practice card (SkPlayerPick, 235), under a section
-     heading — one look for "who takes part" wherever a session is planned. */
+     heading — one look for "who takes part" wherever a session is planned. `title` / `sub`
+     name a block's own list when a session has several (the calendar's session panel);
+     an empty `sub` drops the line. */
   return(<div className="sk ath-pick">
-    <SkSec title={L('Katılan Sporcular','Participating Athletes')}
-      sub={L('Seçilenlerin kişisel takvimine eklenir · her blok ayrı işaretlenir, sRPE ve AU korunur','Added to the chosen athletes\' own calendars · each block is ticked on its own; their sRPE & AU are kept')}>
-      <SkPlayerPick athletes={athletes||[]} selected={selected||[]} onChange={onChange}/>
+    <SkSec title={title||L('Katılan Sporcular','Participating Athletes')}
+      sub={sub!=null?sub:L('Seçilenlerin kişisel takvimine eklenir · her blok ayrı işaretlenir, sRPE ve AU korunur','Added to the chosen athletes\' own calendars · each block is ticked on its own; their sRPE & AU are kept')}>
+      <SkPlayerPick athletes={athletes||[]} selected={selected||[]} onChange={onChange} readOnly={readOnly}/>
     </SkSec>
   </div>);
 }

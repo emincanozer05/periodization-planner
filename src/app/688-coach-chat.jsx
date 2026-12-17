@@ -205,18 +205,25 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
       patch(key,{wait:false,partial:null,error:L('Kadro değişti. Sporcuyu yeniden seç.','Roster changed. Select the athlete again.')});return;
     }
     const controller=new AbortController(),signal=controller.signal;
-    const timer=setTimeout(()=>{
+    /* A whole-squad question with its data is a long answer, and the server gives the
+       model up to 120 s. Cutting it off at 45 s threw away answers that were nearly done,
+       so the wait now runs to just under the server's own limit, and a streamed answer
+       that is still arriving is never cut while text keeps coming. */
+    const item={key,controller,timer:null};
+    const expire=()=>{
       if(pending.current?.key!==key)return;
       cancel();
-      patch(key,{wait:false,partial:null,error:L('Yanıt gecikti. Mesajını yeniden deneyebilirsin.','The response timed out. Try again.')});
-    },45000);
-    const item={key,controller,timer};
+      patch(key,{wait:false,partial:null,error:L('Yanıt alınamadı. Mesajını yeniden deneyebilirsin.','No response arrived. Try again.')});
+    };
+    const arm=ms=>{clearTimeout(item.timer);item.timer=setTimeout(expire,ms);};
+    arm(115000);
     pending.current=item;
     const ready=warm();
     let latest='';
     const onText=text=>{
       if(signal.aborted)return;
       latest=text;
+      arm(60000);
       if(item.paint)return;
       item.paint=setTimeout(()=>{
         item.paint=null;
@@ -264,7 +271,7 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
       const offline=agLocalReply(q,facts,people,date);
       patch(key,{wait:false,partial:null,error:agFailure(e),offline});
     }finally{
-      clearTimeout(timer);clearTimeout(item.paint);
+      clearTimeout(item.timer);clearTimeout(item.paint);
       if(pending.current?.controller===controller)pending.current=null;
     }
   };
