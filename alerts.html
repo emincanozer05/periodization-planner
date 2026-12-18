@@ -696,6 +696,17 @@ input.paste:focus{border-color:var(--k-blue);box-shadow:0 0 0 3px rgba(0,147,231
 .jr-go.has .jr-lb{color:#fff}
 @media (hover:hover){.jr-go:hover .jr-lb{color:#fff}}
 .jr-go{font-family:inherit}
+/* Hatırlatma satırı ("Kim doldurdu" kartının içinde, yalnızca bugün ve eksik varken):
+   üstte durum, altta tam genişlik düğme. Düğmenin sınıfı `.btn` ama `.fill` DEĞİL — `.fill` bu kartın
+   kendi adı. */
+.fill .remind{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:12px 16px 14px;border-top:1px solid rgba(255,255,255,.06)}
+.fill .remind[hidden]{display:none}
+.fill .remind .st{flex:1;min-width:0;font-size:12.5px;line-height:1.4;color:var(--k-muted)}
+.fill .remind .st b{display:block;color:var(--k-text);font-weight:700;font-size:13px}
+.fill .remind .st.bad{color:#ff6f6b}
+.fill .remind .st:empty{display:none}
+.fill .remind .btn{display:flex;width:100%;margin-top:0;padding:11px 14px;font-size:12px}
+.fill .p.no.off{opacity:.5;border-style:dashed}
 </style>
 </head>
 <body>
@@ -809,6 +820,14 @@ var I18N={
     prev_day:'Önceki gün',next_day:'Sonraki gün',pick_day:'Gün seç',
     filled:'doldurdu',missing:' eksik',all_filled:'hepsi doldurdu',
     not_filled_h:'Doldurmayan',filled_h:'Dolduran',who_filled:'Kim doldurdu',
+    rem_btn:'Hatırlatma bildirimi gönder',rem_busy:'Gönderiliyor…',
+    rem_ask:'Bugün formu doldurmayan {n} sporcuya "formunu doldurmayı unutma" bildirimi gönderilsin mi?',
+    rem_paired:'Bildirimi açık: {a}/{b} doldurmayan',rem_last:'Son hatırlatma {t}',
+    rem_wait:'Yeniden gönderilebilir: {t}',rem_sent:'{n} sporcuya gönderildi.',
+    rem_nodev:'Bildirimi kapalı: {names}',rem_failed:'Ulaşmadı: {names}',
+    rem_none:'Herkes doldurmuş; hatırlatma gönderilmedi.',
+    rem_no_devices:'Doldurmayanların hiçbirinin bildirimi açık değil: {names}',
+    rem_err:'Gönderilemedi: {m}',rem_off_legend:'Soluk isim: bildirimi kapalı (sporcu formu doldurduktan sonra "Hatırlatmaları aç" demeli).',
     roster_recent:'Takım listesi okunamadı; liste son 14 günde form dolduranlardan kuruldu. Koç uygulamasını bir kez açmak tam listeyi getirir.',
     weekdays:['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'],
     read_denied:'Kayıtlar okunamadı. Koçuna ilet: Firestore kuralları henüz yayınlanmamış olabilir.',
@@ -901,6 +920,14 @@ var I18N={
     prev_day:'Previous day',next_day:'Next day',pick_day:'Pick a day',
     filled:'filled',missing:' missing',all_filled:'everyone filled',
     not_filled_h:'Not filled',filled_h:'Filled',who_filled:'Who filled',
+    rem_btn:'Send reminder notification',rem_busy:'Sending…',
+    rem_ask:'Send a "don\'t forget your form" notification to the {n} athletes who have not filled in today\'s form?',
+    rem_paired:'Notifications on: {a}/{b} not filled',rem_last:'Last reminder {t}',
+    rem_wait:'Can be sent again at {t}',rem_sent:'Sent to {n} athletes.',
+    rem_nodev:'Notifications off: {names}',rem_failed:'Not delivered: {names}',
+    rem_none:'Everyone has filled it in; no reminder sent.',
+    rem_no_devices:'None of the athletes who have not filled it in have notifications on: {names}',
+    rem_err:'Could not send: {m}',rem_off_legend:'Dimmed name: notifications off (the athlete taps "Turn on reminders" after sending the form).',
     roster_recent:'The team list could not be read; this list is built from everyone who filled a form in the last 14 days. Opening the coach app once brings the full list.',
     weekdays:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
     read_denied:'Records could not be read. Tell your coach: the Firestore rules may not be published yet.',
@@ -2240,6 +2267,8 @@ function watchFeed(){
     F.c=el('span',{class:'c',text:''});
     F.list=el('div',{},[el('div',{class:'load',text:T('loading')})]);
     F.fill=fillStrip();
+    F.rem={st:null,at:0,busy:false,note:null,bad:false};
+    F.fill.rmBtn.addEventListener('click',function(){sendRemind(F);});
     F.rows=null;
     F.pane=el('div',{class:'pane',role:'tabpanel'},[
       F.fill.box,
@@ -2320,8 +2349,11 @@ function watchFeed(){
         hd.setAttribute('aria-expanded',open?'true':'false');
       }},[el('span',{class:'ring','aria-hidden':'true'},[el('i',{class:'rg'}),ringN]),el('span',{class:'meter'},[bar]),lbl,chev]);
     var ls=el('div',{class:'ls'});
-    box.appendChild(hd);box.appendChild(ls);
-    return {box:box,bar:bar,lbl:lbl,ls:ls,ringN:ringN};
+    var rmSt=el('div',{class:'st',role:'status'});
+    var rmBtn=el('button',{type:'button',class:'btn',text:T('rem_btn')});
+    var rm=el('div',{class:'remind',hidden:''},[rmSt,rmBtn]);
+    box.appendChild(hd);box.appendChild(rm);box.appendChild(ls);
+    return {box:box,bar:bar,lbl:lbl,ls:ls,ringN:ringN,rm:rm,rmSt:rmSt,rmBtn:rmBtn};
   }
   function byName(a,b){return String(a.name||'').localeCompare(String(b.name||''),'tr');}
   function drawFill(F){
@@ -2358,15 +2390,23 @@ function watchFeed(){
       ?el('span',{class:'miss',text:no.length+T('missing')})
       :el('span',{class:'all',text:T('all_filled')}));
     f.ls.innerHTML='';
+    var paired=(isToday()&&F.rem.st&&!fallback)?F.rem.st.paired:null;
+    var anyOff=false;
     function group(title,list,cls){
       if(!list.length)return;
       f.ls.appendChild(el('div',{class:'gh',text:title+' · '+list.length}));
       var nm=el('div',{class:'nm'});
-      list.forEach(function(a){nm.appendChild(el('span',{class:'p '+cls,text:a.name}));});
+      list.forEach(function(a){
+        var off=cls==='no'&&paired&&paired.indexOf(a.id)<0;
+        if(off)anyOff=true;
+        nm.appendChild(el('span',{class:'p '+cls+(off?' off':''),text:a.name}));
+      });
       f.ls.appendChild(nm);
     }
     group(T('not_filled_h'),no,'no');
+    if(anyOff)f.ls.appendChild(el('div',{class:'src',text:T('rem_off_legend')}));
     group(T('filled_h'),yes,'yes');
+    drawRemind(F,fallback?[]:no);
     if(fallback)f.ls.appendChild(el('div',{class:'src',
       text:T('roster_recent')+(rosterWhy?' ('+rosterWhy+')':'')}));
     f.box.hidden=false;
@@ -2405,6 +2445,89 @@ function watchFeed(){
       loadRecent();
       rosterWait=Math.min(rosterWait?rosterWait*2:15000,10*60*1000);
       rosterRetry=setTimeout(watchRoster,rosterWait);
+    });
+  }
+
+  /* ── Hatırlatma Bildirimi Gönder ─────────────────────────────────────────
+     Bugün formu doldurmayan sporculara "formunu doldurmayı unutma" bildirimi. Kime
+     gideceğine sunucu karar veriyor (functions/reminder.js): ekrandaki liste yalnızca
+     düğmenin görünüp görünmeyeceğini ve onay sorusundaki sayıyı belirliyor. Sunucu aynı
+     form için 30 dakikada bir gönderiyor; durum satırı bir sonraki saati yazıyor.
+     Sporcunun telefonu, formu gönderdikten sonra "Hatırlatmaları aç" demişse eşleşmiş
+     sayılıyor; eşleşmemiş sporcunun adı listede soluk. */
+  function isToday(){return shownDay===todayKey();}
+  function callFn(name,data){
+    var base='https://us-central1-'+CFG.firebase.projectId+'.cloudfunctions.net';
+    return USER.getIdToken().then(function(tok){
+      return fetch(base+'/'+name,{method:'POST',
+        headers:{'content-type':'application/json',authorization:'Bearer '+tok},
+        body:JSON.stringify({data:data})});
+    }).then(function(r){return r.json().catch(function(){return {error:{message:'HTTP '+r.status}};});})
+      .then(function(j){
+        if(j&&j.error){var e=new Error(j.error.message||j.error.status||'error');e.code=j.error.status;throw e;}
+        return j&&j.result;
+      });
+  }
+  /* Durum en çok 10 dakikada bir ve yalnızca sayfa görünürken soruluyor (sayfa gün boyu
+     açık kalabiliyor); gönderimden sonra ve gün değişince hemen. */
+  var REM_GAP=10*60*1000;
+  function remStatus(F,force){
+    if(!USER||!CFG||!isToday()||F.rem.busy||(!force&&document.hidden))return;
+    if(!force&&Date.now()-F.rem.at<REM_GAP)return;
+    F.rem.at=Date.now();
+    var day=shownDay;
+    callFn('checkinReminder',{action:'status',kind:F.kind,date:day}).then(function(st){
+      // Beklenmeyen cevap (eski sunucu sürümü) ekranı bozmasın: düğme durumsuz kalır.
+      if(day!==shownDay||!st||!Array.isArray(st.paired))return;
+      F.rem.st=st;drawFill(F);
+      if(st.retryInMs>0){
+        clearTimeout(F.rem.timer);
+        F.rem.timer=setTimeout(function(){remStatus(F,true);},st.retryInMs+1500);
+      }
+    },function(e){console.warn('checkinReminder',(e&&e.code)||e);F.rem.at=0;});
+  }
+  function hhmm(ms){var d=new Date(ms),p=function(n){return (n<10?'0':'')+n;};return p(d.getHours())+':'+p(d.getMinutes());}
+  function drawRemind(F,no){
+    var f=F.fill,r=F.rem,st=r.st;
+    var show=isToday()&&!!CFG&&(no.length>0||!!r.note);
+    f.rm.hidden=!show;
+    if(!show)return;
+    var wait=st&&st.lastSentAt?Math.max(0,st.lastSentAt+30*60*1000-Date.now()):0;
+    f.rmSt.innerHTML='';
+    f.rmSt.className='st'+(r.bad?' bad':'');
+    var top=st?T('rem_paired').replace('{a}',no.filter(function(a){return st.paired.indexOf(a.id)>=0;}).length).replace('{b}',no.length):'';
+    if(top)f.rmSt.appendChild(el('b',{text:top}));
+    var lines=[];
+    if(r.note)lines.push(r.note);
+    else if(st&&st.lastSentAt)lines.push(T('rem_last').replace('{t}',hhmm(st.lastSentAt)));
+    if(wait>0&&!r.bad)lines.push(T('rem_wait').replace('{t}',hhmm(st.lastSentAt+30*60*1000)));
+    lines.forEach(function(x){f.rmSt.appendChild(el('div',{text:x}));});
+    f.rmBtn.textContent=r.busy?T('rem_busy'):T('rem_btn');
+    f.rmBtn.disabled=r.busy||wait>0||!no.length;
+  }
+  function names(list){return (list||[]).join(', ');}
+  function sendRemind(F){
+    if(F.rem.busy||!USER||!isToday())return;
+    var miss=(F.rows&&ROSTER)?ROSTER.filter(function(a){return !F.rows.some(function(r){return r&&r.athleteId===a.id;});}).length:0;
+    if(!window.confirm(T('rem_ask').replace('{n}',miss)))return;
+    F.rem.busy=true;F.rem.note=null;F.rem.bad=false;drawFill(F);
+    callFn('checkinReminder',{action:'send',kind:F.kind,date:shownDay}).then(function(r){
+      r=r||{};
+      var out=[];
+      if(r.status==='sent'){
+        out.push(T('rem_sent').replace('{n}',(r.sent||[]).length));
+        if((r.failed||[]).length)out.push(T('rem_failed').replace('{names}',names(r.failed)));
+        if((r.noDevice||[]).length)out.push(T('rem_nodev').replace('{names}',names(r.noDevice)));
+      }else if(r.status==='none_missing')out.push(T('rem_none'));
+      else if(r.status==='no_devices')out.push(T('rem_no_devices').replace('{names}',names(r.noDevice)));
+      F.rem.note=out.join(' ')||null;
+    },function(e){
+      F.rem.bad=true;
+      F.rem.note=T('rem_err').replace('{m}',(e&&e.message)||e);
+    }).then(function(){
+      F.rem.busy=false;
+      remStatus(F,true);
+      drawFill(F);
     });
   }
 
@@ -2524,6 +2647,7 @@ function watchFeed(){
     });
     subscribeForms(day);
     loadSleep(day);
+    FEEDS.forEach(function(F){F.rem.st=null;F.rem.note=null;F.rem.bad=false;F.rem.at=0;remStatus(F);});
   }
   // Gelecek gün yok: seçici bugünden ileri gitmiyor (takvim de max ile sınırlı).
   function go(day){
@@ -2546,6 +2670,7 @@ function watchFeed(){
     if(!rosterUnsub)watchRoster();     // arkadan öne gelen sayfa: şeridi beklemeden yeniden dene
     if(POLAR.state==='err'&&!POLAR.busy&&shownDay)loadSleep(shownDay);   // Polar'a ulaşılamamıştı: yeniden dene
     sweepPending();
+    FEEDS.forEach(function(F){remStatus(F);});
     var d=todayKey();
     if(d===lastToday)return;
     var wasToday=shownDay===lastToday;

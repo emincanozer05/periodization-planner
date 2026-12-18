@@ -114,6 +114,56 @@ denir, ya da kadrodan silinir; link kendiliğinden geçersiz olur.
 
 ---
 
+## Form hatırlatması — "Hatırlatma Bildirimi Gönder"
+
+Formu unutan sporculara, koç ya da ekip üyesi **istediği an** hatırlatma gönderir.
+Otomatik değil, bilerek: formun WhatsApp'tan ne zaman atıldığını sistem bilemiyor,
+dinlenme gününü ve izinli sporcuyu da koç biliyor.
+
+```
+Uyarı sayfası (alerts.html) → Wellness ya da RPE sekmesi → "Kim doldurdu" kartı
+   → "Hatırlatma Bildirimi Gönder" → onay
+   → yalnızca BUGÜN o formu doldurmamış sporcuların telefonuna bildirim
+```
+
+| | |
+|---|---|
+| Kime | Kadrodaki (`alert_roster.athletes`) sporculardan o gün formu göndermemiş olanlar. Liste **sunucuda** kayıtlardan (`wellness_alerts` / `rpe_reports` + işlenmemiş `checkins`) yeniden kuruluyor; ekrandaki listeye güvenilmiyor |
+| Ne yazıyor | "Ali, bugünkü wellness formunu doldurmayı unutma." / "…antrenman sonrası formunu…" — yalnızca ilk ad ve formun adı; skor, ağrı yok (kadroda reşit olmayan sporcular var) |
+| Dokununca | Formun kendisi açılıyor (`checkin.html#k=<takım linki>&f=…`) |
+| Sıklık | Aynı takım + gün + form için **30 dakikada bir**. Ekipten iki kişi aynı anda bassa da telefon bir kez çalıyor. Wellness ve RPE sayaçları ayrı |
+| Kim basabilir | Eşleşmiş ekip üyesi (yalnızca kendi takımı; linki geçersiz kılınmışsa hiç) ve hesabın sahibi |
+| Ekranda | "Bildirimi açık: 3/5 doldurmayan", gönderimden sonra kime gittiği ve kimin bildiriminin kapalı olduğu, bir sonraki gönderim saati. Bildirimi kapalı sporcunun adı "Doldurmayan" listesinde soluk |
+
+### Sporcu bildirimi nasıl açıyor
+
+Bir kez, formu gönderdikten sonra: teşekkür ekranındaki **Hatırlatmalar** kutusu →
+**Hatırlatmaları aç** → telefonun izin sorusuna **İzin ver**. İzin telefona ve sporcuya
+bağlı, forma değil: wellness ve RPE için tek izin yeter. Aynı kutudan **Kapat** da var.
+
+- **iPhone:** Apple web bildirimini yalnızca ana ekrana eklenmiş sayfada çalıştırıyor.
+  Kutu bunu görüp adımları yazıyor: Safari'de Paylaş → Ana Ekrana Ekle → formu ana
+  ekrandaki **CoachOS Form** simgesinden aç → gönder → Hatırlatmaları aç. Formun
+  manifesti linki (token) kısayolun içine gömüyor; simge her açılışta takımın formunu açıyor.
+- **Instagram / Facebook içindeki tarayıcı** bildirim izni vermiyor; kutu "Chrome'da aç" diyor.
+- **Koç linkleri yenilerse** eski linkle açılmış kayıtlar sayılmıyor (link yanlış kişiye
+  gitmişse o kişinin telefonu da çalmayı bırakıyor). Sporcunun kendi telefonu yeni linki
+  açtığı an kaydını sessizce tazeliyor.
+
+### Veri
+
+| Koleksiyon | Yazan | Okuyan |
+|---|---|---|
+| `athlete_push/<fcmToken>__<sporcuId>` | sporcunun telefonu (geçerli check-in linkiyle, kendi oturumu adına) | **yalnızca Cloud Function** |
+| `checkin_reminders/<koç>__<takım>__<gün>__<form>` | **yalnızca Cloud Function** (30 dk sayacı, son 10 gönderimin sayıları) | **yalnızca Cloud Function** |
+
+Function: `checkinReminder` (callable; `{action:'status'|'send', kind:'wellness'|'srpe', date}`).
+Mantık `functions/reminder.js`, testler `functions/test/reminder.test.js`. `main`'e girince
+`functions.yml` diğerleriyle birlikte deploy ediyor. Log: `firebase functions:log --only checkinReminder`
+(yalnızca sayılar; isim ve sağlık verisi yok).
+
+---
+
 ## Kurulum
 
 ### 1. Web Push anahtarı üret
@@ -323,6 +373,8 @@ ulaşmadığını anlamak için gerekmiyorlar.
 | `staff_members` | ekip üyesi (kendi kaydı, linkiyle doğrulanır) | kendisi |
 | `alert_roster` | koç | **yalnızca Cloud Function** |
 | `rpe_reports` | **yalnızca Cloud Function** | koç (tüm takımları) · ekip üyesi (yalnızca kendi takımı) |
+| `athlete_push` | sporcunun telefonu (form hatırlatması) | **yalnızca Cloud Function** |
+| `checkin_reminders` | **yalnızca Cloud Function** | **yalnızca Cloud Function** |
 
 **1 sporcu = 1 kayıt.** Aynı sabah on yedi sporcu form doldurursa on yedi ayrı
 kayıt oluşur; birleştirilmezler. Bunların kriteri aşanları `flagged: true`. Uyarı kaydının adı sporcu + tarihten türediği için

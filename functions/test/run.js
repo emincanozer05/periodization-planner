@@ -20,5 +20,6 @@ require('./account-delete.test.js');   // KVKK · hesabı sil: her kayıt gider,
 require('./trash.test.js');            // Çöp kutusu · 30 günü geçen kayıtlar kalıcı silinir
 require('./import.test.js');          // Senkron S5 · sunucu içe aktarımı: bayrak, süpürme, üretilmiş ortak kod
 require('./mcp.test.js');             // Claude Duet · OAuth, izinli hesap, MCP araçları salt okunur
+require('./reminder.test.js');        // Form hatırlatması · yalnızca doldurmayanlara, 30 dk koruma, kapsam
 
 run();

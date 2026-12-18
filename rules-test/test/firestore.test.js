@@ -121,8 +121,40 @@ test('ekip üyesi kaydı: link olmadan ya da başka takıma eşleşilemez', asyn
   await assertFails(setDoc(doc(staff, 'staff_members/other'), { coachUid: 'alice', teamId: 't1', staffId: 's1', token: 'st1' }));
 });
 
+// ── sporcu telefonu: form hatırlatması ─────────────────────────────────────
+const apDoc = (over = {}) => Object.assign({
+  uid: 'athlete-anon', coachUid: 'alice', teamId: 't1', athleteId: 'a1', linkToken: 'tok1',
+  fcmToken: 'fcm:AAA', lang: 'tr', platform: 'android', v: 1,
+}, over);
+
+test('sporcu telefonu: geçerli check-in linkiyle kendi adına kaydolur, kimse okuyamaz', async () => {
+  await seed(s => setDoc(doc(s, 'checkin_links/tok1'), LINK));
+  const athlete = db(await as('athlete-anon', 'anonymous'));
+  await assertSucceeds(setDoc(doc(athlete, 'athlete_push/fcm:AAA__a1'), apDoc()));
+  // Aynı telefon kardeşi için de (ayrı kayıt)
+  await assertSucceeds(setDoc(doc(athlete, 'athlete_push/fcm:AAA__a2'), apDoc({ athleteId: 'a2' })));
+  // Okuma: ne sporcu ne koç
+  await assertFails(getDoc(doc(athlete, 'athlete_push/fcm:AAA__a1')));
+  await assertFails(getDoc(doc(db(await as('alice')), 'athlete_push/fcm:AAA__a1')));
+  // Kendi kaydını silebilir, başkası silemez
+  await assertFails(deleteDoc(doc(db(await as('mallory', 'anonymous')), 'athlete_push/fcm:AAA__a1')));
+  await assertSucceeds(deleteDoc(doc(athlete, 'athlete_push/fcm:AAA__a1')));
+});
+
+test('sporcu telefonu: link yoksa, başka takıma, başka adına ya da ad uyuşmazsa reddedilir', async () => {
+  await seed(s => setDoc(doc(s, 'checkin_links/tok1'), LINK));
+  const athlete = db(await as('athlete-anon', 'anonymous'));
+  await assertFails(setDoc(doc(athlete, 'athlete_push/fcm:AAA__a1'), apDoc({ linkToken: 'yok' })));
+  await assertFails(setDoc(doc(athlete, 'athlete_push/fcm:AAA__a1'), apDoc({ teamId: 't2' })));
+  await assertFails(setDoc(doc(athlete, 'athlete_push/fcm:AAA__a1'), apDoc({ coachUid: 'bob' })));
+  await assertFails(setDoc(doc(athlete, 'athlete_push/fcm:AAA__a1'), apDoc({ uid: 'someone-else' })));
+  await assertFails(setDoc(doc(athlete, 'athlete_push/fcm:BBB__a1'), apDoc()));
+  await assertFails(setDoc(doc(athlete, 'athlete_push/fcm:AAA__a1'), apDoc({ extra: 1 })));
+  await assertFails(setDoc(doc(db(await anon()), 'athlete_push/fcm:AAA__a1'), apDoc()));
+});
+
 // ── yalnızca sunucunun koleksiyonları ──────────────────────────────────────
-for (const col of ['ai_usage', 'ai_generation_locks', 'ai_context_cache', 'polar_tokens', 'polar_users']) {
+for (const col of ['ai_usage', 'ai_generation_locks', 'ai_context_cache', 'polar_tokens', 'polar_users', 'checkin_reminders']) {
   test(`${col}: istemciye tamamen kapalı`, async () => {
     const a = db(await as('alice'));
     await assertFails(getDoc(doc(a, `${col}/alice`)));

@@ -371,6 +371,44 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
+    /* Sporcunun telefonu — form hatırlatması ("Hatırlatma Bildirimi Gönder",
+       functions/reminder.js). Sporcu formu gönderdikten sonra "Hatırlatmaları aç" der;
+       form telefonun bildirim adresini buraya yazar.
+
+       Doküman adı <fcmToken>__<sporcuId>: aynı telefonu kullanan iki kardeş iki kayıt,
+       aynı telefon ikinci kez kaydolursa aynı satır tazelenir. Yazmak için takımın
+       GEÇERLİ bir check-in linki gerekiyor (gönderimlerle aynı güven modeli); link
+       yenilenince eski linkle açılmış kayıtları sunucu saymıyor.
+
+       Okuma tamamen kapalı: bildirim adreslerini yalnızca gönderimi yapan function okur. */
+    match /athlete_push/{docId} {
+      function apLink() {
+        return get(/databases/$(database)/documents/checkin_links/$(request.resource.data.linkToken)).data;
+      }
+      allow read, list: if false;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasAll(['uid','coachUid','teamId','athleteId','linkToken','fcmToken'])
+        && request.resource.data.keys().hasOnly(['uid','coachUid','teamId','athleteId','linkToken','fcmToken',
+             'lang','platform','createdAt','lastSeenAt','v'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.fcmToken is string
+        && request.resource.data.fcmToken.size() > 0
+        && request.resource.data.fcmToken.size() <= 600
+        && request.resource.data.athleteId is string
+        && request.resource.data.athleteId.size() > 0
+        && request.resource.data.athleteId.size() <= 128
+        && docId == request.resource.data.fcmToken + '__' + request.resource.data.athleteId
+        && request.resource.data.linkToken is string
+        && exists(/databases/$(database)/documents/checkin_links/$(request.resource.data.linkToken))
+        && apLink().coachUid == request.resource.data.coachUid
+        && apLink().teamId   == request.resource.data.teamId;
+      // Kendi kaydını düşürebilmeli (hatırlatmaları kapatmak).
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    /* Hatırlatma sayacı (30 dakika koruması) — yalnızca function okur/yazar. */
+    match /checkin_reminders/{id} { allow read, write: if false; }
+
     /* Uyarı kayıtları.
 
        Okuyabilenler yalnızca iki taraf:

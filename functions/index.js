@@ -144,6 +144,42 @@ exports.processCheckins = functions
     return { checked: snaps.length, processed: pending.length, imported };
   });
 
+/* ── Form hatırlatması: "Hatırlatma Bildirimi Gönder" ──────────────────────────
+   Uyarı sayfasındaki düğme. İki iş: { action:'status' } günün durumunu (kim doldurmadı,
+   kimin telefonu eşleşmiş, son hatırlatma) döndürür; { action:'send' } doldurmayanların
+   telefonuna hatırlatma gönderir. Kapsam çağıranın eşleşme kaydından çıkar; kime
+   gideceğine sunucu karar verir. Mantık: reminder.js (test: test/reminder.test.js). */
+const reminder = require('./reminder');
+exports.checkinReminder = functions
+  .region(REGION)
+  .runWith({ timeoutSeconds: 60, memory: '256MB' })
+  .https.onCall(async (data, context) => {
+    const a = context.auth;
+    const auth = a ? {
+      uid: a.uid,
+      anonymous: ((a.token && a.token.firebase && a.token.firebase.sign_in_provider) || '') === 'anonymous',
+    } : null;
+    const input = (data && typeof data === 'object') ? data : {};
+    const deps = {
+      db: db(),
+      messaging: admin.messaging(),
+      now: () => Date.now(),
+      log: (level, event, fields) => (functions.logger[level] || functions.logger.info)(event, fields || {}),
+    };
+    try {
+      return input.action === 'send'
+        ? await reminder.sendReminder(deps, auth, input)
+        : await reminder.reminderStatus(deps, auth, input);
+    } catch (err) {
+      const code = err && err.code;
+      if (['unauthenticated', 'permission-denied', 'invalid-argument', 'failed-precondition'].indexOf(code) >= 0) {
+        throw new functions.https.HttpsError(code, String(err.message || code));
+      }
+      functions.logger.error('reminder: işlenemedi', { error: String((err && err.message) || err).slice(0, 300) });
+      throw new functions.https.HttpsError('internal', 'Hatırlatma gönderilemedi.');
+    }
+  });
+
 /* ── Sunucu tarafı içe aktarım (senkron analizi S5) ──────────────────────────
    Gönderim, yeni yapıya taşınmış hesapta doğrudan sporcunun ay kovasına yazılır (import/logs.js): uygulama
    kapalıyken de, tek kez, kulübün yöneticileri de görür. Uyarı akışından BAĞIMSIZ: düşerse uyarı yine çalışır;

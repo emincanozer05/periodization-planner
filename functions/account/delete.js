@@ -34,6 +34,8 @@ const BY_FIELD = [
   ['push_tokens', 'coachUid'],
   ['wellness_alerts', 'coachUid'],
   ['rpe_reports', 'coachUid'],
+  ['athlete_push', 'coachUid'],        // sporcu telefonları (form hatırlatması)
+  ['checkin_reminders', 'coachUid'],   // hatırlatma sayaçları
   ['ai_generation_jobs', 'uid'],
   ['ai_generation_locks', 'uid'],
   ['ai_context_cache', 'uid'],

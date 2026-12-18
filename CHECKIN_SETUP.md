@@ -122,6 +122,11 @@ Kayıt kimliği `ci-<tür>-<sporcuId>-<tarih>` biçiminde üretilir. Bunun iki s
 Koçun elle düzelttiği wellness alanları (`manualEdits`) yeni gönderimde korunur;
 koçun sildiği bir sRPE check-in'i geri gelmez.
 
+**Hatırlatma:** formu gönderen sporcu teşekkür ekranında **Hatırlatmaları aç** diyebilir;
+o telefon artık uyarı sayfasındaki **Hatırlatma Bildirimi Gönder** düğmesiyle, formu o gün
+doldurmadıysa "formunu doldurmayı unutma" bildirimi alır. Ayrıntı:
+[`NOTIFICATIONS_SETUP.md`](NOTIFICATIONS_SETUP.md) → Form hatırlatması.
+
 Wellness gönderiminde skor 3.5'in altındaysa ya da orta/yüksek şiddette bir ağrı
 bölgesi işaretlenmişse, aynı anda o sporcuya ait bir **Wellness Uyarısı** oluşur
 ve sporcuyla ilgili ekip üyelerinin telefonlarına push bildirimi gider —
