@@ -7,6 +7,42 @@
 <title>CoachOS — Check-in</title>
 <meta name="theme-color" content="#1a2128"/>
 <link rel="icon" href="logo-mark.png"/>
+<link rel="manifest" id="mf"/>
+<!--
+  ANA EKRAN KISAYOLU (hatırlatmalar için). iPhone web bildirimini yalnızca ana ekrana
+  eklenmiş sayfada çalıştırıyor; sporcu formu "Ana Ekrana Ekle" ile ekleyip hatırlatmaları
+  oradan açıyor. Kısayol manifestteki start_url'den açıldığı ve iOS'ta ana ekran uygulamasının
+  depolaması Safari'ninkinden ayrı olduğu için formun linki (token) start_url'nin # kısmına
+  konuyor — alerts.html'deki desen; # sunucuya gitmiyor. Token yoksa manifest hiç yok.
+  Kapsam yalnızca checkin.html: hatırlatma bildirimi de bu adrese açılıyor (reminder.js).
+-->
+<script>
+(function(){
+  try{
+    var p=new URLSearchParams((location.hash||'').replace(/^#/,''));
+    var k=(p.get('k')||'').trim();
+    if(!k){var q=new URLSearchParams((location.search||'').replace(/^\?/,''));k=(q.get('k')||'').trim();p=q;}
+    if(!k||!window.URL||!URL.createObjectURL||!window.Blob)return;
+    var f=(p.get('f')||'srpe').toLowerCase()==='wellness'?'wellness':'srpe';
+    var u=function(x){return new URL(x,location.href).href;};
+    var page=u('checkin.html');
+    var mf={name:'CoachOS Form',short_name:'CoachOS Form',description:'Wellness ve RPE formu.',
+      lang:'tr',dir:'ltr',id:new URL(page).pathname,
+      start_url:page+'#k='+encodeURIComponent(k)+'&f='+f,scope:page,
+      display:'standalone',background_color:'#141414',theme_color:'#141414',orientation:'portrait',
+      icons:[{src:u('icon-192.png'),sizes:'192x192',type:'image/png',purpose:'any'},
+             {src:u('icon-512.png'),sizes:'512x512',type:'image/png',purpose:'any'},
+             {src:u('icon-maskable-512.png'),sizes:'512x512',type:'image/png',purpose:'maskable'}]};
+    document.getElementById('mf').setAttribute('href',
+      URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'})));
+  }catch(e){}
+})();
+</script>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="CoachOS Form"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -769,6 +805,18 @@ button.send.ready{box-shadow:0 12px 30px -14px rgba(255,255,255,.35)}
 .score-tag{margin-top:14px;padding:6px 14px;border-radius:10px;border:1.5px solid var(--c,var(--w-green));color:var(--c,var(--w-green));
   font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 
+/* Hatırlatmalar kutusu (teşekkür ekranı): koçun "Hatırlatma Bildirimi Gönder" düğmesinin
+   bu telefona ulaşabilmesi için bildirim izni. Simge yok; durum yazıyla. */
+.rem{margin-top:30px;padding:18px 20px 20px;border-radius:var(--r-card);background:var(--panel)}
+.rem-h{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#fff}
+.done .rem p{margin:8px 0 0;font-size:14px;max-width:none}
+.rem ol{margin:10px 0 0;padding-left:20px;color:var(--text2);font-size:14px;line-height:1.55}
+.rem ol li+li{margin-top:4px}
+.rem .again{margin-top:16px;width:100%}
+.rem .again.on{background:#fff;border-color:#fff;color:#12171c}
+.rem .rem-off{margin-top:10px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.rem .rem-m{margin-top:10px;font-size:13px;color:var(--muted)}
+.rem .rem-m.bad{color:var(--w-yellow,#f2c230)}
 @media (prefers-reduced-motion:reduce){.score-ring .rg,.cell.on{animation:none!important}}
 
 @media (prefers-reduced-motion:reduce){
@@ -858,6 +906,17 @@ var I18N={
     no_session:'Anonim oturum kurulamadı.',
     queued_h:'Gönderimin yolda',queued_p:'Bağlantı yavaş görünüyor ama cevabın kaydedildi; şebeke gelince kendiliğinden ulaşacak.',
     done_h:'Teşekkürler!',done_p:'Cevabın koçuna ulaştı.',again:'Yeni gönderim yap',
+    rem_h:'Hatırlatmalar',rem_p:'Formu unutursan koçun telefonuna kısa bir hatırlatma gönderebilsin. Bir kez açman yeter; wellness ve RPE formu için geçerli.',
+    rem_btn:'Hatırlatmaları aç',rem_busy:'Açılıyor…',rem_on:'Hatırlatmalar açık',rem_on_p:'Formu doldurmadığın bir gün koçun bu telefona hatırlatma gönderebilir.',
+    rem_off:'Kapat',rem_off_busy:'Kapatılıyor…',rem_offed:'Hatırlatmalar kapatıldı.',
+    rem_refused:'İzin verilmedi. Fikrini değiştirirsen düğmeye yeniden bas.',
+    rem_fail:'Açılamadı: {m}',
+    rem_ios:'iPhone\'da hatırlatma alabilmek için formu önce ana ekrana ekle:',
+    rem_ios_steps:['Bu sayfayı Safari\'de aç.','Alttaki Paylaş düğmesine dokun, ardından Ana Ekrana Ekle → Ekle.','Formu ana ekrandaki CoachOS Form simgesinden aç, formu gönder ve buradaki düğmeye bas.'],
+    rem_inapp:'Bu uygulamanın içindeki tarayıcı bildirimlere izin vermiyor. Linki Chrome\'da aç (menü → Tarayıcıda aç), formu orada gönder ve buradaki düğmeye bas.',
+    rem_unsup:'Bu tarayıcı bildirimleri desteklemiyor. Linki Chrome\'da (iPhone\'da Safari\'de) açmayı dene.',
+    rem_blocked:'Bildirimler bu tarayıcıda engellenmiş. Adres çubuğundaki kilit simgesi → Bildirimler → İzin ver, sonra sayfayı yenile.',
+    rem_blocked_ios:'Bildirimler kapalı. Ayarlar → Bildirimler → CoachOS\'tan izin ver, sonra formu yeniden aç.',
     f_nolink_t:'Link eksik',f_nolink_d:'Bu adreste form anahtarı yok.',
     f_nolink_x:'Koçundan check-in linkini yeniden iste — link <code>#k=…</code> ile bitmeli.',
     f_gone_t:'Form bulunamadı',f_gone_d:'Bu link artık geçerli değil.',f_gone_x:'Koçun linki yenilemiş olabilir; ondan güncel linki iste.',
@@ -923,6 +982,17 @@ var I18N={
     no_session:'Could not open an anonymous session.',
     queued_h:'Your answer is on its way',queued_p:'The connection looks slow, but your answer is saved; it will arrive on its own once you have signal.',
     done_h:'Thank you!',done_p:'Your answer reached your coach.',again:'Send another',
+    rem_h:'Reminders',rem_p:'Let your coach send a short reminder to this phone if you forget the form. Turn it on once; it works for both the wellness and the RPE form.',
+    rem_btn:'Turn on reminders',rem_busy:'Turning on…',rem_on:'Reminders are on',rem_on_p:'On a day you have not filled in the form, your coach can send a reminder to this phone.',
+    rem_off:'Turn off',rem_off_busy:'Turning off…',rem_offed:'Reminders are off.',
+    rem_refused:'Permission was not given. If you change your mind, tap the button again.',
+    rem_fail:'Could not turn on: {m}',
+    rem_ios:'To get reminders on an iPhone, add the form to your Home Screen first:',
+    rem_ios_steps:['Open this page in Safari.','Tap the Share button at the bottom, then Add to Home Screen → Add.','Open the form from the CoachOS Form icon on your Home Screen, send it and tap the button here.'],
+    rem_inapp:'The browser inside this app does not allow notifications. Open the link in Chrome (menu → Open in browser), send the form there and tap the button here.',
+    rem_unsup:'This browser does not support notifications. Try opening the link in Chrome (Safari on an iPhone).',
+    rem_blocked:'Notifications are blocked in this browser. Tap the lock icon in the address bar → Notifications → Allow, then reload the page.',
+    rem_blocked_ios:'Notifications are off. Allow them in Settings → Notifications → CoachOS, then open the form again.',
     f_nolink_t:'Link incomplete',f_nolink_d:'This address has no form key.',
     f_nolink_x:'Ask your coach for the check-in link again — it should end with <code>#k=…</code>.',
     f_gone_t:'Form not found',f_gone_d:'This link is no longer valid.',f_gone_x:'Your coach may have renewed the link; ask for the current one.',
@@ -1898,6 +1968,173 @@ function kickServer(id){
   }catch(e){}
 }
 
+/* ── Hatırlatmalar: bu telefonu sporcunun adına bildirime bağlamak ──────────────
+   Koçun ya da ekibin uyarı sayfasında "Hatırlatma Bildirimi Gönder" düğmesi var: o gün
+   formu doldurmamış sporculara "formunu doldurmayı unutma" bildirimi gidiyor
+   (functions/reminder.js). Bildirimin bu telefona ulaşabilmesi için sporcu bir kez izin
+   veriyor; telefonun bildirim adresi `athlete_push/<adres>__<sporcu>` dokümanına yazılıyor.
+   İzin telefona ve sporcuya bağlı, forma değil: wellness ve RPE formu için tek izin yeter.
+
+   Kütüphane (firebase-messaging) ve push-config.js yalnızca gerektiğinde yükleniyor:
+   formu açan her sporcu bunları indirmesin. Service worker uygulamanınkiyle aynı
+   (firebase-messaging-sw.js); bildirime dokununca FCM onu formun adresine açıyor.
+
+   iPhone'da Apple web bildirimini YALNIZCA ana ekrana eklenmiş sayfada çalıştırıyor;
+   kutu bunu görüp adımları yazıyor. Ana ekran kısayolu için sayfanın başındaki manifest
+   formun linkini taşıyor (alerts.html'deki gibi). */
+var LS_PUSH='coachos.checkin.push.';     // + teamId → bu telefonda hatırlatması açık sporcular
+var UA=navigator.userAgent||'';
+var IS_IOS=/iPad|iPhone|iPod/.test(UA)||(/Mac/.test(UA)&&navigator.maxTouchPoints>1);
+var IS_STANDALONE=false;
+try{IS_STANDALONE=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){}
+// Uygulama içi tarayıcılar (Instagram, Facebook, Line…): bildirim izni istenemiyor.
+var IN_APP=/Instagram|FBAN|FBAV|FB_IAB|Line\/|MicroMessenger|TikTok|Snapchat/i.test(UA);
+function pushPlatform(){
+  if(IS_IOS)return IS_STANDALONE?'ios-pwa':'ios-safari';
+  if(/Android/.test(UA))return 'android';
+  return 'desktop';
+}
+function pushSupported(){
+  return ('Notification' in window)&&('serviceWorker' in navigator)&&window.isSecureContext;
+}
+function pushList(){
+  try{var v=JSON.parse(localStorage.getItem(LS_PUSH+LINK.teamId)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}
+}
+function pushSave(list){try{localStorage.setItem(LS_PUSH+LINK.teamId,JSON.stringify(list));}catch(e){}}
+function loadScript(src){
+  return new Promise(function(res,rej){
+    var s=document.createElement('script');s.src=src;s.async=true;
+    s.onload=function(){res();};s.onerror=function(){rej(new Error(src));};
+    document.head.appendChild(s);
+  });
+}
+var MSG_READY=null;
+function messagingReady(){
+  if(MSG_READY)return MSG_READY;
+  var need=[];
+  if(!firebase.messaging)need.push('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+  if(typeof COACHOS_FCM==='undefined')need.push('push-config.js');
+  MSG_READY=Promise.all(need.map(loadScript)).then(function(){
+    if(typeof COACHOS_FCM==='undefined'||!COACHOS_FCM.vapidKey)throw new Error('push-config.js');
+    return COACHOS_FCM.vapidKey;
+  });
+  MSG_READY.catch(function(){MSG_READY=null;});
+  return MSG_READY;
+}
+/* ETKİN bir service worker (alerts.html'deki readyServiceWorker ile aynı dert: push
+   aboneliği etkin worker istiyor, kayıt ise kurulum bitmeden dönüyor). */
+function swReady(){
+  var path=location.pathname.replace(/[^/]*$/,'')+'firebase-messaging-sw.js';
+  return navigator.serviceWorker.register(path).then(function(reg){
+    if(reg.active)return reg;
+    return new Promise(function(res,rej){
+      var t=setTimeout(function(){rej(new Error('service worker'));},20000);
+      navigator.serviceWorker.ready.then(function(r){clearTimeout(t);res(r||reg);});
+    });
+  });
+}
+function fcmToken(){
+  return messagingReady().then(function(vapid){
+    return swReady().then(function(reg){
+      return firebase.messaging(APP).getToken({vapidKey:vapid,serviceWorkerRegistration:reg});
+    });
+  }).then(function(tok){
+    if(!tok)throw new Error('token');
+    return tok;
+  });
+}
+function pushDoc(tok,athleteId){return db.collection('athlete_push').doc(tok+'__'+athleteId);}
+/* Bu telefonu sporcunun adına kaydet (ya da kaydı tazele: bildirim adresi dönebiliyor,
+   koç linkleri yenilemiş olabiliyor — kayıt hep GÜNCEL linkle yazılıyor). */
+function pushRegister(athleteId){
+  return ensureSession().then(fcmToken).then(function(tok){
+    var u=APP.auth().currentUser;
+    return pushDoc(tok,athleteId).set({
+      uid:u.uid,coachUid:LINK.coachUid,teamId:LINK.teamId,athleteId:athleteId,
+      linkToken:TOKEN,fcmToken:tok,lang:LANG,platform:pushPlatform(),
+      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      lastSeenAt:firebase.firestore.FieldValue.serverTimestamp(),v:1
+    },{merge:true});
+  }).then(function(){
+    var l=pushList();if(l.indexOf(athleteId)<0){l.push(athleteId);pushSave(l);}
+  });
+}
+function pushUnregister(athleteId){
+  return ensureSession().then(fcmToken).then(function(tok){
+    return pushDoc(tok,athleteId).delete();
+  }).then(function(){
+    pushSave(pushList().filter(function(x){return x!==athleteId;}));
+  });
+}
+/* Açılışta: izin zaten verilmişse bu telefonda hatırlatması açık sporcuların kaydı
+   sessizce tazelenir. Hata sporcuya gösterilmiyor; formu doldurmasını engellemesin. */
+function pushRefresh(){
+  try{
+    if(!pushSupported()||Notification.permission!=='granted')return;
+    var ids=(LINK.athletes||[]).map(function(a){return a&&a.id;});
+    var list=pushList().filter(function(id){return ids.indexOf(id)>=0;});
+    if(!list.length)return;
+    setTimeout(function(){
+      list.reduce(function(p,id){return p.then(function(){return pushRegister(id);});},Promise.resolve())
+        .catch(function(e){console.warn('reminders',e);});
+    },2500);
+  }catch(e){}
+}
+/* Teşekkür ekranındaki kutu. */
+function reminderBox(){
+  var id=A.athleteId;
+  if(!id||!LINK)return null;
+  var box=el('div',{class:'rem'});
+  var msg=el('div',{class:'rem-m',role:'status'});
+  function say(text,bad){msg.className='rem-m'+(bad?' bad':'');msg.textContent=text||'';}
+  function head(){box.innerHTML='';box.appendChild(el('div',{class:'rem-h',text:T('rem_h')}));}
+  function note(key){head();box.appendChild(el('p',{text:T(key)}));}
+  if(IS_IOS&&!IS_STANDALONE){
+    head();
+    box.appendChild(el('p',{text:T('rem_ios')}));
+    var ol=el('ol');T('rem_ios_steps').forEach(function(x){ol.appendChild(el('li',{text:x}));});
+    box.appendChild(ol);
+    return box;
+  }
+  if(IN_APP){note('rem_inapp');return box;}
+  if(!pushSupported()){note('rem_unsup');return box;}
+  function draw(){
+    head();
+    if(Notification.permission==='denied'){
+      box.appendChild(el('p',{text:T(IS_IOS?'rem_blocked_ios':'rem_blocked')}));
+      return;
+    }
+    var on=Notification.permission==='granted'&&pushList().indexOf(id)>=0;
+    box.appendChild(el('p',{text:T(on?'rem_on_p':'rem_p')}));
+    var btn=el('button',{type:'button',class:'again'+(on?' on':''),text:T(on?'rem_on':'rem_btn')});
+    if(on){btn.disabled=true;}
+    else btn.addEventListener('click',function(){
+      btn.disabled=true;btn.textContent=T('rem_busy');say('');
+      var ask=Notification.permission==='granted'?Promise.resolve('granted'):Notification.requestPermission();
+      Promise.resolve(ask).then(function(p){
+        if(p!=='granted'){draw();if(p!=='denied')say(T('rem_refused'),true);return;}
+        return pushRegister(id).then(draw);
+      }).catch(function(e){
+        draw();say(T('rem_fail').replace('{m}',String((e&&(e.code||e.message))||e)),true);
+      });
+    });
+    box.appendChild(btn);
+    if(on){
+      var off=el('button',{type:'button',class:'rem-off',text:T('rem_off')});
+      off.addEventListener('click',function(){
+        off.disabled=true;off.textContent=T('rem_off_busy');
+        pushUnregister(id).then(function(){draw();say(T('rem_offed'));},function(e){
+          draw();say(T('rem_fail').replace('{m}',String((e&&(e.code||e.message))||e)),true);
+        });
+      });
+      box.appendChild(off);
+    }
+    box.appendChild(msg);
+  }
+  draw();
+  return box;
+}
+
 /* ── Gönderim ────────────────────────────────────────────────────────────── */
 /* Eksik cevapta mesaj Gönder düğmesinin hemen üstünde çıkar (sporcunun baktığı yer),
    sayfa eksik soruya kayar ve o blok kendini gösterir. */
@@ -2029,8 +2266,9 @@ function done(queued){
     el('img',{class:'brand',src:'logo-wordmark.png',alt:'CoachOS'}),
     el('div',{class:'rule'}),
     el('h2',null,[el('span',{text:T(queued?'queued_h':'done_h')})]),
-    el('p',{text:T(queued?'queued_p':'done_p')})
-  ].concat(rewardNodes(),[
+    el('p',{text:T(queued?'queued_p':'done_p')}),
+    (function(){try{return reminderBox();}catch(e){return null;}})()
+  ].filter(Boolean).concat(rewardNodes(),[
     el('div',null,[el('button',{type:'button',class:'again',text:T('again'),onpointerdown:function(e){ripple(this,e);},onclick:function(){setTimeout(function(){location.reload();},calm()?0:180);}})])
   ]);
   kids.forEach(function(n,i){n.style.setProperty('--o',i*2);});
@@ -2141,6 +2379,7 @@ function start(){
       if(saved&&(LINK.athletes||[]).some(function(a){return a.id===saved;}))A.athleteId=saved;
     }catch(e){}
     render();
+    pushRefresh();
   }).catch(function(e){
     var code=(e&&e.code)||'';
     /* Firebase, kapalı bir giriş yöntemi için iki ayrı kod döndürüyor: hangisi gelirse

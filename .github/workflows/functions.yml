@@ -102,6 +102,7 @@ jobs:
         if: steps.deploy_chat.outcome == 'failure'
         run: echo "::warning::coachChatEU deploy failed. Chat will use geminiProxy."
 
+      # checkinReminder: uyarı sayfasındaki "Hatırlatma Bildirimi Gönder" düğmesi (reminder.js).
       # processCheckins: tetikleyiciden BAĞIMSIZ ikinci kapı (HTTPS). Tetikleyici bir
       # deploy sonrası olay almayı bıraktığında gönderimler yine işleniyor.
       #
@@ -115,7 +116,7 @@ jobs:
         continue-on-error: true
         run: >
           npx --yes firebase-tools@15 deploy
-          --only functions:wellnessAlert,functions:processCheckins,functions:importLift
+          --only functions:wellnessAlert,functions:processCheckins,functions:importLift,functions:checkinReminder
           --project periodization-planner
           --non-interactive
           --force

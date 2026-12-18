@@ -64,8 +64,12 @@ function chunk(list, size) {
    Adres YOKSA alan hiç konmuyor — boş bir string konmuyor. Sebebi: FCM bu alanı
    geçerli bir adres olmak üzere doğruluyor ve boş değeri reddedebiliyor; reddettiği
    an bütün gönderim, linki olmayan bir uyarı yüzünden hiç kimseye ulaşmıyordu.
-   Linksiz bildirim tıklanınca hiçbir şey açmıyor ama en azından GÖRÜNÜYOR. */
-function buildMessage(tokens, text, data, link) {
+   Linksiz bildirim tıklanınca hiçbir şey açmıyor ama en azından GÖRÜNÜYOR.
+
+   `opts` (isteğe bağlı): { tag, ttl } — uyarı dışındaki bildirimler için (form
+   hatırlatması, reminder.js). Verilmezse uyarının etiketi (alertId) ve 24 saat. */
+function buildMessage(tokens, text, data, link, opts) {
+  const o = opts || {};
   const url = String(link || '').trim();
   const webpush = {
     notification: {
@@ -76,13 +80,13 @@ function buildMessage(tokens, text, data, link) {
          duruyor, yani aynı işaret iki kez görünüyordu. Metnin yerini alan ikinci
          bir kopyaya gerek yok. */
       badge: '/logo-mark.png',
-      tag: data.alertId,
+      tag: o.tag || data.alertId,
       renotify: true,
       requireInteraction: false,
     },
     headers: {
       // Sabah uyarısı akşam ulaşmasın: cihaz bir gün kapalıysa bildirim düşer.
-      TTL: '86400',
+      TTL: String(o.ttl || 86400),
       Urgency: 'high',
     },
   };
@@ -104,13 +108,13 @@ function buildMessage(tokens, text, data, link) {
 
    Hiçbir hâlde exception ATMIYOR. Çağıran taraf (index.js) wellness verisini
    kurtarmakla yükümlü; push'un patlaması oradaki akışı durduramamalı (Madde 14). */
-async function sendAlert(messaging, tokens, text, data, link) {
+async function sendAlert(messaging, tokens, text, data, link, opts) {
   const results = [];
   const dead = [];
   if (!tokens.length) return { results, dead };
 
   for (const group of chunk(tokens, BATCH)) {
-    const msg = buildMessage(group, text, data, link);
+    const msg = buildMessage(group, text, data, link, opts);
     let res = null;
     let lastErr = null;
 
