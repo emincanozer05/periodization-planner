@@ -824,6 +824,15 @@ function BlockEd({block,onUpdate,onRemove,onDuplicate,index,dragB,setDragB,onDro
     const names={...(b.phaseNames||{})};delete names[p];
     up({...b,phases:next,phaseNames:names,exercises:sortExsByPhase(rows,next)});
   };
+  /* A section one place up or down: the running order changes, and the rows follow it so the
+     sheet, the printout and the athlete's copy read the session in the new order. */
+  const movePhase=(p,d)=>{
+    const{block:b,onUpdate:up}=liveRef.current;
+    const had=blkPhases(b);const i=had.indexOf(p),j=i+d;
+    if(i<0||j<0||j>=had.length)return;
+    const next=[...had];[next[i],next[j]]=[next[j],next[i]];
+    up({...b,phases:next,exercises:sortExsByPhase(liveRef.current.exs,next)});
+  };
   // Everything still unplaced, into one section — the tray's own button.
   const placeLooseIn=p=>{const ph=blkPhases(liveRef.current.block);
     setExs(liveRef.current.exs.map(e=>ph.includes(exPhase(e))?e:{...e,phase:p}));};
@@ -987,6 +996,8 @@ function BlockEd({block,onUpdate,onRemove,onDuplicate,index,dragB,setDragB,onDro
           onRename={g.loose?null:(v=>renamePhase(g.phase,v))}
           count={g.rows.length} unit={isBall?L('dril','drills'):L('egzersiz','exercises')}
           onClose={g.loose?null:(()=>closePhase(g.phase))}
+          onMove={g.loose||phaseList.length<2?null:(d=>movePhase(g.phase,d))}
+          canUp={phaseList.indexOf(g.phase)>0} canDown={phaseList.indexOf(g.phase)<phaseList.length-1}
           note={g.loose?L('Henüz bir faza konmadı','Not placed in a phase yet'):null}
           acts={g.loose?phaseList.map(p=><button key={p} type="button" className={'pp-mv '+phC(p)} onClick={()=>placeLooseIn(p)}
             title={L(`Yerleştirilmemiş ${g.rows.length} satırı ${phLbl(p)} bölümüne taşı`,`Move the ${g.rows.length} unplaced row${g.rows.length!==1?'s':''} into ${phLbl(p)}`)}>

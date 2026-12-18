@@ -134,6 +134,13 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
     if(x.id!==id)return x;
     const pr=diPhasePreset(x.preset);
     return{...x,name:pr&&name===L(pr.label[0],pr.label[1])?'':name};}));
+  /* A phase one place up or down in the running order; its rows go with it. */
+  const movePhase=(id,d)=>{
+    const ph=[...latest.current.phases];const i=ph.findIndex(x=>x.id===id),j=i+d;
+    if(i<0||j<0||j>=ph.length)return;
+    [ph[i],ph[j]]=[ph[j],ph[i]];
+    commit(latest.current.list,ph);
+  };
   const closePhase=id=>{
     const cur=latest.current;
     commit(cur.list.map(p=>p.phase===id?{...p,phase:''}:p),cur.phases.filter(x=>x.id!==id));
@@ -303,7 +310,8 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
           name={diPhaseName(p)} onRename={v=>renamePhase(p.id,v)} count={list.filter(x=>x.phase===p.id).length}
           acts={onSavePhase&&PHB_KINDS.includes(p.preset)?(()=>{const rows=phbRows(list.filter(x=>x.phase===p.id));
             return<PhaseSaveBtn state={phbState(bank,p.preset,rows)} onSave={()=>onSavePhase(p.preset,rows)}/>;})():null}
-          onClose={()=>closePhase(p.id)}>
+          onClose={()=>closePhase(p.id)}
+          onMove={phases.length>1?(d=>movePhase(p.id,d)):null} canUp={i>0} canDown={i<phases.length-1}>
           {section(p.id,false)}
         </PlanPhase>)}
         {unplaced&&<PlanPhase cls="loose" folded={folded.has('_loose')} onFold={()=>toggleFold('_loose')}
