@@ -532,8 +532,10 @@ function PhaseSaveBtn({state,onSave}){
     {saved?'✓ '+L('Kayıtlı','Saved'):L('Kaydet','Save')}</button>);
 }
 /* One phase: `cls` is its colour (pc0…pc5, or 'loose' for the tray), `name` its name with
-   `onRename` to type over it (none for the tray), `count` how many exercises it holds. */
-function PlanPhase({cls,name,onRename,count,unit,folded,onFold,onClose,acts,note,children}){
+   `onRename` to type over it (none for the tray), `count` how many exercises it holds.
+   `onMove(d)` (none for the tray) moves the phase one place up (-1) or down (+1) in the running
+   order; `canUp` / `canDown` say whether there is a place to go. */
+function PlanPhase({cls,name,onRename,count,unit,folded,onFold,onClose,onMove,canUp,canDown,acts,note,children}){
   return(<section className={'pp-sec '+cls+(folded?' folded':'')}>
     <header className="pp-h">
       <button type="button" className="pp-ch" aria-expanded={!folded} onClick={onFold}
@@ -545,6 +547,12 @@ function PlanPhase({cls,name,onRename,count,unit,folded,onFold,onClose,acts,note
       <span className="pp-n">{count} {unit||L('egzersiz','exercises')}</span>
       {note?<span className="pp-note">{note}</span>:null}
       <span className="pp-acts">{acts}
+        {onMove&&<span className="pp-ord">
+          <button type="button" className="pp-o" disabled={!canUp} onClick={()=>onMove(-1)}
+            title={L('Bu fazı bir üste taşı','Move this phase up')} aria-label={L('Fazı yukarı taşı','Move the phase up')}>↑</button>
+          <button type="button" className="pp-o" disabled={!canDown} onClick={()=>onMove(1)}
+            title={L('Bu fazı bir alta taşı','Move this phase down')} aria-label={L('Fazı aşağı taşı','Move the phase down')}>↓</button>
+        </span>}
         {onClose&&<button type="button" className="pp-x" onClick={onClose}
           title={L('Bu fazı kapat — egzersizleri silinmez, fazsıza döner','Close this phase — its exercises are not deleted, they go back to unplaced')}
           aria-label={L('Fazı kapat','Close the phase')}>✕</button>}</span>
