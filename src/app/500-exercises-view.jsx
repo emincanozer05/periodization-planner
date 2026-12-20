@@ -1,21 +1,21 @@
 /* Fixed category covers are independent of athlete and exercise records. */
 const EX_COVERS={
-  knee_dominant:'category-photos/9634934.jpg',
-  hip_dominant:'category-photos/936094.jpg',
-  upper_push:'category-photos/40547418.jpg',
-  upper_pull:'category-photos/29859460.jpg',
-  core:'category-photos/3763121.jpg',
-  carry:'category-photos/38024531.jpg',
+  knee_dominant:'category-photos/1552249.jpg',
+  hip_dominant:'category-photos/1552103.jpg',
+  upper_push:'category-photos/4803733.jpg',
+  upper_pull:'category-photos/4803675.jpg',
+  core:'category-photos/4775188.jpg',
+  carry:'category-photos/41595385.jpg',
   olympic:'category-photos/34237215.jpg',
   plyometric:'category-photos/37972529.jpg',
-  mds:'category-photos/38155781.jpg',
+  mds:'category-photos/35420799.jpg',
   med_ball:'category-photos/6455800.jpg',
-  full_body:'category-photos/37927159.jpg',
-  accessory:'category-photos/6699106.jpg',
-  fms:'category-photos/3763708.jpg',
+  full_body:'category-photos/14516256.jpg',
+  accessory:'category-photos/5327466.jpg',
+  fms:'category-photos/18187616.jpg',
   mobility:'category-photos/4775187.jpg',
-  motor_control:'category-photos/41118986.jpg',
-  other:'category-photos/14346273.jpg',
+  motor_control:'category-photos/4803866.jpg',
+  other:'category-photos/39219682.jpg',
 };
 function ExercisesView({data,setData}){
   /* The library is the S&C shelf only. Ball-practice drills (lib:'ball') stay stored —

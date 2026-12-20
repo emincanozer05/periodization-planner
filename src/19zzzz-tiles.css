@@ -644,10 +644,19 @@
 .ex-cover{position:absolute;inset:0 0 0 32%;overflow:hidden;z-index:-1;pointer-events:none;
   mask-image:linear-gradient(90deg,transparent,#000 51%)}
 .ex-cover img{width:100%;height:100%;object-fit:cover;display:block}
-.ex-cover[data-movement="knee_dominant"] img{object-position:50% 31%}
+/* Keep the athlete and equipment together inside the visible side of each tile. */
+.ex-cover[data-movement="knee_dominant"] img{object-position:center bottom}
+.ex-cover[data-movement="upper_push"] img{object-position:50% 75%}
+.ex-cover[data-movement="upper_pull"] img{object-position:50% 16%}
+.ex-cover[data-movement="carry"] img{object-position:50% 56%}
+.ex-cover[data-movement="mds"] img{object-position:50% 64%}
 .ex-cover[data-movement="mobility"] img{object-position:50% 23%}
-.ex-cover[data-movement="motor_control"] img{object-position:50% 4%}
 .ex-cover[data-movement="core"] img{object-position:50% 68%}
+.ex-cover:is([data-movement="full_body"],[data-movement="carry"],[data-movement="upper_pull"],[data-movement="mds"]){
+  left:43%;mask-image:linear-gradient(90deg,transparent,#000 36%)}
+.ex-cover:is([data-movement="carry"],[data-movement="full_body"]){
+  left:auto;width:47%;max-width:clamp(114px,9cqi,154px);mask-image:linear-gradient(90deg,transparent,#000 25%)}
+.ex-cover[data-movement="full_body"] img{object-position:50% 32%}
 .ex-category::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
   background:linear-gradient(115deg,var(--tile-bg) 20%,transparent 65%),linear-gradient(235deg,#0005,transparent 25%)}
 .ex-open{position:absolute;right:16px;top:16px;color:white;filter:drop-shadow(0 1px 3px #000)}
@@ -673,7 +682,9 @@
   :is(:root,:root[data-theme]) .ex-library .ex-categories .ex-category b{font-size:clamp(16px,4.8cqi,19px);max-width:86%;overflow-wrap:anywhere}
   .ex-category span{flex-direction:column;gap:3px;font-size:11px}
   .ex-open{right:8px;top:12px;width:12px;height:12px}
-  .ex-cover{left:0;mask-image:linear-gradient(110deg,transparent 8%,#000 82%)}
+  .ex-category .ex-cover{left:0;width:auto;max-width:none;mask-image:linear-gradient(110deg,transparent 5%,#000 76%)}
+  .ex-category .ex-cover:is([data-movement="carry"],[data-movement="full_body"],[data-movement="upper_pull"],[data-movement="mds"]){left:20%}
+  .ex-category .ex-cover[data-movement="core"] img{object-position:10% 50%}
   .ex-category::after{background:linear-gradient(170deg,var(--tile-bg),transparent 54%),linear-gradient(55deg,var(--tile-bg),transparent 56%)}
 
   .ex-open{color:var(--text);filter:none}
