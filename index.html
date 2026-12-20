@@ -11506,9 +11506,10 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .rp-ed-add:hover{background:var(--accent-bg)}
 .rp-hintbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:22px;margin:10px 0 12px;font-size:12px;color:var(--muted)}
 /* Ay ızgarası: solda haftanın planı, yanında yedi gün. */
+.rp{container:planner / inline-size}
+.rp-dow{display:none}
 .rp-scroll{position:relative}
-.rp-grid{display:grid;grid-template-columns:150px repeat(7,minmax(0,1fr));gap:1px;background:var(--sp-line);
-  border:1px solid var(--sp-line);border-radius:var(--sp-r)}
+.rp-grid{display:grid;grid-template-columns:150px repeat(7,minmax(0,1fr));gap:var(--tile-gap)}
 .rp-hd{padding:8px 10px;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--k-th-t,var(--muted));background:var(--k-th-bg,var(--bg2))}
 .rp-hd:first-child{border-top-left-radius:var(--sp-r)}
 .rp-hd:nth-child(8){border-top-right-radius:var(--sp-r)}
@@ -11518,7 +11519,7 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .rp-wk.cur{background:color-mix(in srgb,var(--accent) 9%,var(--sp-card))}
 .rp-wk>b{font-size:14px;font-weight:800;color:var(--text);margin-bottom:2px}
 .rp-wk>b.none{font-size:11.5px;font-weight:600;color:var(--dim)}
-.rp-wk>span{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:1.3;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-wk>span{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:1.3;color:var(--text2);overflow-wrap:anywhere}
 .rp-wk>span i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--oc)}
 .rp-day{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:112px;padding:6px 6px 8px;background:var(--sp-card);cursor:pointer;
   transition:background .12s ease,box-shadow .12s ease}
@@ -11530,18 +11531,17 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .rp-day.over{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-bg)}
 .rp-day.open{z-index:20}
 .rp-grid>.rp-day:last-child{border-bottom-right-radius:var(--sp-r)}
-.rp-day-h{display:flex;align-items:center;justify-content:space-between;gap:4px;height:22px}
-.rp-num{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border-radius:99px;
-  font-size:12px;font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
-.rp-day.today .rp-num{background:var(--accent);color:#fff;font-weight:800}
-.rp-add{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border-radius:5px;cursor:pointer;opacity:0;
-  font-size:15px;font-weight:600;line-height:1;color:var(--muted);background:color-mix(in srgb,var(--text) 7%,transparent);border:0;
-  transition:opacity .12s ease,color .12s ease,background .12s ease}
-.rp-day:hover .rp-add,.rp-day.open .rp-add,.rp-add:focus-visible{opacity:1}
+.rp-day-h{display:flex;align-items:center;justify-content:space-between;gap:4px;height:32px}
+.rp-num{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 4px;
+  font:750 17px var(--f-wide);color:var(--tile-num);font-variant-numeric:tabular-nums}
+.rp-add{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;cursor:pointer;
+  font-size:15px;font-weight:600;line-height:1;color:var(--tile-lbl);background:color-mix(in srgb,var(--text) 7%,transparent);border:0;
+  transition:color .12s ease,background .12s ease}
+.rp-day.today .rp-num,.rp-day.open .rp-add,.rp-add:hover{background:var(--tile-lime);color:#101114}
+.rp-add:focus-visible{opacity:1}
 .rp-add:hover,.rp-day.open .rp-add{color:#fff;background:var(--accent)}
 .rp-add:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-@media (hover:none){.rp-add{opacity:1}}
-.rp-match{display:block;min-width:0;padding:2px 6px;font-size:11px;font-weight:700;color:var(--k-red,#e5322d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+.rp-match{display:block;min-width:0;padding:2px 6px;font-size:11px;font-weight:700;color:var(--k-red,#e5322d);overflow-wrap:anywhere;
   border:1px dashed color-mix(in srgb,var(--k-red,#e5322d) 55%,transparent);border-radius:4px;cursor:default}
 /* Günün "+" menüsü. Son iki satırda yukarı açılır. */
 .rp-menu{position:absolute;top:32px;left:4px;z-index:40;width:200px;display:flex;flex-direction:column;padding:4px;cursor:default;
@@ -11557,16 +11557,34 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
 .rp-menu-e{margin-top:4px;padding:8px;border:0;border-top:1px solid var(--sp-line);background:none;cursor:pointer;
   font-family:inherit;font-size:12px;font-weight:600;color:var(--accent2);text-align:left}
 .rp-menu-e:hover{text-decoration:underline}
-@media (max-width:980px){
-  .rp-scroll{overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
-  .rp-grid{min-width:860px}
+.rp-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-top:12px}
+.rp-months button{padding:10px 0;font:700 12px var(--f-wide)}
+.rp-months button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.rp-menu{max-height: min(340px,60vh);overflow-y:auto}
+.rp-menu-i{flex:none}
+@container planner (max-width:880px){
+  .rp-months{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .rp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .rp-hd{display:none}
+  .rp-dow{display:block;margin-right:auto;font-size:11px;color:var(--tile-lbl)}
+  .rp-day{min-height:86px}
+  .rp-grid .rp-day:nth-child(4n) .rp-menu{left:auto;right:0}
+  .rp-grid .rp-day:nth-child(4n+1) .rp-menu{right:auto;left:0}
+}
+@container planner (max-width:540px){
+  .rp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rp-grid .rp-day:nth-child(even) .rp-menu{left:auto;right:0}
+  .rp-grid .rp-day:nth-child(odd) .rp-menu{right:auto;left:0}
+  .rp-nav{flex-wrap:wrap;gap:4px}
+  .rp-mn{min-width:115px;font-size:15px}
+  .rp-day .rp-add{width:32px;height:32px}
 }
 
 /* Yerleştirilen antrenman: Takvim sekmesinin seans kartı (`calw-ses`, 19b'deki Kinexon biçimi):
    kartın renginde ince çerçeve ve isim, altında saat · lokasyon. Ay hücresine göre biraz sıkı. */
-.rp-chips{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rp-chips{display:flex;flex-direction:column;gap:var(--tile-gap);min-width:0}
 /* Yalnız çerçeve renkli, içi boş (Takvim kartının açık tonlu zemini burada yok). */
-:is(:root,:root[data-theme]) .rp-chips>.calw-ses.rp-ses{border-radius:3px;background:transparent}
+:is(:root,:root[data-theme]) .rp-chips>.calw-ses.rp-ses{border-radius:0;background:color-mix(in srgb,var(--sc) 14%,var(--tile-bg))}
 .rp-chips>.calw-ses.rp-ses{padding:6px 8px;cursor:grab;animation:rpIn .18s cubic-bezier(.2,.7,.3,1)}
 @keyframes rpIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 .rp-chips>.calw-ses.rp-ses:active{cursor:grabbing}
@@ -13272,6 +13290,66 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
    src/app/110-print-session-html.jsx) ve RPT_TILE_CAL_CSS (hafta ve ay, 120-print-week.jsx).
    Köşesiz, 2px birleşik kutucuklar, açık temanın --tile-bg tonları, vurgu limon üstünde koyu
    yazı; hover yok. Bir kural değişirse oradan değiştir. */
+
+/* Sezon, haftanın özeti, programlar ve check-in formları */
+:is(:root,:root[data-theme]) .sp{--sp-r:0px;--sp-rs:0px;--sp-card:var(--tile-bg)}
+:is(:root,:root[data-theme]) .pg{--pg-r:0px;--pg-rs:0px;--pg-box:var(--tile-bg)}
+:is(:root,:root[data-theme]) :is(.panel.sp,.cmp-panel,.ck-page>.panel,.ck-page .ph-acts,.pg-start,
+  .sp-tabs,.sp-cur,.sp-wk,.sp-sel,.sp-box,.sp .pm-grid button,.sp .pm-phases button,
+  .cmp-row,.cmp-f input,.cmp-f select,.cmc-nav,.cmc-cell,.cmc-ev,.cmc-add,.cmp-panel .pm-month,
+  .calw-stats,.cws,.cws-ic,.pg-card,.pg-blank,.pg-tplc,.pg-fc,.pg-head,.pg-search,
+  .ck-hstat,.ck-link,.ck-copy,.ck-ico,.ck-kpi,.ck-page .ckc-card,.ck-page .ckc-go,.ck-sq,.ck-today,
+  .ex-toolbar .ex-search,.ex-cat-dd,.ex-category){border-radius:0!important}
+:is(:root,:root[data-theme]) :is(.sp-grid,.sp .pm-grid,.sp .pm-phases,.cmp-list,.cmc-grid,.cmp-panel .pm-months,
+  .calw-stats,.pg-start-g,.pg-filt,.ck-page .ph-acts,.ck-links,.ck-kpis,.ck-page .ckc-grid){
+  gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .calw-stats{background:none;box-shadow:none;border:0;padding:0}
+:is(:root,:root[data-theme]) :is(.calw-stats>.cws,.cmp-list .cmp-row,.ck-hstat,.ck-link,.ck-kpi,.ck-page .ckc-card){
+  background:var(--tile-bg);border:0;box-shadow:none}
+:is(:root,:root[data-theme]) :is(.cws-v,.ck-kpi-v,.pg-card-n,.cmc-dnum,.sp-wk-id b){
+  font-family:var(--f-wide);font-weight:750}
+:is(:root,:root[data-theme]) .calw-stats .cws-k{color:var(--tile-lbl);font-weight:650}
+:is(:root,:root[data-theme]) .ck-link{border-top:3px solid var(--ck-c)}
+:is(:root,:root[data-theme]) .ck-links{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+:is(:root,:root[data-theme]) .pg-start-g{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+:is(:root,:root[data-theme]) :is(.pg-card,.pg-tplc){border:0;border-top:3px solid var(--tc);background:var(--tile-bg)}
+:is(:root,:root[data-theme]) .pg-blank{border:0;background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) :is(.pg-card,.pg-tplc,.ck-hstat,.ck-link,.cmp-row,.calw-stats>.cws):hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) :is(.sp-tabs,.sp-seg,.cmp-panel .pm-seg,.pg-seg,.rp-months){
+  padding:0;gap:var(--tile-gap);border:0;border-radius:0;background:none}
+:is(:root,:root[data-theme]) :is(.sp-tabs,.sp-seg,.cmp-panel .pm-seg,.pg-seg,.rp-months) button,
+:is(:root,:root[data-theme]) .pg-filt .pg-fc{
+  margin:0;border:0;border-radius:0;background:var(--tile-bg);color:var(--text);box-shadow:none;cursor:pointer}
+:is(:root,:root[data-theme]) .sp-tabs button{flex:1 0 auto}
+:is(:root,:root[data-theme]) :is(.sp-tabs,.sp-seg,.cmp-panel .pm-seg,.pg-seg,.rp-months) button:hover,
+:is(:root,:root[data-theme]) .pg-filt .pg-fc:hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) :is(.sp-tabs,.sp-seg,.cmp-panel .pm-seg,.pg-seg) button.on,
+:is(:root,:root[data-theme]) :is(.pg-filt .pg-fc.on,.rp-months button[aria-pressed=true],.cmp-panel .pm-month.on,.pg-blank:hover){
+  background:var(--tile-lime);color:#101114;box-shadow:none}
+:is(:root,:root[data-theme]) :is(.pg-seg button.on i,.pg-fc.on i,.cmp-panel .pm-month.on small){color:inherit;background:none}
+:is(:root,:root[data-theme]) .cmc-cell:not(.out){background:var(--tile-bg);border:0}
+:is(:root,:root[data-theme]) .cmc-cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
+
+/* Hareket kategorileri */
+.ex-categories{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:var(--tile-gap)}
+.ex-category{display:grid;grid-template-columns:1fr auto;align-items:start;gap:18px 8px;text-align:left;
+  padding:16px;min-height:142px;border:0;border-top:4px solid var(--cat);background:var(--tile-bg);
+  color:var(--text);cursor:pointer;font-family:var(--f-wide)}
+.ex-category b{font-size:17px;font-weight:750;line-height:1.2;text-transform:uppercase;overflow-wrap:anywhere}
+.ex-category span{font-size:18px;justify-self:end;line-height:1}
+.ex-category small,.ex-category strong{align-self:end}
+.ex-category small{color:var(--tile-lbl);font:600 11px system-ui;letter-spacing:.06em;text-transform:uppercase}
+.ex-category strong{font-size:32px;line-height:1;justify-self:end}
+.ex-category:is(:hover,:focus-visible){background:var(--tile-violet);color:white}
+.ex-category:is(:hover,:focus-visible) small{color:inherit}
+@media(max-width:560px){
+  .ex-categories{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ex-category{padding:10px;gap:14px 4px;min-height:118px}
+  .ex-category b{font-size:13px}.ex-category strong{font-size:23px}
+  .ex-category small{font-size:9px}
+  .pg-start .pg-seg button{padding:0 5px;gap:4px}
+}
+:is(:root,:root[data-theme]) .rp :is(.rp-nb,.rp-num,.rp-add,.rp-match,.rp-menu,.rp-menu-i){border-radius:0!important}
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
 
@@ -21560,7 +21638,8 @@ function RoughCalendar({team,updateTeam,rows}){
   const y=+mk.slice(0,4),m=+mk.slice(5,7)-1;
   const first=new Date(y,m,1),last=new Date(y,m+1,0);
   const wkStarts=[];for(let c=sow(first);c<=last;c=addD(c,7))wkStarts.push(c);
-  const shift=n=>{setMenu(null);setMk(fmt(new Date(y,m+n,1)).slice(0,7));};
+  const goMonth=key=>{setMenu(null);setMk(key);};
+  const shift=n=>goMonth(fmt(new Date(y,m+n,1)).slice(0,7));
   const MNF=REPORT_LANG==='tr'?MN_TR:MN_EN;
   const tk=fmt(today);
   const rowBy={};rows.forEach(r=>{rowBy[r.week]=r;});
@@ -21611,14 +21690,18 @@ function RoughCalendar({team,updateTeam,rows}){
     <div className="rp-top">
       <div className="rp-nav">
         <button type="button" className="rp-nb" onClick={()=>shift(-1)} aria-label={L('Önceki ay','Previous month')}>‹</button>
-        <div className="rp-mn"><b>{MNF[m]}</b> {y}</div>
+        <div className="rp-mn" aria-live="polite"><b>{MNF[m]}</b> {y}</div>
         <button type="button" className="rp-nb" onClick={()=>shift(1)} aria-label={L('Sonraki ay','Next month')}>›</button>
-        {mk!==tk.slice(0,7)&&<button type="button" className="btn xs sec" onClick={()=>{setMenu(null);setMk(tk.slice(0,7));}}>{L('Bugün','Today')}</button>}
+        {mk!==tk.slice(0,7)&&<button type="button" className="btn xs sec" onClick={()=>goMonth(tk.slice(0,7))}>{L('Bugün','Today')}</button>}
       </div>
       <div className="rp-top-r">
         <span className="rp-total">{L(`Bu ay ${total} antrenman`,`${total} training${total!==1?'s':''} this month`)}</span>
         {total>0&&<button type="button" className="btn xs sec" onClick={clearMonth}>{L('Ayı temizle','Clear month')}</button>}
       </div>
+    </div>
+    <div className="rp-months" role="group" aria-label={L('Ay seç','Select month')}>
+      {Array.from({length:12},(_,i)=><button type="button" key={i} aria-pressed={i===m}
+        aria-label={MNF[i]+' '+y} onClick={()=>shift(i-m)}>{MN[i]}</button>)}
     </div>
     {editing&&<div className="rp-ed">
       <div className="rp-ed-h"><b>{L('Antrenman türleri','Training types')}</b>
@@ -21641,8 +21724,8 @@ function RoughCalendar({team,updateTeam,rows}){
       </div>)}
       <button type="button" className="rp-ed-add" onClick={addType}>+ {L('Yeni tür ekle','Add a type')}</button>
     </div>}
-    <div className="rp-hintbar">{L('Günün + düğmesiyle antrenman ekle. Kutucuğa sağ tıklayarak adını, rengini, saatini ve lokasyonunu düzenle; sürükleyerek başka güne taşı.',
-      'Add a training with a day\'s + button. Right-click a box to edit its name, colour, time and location; drag it to move it to another day.')}</div>
+    <div className="rp-hintbar">{L('Güne dokunarak antrenman ekle. Antrenmana dokunarak düzenle veya sürükleyerek başka güne taşı.',
+      'Tap a day to add training. Tap a session to edit it or drag it to another day.')}</div>
     <div className="rp-scroll">
       <div className="rp-grid">
         <div className="rp-hd rp-hd-w">{L('Hafta','Week')}</div>
@@ -21666,7 +21749,8 @@ function RoughCalendar({team,updateTeam,rows}){
                 onDrop={e=>onDrop(e,k)}
                 onClick={e=>{if(e.target.closest('button,.rp-ses,.rp-menu'))return;setMenu(isOpen?null:k);}}>
                 <div className="rp-day-h">
-                  <span className="rp-num">{d.getDate()}</span>
+                  <span className="rp-num" aria-current={isT?'date':undefined}>{d.getDate()}</span>
+                  <span className="rp-dow">{DN[i]}</span>
                   <button type="button" className="rp-add" aria-label={L(`${fd(k)} için antrenman ekle`,`Add training on ${fd(k)}`)}
                     aria-expanded={isOpen} onClick={()=>setMenu(isOpen?null:k)}>+</button>
                 </div>
@@ -21677,7 +21761,8 @@ function RoughCalendar({team,updateTeam,rows}){
                     const meta=[v.time,v.loc].filter(Boolean);
                     return(<div key={ci} className={'calw-ses rp-ses'+(boxEd&&boxEd.k===k&&boxEd.i===ci?' editing':'')} draggable
                       style={{'--sc':v.color}} tabIndex={0} role="button" aria-haspopup="dialog"
-                      title={[v.name,...meta].join(' · ')+'\n'+L('Sağ tık: düzenle','Right-click: edit')}
+                      title={[v.name,...meta].join(' · ')+'\n'+L('Düzenle','Edit')}
+                      onClick={ev=>openEd(k,ci,ev.clientX,ev.clientY)}
                       onDragStart={ev=>{ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',JSON.stringify({from:k,i:ci}));}}
                       onContextMenu={ev=>{ev.preventDefault();ev.stopPropagation();openEd(k,ci,ev.clientX,ev.clientY);}}
                       onKeyDown={ev=>{if(ev.key==='Enter'||ev.key==='ContextMenu'||(ev.shiftKey&&ev.key==='F10')){ev.preventDefault();
@@ -51783,23 +51868,19 @@ function ExercisesView({data,setData}){
   ]}/>;
   // Top-right category dropdown (label → the active shelf's own category values).
   const CAT_OPTIONS=EX_TYPES.map(t=>[mvCatLabel(t),t]);
-  // Every category carries its exercise count in parentheses, so the coach sees how
-  // full each one is without opening it (the whole library's count is in the header).
+  if(uncatCount)CAT_OPTIONS.push([L('Kategorisiz','Uncategorized'),'__uncat__']);
+  const countFor=val=>val==='__uncat__'?uncatCount:typeCounts[val];
+  const selectCategory=v=>{setActiveType(v||null);setFilt({});setQ('');};
   const catDropdown=(
-    <select className="ex-cat-dd" value={activeType||''} onChange={e=>{const v=e.target.value;if(!v){goBack();}else{setActiveType(v);setFilt({});setQ('');}}}>
+    <select className="ex-cat-dd" aria-label={L('Kategori','Category')} value={activeType||''} onChange={e=>selectCategory(e.target.value)}>
       <option value="">{L('Tüm kategoriler','All categories')}</option>
-      {CAT_OPTIONS.map(([lbl,val])=><option key={val} value={val}>{lbl} ({typeCounts[val]||0})</option>)}
-      {uncatCount>0&&<option value="__uncat__">{L('Kategorisiz','Uncategorized')} ({uncatCount})</option>}
+      {CAT_OPTIONS.map(([lbl,val])=><option key={val} value={val}>{lbl} ({countFor(val)})</option>)}
     </select>);
 
-  // ----- Library landing — ALL exercises mixed across categories -----
+  // Search across the whole shelf only when a query is present.
   if(!activeType){
-    const ql0=q.trim().toLowerCase();
-    // Stable pseudo-random order (seeded by id) so categories are intermixed but the
-    // grid doesn't reshuffle on every render.
-    const hashStr=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h;};
-    const mixed=[...exercises].sort((a,b)=>hashStr(String(a.id||a.name||''))-hashStr(String(b.id||b.name||'')));
-    const flat=ql0?mixed.filter(e=>(e.name||'').toLowerCase().includes(ql0)):mixed;
+    const query=q.trim().toLowerCase();
+    const results=query?exercises.filter(e=>(e.name||'').toLowerCase().includes(query)):null;
     return(<div className="ex-wrap">
       <datalist id="ex-types">{EX_TYPES.map(t=><option key={t} value={t}/>)}</datalist>
       <datalist id="ex-muscles">{EX_MUSCLES.map(t=><option key={t} value={t}/>)}</datalist>
@@ -51812,10 +51893,15 @@ function ExercisesView({data,setData}){
         <button className="btn sm white" onClick={()=>addExercise()}>＋ {L('Egzersiz Ekle','Add Exercise')}</button>
         {mdBtn}
       </div>
-      {flat.length===0&&<div className="ex-empty">{exercises.length===0
-        ?L('Henüz egzersiz yok. ＋ Egzersiz Ekle ile başla.','No exercises yet. Start with ＋ Add Exercise.')
-        :L('Aramanla eşleşen sonuç yok.','Nothing matches your search.')}</div>}
-      <div className="ex-grid">{flat.map(e=><ExerciseCard key={e.id} ex={e} onOpen={openCard}/>)}</div>
+      {!results?<div className="ex-categories">
+        {CAT_OPTIONS.map(([label,val])=><button type="button" key={val} className="ex-category"
+          style={{'--cat':mvCat(val)?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}>
+          <b>{label}</b><span aria-hidden="true">↗</span>
+          <small>{L('Egzersiz','Exercises')}</small><strong>{countFor(val)}</strong>
+        </button>)}
+      </div>:results.length
+        ?<div className="ex-grid">{results.map(e=><ExerciseCard key={e.id} ex={e} onOpen={openCard}/>)}</div>
+        :<div className="ex-empty">{L('Aramanla eşleşen sonuç yok.','Nothing matches your search.')}</div>}
       {open && <ExerciseModal ex={open} onChange={p=>patch(open.id,p)} onDelete={()=>remove(open.id)} onClose={()=>setOpenId(null)} {...muscleProps}/>}
     </div>);
   }

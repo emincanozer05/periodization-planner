@@ -410,7 +410,8 @@ function RoughCalendar({team,updateTeam,rows}){
   const y=+mk.slice(0,4),m=+mk.slice(5,7)-1;
   const first=new Date(y,m,1),last=new Date(y,m+1,0);
   const wkStarts=[];for(let c=sow(first);c<=last;c=addD(c,7))wkStarts.push(c);
-  const shift=n=>{setMenu(null);setMk(fmt(new Date(y,m+n,1)).slice(0,7));};
+  const goMonth=key=>{setMenu(null);setMk(key);};
+  const shift=n=>goMonth(fmt(new Date(y,m+n,1)).slice(0,7));
   const MNF=REPORT_LANG==='tr'?MN_TR:MN_EN;
   const tk=fmt(today);
   const rowBy={};rows.forEach(r=>{rowBy[r.week]=r;});
@@ -461,14 +462,18 @@ function RoughCalendar({team,updateTeam,rows}){
     <div className="rp-top">
       <div className="rp-nav">
         <button type="button" className="rp-nb" onClick={()=>shift(-1)} aria-label={L('Önceki ay','Previous month')}>‹</button>
-        <div className="rp-mn"><b>{MNF[m]}</b> {y}</div>
+        <div className="rp-mn" aria-live="polite"><b>{MNF[m]}</b> {y}</div>
         <button type="button" className="rp-nb" onClick={()=>shift(1)} aria-label={L('Sonraki ay','Next month')}>›</button>
-        {mk!==tk.slice(0,7)&&<button type="button" className="btn xs sec" onClick={()=>{setMenu(null);setMk(tk.slice(0,7));}}>{L('Bugün','Today')}</button>}
+        {mk!==tk.slice(0,7)&&<button type="button" className="btn xs sec" onClick={()=>goMonth(tk.slice(0,7))}>{L('Bugün','Today')}</button>}
       </div>
       <div className="rp-top-r">
         <span className="rp-total">{L(`Bu ay ${total} antrenman`,`${total} training${total!==1?'s':''} this month`)}</span>
         {total>0&&<button type="button" className="btn xs sec" onClick={clearMonth}>{L('Ayı temizle','Clear month')}</button>}
       </div>
+    </div>
+    <div className="rp-months" role="group" aria-label={L('Ay seç','Select month')}>
+      {Array.from({length:12},(_,i)=><button type="button" key={i} aria-pressed={i===m}
+        aria-label={MNF[i]+' '+y} onClick={()=>shift(i-m)}>{MN[i]}</button>)}
     </div>
     {editing&&<div className="rp-ed">
       <div className="rp-ed-h"><b>{L('Antrenman türleri','Training types')}</b>
@@ -491,8 +496,8 @@ function RoughCalendar({team,updateTeam,rows}){
       </div>)}
       <button type="button" className="rp-ed-add" onClick={addType}>+ {L('Yeni tür ekle','Add a type')}</button>
     </div>}
-    <div className="rp-hintbar">{L('Günün + düğmesiyle antrenman ekle. Kutucuğa sağ tıklayarak adını, rengini, saatini ve lokasyonunu düzenle; sürükleyerek başka güne taşı.',
-      'Add a training with a day\'s + button. Right-click a box to edit its name, colour, time and location; drag it to move it to another day.')}</div>
+    <div className="rp-hintbar">{L('Güne dokunarak antrenman ekle. Antrenmana dokunarak düzenle veya sürükleyerek başka güne taşı.',
+      'Tap a day to add training. Tap a session to edit it or drag it to another day.')}</div>
     <div className="rp-scroll">
       <div className="rp-grid">
         <div className="rp-hd rp-hd-w">{L('Hafta','Week')}</div>
@@ -516,7 +521,8 @@ function RoughCalendar({team,updateTeam,rows}){
                 onDrop={e=>onDrop(e,k)}
                 onClick={e=>{if(e.target.closest('button,.rp-ses,.rp-menu'))return;setMenu(isOpen?null:k);}}>
                 <div className="rp-day-h">
-                  <span className="rp-num">{d.getDate()}</span>
+                  <span className="rp-num" aria-current={isT?'date':undefined}>{d.getDate()}</span>
+                  <span className="rp-dow">{DN[i]}</span>
                   <button type="button" className="rp-add" aria-label={L(`${fd(k)} için antrenman ekle`,`Add training on ${fd(k)}`)}
                     aria-expanded={isOpen} onClick={()=>setMenu(isOpen?null:k)}>+</button>
                 </div>
@@ -527,7 +533,8 @@ function RoughCalendar({team,updateTeam,rows}){
                     const meta=[v.time,v.loc].filter(Boolean);
                     return(<div key={ci} className={'calw-ses rp-ses'+(boxEd&&boxEd.k===k&&boxEd.i===ci?' editing':'')} draggable
                       style={{'--sc':v.color}} tabIndex={0} role="button" aria-haspopup="dialog"
-                      title={[v.name,...meta].join(' · ')+'\n'+L('Sağ tık: düzenle','Right-click: edit')}
+                      title={[v.name,...meta].join(' · ')+'\n'+L('Düzenle','Edit')}
+                      onClick={ev=>openEd(k,ci,ev.clientX,ev.clientY)}
                       onDragStart={ev=>{ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',JSON.stringify({from:k,i:ci}));}}
                       onContextMenu={ev=>{ev.preventDefault();ev.stopPropagation();openEd(k,ci,ev.clientX,ev.clientY);}}
                       onKeyDown={ev=>{if(ev.key==='Enter'||ev.key==='ContextMenu'||(ev.shiftKey&&ev.key==='F10')){ev.preventDefault();
