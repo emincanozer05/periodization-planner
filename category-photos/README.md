@@ -1,22 +1,20 @@
-# Category covers
+# Category photos
 
-The photos are served locally. The filename before .jpg is the original photo identifier.
+Static photos from [Pexels](https://www.pexels.com/license/), served locally.
 
-## [Pexels License](https://www.pexels.com/license/)
-
-- [Squat](https://www.pexels.com/photo/1552106/)
-- [Weightlifting](https://www.pexels.com/photo/2261485/)
-- [Push-up](https://www.pexels.com/photo/4162487/)
-- [Pull-up](https://www.pexels.com/photo/4162489/)
-- [Carry](https://www.pexels.com/photo/4162479/)
-- [Medicine ball in the gym](https://www.pexels.com/photo/4162491/)
-
-## [Unsplash License](https://unsplash.com/license)
-
-- [Deadlift](https://images.unsplash.com/photo-1517836357463-d25dfeac3438)
-- [Core](https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b)
-- [Dumbbells](https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e)
-- [Battle ropes](https://images.unsplash.com/photo-1599058917212-d750089bc07e)
-- [Gym](https://images.unsplash.com/photo-1534438327276-14e5300c3a48)
-
-Other covers reuse the existing tests and FMS images.
+- [knee_dominant · 29259728](https://www.pexels.com/photo/29259728/)
+- [hip_dominant · 13822300](https://www.pexels.com/photo/13822300/)
+- [upper_push · 14679050](https://www.pexels.com/photo/14679050/)
+- [upper_pull · 32317378](https://www.pexels.com/photo/32317378/)
+- [core · 5149167](https://www.pexels.com/photo/5149167/)
+- [carry · 10360933](https://www.pexels.com/photo/10360933/)
+- [olympic · 32317373](https://www.pexels.com/photo/32317373/)
+- [plyometric · 1552248](https://www.pexels.com/photo/1552248/)
+- [mds · 19787364](https://www.pexels.com/photo/19787364/)
+- [med_ball · 6455800](https://www.pexels.com/photo/6455800/)
+- [full_body · 7187951](https://www.pexels.com/photo/7187951/)
+- [accessory · 32085164](https://www.pexels.com/photo/32085164/)
+- [fms · 18187616](https://www.pexels.com/photo/18187616/)
+- [mobility · 4775187](https://www.pexels.com/photo/4775187/)
+- [motor_control · 4803868](https://www.pexels.com/photo/4803868/)
+- [other · 38155780](https://www.pexels.com/photo/38155780/)
