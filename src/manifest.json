@@ -77,6 +77,7 @@
   "app/380-test-reports-recommends.jsx",
   "app/390-scouting-notes.jsx",
   "app/400-profile-tab.jsx",
+  "app/409-athletic-report.jsx",
   "app/410-atp-profile-ui.jsx",
   "app/420-athlete-detail.jsx",
   "app/421-athlete-phv.jsx",
