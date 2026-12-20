@@ -429,7 +429,7 @@ function LevelSeg({value,onChange}){
 /* The library's one download button: the format is picked from its menu, so the toolbar
    carries a single button rather than one per format. Closes on a pick, on a click
    outside it and on Escape. */
-function LibDownloadMenu({disabled,busy,items}){
+function LibDownloadMenu({disabled,busy,items,compact=false}){
   const[open,setOpen]=useState(false);
   const boxRef=useRef(null);
   useEffect(()=>{
@@ -443,7 +443,7 @@ function LibDownloadMenu({disabled,busy,items}){
   return(<div className="lib-dl" ref={boxRef}>
     <button type="button" className="btn sm" disabled={disabled||busy} aria-haspopup="menu" aria-expanded={open}
       onClick={()=>setOpen(o=>!o)}>
-      {busy?L('Hazırlanıyor…','Preparing…'):`⬇ ${L('İndir','Download')} ▾`}</button>
+      {busy?L('Hazırlanıyor…','Preparing…'):compact?<><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>{L('İndir','Download')} ▾</>:`⬇ ${L('İndir','Download')} ▾`}</button>
     {open&&<div className="lib-dl-menu" role="menu">
       {items.map(it=><button key={it.id} type="button" role="menuitem" className="lib-dl-it"
         onClick={()=>{setOpen(false);it.run();}}>

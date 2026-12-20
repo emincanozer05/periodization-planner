@@ -13331,22 +13331,59 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 :is(:root,:root[data-theme]) .cmc-cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
 
 /* Hareket kategorileri */
-.ex-categories{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:var(--tile-gap)}
-.ex-category{display:grid;grid-template-columns:1fr auto;align-items:start;gap:18px 8px;text-align:left;
-  padding:16px;min-height:142px;border:0;border-top:4px solid var(--cat);background:var(--tile-bg);
-  color:var(--text);cursor:pointer;font-family:var(--f-wide)}
-.ex-category b{font-size:17px;font-weight:750;line-height:1.2;text-transform:uppercase;overflow-wrap:anywhere}
-.ex-category span{font-size:18px;justify-self:end;line-height:1}
-.ex-category small,.ex-category strong{align-self:end}
-.ex-category small{color:var(--tile-lbl);font:600 11px system-ui;letter-spacing:.06em;text-transform:uppercase}
-.ex-category strong{font-size:32px;line-height:1;justify-self:end}
-.ex-category:is(:hover,:focus-visible){background:var(--tile-violet);color:white}
-.ex-category:is(:hover,:focus-visible) small{color:inherit}
-@media(max-width:560px){
+.ex-library{container:library / inline-size}
+.ex-lib-head,.ex-lib-actions{display:flex;align-items:center;gap:10px}
+.ex-lib-head{justify-content:space-between;flex-wrap:wrap;margin-bottom:22px}
+.ex-lib-head h1{margin:0;color:var(--text);font:750 clamp(23px,2.3cqi,32px)/1.2 var(--f-wide);letter-spacing:-.035em}
+.ex-lib-meta,.ex-result-count{margin-top:7px;color:var(--muted);font-size:14px}
+.ex-lib-meta b{color:var(--text)}
+.ex-result-count{margin-bottom:12px}
+:is(:root,:root[data-theme]) .ex-lib-actions .btn{height:42px;padding:0 17px;border-radius:0!important;background:var(--tile-bg)!important;border:0!important;color:var(--text)!important;font-size:14px}
+:is(:root,:root[data-theme]) .ex-lib-actions .btn.ex-create{background:var(--tile-lime)!important;color:#111!important}
+:is(:root,:root[data-theme]) .ex-lib-actions .btn:hover{background:var(--tile-bg-h)!important;color:var(--text)!important}
+.ex-library .ex-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,22%);gap:var(--tile-gap);margin:0 0 16px}
+:is(:root,:root[data-theme]) .ex-library .ex-toolbar :is(.ex-cat-dd,.ex-search){
+  background-color:var(--tile-bg)!important;color:var(--text);border:0;min-width:0;width:100%;height:48px;padding-inline:16px;font-size:14px}
+.ex-library .ex-search svg{flex:none;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .ex-library .ex-search input{background:transparent!important;box-shadow:none!important;padding:0;border:0!important;min-width:0;flex:1;font-size:15px;color:var(--text)}
+.ex-library .ex-search:focus-within,.ex-library .ex-category:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+.ex-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--tile-gap)}
+.ex-category{isolation:isolate;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:start;
+  justify-content:space-between;text-align:left;min-height:clamp(138px,10.7cqi,182px);gap:18px;
+  padding:clamp(15px,1.4cqi,24px);border:0;cursor:pointer;color:var(--text);font-family:inherit;
+  background:linear-gradient(115deg,transparent 38%,color-mix(in srgb,var(--cat) 12%,transparent)),var(--tile-bg)}
+.ex-category b{font:700 clamp(15px,1.25cqi,21px)/1.25 var(--f-wide);letter-spacing:-.025em;max-width:72%;text-wrap:balance}
+.ex-category span{display:flex;align-items:baseline;gap:7px;color:var(--tile-lbl);font-size:13px}
+.ex-category strong{color:var(--text);font:700 clamp(23px,2cqi,32px)/1 var(--f-wide);letter-spacing:-.04em}
+.ex-mark{position:absolute;z-index:-1;right:3%;bottom:4%;height:67%;max-width:40%;color:color-mix(in srgb,var(--cat) 85%,var(--text))}
+.ex-open{position:absolute;right:16px;top:16px;color:var(--tile-lbl)}
+.ex-category:is(:hover,:focus-visible){background:linear-gradient(115deg,transparent,color-mix(in srgb,var(--cat) 20%,transparent)),var(--tile-bg-h)}
+.ex-category:is(:hover,:focus-visible) .ex-open{color:var(--text);transform:translate(2px,-2px)}
+@media(prefers-reduced-motion:no-preference){
+  .ex-mark,.ex-open{transition:transform .2s var(--tile-ease)}
+  .ex-category:is(:hover,:focus-visible) .ex-mark{transform:scale(1.09)}
+}
+@container library (max-width:980px){
+  .ex-categories{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container library (max-width:740px){
   .ex-categories{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ex-category{padding:10px;gap:14px 4px;min-height:118px}
-  .ex-category b{font-size:13px}.ex-category strong{font-size:23px}
-  .ex-category small{font-size:9px}
+  .ex-library .ex-toolbar{grid-template-columns:minmax(0,1fr)}
+  .ex-lib-head{gap:16px;margin-bottom:12px}
+  .ex-lib-actions{width:100%;justify-content:space-between}
+  .ex-lib-actions .lib-dl-menu{left:0;right:auto}
+}
+@container library (max-width:485px){
+  .ex-lib-actions{width:100%;gap:var(--tile-gap)}
+  .ex-lib-actions .ex-create{flex:1}
+  .ex-library .ex-toolbar{margin-bottom:10px}
+  .ex-category{padding:12px;min-height:132px}
+  .ex-category b{font-size:14px;max-width:90%;overflow-wrap:anywhere}
+  .ex-category span{flex-direction:column;gap:3px;font-size:11px}
+  .ex-open{right:8px;top:12px;width:12px;height:12px}
+  .ex-mark{height:51%;max-width:47%}
+}
+@media(max-width:560px){
   .pg-start .pg-seg button{padding:0 5px;gap:4px}
 }
 :is(:root,:root[data-theme]) .rp :is(.rp-nb,.rp-num,.rp-add,.rp-match,.rp-menu,.rp-menu-i){border-radius:0!important}
@@ -52065,7 +52102,7 @@ function LevelSeg({value,onChange}){
 /* The library's one download button: the format is picked from its menu, so the toolbar
    carries a single button rather than one per format. Closes on a pick, on a click
    outside it and on Escape. */
-function LibDownloadMenu({disabled,busy,items}){
+function LibDownloadMenu({disabled,busy,items,compact=false}){
   const[open,setOpen]=useState(false);
   const boxRef=useRef(null);
   useEffect(()=>{
@@ -52079,7 +52116,7 @@ function LibDownloadMenu({disabled,busy,items}){
   return(<div className="lib-dl" ref={boxRef}>
     <button type="button" className="btn sm" disabled={disabled||busy} aria-haspopup="menu" aria-expanded={open}
       onClick={()=>setOpen(o=>!o)}>
-      {busy?L('Hazırlanıyor…','Preparing…'):`⬇ ${L('İndir','Download')} ▾`}</button>
+      {busy?L('Hazırlanıyor…','Preparing…'):compact?<><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>{L('İndir','Download')} ▾</>:`⬇ ${L('İndir','Download')} ▾`}</button>
     {open&&<div className="lib-dl-menu" role="menu">
       {items.map(it=><button key={it.id} type="button" role="menuitem" className="lib-dl-it"
         onClick={()=>{setOpen(false);it.run();}}>
@@ -52087,6 +52124,37 @@ function LibDownloadMenu({disabled,busy,items}){
     </div>}
   </div>);
 }
+/* Movement pictograms in a shared 100-unit frame. Separate body and
+   equipment strokes keep the figures readable at small tile sizes. */
+function ExMovementMark({id}){
+  const pose=(x,y,body,limbs,gear)=> <>
+    <circle cx={x} cy={y} r="7" fill="currentColor"/>
+    <path d={body} strokeWidth="14"/>
+    <path d={limbs} strokeWidth="8"/>
+    {gear&&<path d={gear} strokeWidth="4"/>}
+  </>;
+  const marks={
+    knee_dominant:()=>pose(54,19,'M47 34L34 56','M34 56L64 58L55 83H66M48 34L63 43L82 42','M24 89H80'),
+    hip_dominant:()=>pose(78,39,'M36 45L63 37','M36 45L48 60L43 83H54M62 39L66 71','M56 71H82M59 65V77M79 65V77'),
+    upper_push:()=>pose(79,39,'M66 48L38 60','M39 60L12 73V80M67 49L67 78H76','M9 85H88'),
+    upper_pull:()=>pose(50,28,'M50 42V62','M50 43L24 34L29 14M50 43L76 34L71 14M50 62L39 76L55 89','M12 12H88'),
+    core:()=>pose(78,43,'M65 52L38 60','M38 60L12 68V76M65 53L61 74H82','M8 81H88'),
+    carry:()=>pose(46,14,'M46 29L46 54','M46 54L62 65L68 85H77M46 54L35 74L18 79M42 30L31 43L31 55M50 30L61 48','M21 60H41V72H21ZM27 60V56H35V60'),
+    olympic:()=>pose(50,28,'M50 42V60','M50 43L25 15M50 43L75 15M50 60L29 66L21 87M50 60L71 66L79 87','M7 14H93M14 6V22M86 6V22M8 9V19M92 9V19'),
+    plyometric:()=>pose(60,13,'M52 27L36 46','M38 46L66 42L59 61H69M51 28L72 27L86 13','M49 89V70H90V89M14 65L22 55M21 76L30 65'),
+    mds:()=>pose(71,17,'M59 29L40 50','M40 50L67 48L76 68H86M40 50L28 71L10 82M59 30L70 39L88 30M55 30L32 29L18 46','M7 56H22M9 65H15'),
+    med_ball:()=>pose(38,24,'M38 39L43 60','M43 60L22 84M43 60L65 65L72 85M38 40L57 46L68 33','M83 22A10 10 0 1 1 63 22A10 10 0 1 1 83 22M66 15Q76 19 79 30'),
+    full_body:()=>pose(50,19,'M50 34V57','M50 35L29 31L15 14M50 35L71 31L85 14M50 57L26 85M50 57L74 85'),
+    accessory:()=><path strokeWidth="8" d="M32 68L68 32M15 52L48 85M52 15L85 48M9 65L35 91M65 9L91 35"/>,
+    fms:()=>pose(50,23,'M50 37V55','M50 37L26 10M50 37L74 10M50 55L29 62L34 83M50 55L71 62L66 83','M11 9H89M17 90H83'),
+    mobility:()=>pose(44,17,'M44 32L40 57','M40 57L72 57L72 82H83M40 57L27 82H9M44 33L23 23L13 8M44 33L64 48'),
+    motor_control:()=>pose(74,39,'M40 48L60 42','M40 48L46 65L45 85H55M40 48L9 40M60 42L75 25L91 18','M27 92H65'),
+  };
+  return <svg className="ex-mark" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+    {marks[id]?marks[id]():<path strokeWidth="6" d="M12 29V20H42L51 30H87V78H12V29ZM12 39H87"/>}
+  </svg>;
+}
+
 function ExercisesView({data,setData}){
   /* The library is the S&C shelf only. Ball-practice drills (lib:'ball') stay stored —
      the ball-practice blocks still name them — but are no longer a library section. */
@@ -52147,7 +52215,7 @@ function ExercisesView({data,setData}){
     catch(e){console.warn('library text failed',e);
       alert(L('Metin dosyası oluşturulamadı — tekrar dene.','The text file could not be created — try again.'));}
     finally{setMdBusy(false);}};
-  const mdBtn=<LibDownloadMenu disabled={exercises.length===0} busy={mdBusy} items={[
+  const mdBtn=<LibDownloadMenu compact={!activeType} disabled={exercises.length===0} busy={mdBusy} items={[
     {id:'pdf',label:'PDF',run:downloadLibPdf,
       hint:L('Uygulamanın diliyle, egzersiz görselleriyle','In the app language, with the exercise images')},
     {id:'txt',label:L('Metin (.txt)','Text (.txt)'),run:downloadLibTxt,
@@ -52168,24 +52236,38 @@ function ExercisesView({data,setData}){
   if(!activeType){
     const query=q.trim().toLowerCase();
     const results=query?exercises.filter(e=>(e.name||'').toLowerCase().includes(query)):null;
-    return(<div className="ex-wrap">
+    return(<div className="ex-wrap ex-library">
       <datalist id="ex-types">{EX_TYPES.map(t=><option key={t} value={t}/>)}</datalist>
       <datalist id="ex-muscles">{EX_MUSCLES.map(t=><option key={t} value={t}/>)}</datalist>
-      <PageHero title={L('Egzersiz Kütüphanesi','Exercise Library')}
-        sub={L('Kuvvet ve kondisyon egzersizleri · tüm kategoriler','Strength & conditioning exercises · all categories')}
-        stats={[{v:exercises.length,l:L('Egzersiz','Exercises')}]}/>
-      <div className="ex-toolbar">
-        {catDropdown}
-        <div className="ex-search"><span aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></svg></span><input value={q} onChange={e=>setQ(e.target.value)} placeholder={L('Egzersiz ara…','Search exercises…')}/></div>
-        <button className="btn sm white" onClick={()=>addExercise()}>＋ {L('Egzersiz Ekle','Add Exercise')}</button>
-        {mdBtn}
+      <div className="ex-lib-head">
+        <div><h1>{L('Egzersiz Kütüphanesi','Exercise Library')}</h1>
+          <div className="ex-lib-meta">{L('Kuvvet ve kondisyon','Strength & conditioning')} · <b>{exercises.length}</b> {L('egzersiz','exercises')}</div>
+        </div>
+        <div className="ex-lib-actions">
+          {mdBtn}
+          <button type="button" className="btn ex-create" onClick={()=>addExercise()}>＋ {L('Egzersiz Ekle','Add Exercise')}</button>
+        </div>
       </div>
+      <div className="ex-toolbar">
+        <div className="ex-search">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input type="search" aria-label={L('Egzersiz ara','Search exercises')} value={q} onChange={e=>setQ(e.target.value)}
+            placeholder={L('Tüm kategorilerde egzersiz ara…','Search all exercises…')}/>
+        </div>
+        {catDropdown}
+      </div>
+      {results&&<div className="ex-result-count" role="status">{L(`${results.length} sonuç`,`${results.length} results`)}</div>}
       {!results?<div className="ex-categories">
-        {CAT_OPTIONS.map(([label,val])=><button type="button" key={val} className="ex-category"
-          style={{'--cat':mvCat(val)?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}>
-          <b>{label}</b><span aria-hidden="true">↗</span>
-          <small>{L('Egzersiz','Exercises')}</small><strong>{countFor(val)}</strong>
-        </button>)}
+        {CAT_OPTIONS.map(([label,val])=>{
+          const cat=mvCat(val),n=countFor(val);
+          return <button type="button" key={val} className="ex-category"
+            style={{'--cat':cat?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}>
+            <ExMovementMark id={cat?.id}/>
+            <b>{label}</b>
+            <svg className="ex-open" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+            <span><strong>{n}</strong> {L('egzersiz',n===1?'exercise':'exercises')}</span>
+          </button>;
+        })}
       </div>:results.length
         ?<div className="ex-grid">{results.map(e=><ExerciseCard key={e.id} ex={e} onOpen={openCard}/>)}</div>
         :<div className="ex-empty">{L('Aramanla eşleşen sonuç yok.','Nothing matches your search.')}</div>}
