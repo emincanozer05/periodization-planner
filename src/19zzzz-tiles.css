@@ -635,34 +635,26 @@
 .ex-category{isolation:isolate;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:start;
   justify-content:space-between;text-align:left;min-height:clamp(138px,10.7cqi,182px);gap:18px;
   padding:clamp(15px,1.4cqi,24px);border:0;cursor:pointer;color:var(--text);font-family:inherit;
-  background:linear-gradient(115deg,transparent 38%,color-mix(in srgb,var(--cat) 12%,transparent)),var(--tile-bg)}
+  background:var(--tile-bg);transform-origin:center}
 :is(:root,:root[data-theme]) .ex-library .ex-categories .ex-category b{
   font-family:Archivo,sans-serif!important;font-weight:800;font-style:italic!important;
   font-size:clamp(19px,1.65cqi,27px);line-height:1.08;letter-spacing:-.025em;max-width:57%;text-wrap:balance}
 .ex-category span{display:flex;align-items:baseline;gap:7px;color:var(--tile-lbl);font-size:13px}
 .ex-category strong{color:var(--text);font:700 clamp(23px,2cqi,32px)/1 var(--f-wide);letter-spacing:-.04em}
-.ex-cover{position:absolute;inset:0 0 0 32%;overflow:hidden;z-index:-1;pointer-events:none;
-  mask-image:linear-gradient(90deg,transparent,#000 51%)}
-.ex-cover img{width:100%;height:100%;object-fit:cover;display:block}
-/* Keep the athlete and equipment together inside the visible side of each tile. */
+/* The mask is measured against the entire tile. All covers fade about
+   its centre, independent of source aspect ratio and focal point. */
+.ex-cover{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent 30%,rgb(0 0 0 / .13) 40%,rgb(0 0 0 / .5) 50%,rgb(0 0 0 / .87) 60%,#000 70%)}
+.ex-cover img{position:absolute;right:0;width:70%;height:100%;object-fit:cover}
 .ex-cover[data-movement="knee_dominant"] img{object-position:center bottom}
 .ex-cover[data-movement="upper_push"] img{object-position:50% 75%}
 .ex-cover[data-movement="upper_pull"] img{object-position:50% 16%}
-.ex-cover[data-movement="carry"] img{object-position:50% 56%}
-.ex-cover[data-movement="mds"] img{object-position:50% 64%}
 .ex-cover[data-movement="mobility"] img{object-position:50% 23%}
-.ex-cover[data-movement="core"] img{object-position:50% 68%}
-.ex-cover:is([data-movement="full_body"],[data-movement="carry"],[data-movement="upper_pull"],[data-movement="mds"]){
-  left:43%;mask-image:linear-gradient(90deg,transparent,#000 36%)}
-.ex-cover:is([data-movement="carry"],[data-movement="full_body"]){
-  left:auto;width:47%;max-width:clamp(114px,9cqi,154px);mask-image:linear-gradient(90deg,transparent,#000 25%)}
-.ex-cover[data-movement="full_body"] img{object-position:50% 32%}
-.ex-category::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
-  background:linear-gradient(115deg,var(--tile-bg) 20%,transparent 65%),linear-gradient(235deg,#0005,transparent 25%)}
 .ex-open{position:absolute;right:16px;top:16px;color:white;filter:drop-shadow(0 1px 3px #000)}
-.ex-category:is(:hover,:focus-visible) .ex-open{transform:translate(2px,-2px)}
-@media(prefers-reduced-motion:no-preference){
-  .ex-open{transition:transform .25s ease}
+.ex-category:is(:hover,:focus-visible){z-index:2;box-shadow:0 6px 22px #0005}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .ex-category{transition:scale .24s var(--tile-ease),box-shadow .24s ease}
+  .ex-category:hover{scale:1.035}
 }
 @container library (max-width:980px){
   .ex-categories{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -682,12 +674,8 @@
   :is(:root,:root[data-theme]) .ex-library .ex-categories .ex-category b{font-size:clamp(16px,4.8cqi,19px);max-width:86%;overflow-wrap:anywhere}
   .ex-category span{flex-direction:column;gap:3px;font-size:11px}
   .ex-open{right:8px;top:12px;width:12px;height:12px}
-  .ex-category .ex-cover{left:0;width:auto;max-width:none;mask-image:linear-gradient(110deg,transparent 5%,#000 76%)}
-  .ex-category .ex-cover:is([data-movement="carry"],[data-movement="full_body"],[data-movement="upper_pull"],[data-movement="mds"]){left:20%}
-  .ex-category .ex-cover[data-movement="core"] img{object-position:10% 50%}
-  .ex-category::after{background:linear-gradient(170deg,var(--tile-bg),transparent 54%),linear-gradient(55deg,var(--tile-bg),transparent 56%)}
-
-  .ex-open{color:var(--text);filter:none}
+  .ex-category .ex-cover img{width:81%}
+  .ex-category b{text-shadow:0 1px 3px var(--tile-bg),0 0 8px var(--tile-bg)}
 }
 @media(max-width:560px){
   .pg-start .pg-seg button{padding:0 5px;gap:4px}

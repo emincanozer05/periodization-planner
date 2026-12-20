@@ -4,18 +4,18 @@ const EX_COVERS={
   hip_dominant:'category-photos/1552103.jpg',
   upper_push:'category-photos/4803733.jpg',
   upper_pull:'category-photos/4803675.jpg',
-  core:'category-photos/4775188.jpg',
-  carry:'category-photos/41595385.jpg',
+  core:'category-photos/5149167.jpg',
+  carry:'category-photos/8193450.jpg',
   olympic:'category-photos/34237215.jpg',
   plyometric:'category-photos/37972529.jpg',
-  mds:'category-photos/35420799.jpg',
+  mds:'category-photos/13741887.jpg',
   med_ball:'category-photos/6455800.jpg',
-  full_body:'category-photos/14516256.jpg',
+  full_body:'category-photos/622297.jpg',
   accessory:'category-photos/5327466.jpg',
   fms:'category-photos/18187616.jpg',
   mobility:'category-photos/4775187.jpg',
-  motor_control:'category-photos/4803866.jpg',
-  other:'category-photos/39219682.jpg',
+  motor_control:'category-photos/20860617.jpg',
+  other:'category-photos/6339480.jpg',
 };
 function ExercisesView({data,setData}){
   /* The library is the S&C shelf only. Ball-practice drills (lib:'ball') stay stored —
@@ -130,7 +130,7 @@ function ExercisesView({data,setData}){
         {CAT_OPTIONS.map(([label,val])=>{
           const cat=mvCat(val),n=countFor(val);
           return <button type="button" key={val} className="ex-category"
-            style={{'--cat':cat?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}>
+            onClick={()=>selectCategory(val)}>
             <div className="ex-cover" data-movement={cat?.id}>
               <img src={EX_COVERS[cat?.id]||EX_COVERS.other} alt="" decoding="async"/>
             </div>
