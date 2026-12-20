@@ -1,33 +1,22 @@
-/* Static photographs keep empty categories visible. On hover or keyboard focus
-   a saved photo from the category can fade in over the cover. */
+/* Fixed category covers are independent of athlete and exercise records. */
 const EX_COVERS={
-  knee_dominant:'category-photos/1552106.jpg',
-  hip_dominant:'category-photos/1517836357463-d25dfeac3438.jpg',
-  upper_push:'category-photos/4162487.jpg',
-  upper_pull:'category-photos/4162489.jpg',
-  core:'category-photos/1571019613454-1cb2f99b2d8b.jpg',
-  carry:'category-photos/4162479.jpg',
-  olympic:'category-photos/2261485.jpg',
-  plyometric:'tests/broad-jump.jpg',
-  mds:'tests/lateral-cmj.jpg',
-  med_ball:'category-photos/4162491.jpg',
-  full_body:'category-photos/1599058917212-d750089bc07e.jpg',
-  accessory:'category-photos/1581009146145-b5ef050c2e1e.jpg',
-  fms:'fms/deep-squat.jpg',
-  mobility:'tests/t-spine-rotation.jpg',
-  motor_control:'fms/rotary-stability.jpg',
-  other:'category-photos/1534438327276-14e5300c3a48.jpg',
+  knee_dominant:'category-photos/29259728.jpg',
+  hip_dominant:'category-photos/13822300.jpg',
+  upper_push:'category-photos/14679050.jpg',
+  upper_pull:'category-photos/32317378.jpg',
+  core:'category-photos/5149167.jpg',
+  carry:'category-photos/10360933.jpg',
+  olympic:'category-photos/32317373.jpg',
+  plyometric:'category-photos/1552248.jpg',
+  mds:'category-photos/19787364.jpg',
+  med_ball:'category-photos/6455800.jpg',
+  full_body:'category-photos/7187951.jpg',
+  accessory:'category-photos/32085164.jpg',
+  fms:'category-photos/18187616.jpg',
+  mobility:'category-photos/4775187.jpg',
+  motor_control:'category-photos/4803868.jpg',
+  other:'category-photos/38155780.jpg',
 };
-function ExCategoryCover({id,photo,preview}){
-  const [loaded,setLoaded]=useState('');
-  const [failed,setFailed]=useState('');
-  return <div aria-hidden="true" className="ex-cover" data-movement={id}>
-    <img className="ex-cover-base" src={EX_COVERS[id]||EX_COVERS.other} alt="" decoding="async"/>
-    {photo&&failed!==photo&&(preview||loaded===photo)&&<img className={'ex-cover-preview'+(loaded===photo?' ready':'')}
-      src={photo} alt="" onLoad={()=>setLoaded(photo)} onError={()=>setFailed(photo)}/>}
-  </div>;
-}
-
 function ExercisesView({data,setData}){
   /* The library is the S&C shelf only. Ball-practice drills (lib:'ball') stay stored —
      the ball-practice blocks still name them — but are no longer a library section. */
@@ -63,22 +52,19 @@ function ExercisesView({data,setData}){
   const addExercise=type=>{const t=type||activeType||'';
     const e={id:uid(),name:'',lib:libTab,type:t==='__uncat__'?'':t,subType:'',movePattern:'',contra:[],muscle:[],videoUrl:'',videoData:'',thumb:'',purpose:''};
     setExercises([e,...exercises]);setOpenId(e.id);};
-  const [preview,setPreview]=useState(null);
   const categories=useMemo(()=>{
-    const map=new Map([...TYPES,'__uncat__'].map(t=>[t,{count:0,photo:''}]));
+    const counts=new Map([...TYPES,'__uncat__'].map(t=>[t,0]));
     exercises.forEach(e=>{
-      const entry=map.get(e.type)||map.get('__uncat__');
-      entry.count++;
-      const image=exPicture(e);
-      if(!entry.photo&&hasMedia(image))entry.photo=mediaSrc(image);
+      const key=counts.has(e.type)?e.type:'__uncat__';
+      counts.set(key,counts.get(key)+1);
     });
-    return map;
+    return counts;
   },[exercises,TYPES]);
   const open=exercises.find(e=>e.id===openId);
   const goBack=()=>{setActiveType(null);setFilt({});setQ('');};
   // Exercises with no/unknown category (e.g. auto-added from the program editor) live here
   // so the coach can find and categorise them later.
-  const uncatCount=categories.get('__uncat__').count;
+  const uncatCount=categories.get('__uncat__');
   /* The open shelf as a designed PDF in the app's language — every exercise as a card,
      its picture on the left in a frame of one fixed size and its details on the right.
      The descriptions are translated and the pictures read first, which takes a moment, so
@@ -107,8 +93,8 @@ function ExercisesView({data,setData}){
   // Top-right category dropdown (label → the active shelf's own category values).
   const CAT_OPTIONS=EX_TYPES.map(t=>[mvCatLabel(t),t]);
   if(uncatCount)CAT_OPTIONS.push([L('Kategorisiz','Uncategorized'),'__uncat__']);
-  const countFor=val=>categories.get(val).count;
-  const selectCategory=v=>{setPreview(null);setActiveType(v||null);setFilt({});setQ('');};
+  const countFor=val=>categories.get(val);
+  const selectCategory=v=>{setActiveType(v||null);setFilt({});setQ('');};
   const catDropdown=(
     <select className="ex-cat-dd" aria-label={L('Kategori','Category')} value={activeType||''} onChange={e=>selectCategory(e.target.value)}>
       <option value="">{L('Tüm kategoriler','All categories')}</option>
@@ -144,10 +130,10 @@ function ExercisesView({data,setData}){
         {CAT_OPTIONS.map(([label,val])=>{
           const cat=mvCat(val),n=countFor(val);
           return <button type="button" key={val} className="ex-category"
-            style={{'--cat':cat?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}
-            onMouseEnter={()=>setPreview(val)} onMouseLeave={()=>setPreview(null)}
-            onFocus={()=>setPreview(val)} onBlur={()=>setPreview(null)}>
-            <ExCategoryCover id={cat?.id} photo={categories.get(val).photo} preview={preview===val}/>
+            style={{'--cat':cat?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}>
+            <div className="ex-cover" data-movement={cat?.id}>
+              <img src={EX_COVERS[cat?.id]||EX_COVERS.other} alt="" decoding="async"/>
+            </div>
             <b>{label}</b>
             <svg className="ex-open" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
             <span><strong>{n}</strong> {L('egzersiz',n===1?'exercise':'exercises')}</span>
