@@ -13355,13 +13355,24 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 .ex-category b{font:700 clamp(15px,1.25cqi,21px)/1.25 var(--f-wide);letter-spacing:-.025em;max-width:72%;text-wrap:balance}
 .ex-category span{display:flex;align-items:baseline;gap:7px;color:var(--tile-lbl);font-size:13px}
 .ex-category strong{color:var(--text);font:700 clamp(23px,2cqi,32px)/1 var(--f-wide);letter-spacing:-.04em}
-.ex-mark{position:absolute;z-index:-1;right:3%;bottom:4%;height:67%;max-width:40%;color:color-mix(in srgb,var(--cat) 85%,var(--text))}
-.ex-open{position:absolute;right:16px;top:16px;color:var(--tile-lbl)}
-.ex-category:is(:hover,:focus-visible){background:linear-gradient(115deg,transparent,color-mix(in srgb,var(--cat) 20%,transparent)),var(--tile-bg-h)}
-.ex-category:is(:hover,:focus-visible) .ex-open{color:var(--text);transform:translate(2px,-2px)}
+.ex-cover{position:absolute;inset:0 0 0 25%;overflow:hidden;z-index:-1;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent,rgba(0,0,0,.28) 25%,#000 75%)}
+.ex-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.78)}
+.ex-cover .ex-cover-base{opacity:.83}
+.ex-cover[data-movement="med_ball"] .ex-cover-base{width:245%;height:245%;object-position:left top;left:7%}
+.ex-cover[data-movement="carry"] .ex-cover-base{object-position:50% 66%}
+.ex-cover[data-movement="full_body"] .ex-cover-base{object-position:right}
+.ex-cover .ex-cover-preview{opacity:0}
+.ex-category::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(145deg,var(--tile-bg) 2%,transparent 65%),linear-gradient(270deg,#0005,transparent 28%)}
+.ex-category b{max-width:60%}
+.ex-open{position:absolute;right:16px;top:16px;color:white;filter:drop-shadow(0 1px 3px #000)}
+.ex-category:is(:hover,:focus-visible) .ex-open{transform:translate(2px,-2px)}
+.ex-category:is(:hover,:focus-visible) .ex-cover img{transform:scale(1.055)}
+.ex-category:is(:hover,:focus-visible) .ex-cover :is(.ex-cover-base,.ready){opacity:1}
 @media(prefers-reduced-motion:no-preference){
-  .ex-mark,.ex-open{transition:transform .2s var(--tile-ease)}
-  .ex-category:is(:hover,:focus-visible) .ex-mark{transform:scale(1.09)}
+  .ex-cover img{transition:opacity .48s ease,transform .75s var(--tile-ease)}
+  .ex-open{transition:transform .25s ease}
 }
 @container library (max-width:980px){
   .ex-categories{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -13381,7 +13392,10 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
   .ex-category b{font-size:14px;max-width:90%;overflow-wrap:anywhere}
   .ex-category span{flex-direction:column;gap:3px;font-size:11px}
   .ex-open{right:8px;top:12px;width:12px;height:12px}
-  .ex-mark{height:51%;max-width:47%}
+  .ex-cover{left:0;mask-image:linear-gradient(110deg,transparent 8%,#000 82%)}
+  .ex-category::after{background:linear-gradient(165deg,var(--tile-bg) 4%,transparent 75%),linear-gradient(55deg,var(--tile-bg),transparent 60%)}
+  .ex-category b{max-width:86%}
+  .ex-open{color:var(--text);filter:none}
 }
 @media(max-width:560px){
   .pg-start .pg-seg button{padding:0 5px;gap:4px}
@@ -52124,35 +52138,34 @@ function LibDownloadMenu({disabled,busy,items,compact=false}){
     </div>}
   </div>);
 }
-/* Movement pictograms in a shared 100-unit frame. Separate body and
-   equipment strokes keep the figures readable at small tile sizes. */
-function ExMovementMark({id}){
-  const pose=(x,y,body,limbs,gear)=> <>
-    <circle cx={x} cy={y} r="7" fill="currentColor"/>
-    <path d={body} strokeWidth="14"/>
-    <path d={limbs} strokeWidth="8"/>
-    {gear&&<path d={gear} strokeWidth="4"/>}
-  </>;
-  const marks={
-    knee_dominant:()=>pose(54,19,'M47 34L34 56','M34 56L64 58L55 83H66M48 34L63 43L82 42','M24 89H80'),
-    hip_dominant:()=>pose(78,39,'M36 45L63 37','M36 45L48 60L43 83H54M62 39L66 71','M56 71H82M59 65V77M79 65V77'),
-    upper_push:()=>pose(79,39,'M66 48L38 60','M39 60L12 73V80M67 49L67 78H76','M9 85H88'),
-    upper_pull:()=>pose(50,28,'M50 42V62','M50 43L24 34L29 14M50 43L76 34L71 14M50 62L39 76L55 89','M12 12H88'),
-    core:()=>pose(78,43,'M65 52L38 60','M38 60L12 68V76M65 53L61 74H82','M8 81H88'),
-    carry:()=>pose(46,14,'M46 29L46 54','M46 54L62 65L68 85H77M46 54L35 74L18 79M42 30L31 43L31 55M50 30L61 48','M21 60H41V72H21ZM27 60V56H35V60'),
-    olympic:()=>pose(50,28,'M50 42V60','M50 43L25 15M50 43L75 15M50 60L29 66L21 87M50 60L71 66L79 87','M7 14H93M14 6V22M86 6V22M8 9V19M92 9V19'),
-    plyometric:()=>pose(60,13,'M52 27L36 46','M38 46L66 42L59 61H69M51 28L72 27L86 13','M49 89V70H90V89M14 65L22 55M21 76L30 65'),
-    mds:()=>pose(71,17,'M59 29L40 50','M40 50L67 48L76 68H86M40 50L28 71L10 82M59 30L70 39L88 30M55 30L32 29L18 46','M7 56H22M9 65H15'),
-    med_ball:()=>pose(38,24,'M38 39L43 60','M43 60L22 84M43 60L65 65L72 85M38 40L57 46L68 33','M83 22A10 10 0 1 1 63 22A10 10 0 1 1 83 22M66 15Q76 19 79 30'),
-    full_body:()=>pose(50,19,'M50 34V57','M50 35L29 31L15 14M50 35L71 31L85 14M50 57L26 85M50 57L74 85'),
-    accessory:()=><path strokeWidth="8" d="M32 68L68 32M15 52L48 85M52 15L85 48M9 65L35 91M65 9L91 35"/>,
-    fms:()=>pose(50,23,'M50 37V55','M50 37L26 10M50 37L74 10M50 55L29 62L34 83M50 55L71 62L66 83','M11 9H89M17 90H83'),
-    mobility:()=>pose(44,17,'M44 32L40 57','M40 57L72 57L72 82H83M40 57L27 82H9M44 33L23 23L13 8M44 33L64 48'),
-    motor_control:()=>pose(74,39,'M40 48L60 42','M40 48L46 65L45 85H55M40 48L9 40M60 42L75 25L91 18','M27 92H65'),
-  };
-  return <svg className="ex-mark" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-    {marks[id]?marks[id]():<path strokeWidth="6" d="M12 29V20H42L51 30H87V78H12V29ZM12 39H87"/>}
-  </svg>;
+/* Static photographs keep empty categories visible. On hover or keyboard focus
+   a saved photo from the category can fade in over the cover. */
+const EX_COVERS={
+  knee_dominant:'category-photos/1552106.jpg',
+  hip_dominant:'category-photos/1517836357463-d25dfeac3438.jpg',
+  upper_push:'category-photos/4162487.jpg',
+  upper_pull:'category-photos/4162489.jpg',
+  core:'category-photos/1571019613454-1cb2f99b2d8b.jpg',
+  carry:'category-photos/4162479.jpg',
+  olympic:'category-photos/2261485.jpg',
+  plyometric:'tests/broad-jump.jpg',
+  mds:'tests/lateral-cmj.jpg',
+  med_ball:'category-photos/4162491.jpg',
+  full_body:'category-photos/1599058917212-d750089bc07e.jpg',
+  accessory:'category-photos/1581009146145-b5ef050c2e1e.jpg',
+  fms:'fms/deep-squat.jpg',
+  mobility:'tests/t-spine-rotation.jpg',
+  motor_control:'fms/rotary-stability.jpg',
+  other:'category-photos/1534438327276-14e5300c3a48.jpg',
+};
+function ExCategoryCover({id,photo,preview}){
+  const [loaded,setLoaded]=useState('');
+  const [failed,setFailed]=useState('');
+  return <div aria-hidden="true" className="ex-cover" data-movement={id}>
+    <img className="ex-cover-base" src={EX_COVERS[id]||EX_COVERS.other} alt="" decoding="async"/>
+    {photo&&failed!==photo&&(preview||loaded===photo)&&<img className={'ex-cover-preview'+(loaded===photo?' ready':'')}
+      src={photo} alt="" onLoad={()=>setLoaded(photo)} onError={()=>setFailed(photo)}/>}
+  </div>;
 }
 
 function ExercisesView({data,setData}){
@@ -52190,12 +52203,22 @@ function ExercisesView({data,setData}){
   const addExercise=type=>{const t=type||activeType||'';
     const e={id:uid(),name:'',lib:libTab,type:t==='__uncat__'?'':t,subType:'',movePattern:'',contra:[],muscle:[],videoUrl:'',videoData:'',thumb:'',purpose:''};
     setExercises([e,...exercises]);setOpenId(e.id);};
-  const typeCounts=useMemo(()=>{const m={};TYPES.forEach(t=>m[t]=0);exercises.forEach(e=>{if(TYPES.includes(e.type))m[e.type]=(m[e.type]||0)+1;});return m;},[exercises,TYPES]);
+  const [preview,setPreview]=useState(null);
+  const categories=useMemo(()=>{
+    const map=new Map([...TYPES,'__uncat__'].map(t=>[t,{count:0,photo:''}]));
+    exercises.forEach(e=>{
+      const entry=map.get(e.type)||map.get('__uncat__');
+      entry.count++;
+      const image=exPicture(e);
+      if(!entry.photo&&hasMedia(image))entry.photo=mediaSrc(image);
+    });
+    return map;
+  },[exercises,TYPES]);
   const open=exercises.find(e=>e.id===openId);
   const goBack=()=>{setActiveType(null);setFilt({});setQ('');};
   // Exercises with no/unknown category (e.g. auto-added from the program editor) live here
   // so the coach can find and categorise them later.
-  const uncatCount=exercises.filter(e=>!TYPES.includes(e.type)).length;
+  const uncatCount=categories.get('__uncat__').count;
   /* The open shelf as a designed PDF in the app's language — every exercise as a card,
      its picture on the left in a frame of one fixed size and its details on the right.
      The descriptions are translated and the pictures read first, which takes a moment, so
@@ -52224,8 +52247,8 @@ function ExercisesView({data,setData}){
   // Top-right category dropdown (label → the active shelf's own category values).
   const CAT_OPTIONS=EX_TYPES.map(t=>[mvCatLabel(t),t]);
   if(uncatCount)CAT_OPTIONS.push([L('Kategorisiz','Uncategorized'),'__uncat__']);
-  const countFor=val=>val==='__uncat__'?uncatCount:typeCounts[val];
-  const selectCategory=v=>{setActiveType(v||null);setFilt({});setQ('');};
+  const countFor=val=>categories.get(val).count;
+  const selectCategory=v=>{setPreview(null);setActiveType(v||null);setFilt({});setQ('');};
   const catDropdown=(
     <select className="ex-cat-dd" aria-label={L('Kategori','Category')} value={activeType||''} onChange={e=>selectCategory(e.target.value)}>
       <option value="">{L('Tüm kategoriler','All categories')}</option>
@@ -52261,8 +52284,10 @@ function ExercisesView({data,setData}){
         {CAT_OPTIONS.map(([label,val])=>{
           const cat=mvCat(val),n=countFor(val);
           return <button type="button" key={val} className="ex-category"
-            style={{'--cat':cat?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}>
-            <ExMovementMark id={cat?.id}/>
+            style={{'--cat':cat?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}
+            onMouseEnter={()=>setPreview(val)} onMouseLeave={()=>setPreview(null)}
+            onFocus={()=>setPreview(val)} onBlur={()=>setPreview(null)}>
+            <ExCategoryCover id={cat?.id} photo={categories.get(val).photo} preview={preview===val}/>
             <b>{label}</b>
             <svg className="ex-open" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
             <span><strong>{n}</strong> {L('egzersiz',n===1?'exercise':'exercises')}</span>

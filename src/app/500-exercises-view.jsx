@@ -1,32 +1,31 @@
-/* Movement pictograms in a shared 100-unit frame. Separate body and
-   equipment strokes keep the figures readable at small tile sizes. */
-function ExMovementMark({id}){
-  const pose=(x,y,body,limbs,gear)=> <>
-    <circle cx={x} cy={y} r="7" fill="currentColor"/>
-    <path d={body} strokeWidth="14"/>
-    <path d={limbs} strokeWidth="8"/>
-    {gear&&<path d={gear} strokeWidth="4"/>}
-  </>;
-  const marks={
-    knee_dominant:()=>pose(54,19,'M47 34L34 56','M34 56L64 58L55 83H66M48 34L63 43L82 42','M24 89H80'),
-    hip_dominant:()=>pose(78,39,'M36 45L63 37','M36 45L48 60L43 83H54M62 39L66 71','M56 71H82M59 65V77M79 65V77'),
-    upper_push:()=>pose(79,39,'M66 48L38 60','M39 60L12 73V80M67 49L67 78H76','M9 85H88'),
-    upper_pull:()=>pose(50,28,'M50 42V62','M50 43L24 34L29 14M50 43L76 34L71 14M50 62L39 76L55 89','M12 12H88'),
-    core:()=>pose(78,43,'M65 52L38 60','M38 60L12 68V76M65 53L61 74H82','M8 81H88'),
-    carry:()=>pose(46,14,'M46 29L46 54','M46 54L62 65L68 85H77M46 54L35 74L18 79M42 30L31 43L31 55M50 30L61 48','M21 60H41V72H21ZM27 60V56H35V60'),
-    olympic:()=>pose(50,28,'M50 42V60','M50 43L25 15M50 43L75 15M50 60L29 66L21 87M50 60L71 66L79 87','M7 14H93M14 6V22M86 6V22M8 9V19M92 9V19'),
-    plyometric:()=>pose(60,13,'M52 27L36 46','M38 46L66 42L59 61H69M51 28L72 27L86 13','M49 89V70H90V89M14 65L22 55M21 76L30 65'),
-    mds:()=>pose(71,17,'M59 29L40 50','M40 50L67 48L76 68H86M40 50L28 71L10 82M59 30L70 39L88 30M55 30L32 29L18 46','M7 56H22M9 65H15'),
-    med_ball:()=>pose(38,24,'M38 39L43 60','M43 60L22 84M43 60L65 65L72 85M38 40L57 46L68 33','M83 22A10 10 0 1 1 63 22A10 10 0 1 1 83 22M66 15Q76 19 79 30'),
-    full_body:()=>pose(50,19,'M50 34V57','M50 35L29 31L15 14M50 35L71 31L85 14M50 57L26 85M50 57L74 85'),
-    accessory:()=><path strokeWidth="8" d="M32 68L68 32M15 52L48 85M52 15L85 48M9 65L35 91M65 9L91 35"/>,
-    fms:()=>pose(50,23,'M50 37V55','M50 37L26 10M50 37L74 10M50 55L29 62L34 83M50 55L71 62L66 83','M11 9H89M17 90H83'),
-    mobility:()=>pose(44,17,'M44 32L40 57','M40 57L72 57L72 82H83M40 57L27 82H9M44 33L23 23L13 8M44 33L64 48'),
-    motor_control:()=>pose(74,39,'M40 48L60 42','M40 48L46 65L45 85H55M40 48L9 40M60 42L75 25L91 18','M27 92H65'),
-  };
-  return <svg className="ex-mark" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-    {marks[id]?marks[id]():<path strokeWidth="6" d="M12 29V20H42L51 30H87V78H12V29ZM12 39H87"/>}
-  </svg>;
+/* Static photographs keep empty categories visible. On hover or keyboard focus
+   a saved photo from the category can fade in over the cover. */
+const EX_COVERS={
+  knee_dominant:'category-photos/1552106.jpg',
+  hip_dominant:'category-photos/1517836357463-d25dfeac3438.jpg',
+  upper_push:'category-photos/4162487.jpg',
+  upper_pull:'category-photos/4162489.jpg',
+  core:'category-photos/1571019613454-1cb2f99b2d8b.jpg',
+  carry:'category-photos/4162479.jpg',
+  olympic:'category-photos/2261485.jpg',
+  plyometric:'tests/broad-jump.jpg',
+  mds:'tests/lateral-cmj.jpg',
+  med_ball:'category-photos/4162491.jpg',
+  full_body:'category-photos/1599058917212-d750089bc07e.jpg',
+  accessory:'category-photos/1581009146145-b5ef050c2e1e.jpg',
+  fms:'fms/deep-squat.jpg',
+  mobility:'tests/t-spine-rotation.jpg',
+  motor_control:'fms/rotary-stability.jpg',
+  other:'category-photos/1534438327276-14e5300c3a48.jpg',
+};
+function ExCategoryCover({id,photo,preview}){
+  const [loaded,setLoaded]=useState('');
+  const [failed,setFailed]=useState('');
+  return <div aria-hidden="true" className="ex-cover" data-movement={id}>
+    <img className="ex-cover-base" src={EX_COVERS[id]||EX_COVERS.other} alt="" decoding="async"/>
+    {photo&&failed!==photo&&(preview||loaded===photo)&&<img className={'ex-cover-preview'+(loaded===photo?' ready':'')}
+      src={photo} alt="" onLoad={()=>setLoaded(photo)} onError={()=>setFailed(photo)}/>}
+  </div>;
 }
 
 function ExercisesView({data,setData}){
@@ -64,12 +63,22 @@ function ExercisesView({data,setData}){
   const addExercise=type=>{const t=type||activeType||'';
     const e={id:uid(),name:'',lib:libTab,type:t==='__uncat__'?'':t,subType:'',movePattern:'',contra:[],muscle:[],videoUrl:'',videoData:'',thumb:'',purpose:''};
     setExercises([e,...exercises]);setOpenId(e.id);};
-  const typeCounts=useMemo(()=>{const m={};TYPES.forEach(t=>m[t]=0);exercises.forEach(e=>{if(TYPES.includes(e.type))m[e.type]=(m[e.type]||0)+1;});return m;},[exercises,TYPES]);
+  const [preview,setPreview]=useState(null);
+  const categories=useMemo(()=>{
+    const map=new Map([...TYPES,'__uncat__'].map(t=>[t,{count:0,photo:''}]));
+    exercises.forEach(e=>{
+      const entry=map.get(e.type)||map.get('__uncat__');
+      entry.count++;
+      const image=exPicture(e);
+      if(!entry.photo&&hasMedia(image))entry.photo=mediaSrc(image);
+    });
+    return map;
+  },[exercises,TYPES]);
   const open=exercises.find(e=>e.id===openId);
   const goBack=()=>{setActiveType(null);setFilt({});setQ('');};
   // Exercises with no/unknown category (e.g. auto-added from the program editor) live here
   // so the coach can find and categorise them later.
-  const uncatCount=exercises.filter(e=>!TYPES.includes(e.type)).length;
+  const uncatCount=categories.get('__uncat__').count;
   /* The open shelf as a designed PDF in the app's language — every exercise as a card,
      its picture on the left in a frame of one fixed size and its details on the right.
      The descriptions are translated and the pictures read first, which takes a moment, so
@@ -98,8 +107,8 @@ function ExercisesView({data,setData}){
   // Top-right category dropdown (label → the active shelf's own category values).
   const CAT_OPTIONS=EX_TYPES.map(t=>[mvCatLabel(t),t]);
   if(uncatCount)CAT_OPTIONS.push([L('Kategorisiz','Uncategorized'),'__uncat__']);
-  const countFor=val=>val==='__uncat__'?uncatCount:typeCounts[val];
-  const selectCategory=v=>{setActiveType(v||null);setFilt({});setQ('');};
+  const countFor=val=>categories.get(val).count;
+  const selectCategory=v=>{setPreview(null);setActiveType(v||null);setFilt({});setQ('');};
   const catDropdown=(
     <select className="ex-cat-dd" aria-label={L('Kategori','Category')} value={activeType||''} onChange={e=>selectCategory(e.target.value)}>
       <option value="">{L('Tüm kategoriler','All categories')}</option>
@@ -135,8 +144,10 @@ function ExercisesView({data,setData}){
         {CAT_OPTIONS.map(([label,val])=>{
           const cat=mvCat(val),n=countFor(val);
           return <button type="button" key={val} className="ex-category"
-            style={{'--cat':cat?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}>
-            <ExMovementMark id={cat?.id}/>
+            style={{'--cat':cat?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}
+            onMouseEnter={()=>setPreview(val)} onMouseLeave={()=>setPreview(null)}
+            onFocus={()=>setPreview(val)} onBlur={()=>setPreview(null)}>
+            <ExCategoryCover id={cat?.id} photo={categories.get(val).photo} preview={preview===val}/>
             <b>{label}</b>
             <svg className="ex-open" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
             <span><strong>{n}</strong> {L('egzersiz',n===1?'exercise':'exercises')}</span>
