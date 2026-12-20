@@ -13331,6 +13331,8 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 :is(:root,:root[data-theme]) .cmc-cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
 
 /* Hareket kategorileri */
+@font-face{font-family:'Archivo';font-weight:800;font-style:italic;font-display:swap;
+  src:url('fonts/Archivo-ExtraBoldItalic.ttf') format('truetype')}
 .ex-library{container:library / inline-size}
 .ex-lib-head,.ex-lib-actions{display:flex;align-items:center;gap:10px}
 .ex-lib-head{justify-content:space-between;flex-wrap:wrap;margin-bottom:22px}
@@ -13352,17 +13354,20 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
   justify-content:space-between;text-align:left;min-height:clamp(138px,10.7cqi,182px);gap:18px;
   padding:clamp(15px,1.4cqi,24px);border:0;cursor:pointer;color:var(--text);font-family:inherit;
   background:linear-gradient(115deg,transparent 38%,color-mix(in srgb,var(--cat) 12%,transparent)),var(--tile-bg)}
-.ex-category b{font:700 clamp(15px,1.25cqi,21px)/1.25 var(--f-wide);letter-spacing:-.025em;max-width:72%;text-wrap:balance}
+:is(:root,:root[data-theme]) .ex-library .ex-categories .ex-category b{
+  font-family:Archivo,sans-serif!important;font-weight:800;font-style:italic!important;
+  font-size:clamp(19px,1.65cqi,27px);line-height:1.08;letter-spacing:-.025em;max-width:57%;text-wrap:balance}
 .ex-category span{display:flex;align-items:baseline;gap:7px;color:var(--tile-lbl);font-size:13px}
 .ex-category strong{color:var(--text);font:700 clamp(23px,2cqi,32px)/1 var(--f-wide);letter-spacing:-.04em}
-.ex-cover{position:absolute;inset:0 0 0 25%;overflow:hidden;z-index:-1;pointer-events:none;
-  mask-image:linear-gradient(90deg,transparent,rgba(0,0,0,.28) 25%,#000 75%)}
-.ex-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.78);opacity:.87}
-.ex-cover:is([data-movement="knee_dominant"],[data-movement="upper_pull"],[data-movement="carry"],[data-movement="olympic"],[data-movement="accessory"]) img{object-position:50% 24%}
-.ex-cover:is([data-movement="plyometric"],[data-movement="hip_dominant"],[data-movement="mobility"]) img{object-position:50% 35%}
+.ex-cover{position:absolute;inset:0 0 0 32%;overflow:hidden;z-index:-1;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent,#000 51%)}
+.ex-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.ex-cover[data-movement="knee_dominant"] img{object-position:50% 31%}
+.ex-cover[data-movement="mobility"] img{object-position:50% 23%}
+.ex-cover[data-movement="motor_control"] img{object-position:50% 4%}
+.ex-cover[data-movement="core"] img{object-position:50% 68%}
 .ex-category::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
-  background:linear-gradient(145deg,var(--tile-bg) 2%,transparent 65%),linear-gradient(270deg,#0005,transparent 28%)}
-.ex-category b{max-width:60%}
+  background:linear-gradient(115deg,var(--tile-bg) 20%,transparent 65%),linear-gradient(235deg,#0005,transparent 25%)}
 .ex-open{position:absolute;right:16px;top:16px;color:white;filter:drop-shadow(0 1px 3px #000)}
 .ex-category:is(:hover,:focus-visible) .ex-open{transform:translate(2px,-2px)}
 @media(prefers-reduced-motion:no-preference){
@@ -13383,12 +13388,12 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
   .ex-lib-actions .ex-create{flex:1}
   .ex-library .ex-toolbar{margin-bottom:10px}
   .ex-category{padding:12px;min-height:132px}
-  .ex-category b{font-size:14px;max-width:90%;overflow-wrap:anywhere}
+  :is(:root,:root[data-theme]) .ex-library .ex-categories .ex-category b{font-size:clamp(16px,4.8cqi,19px);max-width:86%;overflow-wrap:anywhere}
   .ex-category span{flex-direction:column;gap:3px;font-size:11px}
   .ex-open{right:8px;top:12px;width:12px;height:12px}
   .ex-cover{left:0;mask-image:linear-gradient(110deg,transparent 8%,#000 82%)}
-  .ex-category::after{background:linear-gradient(165deg,var(--tile-bg) 4%,transparent 75%),linear-gradient(55deg,var(--tile-bg),transparent 60%)}
-  .ex-category b{max-width:86%}
+  .ex-category::after{background:linear-gradient(170deg,var(--tile-bg),transparent 54%),linear-gradient(55deg,var(--tile-bg),transparent 56%)}
+
   .ex-open{color:var(--text);filter:none}
 }
 @media(max-width:560px){
@@ -52134,22 +52139,22 @@ function LibDownloadMenu({disabled,busy,items,compact=false}){
 }
 /* Fixed category covers are independent of athlete and exercise records. */
 const EX_COVERS={
-  knee_dominant:'category-photos/29259728.jpg',
-  hip_dominant:'category-photos/13822300.jpg',
-  upper_push:'category-photos/14679050.jpg',
-  upper_pull:'category-photos/32317378.jpg',
-  core:'category-photos/5149167.jpg',
-  carry:'category-photos/10360933.jpg',
-  olympic:'category-photos/32317373.jpg',
-  plyometric:'category-photos/1552248.jpg',
-  mds:'category-photos/19787364.jpg',
+  knee_dominant:'category-photos/9634934.jpg',
+  hip_dominant:'category-photos/936094.jpg',
+  upper_push:'category-photos/40547418.jpg',
+  upper_pull:'category-photos/29859460.jpg',
+  core:'category-photos/3763121.jpg',
+  carry:'category-photos/38024531.jpg',
+  olympic:'category-photos/34237215.jpg',
+  plyometric:'category-photos/37972529.jpg',
+  mds:'category-photos/38155781.jpg',
   med_ball:'category-photos/6455800.jpg',
-  full_body:'category-photos/7187951.jpg',
-  accessory:'category-photos/32085164.jpg',
-  fms:'category-photos/18187616.jpg',
+  full_body:'category-photos/37927159.jpg',
+  accessory:'category-photos/6699106.jpg',
+  fms:'category-photos/3763708.jpg',
   mobility:'category-photos/4775187.jpg',
-  motor_control:'category-photos/4803868.jpg',
-  other:'category-photos/38155780.jpg',
+  motor_control:'category-photos/41118986.jpg',
+  other:'category-photos/14346273.jpg',
 };
 function ExercisesView({data,setData}){
   /* The library is the S&C shelf only. Ball-practice drills (lib:'ball') stay stored —
