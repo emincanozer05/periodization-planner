@@ -572,3 +572,63 @@
    src/app/110-print-session-html.jsx) ve RPT_TILE_CAL_CSS (hafta ve ay, 120-print-week.jsx).
    Köşesiz, 2px birleşik kutucuklar, açık temanın --tile-bg tonları, vurgu limon üstünde koyu
    yazı; hover yok. Bir kural değişirse oradan değiştir. */
+
+/* Sezon, haftanın özeti, programlar ve check-in formları */
+:is(:root,:root[data-theme]) .sp{--sp-r:0px;--sp-rs:0px;--sp-card:var(--tile-bg)}
+:is(:root,:root[data-theme]) .pg{--pg-r:0px;--pg-rs:0px;--pg-box:var(--tile-bg)}
+:is(:root,:root[data-theme]) :is(.panel.sp,.cmp-panel,.ck-page>.panel,.ck-page .ph-acts,.pg-start,
+  .sp-tabs,.sp-cur,.sp-wk,.sp-sel,.sp-box,.sp .pm-grid button,.sp .pm-phases button,
+  .cmp-row,.cmp-f input,.cmp-f select,.cmc-nav,.cmc-cell,.cmc-ev,.cmc-add,.cmp-panel .pm-month,
+  .calw-stats,.cws,.cws-ic,.pg-card,.pg-blank,.pg-tplc,.pg-fc,.pg-head,.pg-search,
+  .ck-hstat,.ck-link,.ck-copy,.ck-ico,.ck-kpi,.ck-page .ckc-card,.ck-page .ckc-go,.ck-sq,.ck-today,
+  .ex-toolbar .ex-search,.ex-cat-dd,.ex-category){border-radius:0!important}
+:is(:root,:root[data-theme]) :is(.sp-grid,.sp .pm-grid,.sp .pm-phases,.cmp-list,.cmc-grid,.cmp-panel .pm-months,
+  .calw-stats,.pg-start-g,.pg-filt,.ck-page .ph-acts,.ck-links,.ck-kpis,.ck-page .ckc-grid){
+  gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .calw-stats{background:none;box-shadow:none;border:0;padding:0}
+:is(:root,:root[data-theme]) :is(.calw-stats>.cws,.cmp-list .cmp-row,.ck-hstat,.ck-link,.ck-kpi,.ck-page .ckc-card){
+  background:var(--tile-bg);border:0;box-shadow:none}
+:is(:root,:root[data-theme]) :is(.cws-v,.ck-kpi-v,.pg-card-n,.cmc-dnum,.sp-wk-id b){
+  font-family:var(--f-wide);font-weight:750}
+:is(:root,:root[data-theme]) .calw-stats .cws-k{color:var(--tile-lbl);font-weight:650}
+:is(:root,:root[data-theme]) .ck-link{border-top:3px solid var(--ck-c)}
+:is(:root,:root[data-theme]) .ck-links{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+:is(:root,:root[data-theme]) .pg-start-g{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+:is(:root,:root[data-theme]) :is(.pg-card,.pg-tplc){border:0;border-top:3px solid var(--tc);background:var(--tile-bg)}
+:is(:root,:root[data-theme]) .pg-blank{border:0;background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) :is(.pg-card,.pg-tplc,.ck-hstat,.ck-link,.cmp-row,.calw-stats>.cws):hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) :is(.sp-tabs,.sp-seg,.cmp-panel .pm-seg,.pg-seg,.rp-months){
+  padding:0;gap:var(--tile-gap);border:0;border-radius:0;background:none}
+:is(:root,:root[data-theme]) :is(.sp-tabs,.sp-seg,.cmp-panel .pm-seg,.pg-seg,.rp-months) button,
+:is(:root,:root[data-theme]) .pg-filt .pg-fc{
+  margin:0;border:0;border-radius:0;background:var(--tile-bg);color:var(--text);box-shadow:none;cursor:pointer}
+:is(:root,:root[data-theme]) .sp-tabs button{flex:1 0 auto}
+:is(:root,:root[data-theme]) :is(.sp-tabs,.sp-seg,.cmp-panel .pm-seg,.pg-seg,.rp-months) button:hover,
+:is(:root,:root[data-theme]) .pg-filt .pg-fc:hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) :is(.sp-tabs,.sp-seg,.cmp-panel .pm-seg,.pg-seg) button.on,
+:is(:root,:root[data-theme]) :is(.pg-filt .pg-fc.on,.rp-months button[aria-pressed=true],.cmp-panel .pm-month.on,.pg-blank:hover){
+  background:var(--tile-lime);color:#101114;box-shadow:none}
+:is(:root,:root[data-theme]) :is(.pg-seg button.on i,.pg-fc.on i,.cmp-panel .pm-month.on small){color:inherit;background:none}
+:is(:root,:root[data-theme]) .cmc-cell:not(.out){background:var(--tile-bg);border:0}
+:is(:root,:root[data-theme]) .cmc-cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
+
+/* Hareket kategorileri */
+.ex-categories{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:var(--tile-gap)}
+.ex-category{display:grid;grid-template-columns:1fr auto;align-items:start;gap:18px 8px;text-align:left;
+  padding:16px;min-height:142px;border:0;border-top:4px solid var(--cat);background:var(--tile-bg);
+  color:var(--text);cursor:pointer;font-family:var(--f-wide)}
+.ex-category b{font-size:17px;font-weight:750;line-height:1.2;text-transform:uppercase;overflow-wrap:anywhere}
+.ex-category span{font-size:18px;justify-self:end;line-height:1}
+.ex-category small,.ex-category strong{align-self:end}
+.ex-category small{color:var(--tile-lbl);font:600 11px system-ui;letter-spacing:.06em;text-transform:uppercase}
+.ex-category strong{font-size:32px;line-height:1;justify-self:end}
+.ex-category:is(:hover,:focus-visible){background:var(--tile-violet);color:white}
+.ex-category:is(:hover,:focus-visible) small{color:inherit}
+@media(max-width:560px){
+  .ex-categories{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ex-category{padding:10px;gap:14px 4px;min-height:118px}
+  .ex-category b{font-size:13px}.ex-category strong{font-size:23px}
+  .ex-category small{font-size:9px}
+  .pg-start .pg-seg button{padding:0 5px;gap:4px}
+}
+:is(:root,:root[data-theme]) .rp :is(.rp-nb,.rp-num,.rp-add,.rp-match,.rp-menu,.rp-menu-i){border-radius:0!important}

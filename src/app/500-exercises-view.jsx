@@ -66,23 +66,19 @@ function ExercisesView({data,setData}){
   ]}/>;
   // Top-right category dropdown (label → the active shelf's own category values).
   const CAT_OPTIONS=EX_TYPES.map(t=>[mvCatLabel(t),t]);
-  // Every category carries its exercise count in parentheses, so the coach sees how
-  // full each one is without opening it (the whole library's count is in the header).
+  if(uncatCount)CAT_OPTIONS.push([L('Kategorisiz','Uncategorized'),'__uncat__']);
+  const countFor=val=>val==='__uncat__'?uncatCount:typeCounts[val];
+  const selectCategory=v=>{setActiveType(v||null);setFilt({});setQ('');};
   const catDropdown=(
-    <select className="ex-cat-dd" value={activeType||''} onChange={e=>{const v=e.target.value;if(!v){goBack();}else{setActiveType(v);setFilt({});setQ('');}}}>
+    <select className="ex-cat-dd" aria-label={L('Kategori','Category')} value={activeType||''} onChange={e=>selectCategory(e.target.value)}>
       <option value="">{L('Tüm kategoriler','All categories')}</option>
-      {CAT_OPTIONS.map(([lbl,val])=><option key={val} value={val}>{lbl} ({typeCounts[val]||0})</option>)}
-      {uncatCount>0&&<option value="__uncat__">{L('Kategorisiz','Uncategorized')} ({uncatCount})</option>}
+      {CAT_OPTIONS.map(([lbl,val])=><option key={val} value={val}>{lbl} ({countFor(val)})</option>)}
     </select>);
 
-  // ----- Library landing — ALL exercises mixed across categories -----
+  // Search across the whole shelf only when a query is present.
   if(!activeType){
-    const ql0=q.trim().toLowerCase();
-    // Stable pseudo-random order (seeded by id) so categories are intermixed but the
-    // grid doesn't reshuffle on every render.
-    const hashStr=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h;};
-    const mixed=[...exercises].sort((a,b)=>hashStr(String(a.id||a.name||''))-hashStr(String(b.id||b.name||'')));
-    const flat=ql0?mixed.filter(e=>(e.name||'').toLowerCase().includes(ql0)):mixed;
+    const query=q.trim().toLowerCase();
+    const results=query?exercises.filter(e=>(e.name||'').toLowerCase().includes(query)):null;
     return(<div className="ex-wrap">
       <datalist id="ex-types">{EX_TYPES.map(t=><option key={t} value={t}/>)}</datalist>
       <datalist id="ex-muscles">{EX_MUSCLES.map(t=><option key={t} value={t}/>)}</datalist>
@@ -95,10 +91,15 @@ function ExercisesView({data,setData}){
         <button className="btn sm white" onClick={()=>addExercise()}>＋ {L('Egzersiz Ekle','Add Exercise')}</button>
         {mdBtn}
       </div>
-      {flat.length===0&&<div className="ex-empty">{exercises.length===0
-        ?L('Henüz egzersiz yok. ＋ Egzersiz Ekle ile başla.','No exercises yet. Start with ＋ Add Exercise.')
-        :L('Aramanla eşleşen sonuç yok.','Nothing matches your search.')}</div>}
-      <div className="ex-grid">{flat.map(e=><ExerciseCard key={e.id} ex={e} onOpen={openCard}/>)}</div>
+      {!results?<div className="ex-categories">
+        {CAT_OPTIONS.map(([label,val])=><button type="button" key={val} className="ex-category"
+          style={{'--cat':mvCat(val)?.color||'var(--tile-lbl)'}} onClick={()=>selectCategory(val)}>
+          <b>{label}</b><span aria-hidden="true">↗</span>
+          <small>{L('Egzersiz','Exercises')}</small><strong>{countFor(val)}</strong>
+        </button>)}
+      </div>:results.length
+        ?<div className="ex-grid">{results.map(e=><ExerciseCard key={e.id} ex={e} onOpen={openCard}/>)}</div>
+        :<div className="ex-empty">{L('Aramanla eşleşen sonuç yok.','Nothing matches your search.')}</div>}
       {open && <ExerciseModal ex={open} onChange={p=>patch(open.id,p)} onDelete={()=>remove(open.id)} onClose={()=>setOpenId(null)} {...muscleProps}/>}
     </div>);
   }
