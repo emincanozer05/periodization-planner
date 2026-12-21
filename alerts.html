@@ -705,7 +705,8 @@ input.paste:focus{border-color:var(--k-blue);box-shadow:0 0 0 3px rgba(0,147,231
    Köşesiz, birleşik düz kutucuklar (aralarında 2px), gölge ve kenarlık yok; seçili olan
    limon zemin + koyu yazı; üzerine gelince hafif büyüme. Yazı tipi, boyut ve kalınlıklar
    alttaki katmanlardan aynen geliyor. Skor / RPE / uyarı renkleri aynı anlamda.
-   Bir sporcunun kutucukları 2px ile birleşik, sporcular arası 14px: kart nerede bitiyor belli olsun.
+   Sporcu TEK bütün kutucuk: içinde ayrı kutu yok, bölümler boşluk ve ince çizgiyle ayrılıyor;
+   limon yalnız seçili sekme/takımda.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root{
   --tile-gap:2px;--tile-lime:#d4ff1a;--tile-ink:#0b0b0c;--tile-bg:#1d1e21;--tile-bg-h:#26272b;--tile-line:#2c2d31;
@@ -760,22 +761,38 @@ header .rule{display:none}
 .tabs button.on .n{background:var(--tile-ink);color:var(--tile-lime)}
 .go-today{color:var(--tile-lime)}
 
-/* Kim doldurdu: yüzde büyük rakam, doluluk kutucuğun altında düz çubuk. */
+/* Başlık sade: logo zeminde, yalnız takım seçici kutucuk. */
+header .mark{background:none;padding:0 14px 0 0;object-position:left center}
+.who.pick{display:flex;flex-direction:column;justify-content:center;min-height:52px}
+.who .r{margin-top:1px;white-space:nowrap}
+.seg.lang button,.seg.lang button.on{background:none;padding:6px 8px}
+.seg.lang button.on{color:var(--k-text)}
+
+/* Kim doldurdu: tek satır ve doluluk çubuğu; isimler ve hatırlatma dokununca açılıyor. */
 .fill,.pol,.card{margin:var(--tile-gap) 0 0;border:0;background:var(--tile-bg);box-shadow:none}
-.fill .hd{position:relative;padding:16px 14px 20px}
-.fill .ring{width:auto;min-width:62px;height:auto}
-.fill .ring .rg{display:none}
-.fill .ring b{position:static;justify-content:flex-start}
-.fill .meter{display:block;position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--tile-line)}
+.fill .hd{position:relative;padding:15px 14px 18px}
+.fill .ring{display:none}
+.fill .lbl b{display:inline;font-size:14px;letter-spacing:0}
+.fill .meter{display:block;position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--tile-line)}
 .fill .meter i{background:var(--c,var(--w-green))}
-.fill .remind,.fill .ls{border-top:2px solid var(--k-bg)}
+.fill .remind,.fill .ls{border:0;padding:12px 14px 14px}
 .fill .p{border:0;padding:5px 10px}
 .fill .p.no.off{outline:1px dashed currentColor;outline-offset:-1px}
+.pol{flex-wrap:nowrap;padding:10px 14px}
+.pol img{height:22px}
+.pol .btn{flex:none;padding:9px 12px;font-size:12.5px}
+/* Bölüm adı sekmede zaten yazıyor; burada yalnız "Bugüne dön" kalıyor. */
+.sec-h{margin:12px 0 0}
+.sec-h .t,.sec-h .c{display:none}
+.sec-h:has(.go-today:not([hidden])){margin-bottom:8px}
 
 /* Düğmeler ve mesajlar */
 .btn,.btn.fill{margin-bottom:0;border:0;background:var(--tile-lime);color:var(--tile-ink);
   transition:background var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease)}
 .btn:hover{background:#e0ff57}
+.fill .btn,.pol .btn{background:var(--tile-line);color:var(--k-text);text-transform:none;letter-spacing:0;font-weight:700}
+.fill .btn:hover,.pol .btn:hover{background:#38393e}
+.fill .btn:disabled,.pol .btn:disabled{color:var(--k-muted)}
 .btn.sec{background:var(--tile-bg-h)}
 .btn:disabled,.btn:disabled:hover{opacity:1;background:var(--tile-line);color:var(--k-muted)}
 .card.compact .bell{background:var(--tile-bg-h);color:var(--tile-lime)}
@@ -784,28 +801,50 @@ header .rule{display:none}
 input.paste{border:0;background:var(--tile-bg)}
 input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 
-/* Sporcu kartı: her bölüm ayrı kutucuk, aralarında 2px. */
-.nc{margin-bottom:14px;transition:transform var(--tile-dur) var(--tile-ease)}
-.nc .al.nc-card{display:grid;gap:var(--tile-gap);padding:0;background:transparent;box-shadow:none;overflow:visible;-webkit-mask:none;mask:none}
-.nc .al.nc-card>*{margin:0}
-.nc-h{flex-direction:row;align-items:center;min-height:76px;padding:12px 92px 12px 14px;background:var(--tile-bg)}
+/* Sporcu: tek bütün kutucuk. */
+.nc{margin-bottom:10px;transition:transform var(--tile-dur) var(--tile-ease)}
+.nc .al.nc-card{padding:0;background:var(--tile-bg);box-shadow:none;cursor:default;-webkit-mask:none;mask:none}
+.nc-h{flex-direction:row;align-items:center;gap:14px;padding:18px 18px 16px;cursor:pointer}
+.nc-av{flex:none;width:60px;height:60px;background:var(--tile-line)}
 .nc-h .nc-id{flex:1}
-.nc-id b{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
-.nc-av{flex:none;background:var(--tile-bg-h)}
-.jr-go,.jr-go.has{top:0;right:0;width:84px;height:76px;align-content:center;gap:5px;border:0;background:transparent}
-.jr-go:active{transform:none}
-.jr-go.has{color:var(--tile-lime)}
-.jr-go.has::after{box-shadow:none;top:12px;right:22px}
-.jr-go .jr-lb{position:static;transform:none;margin:0;white-space:normal;line-height:1.2;text-align:center}
-.ws,.pzb,.mx,.mxr,.nc-cols,.nc .slp .mt,.nc .slp .nd{background:var(--tile-bg)}
-.nc-cols{padding:14px}
-.mxs,.nc .slp{gap:var(--tile-gap)}
-.nc-pills i,.pz{background:var(--tile-bg-h)}
-.nc-note,.more{padding:12px 14px;border:0;background:var(--tile-bg)}
-.seg5{gap:var(--tile-gap)}
-.ss{display:grid;gap:var(--tile-gap);background:transparent}
-.ss .s,.ss .s:nth-child(even){background:var(--tile-bg)}
+.nc-id b{font-size:19px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.nc-id .nc-s span{margin-top:4px;line-height:1.35}
+.nc-id .nc-s .h{color:#ff8a96}
+.nc-id .nc-s .m{color:var(--w-yellow)}
+.nc-v{flex:none;align-self:center;font-size:38px;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.nc-v small{margin-left:2px;font-size:13px;font-weight:700;letter-spacing:0;color:var(--k-muted)}
+.nc-d>*,.nc .nc-d .slp{margin:0;padding:16px 18px;border-top:1px solid var(--tile-line)}
+.nc-d>.seg5{padding:0 18px 18px;border:0}
+.nc-d>[hidden]{display:none}
+.nc-t{font-size:12px;font-weight:500;color:var(--k-muted)}
+.pz-l{margin-top:8px}
+.pz{padding:6px 11px}
+.mxs{gap:18px}
+.mx,.nc .slp .mt,.nc .slp .nd,.ss .s,.ss .s:nth-child(even){padding:0;background:none}
+.mxr,.ss{background:none}
+.mx{gap:7px;justify-content:space-between}
+.mx .mx-k{flex:1;min-height:0;font-weight:500;color:var(--k-muted)}
+.mx-v svg,.mxr svg,.nc .slp svg{display:none}
+.mxr .mx-k{font-weight:500;color:var(--k-muted)}
+.seg5{gap:3px}
+.seg5 i{height:4px;background:var(--tile-line)}
+.nc-d>.seg5 i{height:5px}
+.nc .slp{grid-template-columns:auto auto auto auto;justify-content:space-between;gap:14px 10px}
+.nc .slp .mt .k{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
+.nc .slp .mt .row{margin-top:3px}
+.nc .slp .mt .v{font-size:15px}
+@media (max-width:374px){.nc .slp{grid-template-columns:1fr 1fr}.nc-v{font-size:32px}.nc-id b{font-size:17px}}
+.ss{display:grid;gap:14px}
 .ss .s+.s{border:0}
+.nc-d>.more{display:none;font-size:12.5px}
+.al.open .nc-d>.more{display:block}
+.nc-d>.jr-go,.nc-d>.jr-go.has{position:static;display:flex;align-items:center;gap:10px;width:100%;height:52px;padding:0 18px;
+  border:0;border-top:1px solid var(--tile-line);background:none;color:var(--k-text)}
+.nc-d>.jr-go:not(.has){color:var(--k-dim)}
+.jr-go.has svg{color:var(--tile-lime)}
+.jr-go.has::after{display:none}
+.jr-go:active{transform:none}
+.jr-go .jr-lb{position:static;transform:none;margin:0;font-size:13px;color:inherit}
 
 /* Günlük penceresi */
 .jr-bg{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(5,6,7,.8)}
@@ -820,7 +859,7 @@ input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 @media (hover:hover){
   .who.pick:hover,.teams button:not(.on):hover,.seg.lang button:not(.on):hover,.tabs button:not(.on):hover,
   .daynav .arr:hover:not(:disabled),.daynav .day:hover,.jr-x:hover{background:var(--tile-bg-h)}
-  .jr-go:hover,.jr-go:hover .jr-lb{background:transparent;color:var(--tile-lime)}
+  .nc-d>.jr-go:hover{background:var(--tile-bg-h);color:var(--k-text)}
   .teams button:hover{transform:scale(1.03);position:relative;z-index:2}
   .nc:hover{transform:scale(1.012);z-index:2}
 }
@@ -961,7 +1000,7 @@ var I18N={
     s_bed:'Yattı',s_wake:'Kalktı',s_slept:'Uyudu',h:'sa',
     s_score:'Uyku skoru',s_score_t:'Polar uyku skoru (1–100). Formdaki "Uyku" sporcunun kendi 1–5 puanı.',
     s_none:'Polar Loop: bu gece için uyku verisi yok',
-    pol_btn:'Polar Verilerini Al',pol_busy:'Alınıyor… {n}/{t}',
+    pol_btn:'Verileri al',pol_busy:'Alınıyor… {n}/{t}',
     pol_linked:'{n} sporcu bağlı',pol_slept:'{n} uyku verisi',
     pol_none:'Polar\'a bağlı sporcu yok',pol_last:'son alım {t}',
     pol_done:'Güncellendi',pol_fail:'Polar verisi alınamadı',
@@ -1062,7 +1101,7 @@ var I18N={
     s_bed:'Bed',s_wake:'Woke',s_slept:'Slept',h:'h',
     s_score:'Sleep score',s_score_t:'Polar sleep score (1–100). The form\'s "Sleep" is the athlete\'s own 1–5 rating.',
     s_none:'Polar Loop: no sleep data for this night',
-    pol_btn:'Get Polar Data',pol_busy:'Fetching… {n}/{t}',
+    pol_btn:'Get data',pol_busy:'Fetching… {n}/{t}',
     pol_linked:'{n} athletes linked',pol_slept:'{n} nights in',
     pol_none:'No athlete is linked to Polar',pol_last:'last fetch {t}',
     pol_done:'Updated',pol_fail:'Could not get Polar data',
@@ -1919,9 +1958,8 @@ function metric(ic,label,value,unit,title){
 }
 
 /* ── Sporcu kartı (ortak kabuk) ──────────────────────────────────────────────
-   Büyük yuvarlak kart; sağ üst köşesi oyulmuş, oyukta yuvarlak kalem düğmesi:
-   sporcunun o gün Antrenman Günlüğü'ne yazdıkları (RPE formunun 2. bölümü).
-   Kartın gövdesine dokunmak ayrıntıyı (bildirim kime ulaştı) açıp kapatıyor. */
+   Tek bütün kutucuk: başlık (fotoğraf, ad, durum, büyük değer), altında bölümler (.nc-d).
+   Başlığa dokunmak bildirim ayrıntısını (.more) açıp kapatıyor; sondaki düğme sporcunun o günkü Antrenman Günlüğü'nü açıyor (RPE formunun 2. bölümü). */
 var JR={};            // athleteId → o günün günlüğü (RPE kayıtlarından; paint() dolduruyor)
 function initials(n){return String(n||'').trim().split(/\s+/).slice(0,2).map(function(p){return p.charAt(0);}).join('').toLocaleUpperCase('tr')||'?';}
 function hasJr(j){return !!(j&&(j.good||j.hard||j.next));}
@@ -1966,16 +2004,18 @@ function refreshPhotos(){
   var avs=document.querySelectorAll('.nc-av[data-name]');
   for(var i=0;i<avs.length;i++)paintAvatar(avs[i]);
 }
-function cardHead(name,sub,color,athId){
+function cardHead(name,sub,right,athId){
   var av=el('span',{class:'nc-av','data-name':name,'data-ath':athId!=null?String(athId):null},[el('span',{text:initials(name)})]);
   paintAvatar(av);
-  if(color)av.style.boxShadow='0 0 0 2px var(--k-panel),0 0 0 4px '+color;
-  return el('div',{class:'nc-h'},[av,el('div',{class:'nc-id'},[el('b',{text:name}),sub?el('span',{text:sub}):null])]);
+  return el('div',{class:'nc-h'},[av,
+    el('div',{class:'nc-id'},[el('b',{text:name}),el('div',{class:'nc-s'},[sub])]),
+    right]);
 }
-function pills(list){
-  var p=el('div',{class:'nc-pills'});
-  list.forEach(function(x){if(x)p.appendChild(typeof x==='string'?el('i',{text:x}):x);});
-  return p;
+/* Satırın sağındaki değer: skor / RPE, kendi renginde. */
+function bigVal(v,max,color){
+  var b=el('b',{class:'nc-v',text:fmtScore(v)},[el('small',{text:'/'+max})]);
+  if(v!=null)b.style.color=color;
+  return b;
 }
 /* 1–5 skorun beş parçalı çubuğu: dolan parçalar skorun renginde. */
 function seg5(v,color){
@@ -1994,26 +2034,23 @@ function mtile(ic,label,v,five,unit){
   var row=el('div',{class:'mx-v'},[val,icon(ic,16)]);
   return el('div',{class:'mx'+(v==null?' na':'')},[k,row,five?seg5(v,c||'#56626d'):el('span',{class:'seg5 none'})]);
 }
-function ncCol(label,body,color){
-  var k=el('span',{class:'nc-k'});
-  if(color)k.appendChild(el('em',{style:'background:'+color}));
-  k.appendChild(document.createTextNode(label));
-  return el('div',{class:'nc-col'},[k,body]);
-}
 function shell(card,a){
   card.classList.add('nc-card');
   card.setAttribute('tabindex','0');
-  var toggle=function(){card.classList.toggle('open');};
-  card.onclick=toggle;
-  card.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}};
+  card.setAttribute('role','button');
+  card.setAttribute('aria-expanded','false');
+  var toggle=function(){card.setAttribute('aria-expanded',card.classList.toggle('open')?'true':'false');};
+  card.querySelector('.nc-h').onclick=toggle;
+  // Yalnız kartın kendisi odaktayken: içindeki günlük düğmesinin Enter'ı kartı kapatmasın.
+  card.onkeydown=function(e){if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle();}};
   var name=(a.athleteName||'').trim()||T('unnamed');
   var go=el('button',{type:'button',class:'jr-go'+(hasJr(JR[a.athleteId]||a.journal)?' has':''),
     'data-ath':String(a.athleteId||''),'aria-label':name+': '+T('jr_open'),title:T('jr_open'),
     onclick:function(e){e.stopPropagation();openJournal(name,a.date,a.journal||JR[a.athleteId]);}});
   go.appendChild(icon(ICON.pen,17));
-  // Kalemin solunda, kartın üstünde duran yazı; düğmenin parçası, ona dokunmak da günlüğü açıyor.
-  go.appendChild(el('span',{class:'jr-lb','aria-hidden':'true',text:T('jr_lbl')}));
-  return el('div',{class:'nc'},[card,go]);
+  go.appendChild(el('span',{class:'jr-lb',text:T('jr_lbl')}));
+  card.querySelector('.nc-d').appendChild(go);
+  return el('div',{class:'nc'},[card]);
 }
 function refreshJr(){
   var bs=document.querySelectorAll('.jr-go[data-ath]');
@@ -2043,36 +2080,25 @@ function openJournal(name,date,j){
 }
 
 function alertCard(a){
-  var flagged=isFlagged(a);
   var color=scoreColor(a.overall);
-  var card=el('div',{class:'al'+(flagged?'':' quiet')});
+  var card=el('div',{class:'al'});
   var name=(a.athleteName||'').trim()||T('unnamed');
-  var reasons=(a.reasons||[]).map(reasonText);
-  card.appendChild(cardHead(name,prettyDate(a.date),flagged?color:null,a.athleteId));
-
-  /* Wellness skoru: solda büyük skor, sağda beş parçalı çubuk ve uyarı durumu. */
-  var sv=el('b',{class:'ws-v',text:fmtScore(a.overall)});
-  if(a.overall!=null)sv.style.color=color;
-  sv.appendChild(el('small',{text:'/5'}));
-  var st=el('div',{class:'ws-st'});
-  if(reasons.length)reasons.forEach(function(r){st.appendChild(el('span',{class:'w',text:r}));});
-  else st.appendChild(el('span',{class:'ok',text:T('c_ok')}));
-  card.appendChild(el('div',{class:'ws'},[
-    el('div',{class:'ws-l'},[el('span',{class:'ws-k',text:T('wellness_h')}),sv]),
-    el('div',{class:'ws-r'},[seg5(a.overall,a.overall==null?'#56626d':color),st])
-  ]));
-
-  /* Ağrı bölgesi: sporcunun haritada işaretlediği orta / yüksek ağrılı bölgeler. */
-  var high=a.painHigh||[],mod=a.painModerate||[];
-  var pz=el('div',{class:'pz-l'});
-  high.forEach(function(r){pz.appendChild(el('span',{class:'pz h',title:T('pain_h')},[el('i'),el('span',{text:r})]));});
-  mod.forEach(function(r){pz.appendChild(el('span',{class:'pz m',title:T('pain_m')},[el('i'),el('span',{text:r})]));});
-  if(!high.length&&!mod.length)pz.appendChild(el('span',{class:'pz-none',text:T('c_nopain')}));
-  var pk=el('div',{class:'pz-hd'},[el('span',{class:'ws-k',text:T('c_pain')})]);
-  if(high.length||mod.length)pk.appendChild(el('span',{class:'pz-lg'},[
-    high.length?el('span',{class:'h'},[el('i'),el('span',{text:T('pain_h')})]):null,
-    mod.length?el('span',{class:'m'},[el('i'),el('span',{text:T('pain_m')})]):null]));
-  card.appendChild(el('div',{class:'pzb'+(high.length?' hi':mod.length?' mo':'')},[pk,pz]));
+  /* Başlık: fotoğraf, ad, uyarı durumu ve büyük skor. Altında aynı zeminde ağrı bölgesi,
+     ölçümler ve uyku; bildirimin kime gittiği (.more) başlığa dokununca. */
+  var high=a.painHigh||[],mod=a.painModerate||[],reasons=(a.reasons||[]).map(reasonText);
+  var pain=high.concat(mod);
+  var sub=el('span',{class:high.length?'h':(mod.length||reasons.length)?'m':'',
+    text:reasons.length?reasons.join(' · '):T('c_ok')});
+  card.appendChild(cardHead(name,sub,bigVal(a.overall,5,color),a.athleteId));
+  var body=el('div',{class:'nc-d'});
+  card.appendChild(body);
+  body.appendChild(seg5(a.overall,a.overall==null?'#56626d':color));
+  if(pain.length){
+    var pz=el('div',{class:'pz-l'});
+    high.forEach(function(x){pz.appendChild(el('span',{class:'pz h',text:x+' · '+T('pain_h')}));});
+    mod.forEach(function(x){pz.appendChild(el('span',{class:'pz m',text:x+' · '+T('pain_m')}));});
+    body.appendChild(el('div',{},[el('span',{class:'nc-t',text:T('c_pain')}),pz]));
+  }
 
   /* Ölçümler: uyku, zihinsel ve fiziksel yorgunluk — eşit genişlikte kutular; dinlenik
      nabız ölçüldüyse altta tam genişlik ince satır. Yorgunluk ikiye ayrılmadan ÖNCEKİ formdan gelen
@@ -2084,16 +2110,16 @@ function alertCard(a){
     mtile(ICON.mental,T('sm_mental'),s.mentalFatigue,true),
     mtile(ICON.fatigue,T('sm_physical'),s.physicalFatigue,true)
   ];
-  card.appendChild(el('div',{class:'mxs'},tiles));
-  if(s.RHR!=null)card.appendChild(el('div',{class:'mxr'},[
+  body.appendChild(el('div',{class:'mxs'},tiles));
+  if(s.RHR!=null)body.appendChild(el('div',{class:'mxr'},[
     el('span',{class:'mx-k'},[icon(ICON.hr,14),el('span',{text:T('sm_hr')})]),
     el('b',{text:String(Math.round(s.RHR))},[el('small',{text:'bpm'})])]));
-  if(legacy)card.appendChild(el('div',{class:'nc-note',text:T('legacy_fatigue').replace('{v}',fmtScore(s.fatigue))}));
+  if(legacy)body.appendChild(el('div',{class:'nc-note',text:T('legacy_fatigue').replace('{v}',fmtScore(s.fatigue))}));
 
   // Polar Loop uyku satırı: veri geldiğinde POLAR.paint() dolduruyor.
   var slp=el('div',{class:'slp',hidden:''});
   slp.setAttribute('data-ath',String(a.athleteId||''));
-  card.appendChild(slp);
+  body.appendChild(slp);
   paintSleep(slp);
 
   /* Açılan kısım: bildirimin ne olduğu ve kime ulaştığı. Ekip üyesi "bana neden
@@ -2115,7 +2141,7 @@ function alertCard(a){
     el('span',{text:un.map(function(r){return (r.name||'').trim()||r.staffId;}).join(', ')})
   ]));
   if(a.teamName)more.appendChild(el('div',{},[el('b',{text:T('team_l')}),el('span',{text:a.teamName})]));
-  card.appendChild(more);
+  body.appendChild(more);
 
   return shell(card,a);
 }
@@ -2128,12 +2154,11 @@ function rpeCard(r){
   var color=rpeColor(r.maxRpe);
   var card=el('div',{class:'al'});
   var name=(r.athleteName||'').trim()||T('unnamed');
-  card.appendChild(cardHead(name,prettyDate(r.date),r.maxRpe==null?null:color,r.athleteId));
-  var top=el('i',{class:'rp',style:'background:'+color,text:'RPE '+(r.maxRpe==null?'—':fmtScore(r.maxRpe))+'/10'});
-  card.appendChild(el('div',{class:'nc-cols'},[
-    ncCol(T('c_load'),pills([r.totalLoad==null?'—':String(Math.round(r.totalLoad))+' AU'])),
-    ncCol(T('max_rpe'),pills([top]))
-  ]));
+  card.appendChild(cardHead(name,
+    el('span',{text:T('c_load')+' '+(r.totalLoad==null?'—':Math.round(r.totalLoad)+' AU')}),
+    bigVal(r.maxRpe,10,color),r.athleteId));
+  var body=el('div',{class:'nc-d'});
+  card.appendChild(body);
   var list=el('div',{class:'ss'});
   (r.sessions||[]).forEach(function(x){
     var au=el('span',{class:'au',text:x.load==null?'—':String(Math.round(x.load))});
@@ -2145,7 +2170,7 @@ function rpeCard(r){
       au
     ]));
   });
-  if((r.sessions||[]).length)card.appendChild(list);
+  if((r.sessions||[]).length)body.appendChild(list);
   return shell(card,r);
 }
 
