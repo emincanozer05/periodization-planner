@@ -41,8 +41,8 @@
     var page=u('alerts.html');
     var mf={name:'CoachOS Wellness',short_name:'CoachOS Wellness',description:'Takımının wellness uyarıları.',
       lang:'tr',dir:'ltr',id:new URL(page).pathname,start_url:page+'#k='+encodeURIComponent(k),scope:page,
-      display:'standalone',display_override:['standalone','minimal-ui'],background_color:'#12171c',
-      theme_color:'#1a2128',orientation:'any',categories:['health','sports'],
+      display:'standalone',display_override:['standalone','minimal-ui'],background_color:'#0e0f11',
+      theme_color:'#0e0f11',orientation:'any',categories:['health','sports'],
       icons:[{src:u('icon-192.png'),sizes:'192x192',type:'image/png',purpose:'any'},
              {src:u('icon-512.png'),sizes:'512x512',type:'image/png',purpose:'any'},
              {src:u('icon-maskable-512.png'),sizes:'512x512',type:'image/png',purpose:'maskable'}]};
@@ -60,7 +60,7 @@
 <meta name="application-name" content="CoachOS Wellness"/>
 <!-- iOS ana ekran simgesi manifestten okunmuyor; Safari yalnızca bu etiketi görüyor. -->
 <link rel="apple-touch-icon" href="icon-192.png"/>
-<meta name="theme-color" content="#1a2128"/>
+<meta name="theme-color" content="#0e0f11"/>
 <!--
   EKİP ÜYESİNİN SAYFASI.
 
@@ -141,18 +141,11 @@ header .rule{flex:none;width:1px;align-self:stretch;margin:2px 0;background:var(
 .who .n{font-weight:700;font-size:15px;letter-spacing:.01em;line-height:1.25;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .who .r{color:var(--k-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* Takım seçici. Link birden fazla takımı açıyorsa (koç "Tüm takımları görebilsin"
-   demişse) başlıktaki takım adı bir düğmeye dönüşüyor: üstüne şeffaf bir <select>
-   biniyor, dokununca telefonun kendi listesi açılıyor (gün seçicideki tarih alanıyla
-   aynı yol). Tek takımlık linkte başlık eskisi gibi düz yazı. */
-.who.pick{position:relative;padding:6px 30px 6px 10px;margin:-6px 0;border:1px solid var(--k-line2);
-  border-radius:2px;background:var(--k-panel);cursor:pointer}
-.who.pick:active,.who.pick:focus-within{border-color:var(--k-blue)}
-.who.pick .dd{position:absolute;right:8px;top:50%;margin-top:-9px;color:var(--k-muted);display:inline-flex;
-  pointer-events:none}
+/* Takım seçici: başlıktaki takım adı bir düğme; takım listesi (#teams) altında açılıyor.
+   Görünüşü en alttaki KUTUCUK katmanında. */
+.who.pick{position:relative}
+.who.pick .dd{position:absolute;top:50%;margin-top:-9px;display:inline-flex;pointer-events:none}
 .who.pick .dd svg{transform:rotate(90deg)}
-.who.pick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;
-  cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}
 
 /* ── Dil seçici: küçük kutulu anahtar. Sekmeler: Kinexon'un alt çizgili üst sekmeleri ── */
 .seg{display:inline-flex;background:var(--k-sunk);border:1px solid var(--k-line2);border-radius:2px;padding:2px}
@@ -707,6 +700,131 @@ input.paste:focus{border-color:var(--k-blue);box-shadow:0 0 0 3px rgba(0,147,231
 .fill .remind .st:empty{display:none}
 .fill .remind .btn{display:flex;width:100%;margin-top:0;padding:11px 14px;font-size:12px}
 .fill .p.no.off{opacity:.5;border-style:dashed}
+/* ═══════════════════════════════════════════════════════════════════════════
+   KUTUCUK — son katman (src/19zzzz-tiles.css'teki dilin bu sayfadaki karşılığı)
+   Köşesiz, birleşik düz kutucuklar (aralarında 2px), gölge ve kenarlık yok; seçili olan
+   limon zemin + koyu yazı; üzerine gelince hafif büyüme. Yazı tipi, boyut ve kalınlıklar
+   alttaki katmanlardan aynen geliyor. Skor / RPE / uyarı renkleri aynı anlamda.
+   Bir sporcunun kutucukları 2px ile birleşik, sporcular arası 14px: kart nerede bitiyor belli olsun.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root{
+  --tile-gap:2px;--tile-lime:#d4ff1a;--tile-ink:#0b0b0c;--tile-bg:#1d1e21;--tile-bg-h:#26272b;--tile-line:#2c2d31;
+  --tile-ease:cubic-bezier(.2,.8,.2,1);--tile-dur:.28s;
+  --k-chrome:#0e0f11;--k-bg:#0e0f11;--k-panel:var(--tile-bg);--k-tile:var(--tile-bg);--k-sunk:#151619;
+  --k-line:var(--tile-line);--k-line2:#3a3b40;--k-text2:#c4c5ca;--k-muted:#9a9ba1;--k-dim:#7d7f86;
+  --k-blue:var(--tile-lime);--k-blue-d:var(--tile-lime);--k-lime:var(--tile-lime);--k-lime-ink:var(--tile-ink);
+}
+html,body,body{background:var(--k-bg)}
+.wrap,.wrap *,.wrap *::before,.wrap *::after,.jr-bg *{border-radius:0!important}
+@media (min-width:700px){.wrap{background:var(--k-bg);border:0;box-shadow:none}}
+:is(button,a,select,input):focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+
+/* Başlık: logo ve takım seçici yan yana iki kutucuk; liste altlarında açılıyor. */
+header{align-items:stretch;gap:var(--tile-gap);padding:0;margin:0}
+header .mark{height:auto;width:46%;max-width:46%;padding:0 14px;background:var(--tile-bg);object-position:center}
+header .rule{display:none}
+.who.pick{display:block;flex:1;min-width:0;margin:0;padding:12px 36px 12px 14px;border:0;background:var(--tile-bg);color:var(--k-text);
+  font:inherit;text-align:left;cursor:pointer;transition:background var(--tile-dur) var(--tile-ease)}
+.who .r{white-space:normal;line-height:1.35;margin-top:2px}
+.who .r:empty{display:none}
+.who.pick .dd{right:12px;color:var(--tile-lime);transition:transform var(--tile-dur) var(--tile-ease)}
+.who.pick[aria-expanded="true"]{background:var(--tile-bg-h)}
+.who.pick[aria-expanded="true"] .dd{transform:rotate(180deg)}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--tile-gap);margin-top:var(--tile-gap)}
+.teams[hidden]{display:none}
+.teams button{min-width:0;min-height:56px;padding:12px 14px;border:0;background:var(--tile-bg);color:var(--k-text);font:inherit;text-align:left;
+  cursor:pointer;overflow-wrap:anywhere;transition:background var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease)}
+.teams b{display:block;font-size:14px;font-weight:700;line-height:1.3}
+.teams small{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:var(--k-muted)}
+.teams button.on{background:var(--tile-lime);color:var(--tile-ink)}
+.teams button.on small{color:rgba(11,11,12,.72)}
+.teams button:last-of-type:nth-of-type(odd),.teams p{grid-column:1/-1}
+.teams p{margin:0;padding:12px 14px;background:var(--tile-bg);font-size:12.5px;line-height:1.45;color:var(--k-muted)}
+
+/* Dil, gün, sekmeler */
+.topbar{margin:-8px 0 var(--tile-gap)}
+.seg.lang{gap:var(--tile-gap);padding:0;border:0;background:transparent}
+.seg.lang button{background:var(--tile-bg);padding:7px 13px}
+.seg.lang button.on{background:var(--tile-lime);color:var(--tile-ink)}
+#setup:not(:empty),#install:not(:empty){margin-top:var(--tile-gap)}
+.daynav{gap:var(--tile-gap);padding:0;margin-top:14px;background:transparent}
+.daynav .arr{width:50px;height:48px;border:0;background:var(--tile-bg)}
+.daynav .arr:active:not(:disabled){transform:none;background:var(--tile-bg-h)}
+.daynav .day,.daynav .day.past{height:48px;border:0;background:var(--tile-bg);box-shadow:none}
+.daynav .day.past{box-shadow:inset 0 -2px 0 var(--tile-lime)}
+.daynav .day:focus-within{background:var(--tile-bg-h)}
+.tabs{margin-top:var(--tile-gap);gap:var(--tile-gap);border:0}
+.tabs button{margin:0;padding:14px 8px;border:0;background:var(--tile-bg)}
+.tabs button.on{background:var(--tile-lime);color:var(--tile-ink)}
+.tabs button .n{background:var(--tile-line)}
+.tabs button.on .n{background:var(--tile-ink);color:var(--tile-lime)}
+.go-today{color:var(--tile-lime)}
+
+/* Kim doldurdu: yüzde büyük rakam, doluluk kutucuğun altında düz çubuk. */
+.fill,.pol,.card{margin:var(--tile-gap) 0 0;border:0;background:var(--tile-bg);box-shadow:none}
+.fill .hd{position:relative;padding:16px 14px 20px}
+.fill .ring{width:auto;min-width:62px;height:auto}
+.fill .ring .rg{display:none}
+.fill .ring b{position:static;justify-content:flex-start}
+.fill .meter{display:block;position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--tile-line)}
+.fill .meter i{background:var(--c,var(--w-green))}
+.fill .remind,.fill .ls{border-top:2px solid var(--k-bg)}
+.fill .p{border:0;padding:5px 10px}
+.fill .p.no.off{outline:1px dashed currentColor;outline-offset:-1px}
+
+/* Düğmeler ve mesajlar */
+.btn,.btn.fill{margin-bottom:0;border:0;background:var(--tile-lime);color:var(--tile-ink);
+  transition:background var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease)}
+.btn:hover{background:#e0ff57}
+.btn.sec{background:var(--tile-bg-h)}
+.btn:disabled,.btn:disabled:hover{opacity:1;background:var(--tile-line);color:var(--k-muted)}
+.card.compact .bell{background:var(--tile-bg-h);color:var(--tile-lime)}
+.msg{border:0}
+.none,.load{background:var(--tile-bg)}
+input.paste{border:0;background:var(--tile-bg)}
+input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
+
+/* Sporcu kartı: her bölüm ayrı kutucuk, aralarında 2px. */
+.nc{margin-bottom:14px;transition:transform var(--tile-dur) var(--tile-ease)}
+.nc .al.nc-card{display:grid;gap:var(--tile-gap);padding:0;background:transparent;box-shadow:none;overflow:visible;-webkit-mask:none;mask:none}
+.nc .al.nc-card>*{margin:0}
+.nc-h{flex-direction:row;align-items:center;min-height:76px;padding:12px 92px 12px 14px;background:var(--tile-bg)}
+.nc-h .nc-id{flex:1}
+.nc-id b{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+.nc-av{flex:none;background:var(--tile-bg-h)}
+.jr-go,.jr-go.has{top:0;right:0;width:84px;height:76px;align-content:center;gap:5px;border:0;background:transparent}
+.jr-go:active{transform:none}
+.jr-go.has{color:var(--tile-lime)}
+.jr-go.has::after{box-shadow:none;top:12px;right:22px}
+.jr-go .jr-lb{position:static;transform:none;margin:0;white-space:normal;line-height:1.2;text-align:center}
+.ws,.pzb,.mx,.mxr,.nc-cols,.nc .slp .mt,.nc .slp .nd{background:var(--tile-bg)}
+.nc-cols{padding:14px}
+.mxs,.nc .slp{gap:var(--tile-gap)}
+.nc-pills i,.pz{background:var(--tile-bg-h)}
+.nc-note,.more{padding:12px 14px;border:0;background:var(--tile-bg)}
+.seg5{gap:var(--tile-gap)}
+.ss{display:grid;gap:var(--tile-gap);background:transparent}
+.ss .s,.ss .s:nth-child(even){background:var(--tile-bg)}
+.ss .s+.s{border:0}
+
+/* Günlük penceresi */
+.jr-bg{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(5,6,7,.8)}
+.jr-sh{background:var(--k-bg);padding:0 0 env(safe-area-inset-bottom)}
+.jr-hd{margin:0 0 var(--tile-gap);gap:var(--tile-gap);align-items:stretch}
+.jr-t{padding:14px;background:var(--tile-bg)}
+.jr-x{width:56px;height:auto;background:var(--tile-bg-h)}
+.jr-b{gap:var(--tile-gap)}
+.jr-qa{padding:14px;background:var(--tile-bg)}
+.jr-none{border:0;background:var(--tile-bg)}
+
+@media (hover:hover){
+  .who.pick:hover,.teams button:not(.on):hover,.seg.lang button:not(.on):hover,.tabs button:not(.on):hover,
+  .daynav .arr:hover:not(:disabled),.daynav .day:hover,.jr-x:hover{background:var(--tile-bg-h)}
+  .jr-go:hover,.jr-go:hover .jr-lb{background:transparent;color:var(--tile-lime)}
+  .teams button:hover{transform:scale(1.03);position:relative;z-index:2}
+  .nc:hover{transform:scale(1.012);z-index:2}
+}
+@media (prefers-reduced-motion:reduce){.nc,.teams button,.btn,.who.pick .dd{transition:none}.nc:hover,.teams button:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -719,6 +837,7 @@ input.paste:focus{border-color:var(--k-blue);box-shadow:0 0 0 3px rgba(0,147,231
     <div class="rule"></div>
     <div class="who"><div class="n" id="who-n">…</div><div class="r" id="who-r"></div></div>
   </header>
+  <div class="teams" id="teams" hidden></div>
   <div id="setup"></div>
   <div id="install"></div>
   <div id="feed"></div>
@@ -770,7 +889,8 @@ var I18N={
     paste_bad:'Bu bir bildirim linkine benzemiyor. Koçunun gönderdiği linkin tamamını yapıştır.',
     open_app:'CoachOS uygulamasını aç',
     connecting:'Bağlanılıyor…',
-    team:'Takım',pick_team:'Takım seç',
+    team:'Takım',pick_team:'Takım seç',team_home:'Bildirimler bu takımdan',
+    team_more:'Diğer takımları burada görmek için: CoachOS → Kadro → Teknik Ekip → bu kişinin kartında "Tüm takımları görebilsin" seçeneğini aç, sonra bu sayfayı yenile.',
     link_dead:'Bu link artık geçerli değil. Koçundan güncel linki iste.',
     no_anon:'Sayfa açılamadı. Koçuna ilet: Firebase → Authentication → Anonymous açık olmalı.',
     denied:'Erişim reddedildi. Koçuna ilet: Firestore kuralları henüz yayınlanmamış olabilir.',
@@ -870,7 +990,8 @@ var I18N={
     paste_bad:'That does not look like a notification link. Paste the whole link your coach sent.',
     open_app:'Open the CoachOS app',
     connecting:'Connecting…',
-    team:'Team',pick_team:'Pick a team',
+    team:'Team',pick_team:'Pick a team',team_home:'Alerts come from this team',
+    team_more:'To see other teams here: CoachOS → Roster → Staff → turn on "Can see every team" on this person\'s card, then reload this page.',
     link_dead:'This link is no longer valid. Ask your coach for the current link.',
     no_anon:'The page could not open. Tell your coach: Firebase → Authentication → Anonymous must be enabled.',
     denied:'Access denied. Tell your coach: the Firestore rules may not be published yet.',
@@ -1514,24 +1635,43 @@ function drawWho(){
   n.textContent=(LINK.teamName||'').trim()||(LINK.staffName||'').trim()||T('team');
   r.textContent=[(HOME.staffName||LINK.staffName||'').trim(),HOME.roleLabel||LINK.roleLabel]
     .filter(Boolean).join(' · ');
-  if(TEAMS.length<2)return;
+  /* Takım seçici HER ZAMAN var: link tek takımlıysa listede o takım ve ötekilerin
+     nasıl açılacağı yazıyor (yetkiyi yalnızca koç, ekip kartından veriyor). */
   who.classList.add('pick');
+  who.setAttribute('role','button');
+  who.setAttribute('tabindex','0');
+  who.setAttribute('aria-controls','teams');
+  who.setAttribute('aria-expanded','false');
+  who.setAttribute('aria-label',T('pick_team')+': '+n.textContent);
   var dd=el('span',{class:'dd'});dd.appendChild(icon(ICON.chev,16));
   who.appendChild(dd);
-  var sel=el('select',{'aria-label':T('pick_team'),title:T('pick_team')});
-  TEAMS.forEach(function(t){
-    var o=el('option',{value:t.teamId,text:(t.teamName||'').trim()||T('team')});
-    if(t.teamId===LINK.teamId)o.selected=true;
-    sel.appendChild(o);
+  var box=document.getElementById('teams');
+  box.setAttribute('role','group');
+  box.setAttribute('aria-label',T('pick_team'));
+  var list=TEAMS.length?TEAMS:[{teamId:LINK.teamId,teamName:LINK.teamName}];
+  list.forEach(function(t){
+    var on=t.teamId===LINK.teamId;
+    box.appendChild(el('button',{type:'button',class:on?'on':'','aria-pressed':on?'true':'false',
+      onclick:function(){if(on)toggle(false);else switchTeam(t.teamId);}},[
+      el('b',{text:(t.teamName||'').trim()||T('team')}),
+      list.length>1&&t.teamId===HOME.teamId?el('small',{text:T('team_home')}):null]));
   });
-  sel.onchange=function(){
-    if(sel.value===LINK.teamId)return;
-    try{localStorage.setItem(LS_TEAM,sel.value);}catch(e){}
-    // Adresteki #t= (bildirimden gelinmişse) seçimi ezmesin: yalnızca token kalıyor.
-    location.replace(location.pathname+'#k='+encodeURIComponent(TOKEN));
-    location.reload();
+  if(list.length<2)box.appendChild(el('p',{text:T('team_more')}));
+  function toggle(open){
+    box.hidden=!open;
+    who.setAttribute('aria-expanded',open?'true':'false');
+  }
+  who.onclick=function(){toggle(box.hidden);};
+  who.onkeydown=function(e){
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(box.hidden);}
+    else if(e.key==='Escape')toggle(false);
   };
-  who.appendChild(sel);
+}
+function switchTeam(id){
+  try{localStorage.setItem(LS_TEAM,id);}catch(e){}
+  // Adresteki #t= (bildirimden gelinmişse) seçimi ezmesin: yalnızca token kalıyor.
+  location.replace(location.pathname+'#k='+encodeURIComponent(TOKEN));
+  location.reload();
 }
 
 /* Sayfa açıkken bildirime dokunuldu: worker sekmeyi öne alıp uyarının kimliğini
@@ -1541,9 +1681,7 @@ if('serviceWorker' in navigator){
     var d=ev&&ev.data;
     if(!d||d.coachos!=='alert-click'||!d.teamId||!LINK||d.teamId===LINK.teamId)return;
     if(!TEAMS.some(function(t){return t.teamId===d.teamId;}))return;
-    try{localStorage.setItem(LS_TEAM,d.teamId);}catch(e){}
-    location.replace(location.pathname+'#k='+encodeURIComponent(TOKEN));
-    location.reload();
+    switchTeam(d.teamId);
   });
 }
 
