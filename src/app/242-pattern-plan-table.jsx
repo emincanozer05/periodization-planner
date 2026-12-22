@@ -435,7 +435,7 @@ function LoadDistButton(){
         <button type="button" className="x-btn" onClick={()=>setOpen(false)} aria-label={L('Kapat','Close')}>✕</button>
       </div>
       <div className="di-loadwin-body">
-        <MuscleLoadDistribution days={ctx.days||{}} refDate={ctx.date} title={L('Yük Dağılımı','Load Distribution')}/>
+        <MuscleLoadDistribution days={ctx.days||{}} refDate={ctx.date} title={null} initialMode="4w"/>
       </div>
     </aside>,document.body)}
   </>);
