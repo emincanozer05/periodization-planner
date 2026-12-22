@@ -131,6 +131,7 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/380-test-reports-recommends.jsx` | — |
 | `app/390-scouting-notes.jsx` | ATHLETE PROFILE TAB — identity & anthropometrics (auto-pulled), |
 | `app/400-profile-tab.jsx` | — |
+| `app/409-athletic-report.jsx` | ATLETİK PROFİL — test sonuçlarının sade özeti: satır başına sonuç, gruba göre durum, önceki teste göre değişim (`athletic-report-test.js`) |
 | `app/410-atp-profile-ui.jsx` | — |
 | `app/420-athlete-detail.jsx` | Sporcu detayı: başlık, beş sekme, Profili Düzenle penceresi (`AthEditProfile`), Sakatlıklar, Antropometri |
 | `app/421-athlete-phv.jsx` | PHV — Mirwald 2002 maturity offset (Antropometri sekmesindeki kart) |

@@ -5,7 +5,7 @@
 
 ## Değişmezler (CI denetliyor)
 
-- Üst düzey ad sayısı: **2647**, yinelenen: **0**
+- Üst düzey ad sayısı: **2656**, yinelenen: **0**
 - Yükleme sırasında (erken) ileriye başvuru: **0**
 
 ## Çekirdek parçalar (en çok bağlanılanlar)
@@ -35,7 +35,7 @@ Yalnızca çekirdek (ilk üç parça) ve en fazla 3 parçaya bağlı, kendisine 
 
 Parça, kendinden SONRA gelen bir parçadaki adı yalnızca bir işlevin içinde kullanıyorsa güvenli (işlev sonradan çağrılır) ama modüle çevirirken döngüsel `import` olur.
 
-- Geriye bağ sayısı: **145** / toplam bağ 791
+- Geriye bağ sayısı: **144** / toplam bağ 790
 - Döngüsel gruplar (karşılıklı bağlı parçalar): **2** — en büyüğü 76 parça
 
   - `prelude` ↔ `constants-session-focus` ↔ `dates-language-factories` ↔ `move-taxonomy` ↔ `exercise-taxonomy-text`
@@ -95,7 +95,7 @@ Parça, kendinden SONRA gelen bir parçadaki adı yalnızca bir işlevin içinde
 | 48 | `test-reports-recommends` | 8 | `prelude`, `constants-session-focus`, `dates-language-factories`, `test-metadata-fms`, `chart-wrapper`, `athlete-detail-snapshot`, `program-design-assistant`, `ai-coach`↑ |
 | 49 | `scouting-notes` | 14 | `prelude`, `dates-language-factories` |
 | 50 | `profile-tab` | 3 | `prelude`, `dates-language-factories`, `scouting-notes` |
-| 51 | `athletic-report` | 6 | `prelude`, `dates-language-factories`, `test-metadata-fms`, `profile-tab`, `athlete-phv`↑, `exercise-library-export`↑, `athlete-context-readiness`↑, `atp-athlete-training-profile`↑, `di-adjust-tier-bundle`↑ |
+| 51 | `athletic-report` | 15 | `prelude`, `dates-language-factories`, `test-metadata-fms`, `profile-tab`, `athlete-phv`↑, `exercise-library-export`↑, `athlete-context-readiness`↑, `di-adjust-tier-bundle`↑ |
 | 52 | `atp-profile-ui` | 17 | `prelude`, `dates-language-factories`, `test-metadata-fms`, `move-taxonomy`, `fv-profile`, `athletic-report`, `atp-athlete-training-profile`↑ |
 | 53 | `athlete-detail` | 32 | `prelude`, `constants-session-focus`, `dates-language-factories`, `periods-weeks-load-monotony`, `rhr-team-sync-picker`, `chart-wrapper`, `photo-local-media-store`, `setup-all-teams-calendar`, `session-analysis-muscle-model`, `calendar`, `test-pdf`, `test-reports-recommends`, `profile-tab`, `atp-profile-ui`, `athlete-phv`↑, `injury-surveillance`↑, `athlete-info-report`↑, `athlete-polar`↑, `di-adjust-tier-bundle`↑, `checkin-wellness-alerts-client`↑ |
 | 54 | `athlete-phv` | 12 | `prelude`, `dates-language-factories` |
