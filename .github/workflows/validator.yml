@@ -39,6 +39,8 @@ jobs:
       # S&C Asistanı: MD (maça göre gün), planlanan yük, program uygunluk puanı, günlük rapor ve yapay zekâya
       # giden gerçeklerde sporcu adının bulunmaması — sayılar koddan gelir, yapay zekâ yalnızca yorumlar.
       - run: node assistant-test.js
+      # Egzersiz öneri motoru: aynı test → aynı öneri; ağrı, sakatlık ve zorluk süzgeci; eksik test varsayılmaz.
+      - run: node recommender-test.js
       - run: node store-map-test.js
       # Senkron hız planı R0: gerçekçi hesapta rastgele düzenleme zincirleri; gönderilen fark Firestore'da
       # birebir hedef belgeleri üretir, aday eşleme (R3'ün artımlı eşlemesi) tam eşlemeyle aynıdır.

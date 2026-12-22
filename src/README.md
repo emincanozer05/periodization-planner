@@ -131,7 +131,9 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/380-test-reports-recommends.jsx` | — |
 | `app/390-scouting-notes.jsx` | ATHLETE PROFILE TAB — identity & anthropometrics (auto-pulled), |
 | `app/400-profile-tab.jsx` | — |
+| `app/408-exercise-recommender.jsx` | EGZERSİZ ÖNERİ MOTORU — test → kural tablosu (`RX_RULES`) → kütüphaneden süzme ve puanlama; yapay zekâ yok, kayıt yok (`recommender-test.js`) |
 | `app/410-atp-profile-ui.jsx` | — |
+| `app/411-exercise-recommend-ui.jsx` | Egzersiz Önerisi kartı — 408'in döndürdüğünü çizer |
 | `app/420-athlete-detail.jsx` | Sporcu detayı: başlık, beş sekme, Profili Düzenle penceresi (`AthEditProfile`), Sakatlıklar, Antropometri |
 | `app/421-athlete-phv.jsx` | PHV — Mirwald 2002 maturity offset (Antropometri sekmesindeki kart) |
 | `app/422-injury-surveillance.jsx` | SAKATLIK SÜRVEYANSI — maruziyet, insidans/1000 sa, burden, şiddet, nüks; Yük Takibi altında ve sporcunun Sakatlıklar sekmesinde |
