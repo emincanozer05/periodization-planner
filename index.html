@@ -13375,66 +13375,70 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 }
 :is(:root,:root[data-theme]) .rp :is(.rp-nb,.rp-num,.rp-add,.rp-match,.rp-menu,.rp-menu-i){border-radius:0!important}
 
-/* Atletik Profil */
+/* Atletik Profil — özet kutuları + test başına tek satır (409) */
 .arp{container:athletic / inline-size;--arp-blue:#46aeff;--arp-green:#47d8a5;--arp-red:#ff796d;--arp-gold:#ffc438;
   display:grid;grid-template-columns:minmax(0,1fr);gap:12px;color:var(--text);font-size:13px;font-variant-numeric:tabular-nums}
 [data-theme=light] .arp{--arp-blue:#0069b8;--arp-green:#007552;--arp-red:#bd392c;--arp-gold:#8e6000}
-.arp :is(section,.arp-tile,.arp-fingerprint>div){min-width:0;overflow-wrap:anywhere}
-.arp section,.arp-more{background:var(--panel);padding:16px}
+.arp .good{--ink:var(--arp-green)}.arp .low{--ink:var(--arp-red)}.arp .move{--ink:var(--arp-blue)}
+.arp i{width:8px;height:8px;flex:none;display:inline-block;background:var(--ink,var(--tile-num-dim))}
+.arp-more{background:var(--panel);padding:16px}
 .arp-more summary{cursor:pointer;font-weight:650}
 .arp-more[open] summary{margin-bottom:12px}
-.arp :is(.arp-top,.arp-duo,.arp-cards,.arp-fingerprint){display:grid;gap:var(--tile-gap)}
-.arp .arp-top{grid-template-columns:minmax(0,3fr) minmax(295px,1fr)}
-.arp .arp-duo{grid-template-columns:repeat(2,minmax(0,1fr))}
-.arp .arp-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
-.arp .arp-fingerprint{grid-template-columns:minmax(290px,1fr) 2fr;align-items:center;gap:20px}
-.arp .arp-head,.arp-value,.arp-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.arp .arp-head{margin-bottom:14px;flex-wrap:wrap;color:var(--muted);font-size:12px}
-.arp .arp-head b{border-left:3px solid var(--arp-blue);padding-left:9px;font:700 15px var(--f-wide);color:var(--text)}
-.arp .good{--ink:var(--arp-green)}.arp .low{--ink:var(--arp-red)}.arp .focus{--ink:var(--arp-blue)}.arp .warn{--ink:var(--arp-gold)}
-.arp-tile{background:var(--tile-bg);padding:14px;display:flex;flex-direction:column;gap:8px;line-height:1.4}
-.arp-tile small,.arp em,.arp th,.arp-axis:first-child{font:700 10.5px system-ui;text-transform:uppercase;letter-spacing:.055em;color:var(--ink,var(--tile-lbl))}
-.arp-tile strong{font-size:17px;line-height:1.3}
-.arp-top>section:first-child .arp-tile{min-height:120px}
-.arp-top>section:first-child small:before{content:'';display:inline-block;width:8px;height:8px;background:currentColor;margin-right:7px}
-.arp-tile>span,.arp p,.arp-radar,.arp-axis small,.arp-line{font-size:12px;color:var(--muted);line-height:1.5}
-.arp-line{padding:9px 0;border-bottom:1px solid var(--tile-line)}
-.arp-line b{text-align:right;color:var(--text)}
-.arp-tabs,.arp-tags{display:flex;flex-wrap:wrap;gap:var(--tile-gap)}
+.arp-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.arp-top b{font:700 18px var(--f-wide)}
+.arp-top small{display:block;margin-top:3px}
+.arp :is(.arp-top small,.arp-meta,.arp-foot){color:var(--muted);font-size:12px;line-height:1.55}
+.arp-tabs{display:flex;gap:var(--tile-gap)}
 .arp .arp-tabs button{padding:9px 12px;background:var(--tile-bg);color:var(--text);border:0;border-radius:0;cursor:pointer;font:600 12px system-ui}
 .arp .arp-tabs button:disabled{opacity:.48;cursor:default}
 .arp .arp-tabs button[aria-pressed=true]{background:var(--tile-lime);color:#111}
-.arp-radar{text-align:center}
-.arp-radar svg{display:block;width:100%;max-width:440px;margin:auto}
-.arp-axis{display:grid;grid-template-columns:1.25fr 1.1fr 1.7fr .5fr 1fr;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--tile-line)}
-.arp-axis:first-child span:nth-child(3){text-align:center;white-space:nowrap}
-.arp-axis small{display:block;font-size:10px}
-.arp em{padding:5px 7px;justify-self:start;background:color-mix(in srgb,var(--ink,var(--tile-lbl)) 12%,transparent)}
-.arp-bar{height:7px;background:var(--tile-line);position:relative}
-.arp-bar:before{content:'';position:absolute;inset:-3px auto -3px 50%;width:1px;background:var(--tile-lbl)}
-.arp-bar i{position:absolute;top:0;bottom:0;background:var(--ink,var(--tile-num))}
-.arp-value strong{font:750 20px var(--f-wide)}
-.arp-value svg{width:36%;flex:none}
-.arp-scroll{overflow-x:auto}
-.arp table{width:100%;font-size:12px;border-collapse:collapse}
-.arp :is(th,td){padding:11px 8px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--tile-line)}
-.arp th{background:var(--tile-bg)}
-.arp td:nth-child(2){font-weight:750}
-.arp p{margin:10px 0 0}
-.arp-tags em{--ink:var(--arp-blue);padding:8px}
-@container athletic (max-width:1050px){
-  .arp .arp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .arp .arp-fingerprint,.arp .arp-top{grid-template-columns:minmax(0,1fr)}
-}
-@container athletic (max-width:600px){
-  .arp section{padding:12px}
-  .arp .arp-cards,.arp .arp-top>section:first-child .arp-duo{grid-template-columns:minmax(0,1fr)}
-  .arp .arp-top>section:first-child .arp-tile{min-height:0}
-  .arp-axis{grid-template-columns:1.1fr 1fr .48fr .95fr;gap:5px;font-size:11px}
-  .arp-axis:first-child span:nth-child(3){display:none}
-  .arp-bar{grid-area:2/1/3/-1;margin:5px 0}
-  .arp em{font-size:9px;padding:4px}
-  .arp-tile{padding:10px}
+.arp-alert{border-left:3px solid var(--arp-gold);padding:2px 0 2px 10px}
+.arp-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tile-gap)}
+.arp-box{background:var(--tile-bg);padding:14px 16px;display:grid;gap:5px;align-content:start}
+.arp-box small{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.arp-box strong{font-size:17px;line-height:1.25}
+.arp-box span{font-size:12px;color:var(--text2)}
+.arp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.arp-grid>div{display:grid;gap:14px;min-width:0}
+.arp-grid>div:empty{display:none}
+.arp section{--cols:minmax(0,1.35fr) 86px minmax(112px,1.1fr) minmax(92px,.95fr)}
+.arp-gh,.arp .arp-row{display:grid;grid-template-columns:var(--cols);gap:12px;align-items:center}
+.arp-gh{padding:4px 12px 8px;align-items:baseline}
+.arp-gh h3{margin:0;font:700 14px var(--f-wide)}
+.arp-gh span{font-size:11px;color:var(--muted)}
+.arp-rows{display:grid;gap:var(--tile-gap)}
+.arp .arp-row{width:100%;border:0;border-radius:0;background:var(--tile-bg);color:var(--text);font:inherit;text-align:left;cursor:pointer;padding:11px 12px}
+.arp .arp-row:is(:hover,[aria-expanded=true]){background:var(--tile-bg-h)}
+.arp .arp-row:focus-visible{outline:2px solid var(--arp-blue);outline-offset:-2px}
+.arp-row .n{font-weight:600}
+.arp-row .v{font-weight:750;font-size:15px;white-space:nowrap}
+.arp-row .s{display:grid;gap:6px;font-size:12px;color:var(--text2)}
+.arp-row .s>span:first-child{display:flex;gap:7px;align-items:center}
+.arp-row .d{font-size:12px;color:var(--text2)}
+.arp-row .d small{display:block;color:var(--muted);font-size:11px}
+.arp-row.old :is(.v,.s,.d){opacity:.55}
+.arp-bar{display:block;height:4px;background:var(--tile-line);position:relative}
+.arp-bar:before{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--tile-lbl)}
+.arp-bar b{position:absolute;top:-2px;width:8px;height:8px;margin-left:-4px;background:var(--ink,var(--tile-num))}
+.arp-pips{display:flex;gap:var(--tile-gap)}
+.arp-pips b{height:4px;flex:1;background:var(--tile-line)}
+.arp-pips b.on{background:var(--ink,var(--tile-num))}
+.arp-det{background:var(--tile-bg-h);padding:4px 12px 14px;display:grid;gap:12px}
+.arp-det svg{width:100%;max-width:560px;height:auto;display:block}
+.arp-det p{margin:0;color:var(--text2);font-size:12px;line-height:1.5}
+.arp-facts{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:12px;color:var(--muted)}
+.arp-facts b{color:var(--text)}
+.arp-foot{display:grid;gap:4px}
+@container athletic (max-width:860px){.arp-grid{grid-template-columns:minmax(0,1fr)}}
+@container athletic (max-width:520px){
+  .arp-sum{grid-template-columns:minmax(0,1fr)}
+  .arp-box{padding:11px 13px}
+  .arp-tabs{width:100%}
+  .arp .arp-tabs button{flex:1}
+  .arp-gh{grid-template-columns:1fr}
+  .arp-gh span{display:none}
+  .arp .arp-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 16px}
+  .arp-row :is(.v,.d){text-align:right}
 }
 
 /* ═════════════ TAKVİM — SEANS PENCERESİ (`dwx-*`, 230) ═════════════ */
@@ -38898,228 +38902,192 @@ function ProfileTab({ath,updAth,setup}){
     </div>
   </div>);
 }
-/* Read-only athletic profile. Ratios and splits use a single battery, never
-   a best or latest value from two different dates. */
-function arpReadings(a,ref){
-  const history={};
-  const tests=(a.tests||[]).filter(t=>t?.date&&t.date<=ref).sort((a,b)=>a.date.localeCompare(b.date));
-  const weights=phvRecords(a).filter(r=>r.weight).reverse();
-  for(const t of tests){
-    const put=(id,v)=>{
-      if(!Number.isFinite(v))return;
-      const series=history[id]||(history[id]=[]);
-      if(series.at(-1)?.date===t.date)series.pop();
-      series.push({v,date:t.date});
-    };
-    const [five,ten,twenty]=sprintGates(t).map(g=>g.t);
-    const cod=cod505Calc(t),cmj=cmpN(t.cmj),sj=cmpN(t.squatJump);
-    const bw=weights.find(r=>r.date<=t.date)?.weight;
-    const squat=strCalc(t,'backSquat',bw);
-    put('squat',squat.e1);put('relative',squat.rel);
-    put('cmj',cmj);put('sj',sj);put('rsi',cmpN(t.dropJump));
-    if(cmj>0&&sj>0)put('eur',cmj/sj);
-    put('asym',asymPct(t.lateralCmj?.right,t.lateralCmj?.left,'hi'));
-    put('five',five);put('ten',ten);put('twenty',twenty);
-    if(ten>0&&twenty>ten)put('split',twenty-ten);
-    put('left',cod.l);put('right',cod.r);put('best',cod.best);
-    if(ten>0&&cod.best>0)put('cod',cod.best-ten);
-    put('vift',cmpN(t.ift3015?.vift));
-    const f=fmsCalc(t.fms);
-    if(f.items.every(i=>i.filled&&(!i.bi||(i.right!=null&&i.left!=null))))put('fms',f.total);
-    put('ohs',cmpN(t.ohs?.score));
-    for(const side of ['left','right']){
-      put('ankle'+side,cmpN(t.ankleDF?.[side]));
-      put('aslr'+side,cmpN(t.aslr?.[side]));
-    }
+/* ATLETİK PROFİL — test sonuçlarının sade özeti (salt okunur).
+   Üstte üç cümlelik özet, altında her test için tek satır: sonuç · gruba göre · önceki teste göre.
+   Ayrıntı (geçmiş, sağ–sol, ne ölçtüğü) satıra tıklayınca açılır. Egzersiz önermez, kayıt yazmaz. */
+const ARP_CFG={
+  minPeers:5,   // gruba göre karşılaştırma için en az bu kadar başka sporcu
+  z:.5,         // grup ortalamasından bu kadar standart sapma uzaklık "güçlü" / "zayıf"
+  stale:180,    // gün: bundan eski sonuç soluk görünür ve özete girmez
+};
+const arpMin=(...v)=>{const a=v.filter(x=>x!=null);return a.length?Math.min(...a):null;};
+const arpScore=v=>{const n=v===''||v==null?NaN:Number(v);return Number.isFinite(n)?n:null;};
+/* Bir satır = bir ölçüm. lo: düşük iyi · side: [sağ, sol] · pips: 0–3 puan · lim: grupla değil sınırla okunur.
+   noise: bundan küçük (ya da eşit) değişime hüküm verilmez. CMJ'ninki yayımlanmış ölçüm hatasıdır (ergen erkek
+   basketbolcu, kuvvet platformu, doi 10.1186/s12887-026-07523-w); ötekiler uygulamanın çalışma varsayımıdır. */
+const ARP_GROUPS=[
+  {id:'power',tr:'Sıçrama ve Kuvvet',en:'Jump and Strength',items:[
+    {id:'cmj',tr:'CMJ',en:'CMJ',u:'cm',info:'cmj',noise:3.66,get:t=>cmpN(t.cmj)},
+    {id:'sj',tr:'Squat jump',en:'Squat jump',u:'cm',info:'squatJump',get:t=>cmpN(t.squatJump)},
+    {id:'rsi',tr:'Drop jump RSI',en:'Drop jump RSI',u:'',info:'dropJump',get:t=>cmpN(t.dropJump)},
+    {id:'broad',tr:'Durarak uzun atlama',en:'Broad jump',u:'cm',info:'horizontalJump',get:t=>cmpN(t.horizontalJump)},
+    {id:'asym',tr:'Yana sıçrama sağ–sol farkı',en:'Lateral jump side gap',u:'%',lo:1,lim:10,noise:5,info:'lateralCmj',
+      get:t=>asymPct(t.lateralCmj?.right,t.lateralCmj?.left,'hi'),side:t=>[cmpN(t.lateralCmj?.right),cmpN(t.lateralCmj?.left)],sideU:'cm'},
+    {id:'squat',tr:'Squat (tahmini 1TM)',en:'Squat (est. 1RM)',u:'kg',info:'backSquat',get:t=>strCalc(t,'backSquat').e1}]},
+  {id:'move',tr:'Hareket Kalitesi',en:'Movement Quality',items:[
+    {id:'ankle',tr:'Ayak bileği (kısıtlı taraf)',en:'Ankle (limited side)',u:'°',lim:35,noise:3,info:'ankleDF',
+      get:t=>arpMin(cmpN(t.ankleDF?.right),cmpN(t.ankleDF?.left)),side:t=>[cmpN(t.ankleDF?.right),cmpN(t.ankleDF?.left)]},
+    {id:'ohs',tr:'Baş üstü squat',en:'Overhead squat',u:'/3',pips:1,noise:0,info:'ohs',get:t=>arpScore(t.ohs?.score)},
+    {id:'aslr',tr:'Düz bacak kaldırma',en:'Straight leg raise',u:'/3',pips:1,noise:0,info:'aslr',
+      get:t=>arpMin(arpScore(t.aslr?.right),arpScore(t.aslr?.left)),side:t=>[arpScore(t.aslr?.right),arpScore(t.aslr?.left)]},
+    {id:'ybal',tr:'Y Balance sağ–sol farkı',en:'Y Balance side gap',u:'cm',lo:1,lim:4,noise:2,info:'yBalance',
+      get:t=>{const y=ybCalc(t.yBalance),d=[y.dAnt,y.dPm,y.dPl].filter(x=>x!=null);return d.length?Math.max(...d):null;}},
+    {id:'fms',tr:'FMS toplam',en:'FMS total',u:'/21',noise:1,info:'fms',
+      get:t=>{const f=fmsCalc(t.fms);return f.items.every(i=>i.filled&&(!i.bi||(i.right!=null&&i.left!=null)))?f.total:null;}}]},
+  {id:'speed',tr:'Hız ve Çeviklik',en:'Speed and Agility',items:[
+    {id:'five',tr:'5 m sprint',en:'5 m sprint',u:'s',lo:1,info:'sprint',get:t=>sprintGates(t)[0].t},
+    {id:'ten',tr:'10 m sprint',en:'10 m sprint',u:'s',lo:1,info:'sprint',get:t=>sprintGates(t)[1].t},
+    {id:'twenty',tr:'20 m sprint',en:'20 m sprint',u:'s',lo:1,info:'sprint',get:t=>sprintGates(t)[2].t},
+    {id:'cod',tr:'505 yön değiştirme',en:'505 change of direction',u:'s',lo:1,info:'fiveZeroFive',get:t=>cod505Calc(t).best,
+      side:t=>{const c=cod505Calc(t);return[c.r,c.l];}},
+    {id:'ttest',tr:'T-test',en:'T-test',u:'s',lo:1,info:'tTest',get:t=>cmpN(t.tTest)},
+    {id:'lane',tr:'Lane agility',en:'Lane agility',u:'s',lo:1,info:'laneAgility',get:t=>cmpN(t.laneAgility)},
+    {id:'curve',tr:'Kavisli koşu',en:'Curved run',u:'s',lo:1,info:'curvedRun',get:t=>curvedRunCalc(t).best,
+      side:t=>[cmpN(t.curvedRun?.right),cmpN(t.curvedRun?.left)]}]},
+  {id:'aerobic',tr:'Dayanıklılık',en:'Endurance',items:[
+    {id:'vift',tr:'30-15 son hız',en:'30-15 final speed',u:'km/h',info:'ift3015',get:t=>cmpN(t.ift3015?.vift)}]},
+];
+const ARP_TIME_NOISE=.05; // s
+const arpNum=(v,u)=>!Number.isFinite(v)?'—':v.toLocaleString(REPORT_LANG==='tr'?'tr-TR':'en-US',u==='s'?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2});
+const arpUnit=u=>u==='km/h'?L('km/sa','km/h'):u;
+const arpFmt=(v,u)=>u==='%'?L('%'+arpNum(v),arpNum(v)+'%'):arpNum(v,u)+(!u?'':u==='°'||u[0]==='/'?u:' '+arpUnit(u));
+const arpDay=d=>parseD(d).toLocaleDateString(REPORT_LANG==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'short',year:'2-digit'});
+/* Her ölçümün tarih sıralı geçmişi; aynı günün son kaydı geçerlidir, gelecekteki kayıt okunmaz. */
+function arpHistory(a,ref){
+  const out={};
+  (a.tests||[]).filter(t=>t&&t.date&&t.date<=ref).sort((x,y)=>x.date.localeCompare(y.date)).forEach(t=>
+    ARP_GROUPS.forEach(g=>g.items.forEach(m=>{
+      const v=m.get(t);
+      if(v==null||!Number.isFinite(v))return;
+      const s=out[m.id]||(out[m.id]=[]);
+      if(s.at(-1)?.date===t.date)s.pop();
+      s.push({date:t.date,v,side:m.side?m.side(t):null});
+    })));
+  return out;
+}
+/* Bir ölçümün satırı. peers: gruptaki ÖTEKİ sporcuların son değerleri. z > 0 her zaman "daha iyi". */
+function arpRow(m,series,peers,ref){
+  const last=series.at(-1),prev=series.at(-2)||null;
+  const n=peers.length,mean=n?peers.reduce((a,b)=>a+b,0)/n:null;
+  const sd=n>=ARP_CFG.minPeers?Math.sqrt(peers.reduce((s,v)=>s+(v-mean)**2,0)/(n-1)):0;
+  const ranked=!m.lim&&!m.pips,z=ranked&&sd>1e-8?(last.v-mean)/sd*(m.lo?-1:1):null;
+  const old=Math.round((parseD(ref)-parseD(last.date))/864e5)>ARP_CFG.stale;
+  const status=m.pips?(last.v>=3?['good',L('İyi','Good')]:last.v>=2?['',L('Yeterli','Adequate')]:['low',L('Düşük','Low')])
+    :m.lim?((m.lo?last.v<m.lim:last.v>=m.lim)?['',L('Yeterli','Adequate')]:['low',m.lo?L('Belirgin fark','Clear gap'):L('Kısıtlı','Limited')])
+    :z==null?['',L('Karşılaştırma yok','No comparison')]
+    :z>=ARP_CFG.z?['good',L('Güçlü','Strong')]:z<=-ARP_CFG.z?['low',L('Zayıf','Weak')]:['',L('Ortalama','Average')];
+  let change=null;
+  if(prev){
+    const d=+(last.v-prev.v).toFixed(2),good=m.lo?d<0:d>0;
+    const noise=m.noise!=null?m.noise:sd>1e-8?Math.max(sd*.2,m.u==='s'?ARP_TIME_NOISE:0):null;
+    const clear=d!==0&&noise!=null&&Math.abs(d)>noise+1e-9;
+    change={d,clear,good:clear?good:null,size:clear&&sd>1e-8?Math.abs(d)/sd:0,
+      text:(d>0?'+':'−')+(m.u&&m.u[0]==='/'?arpNum(Math.abs(d)):arpFmt(Math.abs(d),m.u)),
+      word:d===0?L('Değişmedi','No change'):!clear?L('belirsiz','unclear')
+        :m.u==='s'?(good?L('daha hızlı','faster'):L('daha yavaş','slower')):good?L('daha iyi','better'):L('daha kötü','worse')};
   }
-  return history;
+  return{m,series,last,prev,n,mean,z,old,tone:status[0],status:status[1],change};
 }
-const arpNum=(v,sign=false)=>Number.isFinite(v)?(sign&&v>0?'+':'')+v.toLocaleString(REPORT_LANG==='tr'?'tr-TR':'en-US',{maximumFractionDigits:2}):'—';
-function arpCompare(series,peers,lower){
-  const last=series.at(-1),prev=series.at(-2);
-  const n=peers.length;
-  const mean=n?peers.reduce((a,b)=>a+b,0)/n:0;
-  const sd=n>=3?Math.sqrt(peers.reduce((s,v)=>s+(v-mean)**2,0)/n):0;
-  const z=last&&sd>1e-8?(last.v-mean)/sd*(lower?-1:1):null;
-  const delta=prev?last.v-prev.v:null;
-  return{series,last,prev,n,z,delta,swc:sd>1e-8?sd*.2:null};
+/* Üç cümlelik özet: yalnız güncel sonuçlardan; eşiği geçen yoksa öyle söylenir. */
+function arpSummary(rows){
+  const now=rows.filter(r=>!r.old),byZ=now.filter(r=>r.z!=null).sort((a,b)=>b.z-a.z);
+  const best=byZ[0],worst=byZ.at(-1);
+  return{compared:byZ.length>0,
+    best:best&&best.z>=ARP_CFG.z?best:null,
+    worst:worst&&worst.z<=-ARP_CFG.z?worst:null,
+    moved:now.filter(r=>r.change&&r.change.size>0).sort((a,b)=>b.change.size-a.change.size)[0]||null};
 }
-function ArpRadar({rows}){
-  const pt=(i,r)=>{const a=i*Math.PI/4;return[190+Math.sin(a)*r,140-Math.cos(a)*r];};
-  const ring=r=>rows.map((_,i)=>pt(i,r).join(',')).join(' ');
-  const points=rows.map(({z},i)=>z==null?null:pt(i,Math.max(0,Math.min(4,z+2))*24));
-  return <svg viewBox="0 0 380 280" role="img" aria-label={L('Atletik profil z-skorları','Athletic profile z-scores')}>
-    {[24,48,72,96].map(r=><polygon key={r} points={ring(r)} fill="none" stroke={r===48?'var(--tile-lbl)':'var(--tile-line)'} strokeDasharray={r===48?'4 3':undefined}/>)}
-    {points.every(Boolean)&&<polygon fill="var(--arp-blue)" opacity=".16" points={points.map(p=>p.join(',')).join(' ')}/>}
-    {rows.map((row,i)=>{
-      const [x,y]=pt(i,108),end=pt(i,96),p=points[i],q=points[(i+1)%8];
-      return <g key={row.id}>
-        <line x1="190" y1="140" x2={end[0]} y2={end[1]} stroke="var(--tile-line)"/>
-        <text x={x} y={y+4} fill="var(--text2)" fontSize="11" textAnchor={i%4===0?'middle':i<4?'start':'end'}>{row.short}</text>
-        {p&&q&&<line x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke="var(--arp-blue)" strokeWidth="2"/>}
-        {p&&<circle cx={p[0]} cy={p[1]} r="4" fill="var(--arp-blue)"><title>{row.label} {arpNum(row.z,true)}</title></circle>}
-      </g>;
-    })}
+function ArpChart({r}){
+  const W=480,H=128,P={x:36,t:28,b:24},u=r.m.u,s=r.series.slice(-6);
+  const mean=!r.m.lim&&!r.m.pips&&r.n>=ARP_CFG.minPeers?r.mean:null;
+  const vals=[...s.map(p=>p.v),...(mean!=null?[mean]:[])],lo=Math.min(...vals),span=Math.max(...vals)-lo;
+  const t0=+parseD(s[0].date),t1=+parseD(s.at(-1).date);
+  /* Tarihe göre yerleşir, ama etiketler binmesin diye komşular arasında en az bir aralık kalır. */
+  const gap=(W-2*P.x)/Math.max(1,s.length-1);
+  const xs=s.map((p,i)=>s.length<2?W/2:s.length>4?P.x+gap*i:P.x+(W-2*P.x)*((+parseD(p.date)-t0)/(t1-t0)*.6+i/(s.length-1)*.4));
+  const y=v=>span?H-P.b-8-(H-P.t-P.b-8)*(v-lo)/span:(H-P.b+P.t)/2;
+  return <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={L(r.m.tr,r.m.en)+': '+s.map(p=>arpDay(p.date)+' '+arpFmt(p.v,u)).join(', ')}>
+    {mean!=null&&<line x1="14" x2={W-14} y1={y(mean)} y2={y(mean)} stroke="var(--tile-lbl)" strokeDasharray="4 4"/>}
+    <polyline fill="none" stroke="var(--arp-blue)" strokeWidth="2" points={s.map((p,i)=>xs[i]+','+y(p.v)).join(' ')}/>
+    {s.map((p,i)=><g key={p.date}>
+      <rect x={xs[i]-4} y={y(p.v)-4} width="8" height="8" fill="var(--arp-blue)"/>
+      <text x={xs[i]} y={y(p.v)-10} textAnchor="middle" fontSize="12" fontWeight="650" fill="var(--text)">{arpNum(p.v,u)}</text>
+      <text x={xs[i]} y={H-6} textAnchor="middle" fontSize="11" fill="var(--muted)">{arpDay(p.date)}</text>
+      <title>{arpDay(p.date)+': '+arpFmt(p.v,u)}</title></g>)}
   </svg>;
 }
-function ArpTrend({series}){
-  const a=series.slice(-8).map(p=>p.v);
-  if(a.length<2)return null;
-  const lo=Math.min(...a),span=Math.max(...a)-lo;
-  return <svg viewBox="0 0 104 36" aria-hidden="true"><polyline fill="none" stroke="var(--arp-blue)" strokeWidth="2"
-    points={a.map((v,i)=>[2+i*100/(a.length-1),span?32-28*(v-lo)/span:18].join(',')).join(' ')}/></svg>;
+function ArpRow({r,open,onToggle}){
+  const m=r.m,info=TEST_INFO[m.info],side=r.last.side,su=m.sideU||m.u;
+  return <div>
+    <button type="button" className={'arp-row '+r.tone+(r.old?' old':'')} aria-expanded={open} onClick={onToggle}>
+      <span className="n">{L(m.tr,m.en)}</span>
+      <span className="v">{arpFmt(r.last.v,m.u)}</span>
+      <span className="s"><span><i/>{r.old?L('6 aydan eski','Over 6 months old'):r.status}</span>
+        {m.pips?<span className="arp-pips">{[1,2,3].map(k=><b key={k} className={r.last.v>=k?'on':''}/>)}</span>
+          :r.z!=null&&<span className="arp-bar"><b style={{left:Math.max(2,Math.min(98,50+r.z*25))+'%'}}/></span>}</span>
+      <span className="d">{!r.change?<small>{L('ilk ölçüm','first test')}</small>:r.change.d===0?r.change.word:<>{r.change.text}<small>{r.change.word}</small></>}</span>
+    </button>
+    {open&&<div className="arp-det">
+      <ArpChart r={r}/>
+      <div className="arp-facts">
+        {m.lim?<span>{m.lo?L('Sınır: altında olmalı','Cut-off: should be under'):L('Yeterli sınırı','Adequate from')} <b>{arpFmt(m.lim,m.u)}</b></span>
+          :!m.pips&&(r.n>=ARP_CFG.minPeers?<span>{L('Grup ortalaması (kesikli çizgi)','Group average (dashed line)')} <b>{arpFmt(+r.mean.toFixed(2),m.u)}</b>, {L(`${r.n} sporcu`,`${r.n} athletes`)}</span>
+            :<span>{L(`Karşılaştırma için bu testi yapmış en az ${ARP_CFG.minPeers} sporcu daha gerekiyor (şu an ${r.n}).`,`Comparison needs at least ${ARP_CFG.minPeers} other athletes with this test (now ${r.n}).`)}</span>)}
+        {side&&side.some(x=>x!=null)&&<span>{L('Sağ','Right')} <b>{side[0]==null?'—':arpFmt(side[0],su)}</b> · {L('Sol','Left')} <b>{side[1]==null?'—':arpFmt(side[1],su)}</b></span>}
+      </div>
+      {info&&<p>{L(info.tr,info.en).p}</p>}
+    </div>}
+  </div>;
 }
-function AthleticReport({ath,athletes,qualities}){
-  const ref=fmt(today),[group,setGroup]=useState('team');
-  const phv=phvCompute(ath),pos=ath.position;
-  const pool=useMemo(()=>[ath,...(athletes||[]).filter(a=>a.id!==ath.id)].map(a=>({
-    position:a.position,maturity:phvLabel(a)?.status.id,h:arpReadings(a,ref)
-  })),[ath,athletes,ref]);
-  const h=pool[0].h;
-  const peers=pool.filter(a=>group==='team'||(a[group]&&a[group]===pool[0][group]));
-  const val=id=>h[id]?.at(-1)?.v;
-  const read=(id,label,unit,lower=false,short=label)=>({id,label,unit,short,lower,
-    ...arpCompare(h[id]||[],peers.map(p=>p.h[id]?.at(-1)?.v).filter(Number.isFinite),lower)});
-  const sprint=read('ten',L('İvmelenme','Acceleration'),'s',true,'10 m');
-  const aerobic=read('vift',L('Aerobik','Aerobic'),'km/h',false,'VIFT');
-  const move=read('fms',L('Hareket kalitesi','Movement quality'),'/21',false,'FMS');
-  const rows=[
-    val('relative')!=null?read('relative',L('Maks. kuvvet','Max strength'),L('× VA squat','× BW squat'),false,'Squat'):
-      read('squat',L('Maks. kuvvet','Max strength'),'kg e1RM',false,'Squat'),
-    read('rsi',L('Reaktif kuvvet','Reactive strength'),'RSI',false,'RSI'),
-    read('eur',L('Elastik (EUR)','Elastic (EUR)'),' ',false,'EUR'),sprint,
-    read('split',L('Hız · 10–20 m','Speed · 10–20 m'),'s',true,'10–20 m'),
-    val('cod')!=null?read('cod',L('Yön değiştirme','Change of direction'),'s Δ505',true,'Δ505'):
-      read('best',L('Yön değiştirme','Change of direction'),'s 505',true,'505'),
-    aerobic,move];
-  const scored=rows.filter(r=>r.z!=null).sort((a,b)=>a.z-b.z);
-  const weak=scored.find(r=>r.z<=-.5),strong=scored.filter(r=>r.z>=.5).reverse();
-  const priorities=ATP_QUALITIES.filter(q=>qualities[q.id]?.priority==='high').map(q=>atpT(q.en));
-  const tier=diTier(ath,ref),pain=athPainReports(ath,ref).map(p=>ctLabelIn(p.tag,REPORT_LANG==='tr'));
-  const note=athPainNote(ath,ref);
-  const injury=[...(ath.injuries||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
-  const {w,ws,bf,h:height}=athProfileBasics(ath);
-  const growth=phvGrowthVelocity(phvRecords(ath));
-  const maturity=phv.ok?L(phv.status.tr,phv.status.en)+' · '+arpNum(phv.offset,true)+' '+L('yıl','yr'):'—';
-  const groups=[['team',L('Takım','Team')],['position',L('Pozisyon','Position')+(pos?' · '+pos:'')],['maturity',L('Olgunlaşma grubu','Maturity group')]];
-  const line=(k,v)=><div className="arp-line" key={k}><span>{k}</span><b>{v}</b></div>;
-  const fmtV=(v,u='')=>v==null?'—':arpNum(v)+' '+u;
-  const pair=(a,b,u)=>val(a)==null&&val(b)==null?'—':[arpNum(val(a)),arpNum(val(b))].join(' · ')+' '+u;
-  const tag=z=>z==null?L('Veri yetersiz','Insufficient data'):z>=.5?L('Güçlü','Strong'):z<=-.5?L('Zayıf','Weak'):L('Ortalama','Average');
-  const tone=z=>z==null?'':z>=.5?'good':z<=-.5?'low':'';
-  const changes=[read('cmj','CMJ','cm'),rows[1],{...sprint,label:'10 m'},read('left',L('505 sol','505 left'),'s',true),
-    read('right',L('505 sağ','505 right'),'s',true),{...aerobic,label:'VIFT'}, {...move,label:'FMS'},
-    read('ankleleft',L('Ayak bileği DF sol','Ankle DF left'),'°'),read('ankleright',L('Ayak bileği DF sağ','Ankle DF right'),'°')];
-  const active=(ath.injuries||[]).filter(i=>!i.actualReturn).map(i=>i.location||i.type||L('Aktif sakatlık','Active injury'));
-  const restrictions=(ath.constraintTags||[]).map(id=>ctLabelIn(id,REPORT_LANG==='tr'));
-  const caution=[...new Set([...pain,note?.text,...restrictions,...(tier.zayif_halka||[]),...active].filter(Boolean))];
-  const vift=val('vift');
-  const cardNotes=[
-    val('eur')!=null?L('EUR, CMJ yüksekliğinin squat jump yüksekliğine oranıdır.','EUR divides CMJ height by squat jump height.'):null,
-    val('cod')!=null?L('Fark, en hızlı 505 ile aynı testteki 10 m süresini karşılaştırır.','The gap compares the best 505 with the same battery’s 10 m sprint.'):null,
-    vift?L('15 saniyelik mesafe, son VIFT hızının %90’ı ile hesaplanır.','The 15-second distance uses 90% of the latest VIFT.'):null,
-    tier.zayif_halka?.length?L('Kademeyi belirleyen ölçüm · ','Tier determined by · ')+tier.zayif_halka.join(' · '):null
-  ];
-  const cards=[
-    [L('Kuvvet & Güç','Strength & Power'),changes[0],[
-      ['SJ · EUR',pair('sj','eur','').replace(' · ',' cm · ')],['RSI',arpNum(val('rsi'))],[L('Lateral CMJ asimetrisi','Lateral CMJ asymmetry'),fmtV(val('asym'),'%')],['Squat e1RM',fmtV(val('squat'),'kg')]]],
-    [L('Hız & Çeviklik','Speed & Agility'),changes[2],[
-      ['5 m · 20 m',pair('five','twenty','s')],[L('505 sol · sağ','505 left · right'),pair('left','right','s')],['505 − 10 m',fmtV(val('cod'),'s')]]],
-    [L('Aerobik','Aerobic'),changes[5],[
-      ['90% VIFT',fmtV(vift&&vift*.9,'km/h')],['15 s · 90% VIFT',fmtV(vift&&vift*.9/3.6*15,'m')]]],
-    [move.label,changes[6],[['OHS',fmtV(val('ohs'),'/3')],[L('ASLR sol · sağ','ASLR left · right'),pair('aslrleft','aslrright','')],[L('Ayak bileği DF sol · sağ','Ankle DF left · right'),pair('ankleleft','ankleright','°')]]]
-  ];
-  const context=[
-    tier.gecerli&&L('Kademe T','Tier T')+tier.gecerli,
-    ...(tier.zayif_halka||[]),...restrictions,...pain,...active,
-    ...priorities.map(p=>L('Öncelik · ','Priority · ')+p)
-  ].filter(Boolean);
-  const summary=(key,title,main,sub)=><div className={'arp-tile '+key}><small>{title}</small><strong>{main}</strong><span>{sub}</span></div>;
-  const insufficient=L('Karşılaştırma için veri yetersiz','Insufficient comparison data');
-  const lastDate=Object.values(h).map(s=>s.at(-1).date).sort().at(-1);
-  const goals={
-    relative:L('Alt vücut kuvveti','Lower-body strength'),squat:L('Alt vücut kuvveti','Lower-body strength'),
-    rsi:L('Kısa temaslı sıçrama tekniği','Short-contact jump technique'),
-    eur:L('Karşı hareketli sıçrama tekniği','Countermovement jump technique'),
-    ten:L('Çıkış ve ilk adımlar','Starts and first steps'),split:L('Sprintte hızlanmayı sürdürme','Continued sprint acceleration'),
-    best:L('Frenleme ve dönüş tekniği','Braking and turning technique'),cod:L('Frenleme ve dönüş tekniği','Braking and turning technique'),
-    vift:L('Aerobik kapasite','Aerobic capacity'),fms:L('Hareket taramasını gözden geçir','Review movement screening')
-  };
-  const target=priorities.join(' · ')||(weak&&goals[weak.id]);
+function AthleticReport({ath,athletes}){
+  const ref=fmt(today),[group,setGroup]=useState('team'),[open,setOpen]=useState('');
+  const own=useMemo(()=>arpHistory(ath,ref),[ath.tests,ref]);
+  const phv=phvLabel(ath);
+  const mates=useMemo(()=>(athletes||[]).filter(a=>a.id!==ath.id).map(a=>({position:a.position,maturity:phvLabel(a)?.status.id,h:arpHistory(a,ref)})),[athletes,ath.id,ref]);
+  const mine={position:ath.position,maturity:phv?.status.id};
+  const active=group!=='team'&&!mine[group]?'team':group;
+  const peers=mates.filter(a=>active==='team'||a[active]===mine[active]);
+  const groups=ARP_GROUPS.map(g=>({...g,rows:g.items.filter(m=>own[m.id]).map(m=>
+    arpRow(m,own[m.id],peers.map(p=>p.h[m.id]?.at(-1)?.v).filter(Number.isFinite),ref))}));
+  const rows=groups.flatMap(g=>g.rows),sum=arpSummary(rows);
+  const missing=ARP_GROUPS.flatMap(g=>g.items).filter(m=>!own[m.id]).map(m=>L(m.tr,m.en));
+  const lastDate=rows.map(r=>r.last.date).sort().at(-1);
+  const tr=REPORT_LANG==='tr',{w,ws,h:height}=athProfileBasics(ath),note=athPainNote(ath,ref);
+  const basics=[height&&L('Boy ','Height ')+arpNum(height.v)+' cm',w&&L('Kilo ','Weight ')+arpNum(w.v)+' kg',
+    ws&&L('Kanat açıklığı ','Wingspan ')+arpNum(ws.v)+' cm',phv&&L(phv.status.tr,phv.status.en)].filter(Boolean);
+  const pains=[...new Set(athPainReports(ath,ref).map(p=>ctLabelIn(p.tag,tr)))];
+  const alerts=[
+    (pains.length||note?.text)&&L('Ağrı bildirimi: ','Pain report: ')+(pains.join(', ')||note.text),
+    diInjury(ath,ref).any_active&&L('Etkin sakatlık: ','Active injury: ')+diInjury(ath,ref).active.map(i=>i.region||i.type||L('bölge yazılmamış','no region given')).join(', '),
+    (ath.constraintTags||[]).length>0&&L('Koç kısıtı: ','Coach restriction: ')+ath.constraintTags.map(id=>ctLabelIn(id,tr)).join(', ')].filter(Boolean);
+  const tabs=[['team',L('Takım','Team')],['position',L('Pozisyon','Position')],['maturity',L('Olgunlaşma','Maturity')]];
+  const vs={team:L('Takıma göre','Versus team'),position:L('Pozisyona göre','Versus position'),maturity:L('Olgunluğa göre','Versus maturity')}[active];
+  const none=L('Karşılaştırma için yeterli sporcu yok','Not enough athletes to compare');
+  const box=(tone,title,r,sub,empty)=><div className={'arp-box '+tone}><small><i/>{title}</small><strong>{r?L(r.m.tr,r.m.en):empty}</strong>{r&&<span>{sub(r)}</span>}</div>;
+  const avg=r=>arpFmt(r.last.v,r.m.u)+L(', grup ortalaması ',', group average ')+arpFmt(+r.mean.toFixed(2),r.m.u);
+  const section=g=>g.rows.length>0&&<section key={g.id}>
+    <div className="arp-gh"><h3>{L(g.tr,g.en)}</h3><span>{L('Sonuç','Result')}</span><span>{g.id==='move'?L('Durum','Status'):vs}</span><span>{L('Önceki teste göre','Since previous')}</span></div>
+    <div className="arp-rows">{g.rows.map(r=><ArpRow key={r.m.id} r={r} open={open===r.m.id} onToggle={()=>setOpen(open===r.m.id?'':r.m.id)}/>)}</div>
+  </section>;
   return <div className="arp">
     <div className="arp-top">
-      <section><div className="arp-head"><b>{L('Koç Özeti','Coach Summary')}</b><span>{groups.find(g=>g[0]===group)[1]} · {lastDate?fd(lastDate):L('Test kaydı yok','No tests')}</span></div>
-        <div className="arp-duo">
-          {summary('low',L('Limitleyici faktör','Limiting factor'),weak?.label||(scored.length?L('Belirgin zayıflık yok','No clear weakness'):insufficient),
-            weak?fmtV(weak.last.v,weak.unit)+' · z '+arpNum(weak.z,true)+' · '+fd(weak.last.date):L('Ölçülen nitelikler arasındaki en düşük z-skoru','Lowest measured z-score'))}
-          {summary('focus',L('Öncelikli hedef','Priority goal'),target||L('Öncelik seçilmedi','No priority selected'),
-            priorities.length?L('Koçun yüksek öncelik verdiği nitelikler','High priorities set by coach'):weak?L('Karşılaştırmaya göre öneri','Suggested from comparison'):L('Aşağıdan gelişim önceliği seçilebilir.','Select development priorities below.'))}
-          {summary('good',L('Güçlü yanlar','Strengths'),strong.map(r=>r.label+' '+arpNum(r.z,true)).join(' · ')||(scored.length?L('Eşik üstü sonuç yok','None above threshold'):insufficient),L('Seçili grupta z ≥ +0,5','Selected group z ≥ +0.5'))}
-          {summary('warn',L('Dikkat','Watch'),caution.join(' · ')||L('Kayıtlı uyarı yok','No recorded flags'),L('Ağrı bildirimleri, sakatlık ve tarama bulguları','Pain reports, injury and screening findings'))}
-        </div>
-      </section>
-      <section><div className="arp-head"><b>{L('Antropometri','Anthropometry')}</b></div>
-        <div className="arp-duo">{[[L('Boy','Height'),height,'cm'],[L('Kanat açıklığı','Wingspan'),ws,'cm'],[L('Kilo','Weight'),w,'kg'],[L('Yağ oranı','Body fat'),bf,'%']].map(([k,x,u])=>
-          <div className="arp-tile" key={k} title={x?.date?fd(x.date):''}><small>{k}</small><strong>{fmtV(x?.v,u)}</strong></div>)}</div>
-        {line('Ape index',ws&&height?arpNum(ws.v-height.v,true)+' cm':'—')}
-        {line(L('Boy uzama hızı','Growth velocity'),fmtV(growth?.cmPerYear,L('cm/yıl','cm/yr')))}
-      </section>
+      <div><b>{L('Atletik Profil','Athletic Profile')}</b><small>{lastDate?L('Son test ','Last test ')+fdL(lastDate):L('Test kaydı yok','No tests')}</small></div>
+      <div className="arp-tabs">{tabs.map(([id,label])=><button key={id} type="button" aria-pressed={id===active} disabled={id!=='team'&&!mine[id]} onClick={()=>setGroup(id)}>{label}</button>)}</div>
     </div>
-    <section>
-      <div className="arp-head"><b>{L('Atletik Parmak İzi','Athletic Fingerprint')}</b>
-        <div className="arp-tabs">{groups.map(([id,label])=><button key={id} type="button" aria-pressed={id===group} disabled={id!=='team'&&!pool[0][id]} onClick={()=>setGroup(id)}>{label}</button>)}</div>
+    {basics.length>0&&<div className="arp-meta">{basics.join(' · ')}</div>}
+    {alerts.map(a=><div className="arp-alert" key={a}>{a}</div>)}
+    {rows.length>0?<>
+      <div className="arp-sum">
+        {box('good',L('En güçlü yanı','Strongest'),sum.best,avg,sum.compared?L('Öne çıkan yok','Nothing stands out'):none)}
+        {box('low',L('En zayıf yanı','Weakest'),sum.worst,avg,sum.compared?L('Belirgin zayıflık yok','No clear weakness'):none)}
+        {box('move',L('En belirgin değişim','Biggest change'),sum.moved,r=>r.change.text+', '+r.change.word,L('Belirgin değişim yok','No clear change'))}
       </div>
-      <div className="arp-fingerprint">
-        <div className="arp-radar"><ArpRadar rows={rows}/><span>{ath.name} · {L('Kesikli çizgi grup ortalamasıdır (z = 0).','Dashed line shows the group mean (z = 0).')}</span></div>
-        <div>
-          <div className="arp-axis"><span>{L('Nitelik','Quality')}</span><span>{L('Değer','Value')}</span><span>−2　　 0　　 +2</span><span>z</span><span>{L('Durum','Status')}</span></div>
-          {rows.map(r=><div key={r.id} className={'arp-axis '+tone(r.z)}>
-            <b>{r.label}</b><span>{fmtV(r.last?.v,r.unit)}<small>n = {r.n}{r.last?' · '+fd(r.last.date):''}</small></span>
-            <div className="arp-bar">{r.z!=null&&<i style={{width:Math.min(50,Math.abs(r.z)*25)+'%',[r.z<0?'right':'left']:'50%'}}/>}</div>
-            <b>{arpNum(r.z,true)}</b><em>{r.last?tag(r.z):'—'}</em>
-          </div>)}
-          <p>{L('Her testin son sonucu kullanılır. Sürelerde düşük değer daha iyidir. En az 3 farklı sporcu ve değişken sonuçlar gerekir. |z| ≥ 0,5 güçlü veya zayıf olarak gösterilir.',
-            'Latest result per test. Lower times score higher. Requires at least 3 athletes and nonzero variance. |z| ≥ 0.5 marks strengths or weaknesses.')}</p>
-        </div>
-      </div>
-    </section>
-    <div className="arp-cards">{cards.map(([title,r,lines],i)=><section key={title}>
-      <div className="arp-head"><b>{title}</b></div>
-      <div className={'arp-tile '+tone(r.z)}>
-        <small>{r.label} · {r.last?tag(r.z):L('Veri yok','No data')}</small>
-        <div className="arp-value"><strong>{fmtV(r.last?.v,r.unit)}</strong><ArpTrend series={r.series}/></div>
-        <span>{r.last?fd(r.last.date):'—'} {r.prev?' · Δ '+arpNum(r.delta,true):''}</span>
-      </div>
-      {lines.map(([k,v])=>line(k,v))}
-      {cardNotes[i]&&<p>{cardNotes[i]}</p>}
-    </section>)}</div>
-    <div className="arp-top">
-      <section><div className="arp-head"><b>{L('Gerçek Değişim','Performance Change')}</b></div>
-        <div className="arp-scroll"><table><thead><tr>{['Test',L('Son','Latest'),L('Önceki','Previous'),'Δ','SWC',L('Durum','Status'),L('Tarih','Date')].map(k=><th key={k}>{k}</th>)}</tr></thead>
-          <tbody>{changes.filter(r=>r.last).map(r=>{
-            const d=r.delta,valid=d!=null&&r.swc!=null;
-            const beyond=valid&&Math.abs(d)>r.swc+1e-8;
-            const up=r.lower?d<0:d>0;
-            return <tr key={r.id}><td>{r.label} {r.unit}</td><td>{arpNum(r.last.v)}</td><td>{arpNum(r.prev?.v)}</td>
-              <td>{arpNum(d,true)}</td><td>{arpNum(r.swc)}</td>
-              <td><em className={beyond?(up?'good':'low'):''}>{!valid?'—':beyond?(up?L('İyileşme ↑','Improved ↑'):L('Düşüş ↓','Declined ↓')):L('Eşik içinde','Within SWC')}</em></td>
-              <td>{fd(r.last.date)}</td></tr>;
-          })}{!changes.some(r=>r.last)&&<tr><td colSpan={7}>{L('Karşılaştırılacak test kaydı yok.','No tests for comparison.')}</td></tr>}</tbody></table></div>
-        <p>{L('SWC seçili grubun standart sapmasının %20’sidir. Oklar performans yönünü gösterir. Ölçüm hatası bilinmediğinden eşik aşımı tek başına kesin değişim göstermez.',
-          'SWC is 20% of the selected group standard deviation. Arrows show performance direction. Without measurement error, crossing SWC alone cannot establish real change.')}</p>
-      </section>
-      <section><div className="arp-head"><b>{L('Bağlam & Kısıtlar','Context & Constraints')}</b></div>
-        {line(L('Olgunlaşma tahmini','Estimated maturity'),maturity)}
-        {line(L('Ağrı bildirimi','Reported pain'),pain.join(', ')||note?.text||'—')}
-        {line(L('Son sakatlık','Latest injury'),injury?[injury.location,injury.type,injury.date&&fd(injury.date)].filter(Boolean).join(' · '):'—')}
-        {line(L('Geçerli kademe','Effective tier'),tier.gecerli?'T'+tier.gecerli:'—')}
-        {line('CMJ',h.cmj?fd(h.cmj.at(-1).date):'—')}
-        {line('30-15 IFT',aerobic.last?fd(aerobic.last.date):'—')}
-      </section>
-    </div>
-    <section><div className="arp-head"><b>{L('Program Motoruna Giden Profil','Programme Engine Profile')}</b></div>
-      <div className="arp-tags">{context.length?[...new Set(context)].map(t=><em key={t}>{t}</em>):L('Henüz kademe, kısıt veya yüksek öncelik kaydı yok.','No tier, constraints or high priorities recorded.')}</div>
-    </section>
+      <div className="arp-grid"><div>{groups.slice(0,2).map(section)}</div><div>{groups.slice(2).map(section)}</div></div>
+      <div className="arp-foot">
+        {missing.length>0&&<span>{L('Yapılmamış testler: ','Tests not taken: ')}{missing.join(', ')}</span>}
+        <span>{L('Bir teste tıklayınca geçmişi ve ne ölçtüğü açılır. "Belirsiz", farkın gerçek değişim denemeyecek kadar küçük olduğunu gösterir.','Tap a test for its history and what it measures. "Unclear" means the difference is too small to call a real change.')}</span>
+      </div></>
+      :<div className="arp-foot"><span>{L('Testler Test ve Değerlendirme ekranından girilir; ilk testten sonra sonuçlar burada görünür.','Tests are entered on the Testing & Assessment screen; results appear here after the first test.')}</span></div>}
   </div>;
 }
 /* ═══ ATHLETE PROFILE (Athlete Training Profile) — the tab beside Profile ═══
@@ -39457,7 +39425,7 @@ function TrainingProfileTab({ath,athletes,updAth,exercises}){
     save({qualities:{}});
   };
   return(<div className="atp-wrap">
-    <AthleticReport ath={ath} athletes={athletes} qualities={tp.qualities}/>
+    <AthleticReport ath={ath} athletes={athletes}/>
     <details className="arp-more"><summary>{L("Tüm test sonuçları","All test results")}</summary><AtpTestStrip ath={ath}/></details>
     <FvSummaryCard ath={ath}/>
     <AtpProfile q={tp.qualities} onSet={setQ} onClear={clearQ}/>

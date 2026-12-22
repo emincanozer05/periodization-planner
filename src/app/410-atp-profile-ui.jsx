@@ -333,7 +333,7 @@ function TrainingProfileTab({ath,athletes,updAth,exercises}){
     save({qualities:{}});
   };
   return(<div className="atp-wrap">
-    <AthleticReport ath={ath} athletes={athletes} qualities={tp.qualities}/>
+    <AthleticReport ath={ath} athletes={athletes}/>
     <details className="arp-more"><summary>{L("Tüm test sonuçları","All test results")}</summary><AtpTestStrip ath={ath}/></details>
     <FvSummaryCard ath={ath}/>
     <AtpProfile q={tp.qualities} onSet={setQ} onClear={clearQ}/>
