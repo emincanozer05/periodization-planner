@@ -245,13 +245,27 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   const weekEnd=addD(weekStart,6);
   const dayCells=[];for(let i=0;i<7;i++)dayCells.push(addD(weekStart,i));
   const setWeek=d=>{const n=addD(weekStart,d*7);setSelected({year:n.getFullYear(),month:n.getMonth()+1,date:fmt(n)});};
-  const[drawerSes,setDrawerSes]=useState(null);
-  const[drawerDate,setDrawerDate]=useState(null);
+  /* TEK PENCERE. Bir günün her şeyi burada: `win` hangi günün, hangi seansının açık olduğunu
+     ve seans ekleme şeridinin açık olup olmadığını tutar. Seansın kendisi kopyalanmaz, her
+     çizimde `days`ten okunur: egzersiz satırları, saat, katılımcılar aynı kayda yazar ve başka
+     bir cihazdan gelen değişiklik eski bir kopyayla ezilmez. */
+  const[win,setWin]=useState(null);              // {date,id,add}
+  const[winOut,setWinOut]=useState(false);       // kapanış animasyonu sürüyor
+  const winTimer=useRef(null);
+  const winDate=win?win.date:null;
+  const winDay=winDate?(days[winDate]||EDAY(winDate)):null;
+  const winList=(winDay&&winDay.sessions)||[];
+  const drawerSes=win?(winList.find(x=>x.id===win.id)||winList[0]||null):null;
+  const winAdd=!!win&&(win.add||!drawerSes);
+  const openWin=(date,id,add)=>{clearTimeout(winTimer.current);setWinOut(false);setWin({date,id:id||null,add:!!add});};
+  const closeWin=()=>{
+    clearTimeout(winTimer.current);
+    if(inline||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches)){setWin(null);return;}
+    setWinOut(true);
+    winTimer.current=setTimeout(()=>{setWin(null);setWinOut(false);},170);
+  };
+  useEffect(()=>()=>clearTimeout(winTimer.current),[]);
   const[rpeOpen,setRpeOpen]=useState(false);
-  const[editDate,setEditDate]=useState(null);
-  /* The session card the editor was opened from — what "Back" returns to. Only the id is
-     kept, so the panel that reopens reads the session as it stands after the edit. */
-  const[editFrom,setEditFrom]=useState(null);
   const[monthRef,setMonthRef]=useState(()=>parseD(selected.date));
   /* single calendar: 'week' (rich strip) | 'month' (grid). The last one picked is kept on this
      device, so a coach who plans by the month opens the calendar on the month. */
@@ -274,9 +288,9 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   /* A re-render in the middle of the animation must not take the class away and cut it short:
      a new session stays "new" for the length of its entrance. */
   const newSesAt=useRef(new Map());
-  /* While the day's editor or a session panel is open, the week sits behind it: a session
+  /* While the session window is open, the week sits behind it: a session
      added there waits folded (`wt-pend`) and grows in once the panel closes, where it is seen. */
-  const holdNew=!!(editDate||drawerSes);
+  const holdNew=!!win;
   useEffect(()=>{if(holdNew||calMode!=='week')return;const ids=new Set();for(let i=0;i<7;i++)((days[fmt(addD(weekStart,i))]||{}).sessions||[]).forEach(x=>ids.add(x.id));
     const prev=seenSes.current,now=Date.now();
     if(prev&&prev.wk===wkKey)ids.forEach(id=>{if(!prev.ids.has(id))newSesAt.current.set(id,now+900);});
@@ -301,7 +315,6 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
      Team Load Trend reads — so the "Daily" figure under a week column is the same
      number that day's bar shows in the trend chart, by construction. */
   const teamDaily=useMemo(()=>teamDailyLoadMap(days,teamMode?athletes:null),[days,athletes,teamMode]);
-  const edDay=editDate?(days[editDate]||EDAY(editDate)):null;
   /* One place to mirror a day's team sessions onto the athletes who carry them. The
      roster is written back only when the mirror actually moved — an edit that leaves every
      athlete's copy identical must not push a new roster through the app and the cloud. */
@@ -318,30 +331,17 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(teamMode&&newS!==oldS){saveDays(nd);syncAths(dateK,oldS,newS);}
     else saveDays(nd);
   };
-  const edAdd=p=>svDay(editDate,{sessions:[...(edDay.sessions||[]),SESS(p)]});
-  const edPaste=row=>svDay(editDate,{sessions:[...(edDay.sessions||[]),pbToSession(row)]});
-  const edUpd=(sid,ns)=>svDay(editDate,{sessions:edDay.sessions.map(s=>s.id===sid?ns:s)});
-  const edDel=sid=>svDay(editDate,{sessions:edDay.sessions.filter(s=>s.id!==sid)});
-  const edDup=sid=>{const o=edDay.sessions.find(s=>s.id===sid);svDay(editDate,{sessions:[...edDay.sessions,{...o,id:uid(),sRPE:'',au:'',athletes:[],sourceId:null,blocks:(o.blocks||[]).map(b=>({...b,id:uid(),athletes:[],exercises:(b.exercises||[]).map(e=>({...e}))}))}]});};
-  const edMv=(sid,dir)=>{const a=[...edDay.sessions];const i=a.findIndex(s=>s.id===sid);const j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];svDay(editDate,{sessions:a});};
-  const edCopyYesterday=()=>{const yk=fmt(addD(parseD(editDate),-1));const y=days[yk];if(!y?.sessions?.length){alert('No sessions on the previous day');return;}
-    svDay(editDate,{sessions:[...(edDay.sessions||[]),...y.sessions.map(s=>({...s,id:uid(),sRPE:'',au:'',athletes:[],sourceId:null,blocks:(s.blocks||[]).map(b=>({...b,id:uid(),athletes:[],exercises:(b.exercises||[]).map(e=>({...e}))}))}))]});};
-  const openEdit=k=>{if(canEdit){setEditFrom(drawerSes?{id:drawerSes.id,date:drawerDate||k}:null);setDrawerSes(null);setEditDate(k);}else goDayView(k);};
-  /* Back out of the plan and onto the session panel it was opened from — the one with the
-     movements, the meta tiles and the block list. Straight from the calendar's "+" (no panel
-     behind it), it opens the day's first session instead, and it is not offered at all on a
-     day with nothing on it yet. */
-  const editBackSes=()=>{
-    if(!editDate)return null;
-    const list=((days[(editFrom&&editFrom.date)||editDate]||{}).sessions)||[];
-    return (editFrom&&list.find(x=>x.id===editFrom.id))||((days[editDate]||{}).sessions||[])[0]||null;
+  /* Yeni seans hemen açılır: eklenen seansın sekmesi seçilir, ekleme şeridi kapanır. */
+  const winPush=ns=>{svDay(winDate,{sessions:[...winList,ns]});setWin({date:winDate,id:ns.id,add:false});};
+  const winPut=(sid,ns)=>svDay(winDate,{sessions:winList.map(s=>s.id===sid?ns:s)});
+  const winDel=sid=>{
+    const i=winList.findIndex(s=>s.id===sid);const next=winList[i+1]||winList[i-1]||null;
+    svDay(winDate,{sessions:winList.filter(s=>s.id!==sid)});
+    setWin({date:winDate,id:next?next.id:null,add:false});
   };
-  const goBackFromEdit=()=>{
-    const dk=(editFrom&&editFrom.date)||editDate;
-    const ses=editBackSes();
-    setEditDate(null);setEditFrom(null);
-    if(ses){setDrawerSes(ses);setDrawerDate(dk);}
-  };
+  const winMv=(sid,dir)=>{const a=[...winList];const i=a.findIndex(s=>s.id===sid);const j=i+dir;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];svDay(winDate,{sessions:a});};
+  /* Takvimin "+"sı ekleme şeridi açık gelir; ay görünümünde güne tıklamak ilk seansı açar. */
+  const openDay=(k,add)=>{if(canEdit)openWin(k,null,add);else goDayView(k);};
   /* Paste the copied training onto a day — here it lands on THIS calendar, which on an
      athlete's card is that athlete's own, so a program written for one player reaches
      another without being typed again. It is added to the day, never over what is there. */
@@ -351,30 +351,39 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     const d0=days[k]||EDAY(k);
     svDay(k,{sessions:[...(d0.sessions||[]),sessionFromClipboard(clip)]});
   };
-  /* Inline mode renders the two panels where the calendar sits, so they need no scrim
-     and no portal — and the panel that just opened is scrolled to, because in place it
-     can land below the fold of the card it belongs to. */
+  /* Inline mode renders the window where the calendar sits, so it needs no scrim and no
+     portal — and once opened it is scrolled to, because in place it can land below the fold
+     of the card it belongs to. */
   const layer=node=>inline?node:ReactDOM.createPortal(node,document.body);
-  /* Inline, an open session or day editor TAKES the calendar's place — the week (or month)
+  /* Inline, the open window TAKES the calendar's place — the week (or month)
      steps aside for it rather than the panel stacking underneath — and closing it
      brings the calendar back. */
-  const inlineOpen=!!(inline&&(drawerSes||editDate));
+  const inlineOpen=!!(inline&&win);
   const inlineRef=useRef(null);
   useEffect(()=>{
     if(!inline||!inlineRef.current)return;
     inlineRef.current.scrollIntoView({behavior:'smooth',block:'nearest'});
-  },[inline,editDate,drawerSes&&drawerSes.id]);
-  // Inline edit of the open drawer session (time / duration / load) without opening
-  // the full editor. Persists to days (and syncs to athletes in team mode).
-  const drwUpd=patch=>{
-    if(!canEdit||!drawerSes)return;
-    const dateK=drawerDate||Object.keys(days).find(k=>(days[k].sessions||[]).some(x=>x.id===drawerSes.id));
-    if(!dateK)return;
-    const ns={...drawerSes,...patch};
-    const d0=days[dateK]||EDAY(dateK);const oldS=d0.sessions||[];const newS=oldS.map(s=>s.id===drawerSes.id?ns:s);
-    const nd={...days,[dateK]:{...d0,sessions:newS,date:dateK}};
-    if(teamMode){saveDays(nd);syncAths(dateK,oldS,newS);}else saveDays(nd);
-    setDrawerSes(ns);
+  },[inline,winDate,drawerSes&&drawerSes.id]);
+  // Every field of the open session writes through here: saved to `days` (and mirrored onto
+  // the athletes in team mode).
+  const drwUpd=patch=>{if(canEdit&&drawerSes)winPut(drawerSes.id,{...drawerSes,...patch});};
+  /* Penceredeki bölümler (Genel · Sporcular · Program): tıklayınca oraya kayar, kaydırdıkça
+     bulunulan bölüm işaretlenir. */
+  const bodyRef=useRef(null);
+  const[sec,setSec]=useState('genel');
+  useEffect(()=>{setSec('genel');if(bodyRef.current)bodyRef.current.scrollTop=0;},[winDate,drawerSes&&drawerSes.id]);
+  const goSec=id=>{
+    const b=bodyRef.current,el=b&&b.querySelector(`[data-sec="${id}"]`);if(!el)return;
+    const calm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+    el.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});
+  };
+  const onBodyScroll=()=>{
+    const b=bodyRef.current;if(!b)return;
+    const top=b.getBoundingClientRect().top+90;
+    let cur='genel';
+    b.querySelectorAll('[data-sec]').forEach(el=>{if(el.getBoundingClientRect().top<=top)cur=el.dataset.sec;});
+    if(b.scrollTop>0&&b.scrollTop+b.clientHeight>=b.scrollHeight-4)cur='program';
+    if(cur!==sec)setSec(cur);
   };
   /* Renaming from the session panel renames the block heading the editor shows with it
      (the first block's, or the heading of a session with no blocks yet): the card and the
@@ -483,7 +492,6 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(!patch)return;
     const newS=(d0.sessions||[]).map(s=>s.id===drawerSes.id?{...s,...patch}:s);
     saveDays({...days,[dk]:{...d0,sessions:newS,date:dk}});
-    setDrawerSes(s=>s?{...s,...patch}:s);
   };
   /* The ratings arrive from the athletes' own forms, not from this panel, so every session
      on a day someone rated follows them by itself: the coach does not have to open a session
@@ -510,24 +518,14 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(changed)saveDays(nd);
     // eslint-disable-next-line
   },[teamMode,days,athletes]);
-  /* The drawer reads from its own copy of the session, so it follows the load the pass above
-     works out for it — otherwise the open panel would still be showing the AU the session
-     had before its athletes' ratings were counted. */
-  const drwDateKey=drawerDate||(drawerSes?Object.keys(days).find(k=>(days[k].sessions||[]).some(x=>x.id===drawerSes.id)):null);
-  useEffect(()=>{
-    if(!drawerSes||!drwDateKey)return;
-    const live=((days[drwDateKey]||{}).sessions||[]).find(s=>s.id===drawerSes.id);
-    if(!live)return;
-    if(String(live.sRPE??'')===String(drawerSes.sRPE??'')&&String(live.au??'')===String(drawerSes.au??''))return;
-    setDrawerSes(s=>s?{...s,sRPE:live.sRPE,au:live.au,srpeFromManual:live.srpeFromManual}:s);
-  },[days,drwDateKey,drawerSes]);
+  const drwDateKey=winDate;
   // A team practice, a match or a test day opens its own window instead of the exercise one.
   const drwKind=drawerSes?sesKind(drawerSes):'';
   /* `durOverride` is the minutes this one athlete was actually on for — a match, where
      the load is RPE × their own minutes rather than × the length of the game. */
   const setAthRPE=(athId,rpeRaw,durOverride)=>{
     if(!teamMode||!drawerSes)return;
-    const dk=drawerDate||Object.keys(days).find(k=>(days[k].sessions||[]).some(x=>x.id===drawerSes.id));
+    const dk=winDate;
     if(!dk)return;
     const dur=Number(durOverride)||Number(drawerSes.duration)||0;
     const slot=rpeCatOf(drawerSes);
@@ -551,11 +549,10 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   // persist the choice on the session, and migrate any values already entered.
   const changeRpeCat=cat=>{
     if(!drawerSes)return;
-    const dk=drawerDate||Object.keys(days).find(k=>(days[k].sessions||[]).some(x=>x.id===drawerSes.id));
+    const dk=winDate;
     if(dk){const d0=days[dk]||EDAY(dk);
       const newS=(d0.sessions||[]).map(s=>s.id===drawerSes.id?{...s,rpeCat:cat}:s);
       saveDays({...days,[dk]:{...d0,sessions:newS,date:dk}});}
-    setDrawerSes(s=>s?{...s,rpeCat:cat}:s);
     if(!teamMode)return;
     const dur=Number(drawerSes.duration)||0;
     saveAthletes(athletes.map(a=>{
@@ -615,7 +612,6 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     const oldS=day.sessions;const newS=oldS.map(s=>s.id===sid?{...s,color:c}:s);
     const nd={...days,[dateK]:{...day,sessions:newS,date:dateK}};
     if(teamMode){saveDays(nd);syncAths(dateK,oldS,newS);}else saveDays(nd);
-    if(drawerSes&&drawerSes.id===sid)setDrawerSes(x=>x&&{...x,color:c});
   };
   const colorMenuSes=colorMenu&&(days[colorMenu.dateK]?.sessions||[]).find(s=>s.id===colorMenu.sid);
   const delSession=(dateK,sid)=>{
@@ -696,11 +692,11 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     for(let d=1;d<=dim;d++)a.push({d:new Date(yr,mo,d),out:false});
     while(a.length%7!==0){const l=a[a.length-1].d;a.push({d:new Date(l.getFullYear(),l.getMonth(),l.getDate()+1),out:true});}
     return a;})();
-  const pickMonth=k=>{const n=parseD(k);setSelected({year:n.getFullYear(),month:n.getMonth()+1,date:k});openEdit(k);};
+  const pickMonth=k=>{const n=parseD(k);setSelected({year:n.getFullYear(),month:n.getMonth()+1,date:k});openDay(k);};
   const monthLoad=useMemo(()=>calMode==='month'?monthFocusLoad(days,yr,mo):null,[calMode,days,yr,mo]);
   /* Whose load the training table's "Haftalık Yük Dağılımı" opens: this calendar's own days
      (the athlete's, or the team's), around the day being written. */
-  const loadCtx=useMemo(()=>({days,name:labelOwner||'',date:editDate||selected.date}),[days,labelOwner,editDate,selected.date]);
+  const loadCtx=useMemo(()=>({days,name:labelOwner||'',date:winDate||selected.date}),[days,labelOwner,winDate,selected.date]);
   return(<PlanLoadCtx.Provider value={loadCtx}>
   {/* Controls only. The screen is named once, by the masthead above it — the calendar
       used to title itself as well, so the tab opened with the word "Calendar" twice. */}
@@ -834,7 +830,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
                   session view's "Copy the Training". */}
               {canEdit&&sesClip&&<button className="add paste" onClick={e=>{e.stopPropagation();pasteSession(k);}}
                 title={`Yapıştır: ${sesClip.name||'Antrenman'}`}>📋</button>}
-              <button className="add" onClick={e=>{e.stopPropagation();openEdit(k);}} title={L('Antrenman ekle / planla','Add / plan training')}>+</button>
+              <button className="add" onClick={e=>{e.stopPropagation();openDay(k,true);}} title={L('Antrenman ekle / planla','Add / plan training')}>+</button>
             </span>
           </div>
           {/* Team averages for the day, right under the date: session RPE (0–10) and
@@ -883,7 +879,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               onDragEnd={()=>{setDragInfo(null);setDragOverDate(null);}}
               onMouseEnter={sesTip?(ev=>showTip(ev,s)):undefined} onMouseLeave={sesTip?(()=>setTipBox(null)):undefined}
               onContextMenu={canEdit?(e=>openColorMenu(e,k,s)):undefined}
-              onClick={()=>{setDrawerSes(s);setDrawerDate(k);}}>
+              onClick={()=>openWin(k,s.id)}>
               {canEdit&&<div className="wt-act" onClick={e=>e.stopPropagation()}>
                 <button title={L('Çoğalt','Duplicate')} onClick={e=>{e.stopPropagation();dupSession(k,s.id);}}>⎘</button>
                 <button title={L('Sil','Delete')} className="del" onClick={e=>{e.stopPropagation();if(confirm(L('Bu seans silinsin mi?','Delete this session?')))delSession(k,s.id);}}>✕</button>
@@ -983,56 +979,58 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     {colorMenu&&colorMenuSes&&<CardColorMenu x={colorMenu.x} y={colorMenu.y} value={colorMenuSes.color||''}
       auto={sesTypeColor(colorMenuSes)} title={colorMenuSes.name||''} onClose={closeColorMenu}
       onPick={c=>setSesColor(colorMenu.dateK,colorMenu.sid,c)}/>}
-    {drawerSes&&layer((<>
-      {!inline&&<div className="dw-scrim" onClick={()=>setDrawerSes(null)}/>}
-      <aside className={'dw'+(inline?' inline':'')} ref={inline?inlineRef:null}>
+    {win&&layer((<>
+      {!inline&&<div className={'dw-scrim'+(winOut?' out':'')} onClick={closeWin}/>}
+      <aside className={'dw dwx'+(drawerSes?'':' empty')+(inline?' inline':'')+(winOut?' out':'')} ref={inline?inlineRef:null}
+        style={drawerSes?{'--sc':sesCardColor(drawerSes)||MT_TILE_DEF}:undefined}>
         <div className="dw-h">
           <div style={{flex:1,minWidth:0}}>
             {/* The title is the session's name as the calendar shows it — editable in
                 place, saved like the other fields here. */}
-            {canEdit
+            {!drawerSes?<div className="ti">{L('Antrenman Planı','Training Plan')}</div>
+              :canEdit
               ?<input className="ti dw-ti-in" value={drawerSes.name||''} placeholder={L('Seans adı','Session name')} onChange={e=>drwRename(e.target.value)} title={L('Seans adını değiştir','Rename the session')}/>
               :<div className="ti">{drawerSes.name}</div>}
-            <div className="su">{canEdit
+            <div className="su">{!drawerSes?fdLong(winDate):canEdit
               /* The type can be changed after the fact — a session added as a team
                  practice by mistake turns back into Kuvvet & Güç here. */
-              ?<><SesTypeSelect session={drawerSes} onPick={ns=>drwUpd(ns)} className="dw-type"/> · {fdLong(drwDateKey)}</>
-              :(drwKind?`${sesKindName(drwKind)} · ${fdLong(drwDateKey)}`:drawerSes.purpose)}</div>
+              ?<><SesTypeSelect session={drawerSes} onPick={ns=>winPut(drawerSes.id,ns)} className="dw-type"/> · {fdLong(winDate)}</>
+              :`${drwKind?sesKindName(drwKind):drawerSes.purpose||''} · ${fdLong(winDate)}`}</div>
           </div>
-          {/* No assignment button here any more. Assigning is a per-BLOCK decision — the
-              guards and the forwards get different work on the same day — and this one
-              could only speak for the whole session, so it fought the buttons in the
-              editor that do the real job. ✎ Edit is one press away from them. */}
-          {/* A match is written in full in this window, so it has no Edit button. */}
-          {drwKind!=='match'&&<button className="btn sm white" style={{marginRight:8}} onClick={()=>openEdit(drawerDate||Object.keys(days).find(k=>(days[k].sessions||[]).some(x=>x.id===drawerSes.id)))}>✎ {L('Düzenle','Edit')}</button>}
-          <button className="x" onClick={()=>setDrawerSes(null)}>×</button>
+          <button className="x" onClick={closeWin} aria-label={L('Kapat','Close')}>×</button>
         </div>
-        {/* The exercises take the left of the drawer — they are what the session IS — and
-            what it trains is summarised down the right, where it can be read against
-            them. */}
-        {drwKind?<div className="dw-layout">
-          <div className="dw-b">
-            <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:8,flexWrap:'wrap'}}>
-              <button className={'btn sm'+(copied?' outline':' sec')}
-                onClick={()=>{copySessionToClipboard(drawerSes);setCopied(true);}}
-                title={L('Panoya kopyalanır — başka bir günün başlığındaki 📋 ile yapıştır','Copied to the clipboard — paste it with the 📋 on any day header')}>
-                {copied?L('✓ Kopyalandı','✓ Copied'):L('Kopyala','Copy')}</button>
-            </div>
-            <SesKindForm session={drawerSes} dateKey={drwDateKey} onPatch={drwUpd} readOnly={!canEdit}
-              roster={teamMode?athletes:undefined} teamName={labelOwner||setup?.teamName||''}
-              rpe={teamMode?{get:a=>athRPEFor(a,drawerSes,drwDateKey),set:canEdit?setAthRPE:null}:null}/>
-            <div style={{marginTop:18,display:'flex',gap:8,justifyContent:'flex-end'}}>
-              <button className="btn sec sm" onClick={()=>setDrawerSes(null)}>{L('Kapat','Close')}</button>
-            </div>
+        {/* Günün seansları: her biri kendi kart renginde bir kutucuk, açık olan limon. Yanında
+            seans ekleme; sağda açık seansın bölümleri. */}
+        {drawerSes&&<div className="dwx-bar">
+          <div className="dwx-days" role="tablist" aria-label={L('Günün seansları','Sessions of the day')}>
+            {winList.map((s,i)=>{
+              const on=!!drawerSes&&s.id===drawerSes.id;
+              return(<div key={s.id} className={'dwx-ses'+(on?' on':'')} style={{'--tc':sesCardColor(s)||MT_TILE_DEF}}>
+                {on&&canEdit&&winList.length>1&&<button type="button" className="mv" disabled={i===0} onClick={()=>winMv(s.id,-1)}
+                  title={L('Seansı öne al','Move the session earlier')} aria-label={L('Seansı öne al','Move the session earlier')}>‹</button>}
+                <button type="button" role="tab" aria-selected={on} className="nm" onClick={()=>setWin({date:winDate,id:s.id,add:false})}>
+                  <em>{s.time||'—'}</em><b>{s.name||L('Seans','Session')}</b></button>
+                {on&&canEdit&&winList.length>1&&<button type="button" className="mv" disabled={i===winList.length-1} onClick={()=>winMv(s.id,1)}
+                  title={L('Seansı sona al','Move the session later')} aria-label={L('Seansı sona al','Move the session later')}>›</button>}
+              </div>);})}
+            {canEdit&&<button type="button" className={'dwx-add'+(winAdd?' on':'')} aria-expanded={winAdd}
+              onClick={()=>setWin({date:winDate,id:drawerSes.id,add:!winAdd})}><i aria-hidden="true">+</i>{L('Seans Ekle','Add Session')}</button>}
           </div>
-        </div>
-        :<div className="dw-layout">
+          {drawerSes&&!drwKind&&<div className="dwx-secs">
+            {[['genel',L('Genel','Overview')],drwPick&&['sporcu',L('Sporcular','Athletes')],['program',L('Program','Programme')]].filter(Boolean)
+              .map(([id,t])=><button key={id} type="button" className={sec===id?'on':''} onClick={()=>goSec(id)}>{t}
+                {id==='program'&&<u>{(drawerSes.blocks||[]).reduce((t,b)=>t+(b.exercises||[]).filter(e=>String(e.name||'').trim()).length,0)}</u>}</button>)}
+          </div>}
+        </div>}
+        {canEdit&&winAdd&&<div className={'dwx-new'+(drawerSes?'':' solo')}>
+          {!drawerSes&&<div className="dwx-new-t">{L('Bu günde henüz seans yok. Türünü seç, aynı pencerede yazmaya başla.','No sessions on this day yet. Pick a type and start writing in this window.')}</div>}
+          <BlockAddBar onAdd={p=>winPush(SESS(p))} onPaste={row=>winPush(pbToSession(row))} athId={(ownerAth||coachAthlete||{}).id}/>
+        </div>}
+        {drawerSes&&<div className="dw-layout dwx-body" key={drawerSes.id} ref={bodyRef} onScroll={onBodyScroll}>
+          <div className="dwx-top" data-sec="genel">
           <div className="dw-b">
-          <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:10,flexWrap:'wrap'}}>
-            {/* Five actions share this row now, so it wraps to a second line on a narrow
-                drawer instead of squashing each label onto two lines. */}
-            <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',justifyContent:'flex-end'}}>
-              {teamMode&&<button className={`btn sm ${rpeOpen?'':'sec'}`} onClick={()=>setRpeOpen(o=>!o)} title={L('Her sporcunun RPE\'si — kendi gönderdikleri değerlendirmeler ve buraya senin gireceklerin; ikisi de profillerine senkronize olur','Each athlete\'s RPE — the ratings they submitted themselves, and anything you enter here; both sync to their profile')}>{L('RPE Değerleri','RPE Values')}</button>}
+            <div className="dwx-acts">
+              {teamMode&&!drwKind&&<button className={`btn sm ${rpeOpen?'':'sec'}`} onClick={()=>setRpeOpen(o=>!o)} title={L('Her sporcunun RPE\'si — kendi gönderdikleri değerlendirmeler ve buraya senin gireceklerin; ikisi de profillerine senkronize olur','Each athlete\'s RPE — the ratings they submitted themselves, and anything you enter here; both sync to their profile')}>{L('RPE Değerleri','RPE Values')}</button>}
               {/* Copy the whole training, to be pasted onto another day or another athlete's
                   calendar: the paste button appears on every day column while something is
                   on the clipboard, in this card and in every other athlete's. */}
@@ -1040,125 +1038,110 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
                 onClick={()=>{copySessionToClipboard(drawerSes);setCopied(true);}}
                 title={L(`"${drawerSes.name||'Antrenman'}" panoya kopyalanır — başka bir sporcunun (ya da günün) takviminde gün başlığındaki 📋 ile yapıştır`,`"${drawerSes.name||'Session'}" is copied to the clipboard — paste it with the 📋 on any day header, on another athlete's calendar or this one`)}>
                 {copied?L('✓ Kopyalandı','✓ Copied'):L('Antrenmanı Kopyala','Copy the Training')}</button>
-              <button className="btn sec sm" onClick={()=>printDayA4(labelOwner||setup?.teamName||'',fdLong(drawerDate||fmt(today)),[drawerSes],{info:athMode?rptAthInfo(ownerAth):undefined})} title={L('Bu seansı yazdır','Print this session')}>⎙ {L('Yazdır','Print')}</button>
-              <button className="btn sec sm" onClick={()=>printDayA4(labelOwner||setup?.teamName||'',fdLong(drawerDate||fmt(today)),[drawerSes],{withImages:true,info:athMode?rptAthInfo(ownerAth):undefined})} title={L('Bu seansı yüklenen egzersiz görselleriyle birlikte yazdır','Print this session including the uploaded exercise images')}>⎙ {L('Görselle Yazdır','Print with Image')}</button>
+              {!drwKind&&<>
+              <button className="btn sec sm" onClick={()=>printDayA4(labelOwner||setup?.teamName||'',fdLong(winDate),[drawerSes],{info:athMode?rptAthInfo(ownerAth):undefined})} title={L('Bu seansı yazdır','Print this session')}>⎙ {L('Yazdır','Print')}</button>
+              <button className="btn sec sm" onClick={()=>printDayA4(labelOwner||setup?.teamName||'',fdLong(winDate),[drawerSes],{withImages:true,info:athMode?rptAthInfo(ownerAth):undefined})} title={L('Bu seansı yüklenen egzersiz görselleriyle birlikte yazdır','Print this session including the uploaded exercise images')}>⎙ {L('Görselle Yazdır','Print with Image')}</button></>}
+              {canEdit&&<button className="btn sec sm dwx-del" title={L('Bu seansı sil','Delete this session')}
+                onClick={()=>{if(confirm(drawerSes.sourceId
+                  ?L('Bu takım-senkronlu seans yalnızca bu sporcudan silinsin mi? (Takım planı değişmez)','Delete this team-synced session from this athlete only? (The team plan is unchanged)')
+                  :L('Seans silinsin mi? Bu, atandığı tüm sporculardan da kaldırılacak.','Delete session? This will also remove it from any athletes it was assigned to.')))winDel(drawerSes.id);}}>✕ {L('Seansı Sil','Delete Session')}</button>}
             </div>
-          </div>
-          {teamMode&&rpeOpen&&(()=>{
-            const list=rpeRoster(drawerSes);
-            const CATS=[['tp','BP'],['sc','S&C'],['game','Match']];
-            const cat=rpeCatOf(drawerSes);
-            const catLbl=(CATS.find(c=>c[0]===cat)||['','S&C'])[1];
-            const dk=drwDateKey;
-            const own=list.filter(a=>athRPEFor(a,drawerSes,dk).fromAthlete).length;
-            return(<div className="dw-rpe">
-              <div className="dw-rpe-h">
-                <span>{L('RPE Değerleri','RPE Values')}</span>
-                <div className="dw-rpe-seg">{CATS.map(([v,lbl])=><button key={v} className={cat===v?'on':''} onClick={()=>changeRpeCat(v)} title={'RPE → '+lbl}>{lbl}</button>)}</div>
-              </div>
-              <div className="dw-rpe-sub">{L(`${list.length} sporcu · ${Number(drawerSes.duration)||0} dk · profilde `,`${list.length} athletes · ${Number(drawerSes.duration)||0} min · saved to `)}<b style={{color:'var(--accent)'}}>{catLbl}</b>{L(' altına kaydedilir','')}{own>0?<> · <b style={{color:'var(--accent)'}}>{own}</b> {L(`tanesi sporcuların kendi ${catLbl} değerlendirmesinden`,`from the athletes' own ${catLbl} rating`)}</>:null}</div>
-              {list.length===0?<div className="dw-empty">{L('Kadroda sporcu yok — Athletes sekmesinden ekle.','No athletes on roster — add them in the Athletes tab.')}</div>:list.map(a=>{
-                /* Their own rating fills the box until the coach types over it, and the row
-                   says so — the number is the athlete's, not something entered for them. */
-                const v=athRPEFor(a,drawerSes,dk);
-                return(<div key={a.id} className={'dw-rpe-row'+(v.fromAthlete?' own':'')}>
-                  <span className="dw-rpe-av">{a.photo?<img src={mediaSrc(a.photo)} alt=""/>:aInit(a.name)}</span>
-                  <span className="dw-rpe-nm">{a.name}</span>
-                  {v.fromAthlete&&<span className="dw-rpe-src" title={L(`${a.name} bu günün formunda ${catLbl} için ${v.rpe} verdi — yük otomatik hesaplandı. Üzerine yazabilirsin.`,`${a.name} submitted ${v.rpe} for ${catLbl} on today's form — load was calculated automatically. You can overwrite it.`)}>{L('sporcu','athlete')}</span>}
-                  <span className="dw-rpe-au">{v.load!==''&&v.load!=null?v.load+' AU':''}</span>
-                  <input type="number" min="0" max="10" step="0.5" className="dw-rpe-in" placeholder="RPE" value={v.rpe} onChange={ev=>setAthRPE(a.id,ev.target.value)}/>
+            {drwKind?<SesKindForm session={drawerSes} dateKey={drwDateKey} onPatch={drwUpd} readOnly={!canEdit}
+              roster={teamMode?athletes:undefined} teamName={labelOwner||setup?.teamName||''}
+              rpe={teamMode?{get:a=>athRPEFor(a,drawerSes,drwDateKey),set:canEdit?setAthRPE:null}:null}/>
+            :<>
+              {teamMode&&rpeOpen&&(()=>{
+                const list=rpeRoster(drawerSes);
+                const CATS=[['tp','BP'],['sc','S&C'],['game','Match']];
+                const cat=rpeCatOf(drawerSes);
+                const catLbl=(CATS.find(c=>c[0]===cat)||['','S&C'])[1];
+                const dk=drwDateKey;
+                const own=list.filter(a=>athRPEFor(a,drawerSes,dk).fromAthlete).length;
+                return(<div className="dw-rpe">
+                  <div className="dw-rpe-h">
+                    <span>{L('RPE Değerleri','RPE Values')}</span>
+                    <div className="dw-rpe-seg">{CATS.map(([v,lbl])=><button key={v} className={cat===v?'on':''} onClick={()=>changeRpeCat(v)} title={'RPE → '+lbl}>{lbl}</button>)}</div>
+                  </div>
+                  <div className="dw-rpe-sub">{L(`${list.length} sporcu · ${Number(drawerSes.duration)||0} dk · profilde `,`${list.length} athletes · ${Number(drawerSes.duration)||0} min · saved to `)}<b style={{color:'var(--accent)'}}>{catLbl}</b>{L(' altına kaydedilir','')}{own>0?<> · <b style={{color:'var(--accent)'}}>{own}</b> {L(`tanesi sporcuların kendi ${catLbl} değerlendirmesinden`,`from the athletes' own ${catLbl} rating`)}</>:null}</div>
+                  {list.length===0?<div className="dw-empty">{L('Kadroda sporcu yok — Athletes sekmesinden ekle.','No athletes on roster — add them in the Athletes tab.')}</div>:list.map(a=>{
+                    /* Their own rating fills the box until the coach types over it, and the row
+                       says so — the number is the athlete's, not something entered for them. */
+                    const v=athRPEFor(a,drawerSes,dk);
+                    return(<div key={a.id} className={'dw-rpe-row'+(v.fromAthlete?' own':'')}>
+                      <span className="dw-rpe-av">{a.photo?<img src={mediaSrc(a.photo)} alt=""/>:aInit(a.name)}</span>
+                      <span className="dw-rpe-nm">{a.name}</span>
+                      {v.fromAthlete&&<span className="dw-rpe-src" title={L(`${a.name} bu günün formunda ${catLbl} için ${v.rpe} verdi — yük otomatik hesaplandı. Üzerine yazabilirsin.`,`${a.name} submitted ${v.rpe} for ${catLbl} on today's form — load was calculated automatically. You can overwrite it.`)}>{L('sporcu','athlete')}</span>}
+                      <span className="dw-rpe-au">{v.load!==''&&v.load!=null?v.load+' AU':''}</span>
+                      <input type="number" min="0" max="10" step="0.5" className="dw-rpe-in" placeholder="RPE" value={v.rpe} onChange={ev=>setAthRPE(a.id,ev.target.value)}/>
+                    </div>);
+                  })}
                 </div>);
-              })}
-            </div>);
-          })()}
-          {/* The session's details are entered HERE, not in the plan editor: time, length,
-              target intensity, then what it trains (focus, region, method) — the same two
-              strips the Programs tab carries (SesInfoStrips, 240) — and who takes part.
-              ✎ Edit opens the exercises alone. */}
-          <SesInfoStrips session={drawerSes} u={drwUpd} readOnly={!canEdit}/>
-          {drwPick&&(()=>{
-            /* Participants are a block's own (a guards' block and a forwards' block on one
-               day), so a session of several blocks gets one list per block; one block or
-               none is one list, the session's. */
-            const bl=drawerSes.blocks||[];
-            if(bl.length<=1)return<AthletePicker athletes={athletes} readOnly={!canEdit}
-              selected={bl.length?blkAthIds(drawerSes,bl[0]):(drawerSes.athletes||[])}
-              onChange={ids=>drwAthletes(bl.length?bl[0].id:null,ids)}/>;
-            return bl.map((b,i)=><AthletePicker key={b.id} athletes={athletes} readOnly={!canEdit}
-              title={L('Katılan Sporcular','Participating Athletes')+' · '+(String(b.name||'').trim()||L(`Blok ${i+1}`,`Block ${i+1}`))}
-              sub={i===0?undefined:''}
-              selected={blkAthIds(drawerSes,b)} onChange={ids=>drwAthletes(b.id,ids)}/>);
-          })()}
-          {(drawerSes.blocks||[]).length===0&&<div className="dw-empty">{L('Egzersiz bloğu yok','No exercise blocks')}</div>}
-          {(drawerSes.blocks||[]).map(b=>{
-            const exs=b.exercises||[];
-            const cnt={};
-            const isBall=blkKind(b)==='ball';
-            return(<div key={b.id} className={'dw-blk'+(isBall?' ball':'')}>
-              <div className="bh">{b.name}{isBall&&<span className="dw-kind">{L('TOP','BALL')}</span>}</div>
-              {exs.length===0&&<div className="dw-empty">{isBall?L('Dril yok','No drills'):L('Egzersiz yok','No exercises')}</div>}
-              {exs.map((e,i)=>{
-                const ss=(e.superset||'').toString().toUpperCase().trim();
-                let tag;if(ss){cnt[ss]=(cnt[ss]||0)+1;tag=`${ss}${cnt[ss]}`;}
-                else{cnt._=(cnt._||0)+1;tag=String(cnt._).padStart(2,'0');}
-                // Show whatever was filled in — volume (sets×reps / sets×duration / reps / duration / sets), plus RPE, load, tempo and rest.
-                const _v=e.reps||e.duration;
-                const vol=e.sets&&_v?`${e.sets} × ${_v}`:(_v||(e.sets?L(`${e.sets} set`,`${e.sets} sets`):''));
-                const detail=isBall
-                  ?[vol,e.players,e.rpe?`RPE ${e.rpe}`:'',e.rest?`rest ${e.rest}`:''].filter(Boolean).join(' · ')
-                  :[vol,e.rpe?`RPE ${e.rpe}`:'',e.load,e.tempo?`tempo ${e.tempo}`:'',e.rest?`rest ${e.rest}`:''].filter(Boolean).join(' · ');
-                return(<div key={i} className={'dw-ex'+(isBall?' dw-drill':'')}>
-                  <span className={`ss${e.name?'':' empty'}`}>{tag}</span>
-                  <span className="en">{e.name||'—'}</span>
-                  <span className="ed">{detail}</span>
-                  {/* The diagram is how a coach recognises the drill, so the drawer shows
-                      it rather than only naming it. */}
-                  {isBall&&!sceneIsEmpty(e.court)&&<CourtView scene={e.court} className="dw-court"/>}
-                </div>);
-              })}
-            </div>);
-          })}
-          {drawerSes.planNote&&<div className="plan-note-view">{drawerSes.planNote}</div>}
-          <div style={{marginTop:18,display:'flex',gap:8,justifyContent:'flex-end'}}>
-            <button className="btn sec sm" onClick={()=>setDrawerSes(null)}>{L('Kapat','Close')}</button>
+              })()}
+              <SesInfoStrips session={drawerSes} u={drwUpd} readOnly={!canEdit}/>
+              {drwPick&&<div className="dwx-ath" data-sec="sporcu">
+                {drwPick&&(()=>{
+                  /* Participants are a block's own (a guards' block and a forwards' block on one
+                     day), so a session of several blocks gets one list per block; one block or
+                     none is one list, the session's. */
+                  const bl=drawerSes.blocks||[];
+                  if(bl.length<=1)return<AthletePicker athletes={athletes} readOnly={!canEdit}
+                    selected={bl.length?blkAthIds(drawerSes,bl[0]):(drawerSes.athletes||[])}
+                    onChange={ids=>drwAthletes(bl.length?bl[0].id:null,ids)}/>;
+                  return bl.map((b,i)=><AthletePicker key={b.id} athletes={athletes} readOnly={!canEdit}
+                    title={L('Katılan Sporcular','Participating Athletes')+' · '+(String(b.name||'').trim()||L(`Blok ${i+1}`,`Block ${i+1}`))}
+                    sub={i===0?undefined:''}
+                    selected={blkAthIds(drawerSes,b)} onChange={ids=>drwAthletes(b.id,ids)}/>);
+                })()}
+              </div>}
+            </>}
           </div>
-        </div>
-        <div className="dw-right-panel"><TrainContent session={drawerSes} onPatch={drwUpd} readOnly={!canEdit}/></div>
+          {!drwKind&&<div className="dw-right-panel"><TrainContent session={drawerSes} onPatch={drwUpd} readOnly={!canEdit}/></div>}
+          </div>
+          {/* Egzersizler: eskiden "Düzenle" ile açılan ayrı plan ekranı. Tablo geniş olduğu için
+              iki sütunun altında, pencerenin tam genişliğinde durur. */}
+          {!drwKind&&<section className="dwx-prog" data-sec="program">
+            <div className="dwx-prog-h"><span>{L('Antrenman Programı','Training Programme')}</span></div>
+            {canEdit
+              ?<SessEd session={drawerSes} index={winList.indexOf(drawerSes)} total={1}
+                onUpdate={ns=>winPut(drawerSes.id,ns)} onRemove={()=>winDel(drawerSes.id)}
+                printContext={{title:labelOwner||setup?.teamName||'',subtitle:fdLong(winDate)}}
+                athletes={teamMode?athletes:undefined}
+                coach={coachAthlete?{ath:coachAthlete,date:winDate}:null} ownerId={(ownerAth||coachAthlete||{}).id} dateKey={winDate}
+                bank={(ownerAth||coachAthlete||{}).phaseBank||{}} hideDetails/>
+              :<>
+                {(drawerSes.blocks||[]).length===0&&<div className="dw-empty">{L('Egzersiz bloğu yok','No exercise blocks')}</div>}
+                {(drawerSes.blocks||[]).map(b=>{
+                  const exs=b.exercises||[];
+                  const cnt={};
+                  const isBall=blkKind(b)==='ball';
+                  return(<div key={b.id} className={'dw-blk'+(isBall?' ball':'')}>
+                    <div className="bh">{b.name}{isBall&&<span className="dw-kind">{L('TOP','BALL')}</span>}</div>
+                    {exs.length===0&&<div className="dw-empty">{isBall?L('Dril yok','No drills'):L('Egzersiz yok','No exercises')}</div>}
+                    {exs.map((e,i)=>{
+                      const ss=(e.superset||'').toString().toUpperCase().trim();
+                      let tag;if(ss){cnt[ss]=(cnt[ss]||0)+1;tag=`${ss}${cnt[ss]}`;}
+                      else{cnt._=(cnt._||0)+1;tag=String(cnt._).padStart(2,'0');}
+                      // Show whatever was filled in — volume (sets×reps / sets×duration / reps / duration / sets), plus RPE, load, tempo and rest.
+                      const _v=e.reps||e.duration;
+                      const vol=e.sets&&_v?`${e.sets} × ${_v}`:(_v||(e.sets?L(`${e.sets} set`,`${e.sets} sets`):''));
+                      const detail=isBall
+                        ?[vol,e.players,e.rpe?`RPE ${e.rpe}`:'',e.rest?`rest ${e.rest}`:''].filter(Boolean).join(' · ')
+                        :[vol,e.rpe?`RPE ${e.rpe}`:'',e.load,e.tempo?`tempo ${e.tempo}`:'',e.rest?`rest ${e.rest}`:''].filter(Boolean).join(' · ');
+                      return(<div key={i} className={'dw-ex'+(isBall?' dw-drill':'')}>
+                        <span className={`ss${e.name?'':' empty'}`}>{tag}</span>
+                        <span className="en">{e.name||'—'}</span>
+                        <span className="ed">{detail}</span>
+                        {/* The diagram is how a coach recognises the drill, so the drawer shows
+                            it rather than only naming it. */}
+                        {isBall&&!sceneIsEmpty(e.court)&&<CourtView scene={e.court} className="dw-court"/>}
+                      </div>);
+                    })}
+                  </div>);
+                })}
+                {drawerSes.planNote&&<div className="plan-note-view">{drawerSes.planNote}</div>}
+              </>}
+          </section>}
         </div>}
-      </aside>
-    </>))}
-    {editDate&&layer((<>
-      {!inline&&<div className="dw-scrim" onClick={()=>setEditDate(null)}/>}
-      <aside className={'dw edit'+(inline?' inline':'')} ref={inline?inlineRef:null}>
-        <div className="dw-h">
-          <div style={{flex:1,minWidth:0}}>
-            <div className="ti">{L('Antrenman Planı','Training Plan')}</div>
-            <div className="su">{fdLong(editDate)} · {Math.round(dLoad(edDay))} AU</div>
-          </div>
-          {/* Reverses ✎ Edit: closes the plan and reopens the session panel it came from. */}
-          {editBackSes()&&<button className="btn sm white" style={{marginRight:8}}
-            onClick={goBackFromEdit} title={L('Antrenman detayına dön','Back to session detail')}>{L('Geri','Back')}</button>}
-          <button className="x" onClick={()=>{setEditDate(null);setEditFrom(null);}}>×</button>
-        </div>
-        <div className="dw-layout">
-        <div className="dw-b">
-          <BlockAddBar onAdd={edAdd} onPaste={edPaste} athId={(ownerAth||coachAthlete||{}).id}/>
-          {(edDay.sessions||[]).length===0&&<div className="dw-empty">{L('Henüz seans yok — yukarıdan bir antrenman bloğu ekleyerek başla','No sessions yet — start by adding a training block above')}</div>}
-          {(edDay.sessions||[]).map((s,i)=>sesKind(s)
-            ?<SesKindCard key={s.id} session={s} index={i} total={edDay.sessions.length}
-              onUpdate={ns=>edUpd(s.id,ns)} onRemove={()=>edDel(s.id)} onMove={dir=>edMv(s.id,dir)}
-              athletes={teamMode?athletes:undefined} dateKey={editDate} teamName={labelOwner||setup?.teamName||''}/>
-            :<SessEd key={s.id} session={s} index={i} total={edDay.sessions.length}
-            onUpdate={ns=>edUpd(s.id,ns)} onRemove={()=>edDel(s.id)} onDuplicate={()=>edDup(s.id)} onMove={dir=>edMv(s.id,dir)}
-            printContext={{title:labelOwner||setup?.teamName||'',subtitle:fdLong(editDate)}}
-            athletes={teamMode?athletes:undefined}
-            coach={coachAthlete?{ath:coachAthlete,date:editDate}:null} ownerId={(ownerAth||coachAthlete||{}).id} dateKey={editDate}
-            bank={(ownerAth||coachAthlete||{}).phaseBank||{}} hideDetails/>)}
-          <div style={{marginTop:18,display:'flex',gap:8,justifyContent:'flex-end'}}>
-            <button className="btn sm" onClick={()=>setEditDate(null)}>{L('Bitti','Done')}</button>
-          </div>
-        </div>
-        </div>
       </aside>
     </>))}
   </div>
