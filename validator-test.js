@@ -98,7 +98,7 @@ function loadApp() {
     'fvVertical', 'fvSprint', 'fvOptSlope', 'fvJumpHeight', 'phEntries', 'phFilter', 'phTemplates', 'phNorm',
     'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMult', 'liftExStats', 'liftKgRange', 'liftBestMap', 'wrLifted', 'wrLiftDetail', 'liftMultFor', 'liftEditEntry', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
     'guardSessions', 'restoreSessionsFrom', 'sesCount', 'liftLocalMedia', 'swapStrings', 'indivSig', 'indivSigRaw', 'indivSigCompact', 'indivHandEdited', 'hasPendingMedia', 'syncSizeReport', 'fmsReadPdf',
-    'MV_CATS', 'mvGuessType', 'mvGuessDir', 'mvNormType', 'mvNormDir', 'mvMigrateLibCard', 'mvLibCat', 'aggSessions', 'exTagsFromLib', 'EX_TYPES', 'SUB_TYPES', 'EX_EXTRA_FILTERS', 'ptLibFiling', 'ptAlignToLib', 'setExerciseTags', 'registerLibTags', 'getLibItems', 'tdItems', 'TEST_CATALOG', 'CMP_METRICS', 'CMP_METRIC_TEST',
+    'MV_CATS', 'mvGuessType', 'mvGuessDir', 'mvNormType', 'mvNormDir', 'mvMigrateLibCard', 'mvLibCat', 'aggSessions', 'ldPeriod', 'exTagsFromLib', 'EX_TYPES', 'SUB_TYPES', 'EX_EXTRA_FILTERS', 'ptLibFiling', 'ptAlignToLib', 'setExerciseTags', 'registerLibTags', 'getLibItems', 'tdItems', 'TEST_CATALOG', 'CMP_METRICS', 'CMP_METRIC_TEST',
     'tryoutTestRecord', 'tryoutPicked', 'tryoutHas', 'tryoutReadout', 'tryoutValText', 'tryoutTestCatalog', 'tryoutTestDef', 'testTook', 'tryoutFmsObj', 'fmsCalc'];
   /* Arayüz dilini sınama süresince Türkçeye çevirmek için: JSON'un arayüz dilinden
      bağımsız İngilizce olduğunu ancak Türkçe açıkken bakarak görebiliriz. */
@@ -1847,6 +1847,14 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     check('yük dağılımı: kategorisi kaldırılan satır sayılmıyor; diğerleri kütüphaneden kategori ve türünü alıyor',
       agg.patterns['Core'] === 1 && agg.patterns['Plyometric'] === 1 && agg.patterns['Knee Dominant'] === 1 &&
       !!agg.exercises['Plyometric']['box jump'].styles['Jump'], JSON.stringify(agg.patterns));
+    /* Yük tablosunun dönemleri: "Son 4 hafta" yazılan günden ÖNCEKİ 28 gün; ay haftalara bölünür. */
+    const p4 = A.ldPeriod('4w', '2026-12-22'), pm = A.ldPeriod('month', '2026-12-22'), pw = A.ldPeriod('week', '2026-12-22');
+    check('yük tablosu: maruziyet günlüğü gün/tür/satır taşıyor; dönemler doğru günlere bölünüyor',
+      agg.log.length === 3 && agg.log.every(x => x.date === TODAY && x.ex) && agg.log.find(x => x.pat === 'Plyometric').st === 'Jump' &&
+      p4.s === '2026-11-24' && p4.e === '2026-12-21' && p4.cols.map(c => c.s).join() === '2026-11-24,2026-12-01,2026-12-08,2026-12-15' &&
+      pw.s === '2026-12-21' && pw.cols.length === 7 && pw.e === '2026-12-27' &&
+      pm.cols[0].s === '2026-12-01' && pm.cols[0].e === '2026-12-06' && pm.cols[pm.cols.length - 1].e === '2026-12-31' && pm.cols.length === 5,
+      JSON.stringify([agg.log.length, p4, pm]));
     const t = A.exTagsFromLib({ name: 'Box Jump', type: 'Plyometric', subType: 'Jump', dir: 'Vertical' }, {});
     check('kütüphaneden seçilen egzersiz kategorisini, türünü ve yönünü getiriyor',
       t.pattern === 'Plyometric' && t.plane === 'Jump' && t.dir === 'Vertical', JSON.stringify(t));

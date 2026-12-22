@@ -369,7 +369,7 @@ function libPatternIndex(){
   return idx;
 }
 function aggSessions(days){
-  const muscles={},patterns={},planes={},combos={},exercises={};
+  const muscles={},patterns={},planes={},combos={},exercises={},log=[];
   const add=(o,k)=>{if(k)o[k]=(o[k]||0)+1;};
   /* Which exercises carried a pattern, and how many times — the "what did we
      actually do" behind a pattern's share of the week. Only named EXERCISES can
@@ -382,7 +382,10 @@ function aggSessions(days){
 
      Names are folded case-insensitively, because the same exercise typed two ways
      is one exercise and splitting it would bury both halves down the ranking; the
-     first spelling seen is the one shown. */
+     first spelling seen is the one shown.
+
+     `log` is the same counting one exposure at a time, with its day and its row, for the
+     load view: which week, how long ago, at what dose. */
   const addEx=(pat,nm,st)=>{
     const name=String(nm||'').trim();
     if(!name)return;
@@ -393,10 +396,11 @@ function aggSessions(days){
     rec.styles[st||'']=(rec.styles[st||'']||0)+1;
   };
   const lib=libPatternIndex();
-  Object.values(days||{}).forEach(d=>(d.sessions||[]).forEach(s=>{
+  Object.entries(days||{}).forEach(([date,d])=>((d&&d.sessions)||[]).forEach(s=>{
     (s.selMuscles||[]).forEach(m=>add(muscles,m));
     (s.selPatterns||[]).forEach(p=>add(patterns,p));
     const pls=(s.selPlanes&&!Array.isArray(s.selPlanes))?s.selPlanes:{};
+    (s.selPatterns||[]).forEach(p=>log.push({date,pat:p,st:(pls[p]||[]).length===1?pls[p][0]:'',ex:null}));
     Object.entries(pls).forEach(([pat,arr])=>(arr||[]).forEach(pl=>{
       add(planes,pl);add(combos,EX_COMBO(pat,pl));}));
     (s.blocks||[]).forEach(b=>(b.exercises||[]).forEach(e=>{
@@ -415,147 +419,154 @@ function aggSessions(days){
       st=mvNormType(pat,st,e.name);
       add(patterns,pat);
       addEx(pat,e.name,st);
+      log.push({date,pat,st,ex:e});
       // An exercise with a pattern but no execution still counts as that pattern.
       if(st){add(planes,st);add(combos,EX_COMBO(pat,st));}
     }));
   }));
-  return{muscles,patterns,planes,combos,exercises};
+  return{muscles,patterns,planes,combos,exercises,log};
 }
 /* Fixed per-pattern pie colors (CVD-validated against the dark panel surface).
    Keyed by movement pattern so each pattern keeps its color week to week. */
 const ML_PIE_COLS=Object.fromEntries(MV_CATS.map(c=>[c.k,c.color]));
-/* Execution slices inherit their pattern's colour and separate by lightness, so a
-   glance at the second pie still reads "this much hip work" before it reads which
-   flavour of it. Styles are spread across a fixed lightness band rather than
-   shaded from the base colour, so two neighbouring slices never collide. */
-const exComboColor=(pattern,style)=>{
-  const base=ML_PIE_COLS[pattern]||'#5c626c';
-  const list=exStylesFor(pattern);
-  const i=list.indexOf(style);
-  if(i<0||list.length<2)return base;
-  const n=parseInt(base.slice(1),16);
-  const r=(n>>16)&255,g=(n>>8)&255,b=n&255;
-  // -22%..+30% around the pattern colour, in list order.
-  const t=list.length===1?0:(i/(list.length-1))*0.52-0.22;
-  const mix=v=>Math.max(0,Math.min(255,Math.round(t>=0?v+(255-v)*t:v*(1+t))));
-  return`#${[mix(r),mix(g),mix(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}`;
+/* ---- Load distribution: what the athlete was exposed to, and when -----------
+   A table read left to right: the category, how much of it fell in each day (week view) or
+   each week (month / last four weeks), the total, and how long ago it was last trained
+   before the day being looked at. A row opens onto its types and exercises, each with the
+   date and the dose of its last time. Under the table, the categories the period left out.
+
+   "Son 4 hafta" ends the day BEFORE the reference day: it is the athlete's history as it
+   stands when that day's programme is being written. */
+const ldDay=k=>{const d=parseD(k);return L(`${d.getDate()} ${MN[d.getMonth()]}`,`${MN[d.getMonth()]} ${d.getDate()}`);};
+const ldAgo=(k,ref)=>{const n=Math.round((parseD(ref)-parseD(k))/864e5);
+  return n===1?L('dün','yesterday'):L(`${n} gün önce`,`${n} days ago`);};
+const ldSets=e=>parseInt(e&&e.sets,10)||0;
+const ldSetN=n=>L(`${n} set`,`${n} set${n===1?'':'s'}`);
+const ldDose=e=>{
+  const v=k=>String((e&&e[k])||'').trim();
+  const vol=v('reps')||v('duration');
+  return[v('sets')&&vol?`${v('sets')}×${vol}`:v('sets')?L(`${v('sets')} set`,`${v('sets')} sets`):vol,
+    v('load'),v('rpe')&&`RPE ${v('rpe').replace(/^rpe\s*/i,'')}`].filter(Boolean).join(' · ');
 };
-/* An execution's cell is its pattern's colour; the "not set" remainder (an exercise
-   tagged with a pattern but no execution) drops toward the panel surface so it reads
-   as absence rather than as one more execution style. */
-const tmDim=hex=>{
-  const n=parseInt(String(hex||'#5c626c').slice(1),16);
-  const m=v=>Math.max(0,Math.min(255,Math.round(v*0.42+0.58*22)));
-  return`#${[m((n>>16)&255),m((n>>8)&255),m(n&255)].map(v=>v.toString(16).padStart(2,'0')).join('')}`;
-};
-/* Ink for text laid on a colour: dark on the light shades, paper on the dark ones. */
-const tmInk=hex=>{
-  const n=parseInt(String(hex||'#5c626c').slice(1),16);
-  const lum=(0.299*((n>>16)&255)+0.587*((n>>8)&255)+0.114*(n&255))/255;
-  return lum>0.62?'#0a0b0d':'#ffffff';
-};
-/* ---- Load distribution as horizontal bars --------------------------------
-   One bar per movement pattern, as long as its share of the week (or month) against
-   the busiest pattern, split along its length into the executions it was done in —
-   so "how much hip work" and "which flavour of it" are read on one line. The share
-   of the period and the count sit at the end of the bar. Every row is always open,
-   listing the exercises behind each execution, most prescribed first. */
-function LoadDistBars({entries}){
-  const total=entries.reduce((s,e)=>s+e.value,0)||1;
-  const max=Math.max(1,...entries.map(e=>e.value));
-  const pct=v=>{const x=Math.round(v/total*1000)/10;return`${Number.isInteger(x)?x:x.toFixed(1)}%`;};
-  const name=(p,n)=>n==='not set'?L('tür belirtilmemiş','type not set'):mvTermOr(p,n);
-  const rows=entries.slice().sort((a,b)=>b.value-a.value);
-  return(<div className="ldb">
-    {rows.map(e=>{const kt=e.kids.reduce((s,k)=>s+k.value,0)||1;return(
-      <div key={e.key} className="ldb-row on">
-        <div className="ldb-main">
-          <span className="ldb-n"><i style={{background:e.color}}/>{mvCatLabel(e.name)}</span>
-          <span className="ldb-track"><span className="ldb-bar" style={{width:`${Math.max(2,e.value/max*100)}%`}}>
-            {e.kids.map(k=><span key={k.key} className="ldb-seg" style={{width:`${k.value/kt*100}%`,background:k.color}}
-              title={`${mvCatLabel(e.name)} · ${name(e.name,k.name)} — ${k.value} · ${pct(k.value)}`}/>)}
-          </span></span>
-          <span className="ldb-p">{pct(e.value)}</span>
-          <span className="ldb-c">{e.value}×</span>
-        </div>
-        <div className="ldb-kids">{e.kids.slice().sort((a,b)=>b.value-a.value).map(k=>
-          <div key={k.key} className="ldb-kid">
-            <div className="ldb-kh"><i style={{background:k.color}}/><b>{name(e.name,k.name)}</b><span>{Math.round(k.value/kt*100)}% · {k.value}×</span></div>
-            {(k.exs||[]).length>0&&<div className="ldb-exs">{k.exs.map(x=><span key={x.name}>{x.name} <em>×{x.count}</em></span>)}</div>}
-          </div>)}</div>
-      </div>);})}
+/* The period on screen: first and last day, its name, and the columns it is cut into. */
+function ldPeriod(mode,anchor){
+  const a=parseD(anchor);
+  const span=(s,e)=>`${ldDay(s)} – ${ldDay(e)}`;
+  if(mode==='week'){
+    const ws=sow(a);
+    const cols=Array.from({length:7},(_,i)=>{const k=fmt(addD(ws,i));return{s:k,e:k,label:DN[i],sub:String(parseD(k).getDate()),title:ldDay(k)};});
+    return{s:cols[0].s,e:cols[6].e,label:span(cols[0].s,cols[6].e),cols};
+  }
+  if(mode==='4w'){
+    const cols=[28,21,14,7].map(n=>{const s=fmt(addD(a,-n)),e=fmt(addD(a,6-n));return{s,e,label:ldDay(s),title:span(s,e)};});
+    return{s:cols[0].s,e:cols[3].e,label:span(cols[0].s,cols[3].e),cols};
+  }
+  const s=fmt(new Date(a.getFullYear(),a.getMonth(),1)),e=fmt(new Date(a.getFullYear(),a.getMonth()+1,0));
+  const cols=[];
+  for(let w=sow(parseD(s));fmt(w)<=e;w=addD(w,7)){
+    const cs=fmt(w)<s?s:fmt(w),we=fmt(addD(w,6)),ce=we>e?e:we;
+    cols.push({s:cs,e:ce,label:cs===ce?String(parseD(cs).getDate()):`${parseD(cs).getDate()}–${parseD(ce).getDate()}`,title:span(cs,ce)});
+  }
+  return{s,e,label:`${MN[a.getMonth()]} ${a.getFullYear()}`,cols};
+}
+/* One category's exposures as its types, each with its exercises: most frequent first. */
+function ldTypes(items){
+  const types=new Map();
+  items.forEach(x=>{
+    const t=types.get(x.st)||{st:x.st,n:0,exs:new Map()};types.set(x.st,t);
+    t.n++;
+    const name=String((x.ex&&x.ex.name)||'').trim(),k=name.toLowerCase();
+    const e=t.exs.get(k)||{name,n:0,last:null};t.exs.set(k,e);
+    e.n++;
+    if(!e.last||x.date>=e.last.date)e.last=x;
+  });
+  return[...types.values()].sort((a,b)=>b.n-a.n).map(t=>({...t,
+    exs:[...t.exs.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))}));
+}
+function LoadDistRow({row,cols,refDate,max,total,open,onToggle}){
+  const types=ldTypes(row.items);
+  const names=[...new Map(row.items.filter(x=>x.ex&&x.ex.name).map(x=>[x.ex.name.trim().toLowerCase(),x.ex.name.trim()])).values()];
+  return(<div className={'ldx-row'+(open?' open':'')} style={{'--c':ML_PIE_COLS[row.k]}}>
+    <button type="button" className="ldx-line" aria-expanded={open} onClick={onToggle}>
+      <span className="ldx-n"><b>{mvCatLabel(row.k)}</b><em>{Math.round(row.items.length/total*100)}%</em></span>
+      <span className="ldx-cells">{row.cells.map((c,i)=>
+        <span key={i} className={'ldx-cell'+(c.n?' has':'')} style={c.n?{'--a':`${Math.round(28+c.n/max*40)}%`}:undefined}
+          title={`${cols[i].title}: ${c.n}×${c.sets?` · ${ldSetN(c.sets)}`:''}`}>{c.n||''}</span>)}</span>
+      <span className="ldx-t"><b>{row.items.length}×</b>{row.sets>0&&<em>{ldSetN(row.sets)}</em>}</span>
+      <span className="ldx-l">{row.last?ldAgo(row.last,refDate):'—'}</span>
+      {!open&&names.length>0&&<span className="ldx-names">{names.join(', ')}</span>}
+    </button>
+    {open&&<div className="ldx-det">{types.map(t=><div key={t.st||'-'} className="ldx-type">
+      <div className="ldx-th"><b>{t.st?mvTermOr(row.k,t.st):L('Tür belirtilmemiş','Type not set')}</b><em>{t.n}×</em></div>
+      {t.exs.map(x=><div key={x.name||'-'} className="ldx-ex">
+        <span className="nm">{x.name||L('Seans seçimi','Session selection')}</span>
+        <span className="ds" title={L('En son uygulanan doz','Dose of the last time')}>{ldDose(x.last.ex)}</span>
+        <span className="dt">{ldDay(x.last.date)}</span>
+        <span className="ct">{x.n}×</span>
+      </div>)}
+    </div>)}</div>}
   </div>);
 }
-function MuscleLoadDistribution({days,title,refDate,footer}){
-  const[mode,setMode]=useState('week');
-  const[anchor,setAnchor]=useState(()=>refDate||fmt(today));
-  useEffect(()=>{if(refDate)setAnchor(refDate);},[refDate]);
-  // Resolve the active period (synced to the calendar's selected date).
-  let startK,endK,periodLabel;
-  if(mode==='week'){
-    const ws=sow(parseD(anchor)),we=addD(ws,6);
-    startK=fmt(ws);endK=fmt(we);
-    periodLabel=`${MN[ws.getMonth()]} ${ws.getDate()} – ${MN[we.getMonth()]} ${we.getDate()}`;
-  }else{
-    const a=parseD(anchor),ms=new Date(a.getFullYear(),a.getMonth(),1),me=new Date(a.getFullYear(),a.getMonth()+1,0);
-    startK=fmt(ms);endK=fmt(me);
-    periodLabel=`${MN[a.getMonth()]} ${a.getFullYear()}`;
-  }
-  const shift=dir=>{const a=parseD(anchor);setAnchor(mode==='week'?fmt(addD(a,dir*7)):fmt(new Date(a.getFullYear(),a.getMonth()+dir,1)));};
-  const fdays={};Object.entries(days||{}).forEach(([k,d])=>{if(k>=startK&&k<=endK)fdays[k]=d;});
-  const agg=aggSessions(fdays);
-  /* One entry per movement pattern, in canonical order, each carrying its own
-     executions as children — the segments each bar is split into. Legacy/unknown keys
-     (e.g. the old Push/Pull patterns) are dropped.
-
-     An exercise can be tagged with a pattern and no execution, so the children
-     rarely add up to the pattern on their own; the shortfall becomes a "not set"
-     child. Without it the executions inside a bar would silently claim the whole
-     pattern, and the untagged work would disappear from a figure whose only job
-     is showing where the load went. */
-  const entries=EX_PATTERNS.map(p=>{
-    const value=agg.patterns[p]||0;
-    /* The exercises that made up one execution of this pattern, most prescribed
-       first — this is what gets written inside that execution's box. Ties break
-       alphabetically so the order is stable from one render to the next instead of
-       reshuffling on every re-aggregation. */
-    const exsFor=st=>Object.values(agg.exercises[p]||{})
-      .map(x=>({name:x.name,count:x.styles[st]||0}))
-      .filter(x=>x.count>0)
-      .sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
-    const kids=exStylesFor(p).map(st=>{
-      const k=EX_COMBO(p,st);
-      return{key:k,name:st,value:agg.combos[k]||0,color:exComboColor(p,st),exs:exsFor(st)};
-    }).filter(k=>k.value>0);
-    const tagged=kids.reduce((s,k)=>s+k.value,0);
-    const base=ML_PIE_COLS[p]||'#5c626c';
-    // Work on this pattern with no execution — including the exercises that carry it.
-    if(value-tagged>0)kids.push({key:`${p}::none`,name:'not set',value:value-tagged,color:tmDim(base),exs:exsFor('')});
-    return{key:p,name:p,value,color:base,kids};
-  }).filter(e=>e.value>0);
-  const hasData=entries.length>0;
-  return(<div className="panel ath-mmap-wrap">
-    <div className="mld-head">
-      <h2 style={{margin:0,fontSize:15,fontWeight:700,color:'var(--text)'}}>{title||L('Yük Dağılımı','Load Distribution')}</h2>
-      <div className="mld-ctrl">
-        <div className="calm-seg">
-          <button type="button" className={mode==='week'?'on':''} onClick={()=>setMode('week')}>{L('Haftalık','Weekly')}</button>
-          <button type="button" className={mode==='month'?'on':''} onClick={()=>setMode('month')}>{L('Aylık','Monthly')}</button>
-        </div>
-        <div className="calm-nav mld-nav">
-          <button type="button" onClick={()=>shift(-1)} aria-label={L('Önceki','Previous')}>‹</button>
-          <span className="mld-period">{periodLabel}</span>
-          <button type="button" onClick={()=>shift(1)} aria-label={L('Sonraki','Next')}>›</button>
-        </div>
+function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week'}){
+  const ref=refDate||fmt(today);
+  const[mode,setMode]=useState(initialMode);
+  const[anchor,setAnchor]=useState(ref);
+  const[open,setOpen]=useState(()=>new Set());
+  useEffect(()=>{setAnchor(ref);},[ref]);
+  const lib=getLibItems();
+  const log=useMemo(()=>aggSessions(days).log.filter(x=>EX_PATTERNS.includes(x.pat)),[days,lib]);
+  const per=ldPeriod(mode,anchor),cols=per.cols;
+  const shift=dir=>{const a=parseD(anchor);
+    setAnchor(fmt(mode==='month'?new Date(a.getFullYear(),a.getMonth()+dir,1):addD(a,dir*(mode==='week'?7:28))));};
+  const inP=log.filter(x=>x.date>=per.s&&x.date<=per.e);
+  const sum=xs=>xs.reduce((n,x)=>n+ldSets(x.ex),0);
+  const cats=EX_PATTERNS.map(k=>{
+    const items=inP.filter(x=>x.pat===k);
+    const last=log.reduce((m,x)=>x.pat===k&&x.date<ref&&x.date>m?x.date:m,'');
+    return{k,items,last,sets:sum(items),
+      cells:cols.map(c=>{const xs=items.filter(x=>x.date>=c.s&&x.date<=c.e);return{n:xs.length,sets:sum(xs)};})};
+  });
+  const rows=cats.filter(c=>c.items.length).sort((a,b)=>b.items.length-a.items.length);
+  const out=cats.filter(c=>!c.items.length);
+  const gone=out.filter(c=>c.last).sort((a,b)=>b.last.localeCompare(a.last)),never=out.filter(c=>!c.last);
+  const max=Math.max(1,...rows.flatMap(r=>r.cells.map(c=>c.n)));
+  const allOpen=rows.length>0&&rows.every(r=>open.has(r.k));
+  const toggle=k=>setOpen(o=>{const n=new Set(o);if(!n.delete(k))n.add(k);return n;});
+  return(<div className="panel ath-mmap-wrap ldx">
+    <div className="ldx-head">
+      {title!==null&&<h2>{title||L('Yük Dağılımı','Load Distribution')}</h2>}
+      <div className="ldx-seg">{[['week',L('Hafta','Week')],['4w',L('Son 4 hafta','Last 4 weeks')],['month',L('Ay','Month')]].map(([k,t])=>
+        <button key={k} type="button" className={mode===k?'on':''} aria-pressed={mode===k} onClick={()=>setMode(k)}>{t}</button>)}</div>
+      <div className="ldx-nav">
+        <button type="button" onClick={()=>shift(-1)} aria-label={L('Önceki','Previous')}>‹</button>
+        <span>{per.label}</span>
+        <button type="button" onClick={()=>shift(1)} aria-label={L('Sonraki','Next')}>›</button>
       </div>
     </div>
-    {!hasData
-      ?<div className="mm-hint" style={{padding:'12px 0'}}>{L(`Bu ${mode==='week'?'haftada':'ayda'} kategorisi olan egzersiz yok — antrenman tablosunda egzersizlere kategori ver.`,`No categorised exercise in this ${mode==='week'?'week':'month'} — give the exercises in the training table a category.`)}</div>
+    {!rows.length
+      ?<div className="ldx-empty">{L('Bu dönemde kategorisi olan egzersiz yok.','No categorised exercise in this period.')}</div>
       :<>
-      <div className="mld-sub">{L('Kategori · tür — çubuk dönemin payını, renkler türleri gösterir; egzersizler her satırın altında','Category · type — the bar is the share of the period, the colours its types; the exercises are listed under each row')}</div>
-      <LoadDistBars entries={entries}/>
+      <div className="ldx-sum">
+        <div><b>{inP.length}</b><span>{L('egzersiz','exercises')}</span></div>
+        <div><b>{sum(inP)}</b><span>{L('set','sets')}</span></div>
+        <div><b>{new Set(inP.map(x=>x.date)).size}</b><span>{L('antrenman günü','training days')}</span></div>
+      </div>
+      <div className="ldx-tbl" style={{'--n':cols.length}}>
+        <div className="ldx-line ldx-hd">
+          <button type="button" className="ldx-all" onClick={()=>setOpen(allOpen?new Set():new Set(rows.map(r=>r.k)))}>{allOpen?L('Tümünü kapat','Collapse all'):L('Tümünü aç','Expand all')}</button>
+          <span className="ldx-cells">{cols.map(c=><span key={c.s} title={c.title} className={ref>=c.s&&ref<=c.e?'ref':''}>{c.label}{c.sub&&<i>{c.sub}</i>}</span>)}</span>
+          <span className="ldx-t">{L('Toplam','Total')}</span>
+          <span className="ldx-l" title={L(`${ldDay(ref)} gününden önceki son maruziyet`,`Last exposure before ${ldDay(ref)}`)}>{L('En son','Last')}</span>
+        </div>
+        {rows.map(r=><LoadDistRow key={r.k} row={r} cols={cols} refDate={ref} max={max} total={inP.length} open={open.has(r.k)} onToggle={()=>toggle(r.k)}/>)}
+      </div>
       </>}
-    {/* What the owner puts under the bars, at the panel's bottom right (the athlete's RPE Scores). */}
+    {(gone.length>0||(rows.length>0&&never.length>0))&&<div className="ldx-out">
+      <h3>{L('Bu dönemde yapılmayanlar','Not trained in this period')}</h3>
+      {gone.length>0&&<div className="ldx-gone">{gone.map(c=><div key={c.k} style={{'--c':ML_PIE_COLS[c.k]}}><b>{mvCatLabel(c.k)}</b><span>{ldAgo(c.last,ref)}</span></div>)}</div>}
+      {never.length>0&&<p>{L('Önceki kaydı yok: ','No earlier record: ')}{never.map(c=>mvCatLabel(c.k)).join(', ')}</p>}
+    </div>}
+    {/* What the owner puts under the table, at the panel's bottom right (the athlete's RPE Scores). */}
     {footer&&<div className="mld-foot">{footer}</div>}
   </div>);
 }

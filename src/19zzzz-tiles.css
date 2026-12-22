@@ -904,3 +904,76 @@
 @media (prefers-reduced-motion:reduce){
   .dwx,.dwx *,.dwx *::before,.dwx *::after,.dw-scrim{animation:none!important;transition:none!important}
 }
+
+/* ═════════════ YÜK DAĞILIMI (`ldx-*`, 190) ve yan penceresi (`di-loadwin`, 242) ═════════════ */
+:is(:root,:root[data-theme]) .di-loadwin{border-radius:0;border-color:var(--tile-line)}
+:is(:root,:root[data-theme]) .di-loadwin-hd{background:var(--tile-bg);border-bottom:0}
+:is(:root,:root[data-theme]) .di-loadwin-hd .x-btn{border-radius:0}
+:is(:root,:root[data-theme]) .di-loadwin-body .ldx{margin:0;padding:12px;border:0;border-radius:0;background:transparent;box-shadow:none}
+:is(:root,:root[data-theme]) .panel.ldx{border-radius:0}
+.ldx button{appearance:none;border:0;border-radius:0;margin:0;font-family:inherit;cursor:pointer}
+.ldx button:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.ldx-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
+.ldx-head h2{margin:0;font-size:15px;font-weight:700;color:var(--text);flex:1 1 auto}
+.ldx-seg,.ldx-nav{display:flex;gap:var(--tile-gap)}
+.ldx-nav{margin-left:auto}
+.ldx-seg button,.ldx-nav>*{height:32px;padding:0 12px;background:var(--tile-bg);color:var(--text2);font-size:12px;font-weight:600;white-space:nowrap}
+.ldx-nav span{display:grid;place-items:center;min-width:122px;color:var(--text);font-variant-numeric:tabular-nums}
+.ldx-seg button:hover,.ldx-nav button:hover{background:var(--tile-bg-h);color:var(--text)}
+.ldx-seg button.on{background:var(--tile-lime);color:#0b0b0c}
+.ldx-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tile-gap);margin-bottom:10px}
+.ldx-sum div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;padding:9px 12px;background:var(--tile-bg)}
+.ldx-sum b{font-size:20px;font-weight:700;line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums}
+.ldx-sum span{font-size:12px;color:var(--tile-lbl)}
+
+/* Satır: kategori · dönemin hücreleri · toplam · en son */
+.ldx-tbl{display:grid;gap:var(--tile-gap)}
+.ldx-row{min-width:0;background:var(--tile-bg);box-shadow:inset 3px 0 0 var(--c)}
+.ldx-line{display:grid;grid-template-columns:minmax(0,132px) minmax(0,1fr) 48px 76px;align-items:center;gap:4px 10px;
+  width:100%;padding:8px 10px 8px 13px;background:none;color:inherit;text-align:left}
+button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(--c)}
+.ldx-n{display:flex;flex-direction:column;min-width:0}
+.ldx-n b{font-size:13px;font-weight:600;line-height:1.25;color:var(--text)}
+.ldx em{font-style:normal;font-size:11px;font-weight:400;color:var(--tile-lbl);font-variant-numeric:tabular-nums}
+.ldx-cells{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--tile-gap)}
+.ldx-cell{display:grid;place-items:center;height:30px;background:color-mix(in srgb,var(--text) 5%,transparent);
+  font-size:13px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.ldx-cell.has{background:color-mix(in srgb,var(--c) var(--a),var(--tile-bg))}
+.ldx-t{display:flex;flex-direction:column;text-align:right;font-variant-numeric:tabular-nums}
+.ldx-t b{font-size:13px;font-weight:700;line-height:1.25;color:var(--text)}
+.ldx-l{font-size:12px;color:var(--text2);text-align:right;white-space:nowrap}
+.ldx-names{grid-column:1/-1;min-width:0;font-size:12px;color:var(--tile-lbl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldx-hd{padding-block:2px}
+.ldx-hd>span{font-size:11px;color:var(--tile-lbl)}
+.ldx-hd .ldx-cells>span{text-align:center;white-space:nowrap}
+.ldx-hd .ldx-cells i{display:block;font-style:normal;color:var(--text2)}
+.ldx-hd .ldx-cells .ref{color:var(--text);box-shadow:inset 0 -2px 0 var(--tile-lime)}
+:root[data-theme="light"] .ldx-hd .ldx-cells .ref{box-shadow:inset 0 -2px 0 var(--text)}
+.ldx-all{justify-self:start;padding:4px 0;background:none;color:var(--text2);font-size:11px;font-weight:600}
+.ldx-all:hover{color:var(--text)}
+
+/* Açılan satır: türler ve egzersizler, son dozu ve tarihiyle */
+.ldx-det{display:grid;gap:10px;padding:4px 10px 12px 13px}
+.ldx-th{display:flex;justify-content:space-between;gap:10px;padding-bottom:3px;border-bottom:1px solid var(--tile-line)}
+.ldx-th b{font-size:12px;font-weight:600;color:var(--text2)}
+.ldx-ex{display:grid;grid-template-columns:minmax(0,1fr) auto 52px 28px;align-items:baseline;gap:10px;padding-top:5px;
+  font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums}
+.ldx-ex .ds{color:var(--text2);text-align:right}
+.ldx-ex .dt{color:var(--tile-lbl);text-align:right;white-space:nowrap}
+.ldx-ex .ct{font-weight:600;text-align:right}
+
+.ldx-out{margin-top:16px}
+.ldx-out h3{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--text2)}
+.ldx-gone{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--tile-gap)}
+.ldx-gone div{padding:7px 10px 7px 13px;background:var(--tile-bg);box-shadow:inset 3px 0 0 var(--c)}
+.ldx-gone b{display:block;font-size:12.5px;font-weight:600;color:var(--text)}
+.ldx-gone span,.ldx-out p{font-size:12px;color:var(--tile-lbl)}
+.ldx-out p{margin:8px 0 0;line-height:1.5}
+.ldx-empty{padding:18px 12px;background:var(--tile-bg);font-size:13px;color:var(--text2)}
+@media(max-width:560px){
+  .ldx-nav{margin-left:0;width:100%}.ldx-nav span{flex:1}
+  .ldx-line{grid-template-columns:minmax(0,1fr) 48px 76px}
+  .ldx-line>.ldx-cells{grid-column:1/-1;grid-row:2}
+  .ldx-ex{grid-template-columns:minmax(0,1fr) 52px 28px;row-gap:0}
+  .ldx-ex .ds{grid-column:1/-1;grid-row:2;text-align:left}
+}
