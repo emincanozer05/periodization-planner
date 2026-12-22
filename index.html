@@ -13635,22 +13635,36 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .ldx-t{display:flex;flex-direction:column;text-align:right;font-variant-numeric:tabular-nums}
 .ldx-t b{font-size:13px;font-weight:700;line-height:1.25;color:var(--text)}
 .ldx-l{font-size:12px;color:var(--text2);text-align:right;white-space:nowrap}
-.ldx-names{grid-column:1/-1;min-width:0;font-size:12px;color:var(--tile-lbl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ldx-hd{padding-block:2px}
 .ldx-hd>span{font-size:11px;color:var(--tile-lbl)}
 .ldx-hd .ldx-cells>span{text-align:center;white-space:nowrap}
 .ldx-hd .ldx-cells i{display:block;font-style:normal;color:var(--text2)}
 .ldx-hd .ldx-cells .ref{color:var(--text);box-shadow:inset 0 -2px 0 var(--tile-lime)}
 :root[data-theme="light"] .ldx-hd .ldx-cells .ref{box-shadow:inset 0 -2px 0 var(--text)}
-.ldx-all{justify-self:start;padding:4px 0;background:none;color:var(--text2);font-size:11px;font-weight:600}
-.ldx-all:hover{color:var(--text)}
 
-/* Açılan satır: türler ve egzersizler, son dozu ve tarihiyle */
-.ldx-det{display:grid;gap:10px;padding:4px 10px 12px 13px}
-.ldx-th{display:flex;justify-content:space-between;gap:10px;padding-bottom:3px;border-bottom:1px solid var(--tile-line)}
-.ldx-th b{font-size:12px;font-weight:600;color:var(--text2)}
+/* Düzlem / tür satırı: kategorinin altında, daha ince */
+.ldx-item{position:relative}
+.ldx-line.sub{padding-block:3px}
+.ldx-item:last-child>.ldx-line.sub{padding-bottom:9px}
+.ldx-line.sub .ldx-n{padding-left:10px}
+.ldx-line.sub .ldx-n b{font-size:12.5px;font-weight:400;color:var(--text2)}
+.ldx-line.sub .ldx-cell{height:22px;font-size:12px;font-weight:500}
+.ldx-line.sub .ldx-t{flex-direction:row;justify-content:flex-end}
+.ldx-line.sub .ldx-t b{font-size:12.5px;font-weight:500;color:var(--text2)}
+.ldx-line.sub .ldx-t em{display:none}
+.ldx-item.open>.ldx-line{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(--c)}
+
+/* Egzersiz penceresi: tıklanan satırın altına açılır */
+.ldx-pop{position:absolute;z-index:6;top:100%;left:3px;right:0;max-height:320px;overflow:auto;padding:10px 12px 12px;scroll-margin:8px;
+  background:var(--bg2);border:1px solid var(--c);box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.ldx-ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.ldx-ph b{font-size:13px;font-weight:700;color:var(--text)}
+.ldx-ph button{width:28px;height:28px;background:var(--tile-bg);color:var(--text2);font-size:11px}
+.ldx-ph button:hover{background:var(--tile-bg-h);color:var(--text)}
+.ldx-th{margin-top:10px;font-size:12px;font-weight:600;color:var(--text2)}
 .ldx-ex{display:grid;grid-template-columns:minmax(0,1fr) auto 52px 28px;align-items:baseline;gap:10px;padding-top:5px;
   font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums}
+.ldx .ldx-eh,.ldx .ldx-eh span{font-size:11px;font-weight:400;color:var(--tile-lbl)}
 .ldx-ex .ds{color:var(--text2);text-align:right}
 .ldx-ex .dt{color:var(--tile-lbl);text-align:right;white-space:nowrap}
 .ldx-ex .ct{font-weight:600;text-align:right}
@@ -13669,6 +13683,7 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   .ldx-line>.ldx-cells{grid-column:1/-1;grid-row:2}
   .ldx-ex{grid-template-columns:minmax(0,1fr) 52px 28px;row-gap:0}
   .ldx-ex .ds{grid-column:1/-1;grid-row:2;text-align:left}
+  .ldx-eh .ds{display:none}
 }
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
@@ -23316,8 +23331,10 @@ const ML_PIE_COLS=Object.fromEntries(MV_CATS.map(c=>[c.k,c.color]));
 /* ---- Load distribution: what the athlete was exposed to, and when -----------
    A table read left to right: the category, how much of it fell in each day (week view) or
    each week (month / last four weeks), the total, and how long ago it was last trained
-   before the day being looked at. A row opens onto its types and exercises, each with the
-   date and the dose of its last time. Under the table, the categories the period left out.
+   before the day being looked at. Under each category, the same line for each of its types
+   (the plane, for a push or a pull). The exercises stay out of the table: a click on a line
+   opens them in a small window under it, each with the date and the dose of its last time.
+   At the bottom, the categories the period left out.
 
    "Son 4 hafta" ends the day BEFORE the reference day: it is the athlete's history as it
    stands when that day's programme is being written. */
@@ -23367,35 +23384,53 @@ function ldTypes(items){
   return[...types.values()].sort((a,b)=>b.n-a.n).map(t=>({...t,
     exs:[...t.exs.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))}));
 }
-function LoadDistRow({row,cols,refDate,max,total,open,onToggle}){
-  const types=ldTypes(row.items);
-  const names=[...new Map(row.items.filter(x=>x.ex&&x.ex.name).map(x=>[x.ex.name.trim().toLowerCase(),x.ex.name.trim()])).values()];
-  return(<div className={'ldx-row'+(open?' open':'')} style={{'--c':ML_PIE_COLS[row.k]}}>
-    <button type="button" className="ldx-line" aria-expanded={open} onClick={onToggle}>
-      <span className="ldx-n"><b>{mvCatLabel(row.k)}</b><em>{Math.round(row.items.length/total*100)}%</em></span>
-      <span className="ldx-cells">{row.cells.map((c,i)=>
-        <span key={i} className={'ldx-cell'+(c.n?' has':'')} style={c.n?{'--a':`${Math.round(28+c.n/max*40)}%`}:undefined}
-          title={`${cols[i].title}: ${c.n}×${c.sets?` · ${ldSetN(c.sets)}`:''}`}>{c.n||''}</span>)}</span>
-      <span className="ldx-t"><b>{row.items.length}×</b>{row.sets>0&&<em>{ldSetN(row.sets)}</em>}</span>
-      <span className="ldx-l">{row.last?ldAgo(row.last,refDate):'—'}</span>
-      {!open&&names.length>0&&<span className="ldx-names">{names.join(', ')}</span>}
-    </button>
-    {open&&<div className="ldx-det">{types.map(t=><div key={t.st||'-'} className="ldx-type">
-      <div className="ldx-th"><b>{t.st?mvTermOr(row.k,t.st):L('Tür belirtilmemiş','Type not set')}</b><em>{t.n}×</em></div>
+const ldTypeName=(k,st)=>st?mvTermOr(k,st):L(`${mvTypeLab(k)[0]} belirtilmemiş`,`${mvTypeLab(k)[1]} not set`);
+/* The exercises behind one line, in a window that drops from it. Escape closes only this
+   window (not the one it may be standing in); so does a click anywhere else. */
+function LoadDistPop({title,types,k,onClose}){
+  const box=useRef(null);
+  useEffect(()=>{
+    if(box.current&&box.current.scrollIntoView)box.current.scrollIntoView({block:'nearest'});
+    const esc=e=>{if(e.key==='Escape'){e.stopPropagation();onClose();}};
+    const out=e=>{if(!(e.target.closest&&e.target.closest('.ldx-item.open')))onClose();};
+    document.addEventListener('keydown',esc,true);document.addEventListener('pointerdown',out);
+    return()=>{document.removeEventListener('keydown',esc,true);document.removeEventListener('pointerdown',out);};
+  },[]);
+  return(<div ref={box} className="ldx-pop" role="dialog" aria-label={title}>
+    <div className="ldx-ph"><b>{title}</b><button type="button" onClick={onClose} aria-label={L('Kapat','Close')}>✕</button></div>
+    <div className="ldx-ex ldx-eh"><span>{L('Egzersiz','Exercise')}</span><span className="ds">{L('Son doz','Last dose')}</span>
+      <span className="dt">{L('Tarih','Date')}</span><span className="ct">{L('Kez','Times')}</span></div>
+    {types.map(t=><div key={t.st||'-'} className="ldx-type">
+      {types.length>1&&<div className="ldx-th">{ldTypeName(k,t.st)}</div>}
       {t.exs.map(x=><div key={x.name||'-'} className="ldx-ex">
         <span className="nm">{x.name||L('Seans seçimi','Session selection')}</span>
-        <span className="ds" title={L('En son uygulanan doz','Dose of the last time')}>{ldDose(x.last.ex)}</span>
+        <span className="ds">{ldDose(x.last.ex)}</span>
         <span className="dt">{ldDay(x.last.date)}</span>
         <span className="ct">{x.n}×</span>
       </div>)}
-    </div>)}</div>}
+    </div>)}
+  </div>);
+}
+/* One line of the table — a category, or one type of it (`sub`). */
+function LoadDistLine({line,cols,refDate,max,sub,open,onToggle,onClose,k,title,types}){
+  return(<div className={'ldx-item'+(open?' open':'')}>
+    <button type="button" className={'ldx-line'+(sub?' sub':'')} aria-haspopup="dialog" aria-expanded={open} onClick={onToggle}
+      title={L('Egzersizleri göster','Show the exercises')}>
+      <span className="ldx-n"><b>{line.name}</b>{!sub&&<em>{line.share}%</em>}</span>
+      <span className="ldx-cells">{line.cells.map((c,i)=>
+        <span key={i} className={'ldx-cell'+(c.n?' has':'')} style={c.n?{'--a':`${Math.round(28+c.n/max*40)}%`}:undefined}
+          title={`${cols[i].title}: ${c.n}×${c.sets?` · ${ldSetN(c.sets)}`:''}`}>{c.n||''}</span>)}</span>
+      <span className="ldx-t"><b>{line.n}×</b>{line.sets>0&&<em>{ldSetN(line.sets)}</em>}</span>
+      <span className="ldx-l">{line.last?ldAgo(line.last,refDate):'—'}</span>
+    </button>
+    {open&&<LoadDistPop title={title} types={types} k={k} onClose={onClose}/>}
   </div>);
 }
 function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week'}){
   const ref=refDate||fmt(today);
   const[mode,setMode]=useState(initialMode);
   const[anchor,setAnchor]=useState(ref);
-  const[open,setOpen]=useState(()=>new Set());
+  const[open,setOpen]=useState('');   // the line whose exercises are shown: 'category' or 'category|type'
   useEffect(()=>{setAnchor(ref);},[ref]);
   const lib=getLibItems();
   const log=useMemo(()=>aggSessions(days).log.filter(x=>EX_PATTERNS.includes(x.pat)),[days,lib]);
@@ -23404,18 +23439,19 @@ function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week'}){
     setAnchor(fmt(mode==='month'?new Date(a.getFullYear(),a.getMonth()+dir,1):addD(a,dir*(mode==='week'?7:28))));};
   const inP=log.filter(x=>x.date>=per.s&&x.date<=per.e);
   const sum=xs=>xs.reduce((n,x)=>n+ldSets(x.ex),0);
+  /* A line of the table from its exposures in the period, and the whole log for "last". */
+  const line=(items,all)=>({items,n:items.length,sets:sum(items),last:all.reduce((m,x)=>x.date<ref&&x.date>m?x.date:m,''),
+    cells:cols.map(c=>{const xs=items.filter(x=>x.date>=c.s&&x.date<=c.e);return{n:xs.length,sets:sum(xs)};})});
   const cats=EX_PATTERNS.map(k=>{
-    const items=inP.filter(x=>x.pat===k);
-    const last=log.reduce((m,x)=>x.pat===k&&x.date<ref&&x.date>m?x.date:m,'');
-    return{k,items,last,sets:sum(items),
-      cells:cols.map(c=>{const xs=items.filter(x=>x.date>=c.s&&x.date<=c.e);return{n:xs.length,sets:sum(xs)};})};
+    const all=log.filter(x=>x.pat===k),items=inP.filter(x=>x.pat===k);
+    const types=ldTypes(items).map(t=>({...t,...line(items.filter(x=>x.st===t.st),all.filter(x=>x.st===t.st)),name:ldTypeName(k,t.st)}));
+    return{k,name:mvCatLabel(k),share:Math.round(items.length/Math.max(1,inP.length)*100),types,...line(items,all)};
   });
   const rows=cats.filter(c=>c.items.length).sort((a,b)=>b.items.length-a.items.length);
   const out=cats.filter(c=>!c.items.length);
   const gone=out.filter(c=>c.last).sort((a,b)=>b.last.localeCompare(a.last)),never=out.filter(c=>!c.last);
   const max=Math.max(1,...rows.flatMap(r=>r.cells.map(c=>c.n)));
-  const allOpen=rows.length>0&&rows.every(r=>open.has(r.k));
-  const toggle=k=>setOpen(o=>{const n=new Set(o);if(!n.delete(k))n.add(k);return n;});
+  const common=(id,k)=>({cols,refDate:ref,max,k,open:open===id,onToggle:()=>setOpen(o=>o===id?'':id),onClose:()=>setOpen(o=>o===id?'':o)});
   return(<div className="panel ath-mmap-wrap ldx">
     <div className="ldx-head">
       {title!==null&&<h2>{title||L('Yük Dağılımı','Load Distribution')}</h2>}
@@ -23437,12 +23473,15 @@ function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week'}){
       </div>
       <div className="ldx-tbl" style={{'--n':cols.length}}>
         <div className="ldx-line ldx-hd">
-          <button type="button" className="ldx-all" onClick={()=>setOpen(allOpen?new Set():new Set(rows.map(r=>r.k)))}>{allOpen?L('Tümünü kapat','Collapse all'):L('Tümünü aç','Expand all')}</button>
+          <span>{L('Patern · Düzlem / Tür','Pattern · Plane / Type')}</span>
           <span className="ldx-cells">{cols.map(c=><span key={c.s} title={c.title} className={ref>=c.s&&ref<=c.e?'ref':''}>{c.label}{c.sub&&<i>{c.sub}</i>}</span>)}</span>
           <span className="ldx-t">{L('Toplam','Total')}</span>
           <span className="ldx-l" title={L(`${ldDay(ref)} gününden önceki son maruziyet`,`Last exposure before ${ldDay(ref)}`)}>{L('En son','Last')}</span>
         </div>
-        {rows.map(r=><LoadDistRow key={r.k} row={r} cols={cols} refDate={ref} max={max} total={inP.length} open={open.has(r.k)} onToggle={()=>toggle(r.k)}/>)}
+        {rows.map(r=><div key={r.k} className="ldx-row" style={{'--c':ML_PIE_COLS[r.k]}}>
+          <LoadDistLine line={r} title={r.name} types={r.types} {...common(r.k,r.k)}/>
+          {r.types.map(t=><LoadDistLine key={t.st||'-'} sub line={t} title={`${r.name} · ${t.name}`} types={[t]} {...common(`${r.k}|${t.st}`,r.k)}/>)}
+        </div>)}
       </div>
       </>}
     {(gone.length>0||(rows.length>0&&never.length>0))&&<div className="ldx-out">
