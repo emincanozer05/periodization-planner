@@ -344,10 +344,11 @@ function RpeGauge({value,onChange,hideZone}){
   </div>);
 }
 
-/* `hideDetails`: the calendar's plan editor. A calendar session's time, length, intensity,
-   focus, region, method and participants are entered on its session panel (230) — the
-   editor opened from there shows only the exercises, so the same fields are not written
-   in two places. The Programs tab and the planner keep them here. */
+/* `hideDetails`: the calendar's session window (230). The session's name, type, time, length,
+   intensity, focus, region, method, participants and its Delete stand in that same window,
+   right above this editor — so here it is only the blocks and their exercises, and removing
+   the last block leaves the session in place. The Programs tab and the planner keep the
+   details here. */
 function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printContext,athletes,coach,ownerId,dateKey,bank,hideDetails}){
   const u=upd=>onUpdate({...session,...upd});
   const isTemplate=String(session.id||'').startsWith('tpl_'); // hide "Save to Templates" inside the Templates editor
@@ -425,7 +426,7 @@ function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printC
      two moves and the delete ride with the blocks' own actions. */
   const delSess=()=>{if(confirm(fromTeam?L('Bu takım-senkronlu seans yalnızca bu sporcudan silinsin mi? (Takım planı değişmez)','Delete this team-synced session from this athlete only? (The team plan is unchanged)'):L('Seans silinsin mi? Bu, atandığı tüm sporculardan da kaldırılacak.','Delete session? This will also remove it from any athletes it was assigned to.')))onRemove();};
   const nBlk=(session.blocks||[]).length;
-  const sesCtl={no:index+1,total,index,onMove,remove:delSess,multi:nBlk>1};
+  const sesCtl={no:index+1,total,index,onMove,remove:delSess,multi:nBlk>1,keep:!!hideDetails};
   const moveBtns=total>1&&<>
     <button type="button" className="btn xs sec" onClick={()=>onMove(-1)} disabled={index===0}
       title={L('Seansı yukarı taşı','Move the session up')}>↑</button>
@@ -433,7 +434,7 @@ function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printC
       title={L('Seansı aşağı taşı','Move the session down')}>↓</button></>;
   /* The session's type, beside the moves: an S&C session can be turned into a team
      practice / match / test (and back) without being written again. */
-  const typeSel=!isTemplate&&<SesTypeSelect session={session} onPick={ns=>onUpdate(ns)} className="sk-kind"/>;
+  const typeSel=!isTemplate&&!hideDetails&&<SesTypeSelect session={session} onPick={ns=>onUpdate(ns)} className="sk-kind"/>;
   const headActs=(typeSel||moveBtns)?<>{typeSel||null}{moveBtns||null}</>:null;
 
   return(<div className="sess-ed">
@@ -443,7 +444,8 @@ function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printC
       {/* The details live in the blocks — so a session that has none yet still needs
           somewhere to be named, timed and assigned from. This card stands in until the
           first block is added and takes them over. */}
-      {session.blocks.length===0&&<div className="iv-block cal-block">
+      {hideDetails&&session.blocks.length===0&&<div className="dw-empty">{L('Henüz egzersiz bloğu yok. "+ Blok Ekle" ile yazmaya başla ya da kayıtlı bir programı yapıştır.','No exercise blocks yet. Start with "+ Add Block" or paste a saved programme.')}</div>}
+      {!hideDetails&&session.blocks.length===0&&<div className="iv-block cal-block">
         <div className="iv-block-hd">
           {/* TWO TITLES, TWO FIELDS. The bar above names the SESSION — the line the day
               plan, the athletes' calendars and every printout carry. This heading names
@@ -462,8 +464,8 @@ function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printC
               title={L('Bu seansı sil','Delete this session')}>✕ {L('Kaldır','Remove')}</button>
           </span>
         </div>
-        {!hideDetails&&<SessionDetails session={session} u={u} athletes={athletes}
-          showPicker={showPicker} isTemplate={isTemplate} coach={coach}/>}
+        <SessionDetails session={session} u={u} athletes={athletes}
+          showPicker={showPicker} isTemplate={isTemplate} coach={coach}/>
       </div>}
       {session.blocks.map((b,bi)=><BlockEd key={b.id} block={b} index={bi} onUpdate={nb=>updBlk(b.id,nb)} onRemove={()=>delBlk(b.id)} onDuplicate={()=>dupBlk(b.id)}
         session={session} printContext={printContext} isTemplate={isTemplate}

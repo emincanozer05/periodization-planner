@@ -945,8 +945,8 @@ function BlockEd({block,onUpdate,onRemove,onDuplicate,index,dragB,setDragB,onDro
             onClick={()=>printDayA4(printContext.title,printContext.subtitle,[printSession()],{withImages:true})}
             title={L('Yalnızca bu bloğu, yüklenen egzersiz görselleriyle yazdır','Print this block only, including the uploaded exercise images')}>{L('Görselle Yazdır','Print with Image')}</button></>}
           <button type="button" className="btn xs sec iv-rmb"
-            onClick={()=>{if(ses&&!ses.multi){ses.remove();return;}if(confirm(L('Blok silinsin mi?','Delete block?')))onRemove();}}
-            title={ses&&!ses.multi?L('Bu seansı sil','Delete this session'):L('Bu bloğu sil','Delete this block')}>✕ {L('Kaldır','Remove')}</button>
+            onClick={()=>{if(ses&&!ses.multi&&!ses.keep){ses.remove();return;}if(confirm(L('Blok silinsin mi?','Delete block?')))onRemove();}}
+            title={ses&&!ses.multi&&!ses.keep?L('Bu seansı sil','Delete this session'):L('Bu bloğu sil','Delete this block')}>✕ {L('Kaldır','Remove')}</button>
         </span>
       </span>
     </div>

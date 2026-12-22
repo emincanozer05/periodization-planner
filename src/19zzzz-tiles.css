@@ -743,3 +743,164 @@
   .arp em{font-size:9px;padding:4px}
   .arp-tile{padding:10px}
 }
+
+/* ═════════════ TAKVİM — SEANS PENCERESİ (`dwx-*`, 230) ═════════════ */
+/* Tek pencere: başlık (ad + tür), günün seansları kutucuk sekmeler (açık olan limon) + Seans
+   Ekle, sağda bölümler; gövdede üstte bilgiler ve içerik / notlar yan yana, altında tam
+   genişlikte egzersiz programı. Üst çizgi seansın takvimdeki kart renginde.
+   Hareket: pencere büyüyerek gelir, renk çizgisi soldan dolar, bölümler sırayla yükselir,
+   yoğunluk ölçeği soldan sağa yanar; kapanışta kısa bir geri çekilme. Girişler `backwards`
+   dolguludur: bitince transform kalmaz, hücre içi açılır listeler öbür hücrelerin üstünde durur. */
+:is(:root,:root[data-theme]) :is(.dwx,.dwx *:not(input[type=radio])){border-radius:0!important}
+:is(:root,:root[data-theme]) .dwx{border:0;background:var(--bg2)}
+:is(:root,:root[data-theme]) .dwx:not(.inline){width:min(1480px,95vw);height:92vh;max-height:92vh;
+  animation:dwx-in .42s cubic-bezier(.16,1,.3,1)}
+:is(:root,:root[data-theme]) .dwx.out{animation:dwx-out .17s ease-in forwards;pointer-events:none}
+:is(:root,:root[data-theme]) .dw-scrim.out{animation:dwx-fade .17s ease-in forwards}
+:root[data-theme="light"] .dwx{background:#fff}
+:is(:root,:root[data-theme]) .dwx.empty:not(.inline){width:min(980px,95vw);height:auto}
+@keyframes dwx-in{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}}
+@keyframes dwx-out{to{opacity:0;transform:translate(-50%,-49%) scale(.975)}}
+@keyframes dwx-fade{to{opacity:0}}
+@keyframes dwx-line{from{transform:scaleX(0)}}
+@keyframes dwx-up{from{opacity:0;transform:translateY(18px)}}
+@keyframes dwx-pop{from{opacity:0;transform:scale(.9)}}
+@keyframes dwx-lit{from{opacity:0;transform:scaleY(.2)}}
+@keyframes dwx-drop{from{opacity:0;transform:translateY(-10px)}}
+
+/* Başlık */
+.dwx .dw-h{position:relative;align-items:center;border-bottom:0;padding:18px 24px 16px}
+.dwx .dw-h::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--sc,var(--tile-lime));
+  transform-origin:left;transition:background-color .35s var(--tile-ease);animation:dwx-line .7s .08s cubic-bezier(.16,1,.3,1) backwards}
+:is(:root,:root[data-theme]) .dwx .dw-h .x{width:40px;height:40px;border:0;background:var(--tile-bg);color:var(--text);
+  transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .dwx .dw-h .x:hover{background:var(--tile-lime);color:#0b0b0c}
+
+/* Günün seansları + bölümler */
+.dwx-bar{display:flex;gap:16px;align-items:stretch;justify-content:space-between;flex:none;padding:0 24px 14px;min-width:0}
+.dwx-days{display:flex;gap:var(--tile-gap);min-width:0;overflow-x:auto;scrollbar-width:none}
+.dwx-days::-webkit-scrollbar{display:none}
+.dwx-secs{display:flex;gap:var(--tile-gap);flex:none}
+:is(:root,:root[data-theme]) .dwx-bar button{appearance:none;border:0;margin:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;min-height:0}
+.dwx-bar button:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.dwx-ses{display:flex;flex:none;background:var(--tile-bg);color:var(--text2);box-shadow:inset 3px 0 0 var(--tc);
+  transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
+.dwx-ses:hover{background:var(--tile-bg-h);color:var(--text)}
+.dwx-ses.on{background:var(--tile-lime);color:#0b0b0c}
+.dwx-ses .nm{display:flex;align-items:center;gap:9px;padding:10px 14px;font-size:12.5px;white-space:nowrap}
+.dwx-ses .nm em{font-style:normal;font-size:11px;opacity:.72;font-variant-numeric:tabular-nums}
+.dwx-ses .nm b{font-weight:700;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.dwx-ses .mv{padding:0 9px;font-size:16px;line-height:1}
+.dwx-ses .mv:hover:not(:disabled){background:rgba(0,0,0,.14)}
+.dwx-ses .mv:disabled{opacity:.28;cursor:default}
+:is(:root,:root[data-theme]) .dwx-bar .dwx-add{display:flex;flex:none;align-items:center;gap:8px;padding:10px 14px;background:var(--tile-bg);color:var(--text2);
+  font-size:12.5px;font-weight:600;white-space:nowrap;transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .dwx-bar .dwx-add:hover{background:var(--tile-bg-h);color:var(--text)}
+.dwx-add i{font-style:normal;font-size:16px;line-height:.8;transition:transform .35s var(--tile-ease)}
+.dwx-add.on i{transform:rotate(135deg)}
+:is(:root,:root[data-theme]) .dwx-secs button{position:relative;padding:10px 13px;font-size:12.5px;font-weight:600;color:var(--text2);
+  transition:color var(--tile-dur) var(--tile-ease)}
+.dwx-secs button::after{content:"";position:absolute;left:13px;right:13px;bottom:2px;height:2px;background:var(--text);
+  transform:scaleX(0);transform-origin:left;transition:transform .35s var(--tile-ease)}
+:is(:root,:root[data-theme]) .dwx-secs button:is(:hover,.on){color:var(--text)}
+.dwx-secs button.on::after{transform:none}
+.dwx-secs u{text-decoration:none;margin-left:6px;font-size:11px;opacity:.7;font-variant-numeric:tabular-nums}
+
+/* Seans ekleme: türler birleşik kutucuklar */
+.dwx-new{flex:none;padding:0 24px 16px;animation:dwx-drop .3s var(--tile-ease) backwards}
+.dwx-new-t{font-size:13px;color:var(--text2);margin:0 0 14px}
+.dwx-new .dw-quickadd{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:var(--tile-gap);margin:0}
+.dwx-new .qa-lbl{display:none}
+:is(:root,:root[data-theme]) .dwx-new .dw-quickadd button{width:100%;padding:14px;text-align:left;background:var(--tile-bg);border:0;color:var(--text);
+  font-weight:600;transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .dwx-new .dw-quickadd button:hover{background:var(--tile-lime);color:#0b0b0c;transform:none}
+.dwx-new.solo{flex:1;overflow-y:auto;padding-top:10px}
+.dwx-new.solo .dw-quickadd{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.dwx-new.solo{padding-bottom:24px}
+.dwx-new.solo .dw-quickadd button{min-height:112px;display:flex;align-items:flex-end}
+
+/* Gövde */
+.dwx .dwx-body{display:block;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--tile-line)}
+.dwx.inline .dwx-body{overflow:visible}
+.dwx-top{display:flex;align-items:stretch;gap:20px;padding:18px 24px 0}
+.dwx .dwx-top>.dw-b{flex:1 1 0;min-width:0;padding:0;overflow:visible}
+:is(:root,:root[data-theme]) .dwx .dwx-top>.dw-right-panel{flex:none;width:clamp(300px,27%,400px);max-width:none;padding:0;border:0;background:transparent;overflow:visible}
+.dwx [data-sec]{scroll-margin-top:14px}
+.dwx-acts{display:flex;flex-wrap:wrap;gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .dwx-acts .btn{border:0;box-shadow:none;background:var(--tile-bg);color:var(--text);
+  transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .dwx-acts .btn:hover{background:var(--tile-bg-h);transform:none}
+:is(:root,:root[data-theme]) .dwx-acts .btn:is(.outline,:not(.sec)){background:var(--tile-lime);color:#0b0b0c}
+:is(:root,:root[data-theme]) .dwx-acts .dwx-del{margin-left:auto;color:var(--text2)}
+:is(:root,:root[data-theme]) .dwx-acts .dwx-del:hover{background:#e5342b;color:#fff}
+
+/* Ölçü şeritleri, sporcular, içerik ve notlar kutucuk zemininde */
+:is(:root,:root[data-theme]) .dwx .sk-stats{gap:var(--tile-gap);background:transparent;border:0;overflow:visible}
+.dwx .dw-b>.sk-stats{margin:14px 0 0}
+.dwx .dw-b>.sk-stats+.sk-stats-f{margin-top:var(--tile-gap)}
+:is(:root,:root[data-theme]) .dwx .sk-st{background:var(--tile-bg)}
+:is(:root,:root[data-theme]) .dwx .sk-st:is(:hover,:focus-within){background:var(--tile-bg-h)}
+.dwx .sk-st::before{transform-origin:left;animation:dwx-line .6s .2s cubic-bezier(.16,1,.3,1) backwards}
+.dwx-ath{margin-top:24px}
+:is(:root,:root[data-theme]) .dwx-ath>.ath-pick{background:transparent;border:0;padding:0;margin:0 0 20px}
+.dwx-ath>.ath-pick .sk-sec{margin-top:0}
+.dwx .sk-pp-grid{gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .dwx .sk .sk-pp{border-color:transparent;background:var(--tile-bg);
+  transition:background var(--tile-dur) var(--tile-ease),border-color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .dwx .sk .sk-pp:not(.ro):hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .dwx .sk .sk-pp.on{background:color-mix(in srgb,var(--accent) 17%,var(--tile-bg));border-color:transparent}
+:is(:root,:root[data-theme]) .dwx .sk .sk-pp.on:not(.ro):hover{background:color-mix(in srgb,var(--accent) 27%,var(--tile-bg))}
+.dwx .sk-pp-ck{transition:background-color .2s ease,border-color .2s ease}
+.dwx .sk-pp.on .sk-pp-ck{animation:dwx-pop .28s cubic-bezier(.34,1.56,.64,1)}
+.dwx .tc-wrap{gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .dwx .tc-box{background:var(--tile-bg);border:0;padding:14px 16px 16px}
+.dwx .mm-notes{min-height:140px}
+
+/* Program */
+.dwx-prog{padding:26px 24px 28px}
+.dwx-prog-h{display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:15px;font-weight:700;color:var(--text)}
+.dwx-prog-h::after{content:"";flex:1;height:1px;background:var(--tile-line);transform-origin:left;animation:dwx-line .8s .3s cubic-bezier(.16,1,.3,1) backwards}
+:is(:root,:root[data-theme]) .dwx-prog .sbody{background:transparent;border:0;padding:0;margin:0}
+.dwx-prog .add-blk{gap:var(--tile-gap);padding:10px 0 0}
+:is(:root,:root[data-theme]) .dwx-prog .add-blk button{padding:11px 16px;background:var(--tile-bg);border:0;color:var(--text);font-weight:600;
+  transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .dwx-prog .add-blk button:hover{background:var(--tile-bg-h);transform:none}
+:is(:root,:root[data-theme]) .dwx-prog .add-blk .ab-sc{background:var(--tile-lime);color:#0b0b0c}
+:is(:root,:root[data-theme]) .dwx-prog .add-blk .ab-sc:hover{background:color-mix(in srgb,var(--tile-lime) 82%,#fff)}
+
+/* Sırayla geliş: seans değişince gövde yeniden kurulur ve aynı sırayla gelir */
+.dwx-body .dwx-acts{animation:dwx-up .45s .04s cubic-bezier(.16,1,.3,1) backwards}
+.dwx-body .dw-b>.sk-stats{animation:dwx-up .5s .09s cubic-bezier(.16,1,.3,1) backwards}
+.dwx-body .dw-b>.sk-stats-f{animation-delay:.14s}
+.dwx-body .dw-b>.sk-card-b,.dwx-body .dw-b>.sk{animation:dwx-up .5s .09s cubic-bezier(.16,1,.3,1) backwards}
+.dwx-body .dwx-ath{animation:dwx-up .5s .19s cubic-bezier(.16,1,.3,1) backwards}
+.dwx-body .tc-box{animation:dwx-up .5s .16s cubic-bezier(.16,1,.3,1) backwards}
+.dwx-body .tc-box+.tc-box{animation-delay:.22s}
+.dwx-body .dwx-prog{animation:dwx-up .55s .24s cubic-bezier(.16,1,.3,1) backwards}
+.dwx .sk-scale>.on{animation:dwx-lit .3s cubic-bezier(.16,1,.3,1) backwards}
+.dwx .sk-scale>:nth-child(1){animation-delay:.24s}.dwx .sk-scale>:nth-child(2){animation-delay:.27s}
+.dwx .sk-scale>:nth-child(3){animation-delay:.3s}.dwx .sk-scale>:nth-child(4){animation-delay:.33s}
+.dwx .sk-scale>:nth-child(5){animation-delay:.36s}.dwx .sk-scale>:nth-child(6){animation-delay:.39s}
+.dwx .sk-scale>:nth-child(7){animation-delay:.42s}.dwx .sk-scale>:nth-child(8){animation-delay:.45s}
+.dwx .sk-scale>:nth-child(9){animation-delay:.48s}.dwx .sk-scale>:nth-child(10){animation-delay:.51s}
+/* Ölçeğe dokunulurken yeni yanan adımlar beklemeden gelir */
+.dwx .sk-scale:is(:hover,:focus-within)>.on{animation-delay:0s}
+
+@media (max-width:980px){
+  .dwx-top{flex-direction:column}
+  .dwx .dwx-top>.dw-b{flex:none;width:100%}
+  :is(:root,:root[data-theme]) .dwx .dwx-top>.dw-right-panel{width:100%}
+}
+@media (max-width:720px){
+  :is(:root,:root[data-theme]) .dwx:not(.inline){width:100vw;height:100dvh;max-height:100dvh}
+  .dwx .dw-h{padding:16px 14px 12px}
+  .dwx-bar{flex-direction:column;gap:8px;padding:0 14px 10px}
+  .dwx-secs button{flex:1}
+  .dwx-new{padding:0 14px 14px}
+  .dwx-new .dw-quickadd{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dwx-top{padding:14px 14px 0}
+  .dwx-prog{padding:22px 14px 24px}
+}
+@media (prefers-reduced-motion:reduce){
+  .dwx,.dwx *,.dwx *::before,.dwx *::after,.dw-scrim{animation:none!important;transition:none!important}
+}

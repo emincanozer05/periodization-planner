@@ -106,7 +106,7 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/200-team-insights-helpers.jsx` | TEAM INSIGHTS — the widget board under the week calendar · TEAM INSIGHTS REPORT — the board as one A4 landscape sheet. |
 | `app/210-team-insights-report.jsx` | — |
 | `app/220-team-insights-board.jsx` | — |
-| `app/230-calendar.jsx` | CALENDAR (reusable for team & athlete) |
+| `app/230-calendar.jsx` | CALENDAR (reusable for team & athlete); tek seans penceresi (`dwx-*`, stili 19zzzz): günün seans sekmeleri, seans ekleme, bilgiler, sporcular ve egzersiz programı aynı yerde |
 | `app/235-session-kinds.jsx` | TRAINING BLOCK BAR · TEAM PRACTICE / MATCH / TEST WINDOWS · Takım antrenmanının Ort. HR Zone'u katılan oyuncuların Polar antrenmanlarından (`skPolarHr`, `SkHrZone`) · seans türü sonradan değiştirilebilir (`sesTypeOf`, `sesConvert`, `SesTypeSelect`) |
 | `app/240-block-editor-session-details.jsx` | BLOCK EDITOR (now with exercise description row) · SESSION DETAILS — carried by every block |
 | `app/242-pattern-plan-table.jsx` | THE PATTERN TABLE — antrenmanın elle yazıldığı tablo (`PlanTable`); takvim bloğu adaptörü `CalPlanGrid`, bireyselleştirmedeki karşılığı `DiPatternPlan` (610) |
