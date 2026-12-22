@@ -579,8 +579,7 @@ input.paste:focus{border-color:var(--k-blue);box-shadow:0 0 0 3px rgba(0,147,231
    Büyük yuvarlak kart; sağ üstte oyuk ve içinde yuvarlak kalem düğmesi (Antrenman
    Günlüğü). Kart: baş harfli yuvarlak avatar (skor renginde halka), büyük ad, tarih;
    iki sütun (uyarı / yük hapları ve 1–5 renkli noktalar ya da RPE), soruların hapları. */
-.nc{position:relative;margin-bottom:12px;animation:wRise .5s var(--k-ease) both}
-.nc:nth-child(2){animation-delay:40ms}.nc:nth-child(3){animation-delay:80ms}.nc:nth-child(4){animation-delay:120ms}.nc:nth-child(n+5){animation-delay:160ms}
+.nc{position:relative;margin-bottom:12px}
 .nc .al.nc-card{margin:0;border-radius:24px;padding:18px 18px 16px;animation:none;cursor:pointer;opacity:1;
   -webkit-mask:radial-gradient(circle 31px at calc(100% - 26px) 26px,#0000 30px,#000 31px);
           mask:radial-gradient(circle 31px at calc(100% - 26px) 26px,#0000 30px,#000 31px)}
@@ -732,7 +731,6 @@ header .rule{display:none}
 .who.pick[aria-expanded="true"]{background:var(--tile-bg-h)}
 .who.pick[aria-expanded="true"] .dd{transform:rotate(180deg)}
 .teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--tile-gap);margin-top:var(--tile-gap)}
-.teams[hidden]{display:none}
 .teams button{min-width:0;min-height:56px;padding:12px 14px;border:0;background:var(--tile-bg);color:var(--k-text);font:inherit;text-align:left;
   cursor:pointer;overflow-wrap:anywhere;transition:background var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease)}
 .teams b{display:block;font-size:14px;font-weight:700;line-height:1.3}
@@ -743,7 +741,6 @@ header .rule{display:none}
 .teams p{margin:0;padding:12px 14px;background:var(--tile-bg);font-size:12.5px;line-height:1.45;color:var(--k-muted)}
 
 /* Dil, gün, sekmeler */
-.topbar{margin:-8px 0 var(--tile-gap)}
 .seg.lang{gap:var(--tile-gap);padding:0;border:0;background:transparent}
 .seg.lang button{background:var(--tile-bg);padding:7px 13px}
 .seg.lang button.on{background:var(--tile-lime);color:var(--tile-ink)}
@@ -755,11 +752,10 @@ header .rule{display:none}
 .daynav .day.past{box-shadow:inset 0 -2px 0 var(--tile-lime)}
 .daynav .day:focus-within{background:var(--tile-bg-h)}
 .tabs{margin-top:var(--tile-gap);gap:var(--tile-gap);border:0}
-.tabs button{margin:0;padding:14px 8px;border:0;background:var(--tile-bg)}
-.tabs button.on{background:var(--tile-lime);color:var(--tile-ink)}
+.tabs button{margin:0;padding:14px 8px;border:0}
+.tabs button.on{color:var(--tile-ink)}
 .tabs button .n{background:var(--tile-line)}
 .tabs button.on .n{background:var(--tile-ink);color:var(--tile-lime)}
-.go-today{color:var(--tile-lime)}
 
 /* Başlık sade: logo zeminde, yalnız takım seçici kutucuk. */
 header .mark{background:none;padding:0 14px 0 0;object-position:left center}
@@ -781,10 +777,9 @@ header .mark{background:none;padding:0 14px 0 0;object-position:left center}
 .pol{flex-wrap:nowrap;padding:10px 14px}
 .pol img{height:22px}
 .pol .btn{flex:none;padding:9px 12px;font-size:12.5px}
-/* Bölüm adı sekmede zaten yazıyor; burada yalnız "Bugüne dön" kalıyor. */
-.sec-h{margin:12px 0 0}
+/* Bölüm adı ve sayı sekmede zaten yazıyor; burada yalnız boşluk kalıyor. */
+.sec-h{margin:10px 0 0}
 .sec-h .t,.sec-h .c{display:none}
-.sec-h:has(.go-today:not([hidden])){margin-bottom:8px}
 
 /* Düğmeler ve mesajlar */
 .btn,.btn.fill{margin-bottom:0;border:0;background:var(--tile-lime);color:var(--tile-ink);
@@ -804,7 +799,8 @@ input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 /* Sporcu: tek bütün kutucuk. */
 .nc{margin-bottom:10px;transition:transform var(--tile-dur) var(--tile-ease)}
 .nc .al.nc-card{padding:0;background:var(--tile-bg);box-shadow:none;cursor:default;-webkit-mask:none;mask:none}
-.nc-h{flex-direction:row;align-items:center;gap:14px;padding:18px 18px 16px;cursor:pointer}
+.nc-h{flex-direction:row;align-items:center;gap:14px;padding:18px 18px 16px}
+.nc-card[role="button"] .nc-h{cursor:pointer}
 .nc-av{flex:none;width:60px;height:60px;background:var(--tile-line)}
 .nc-h .nc-id{flex:1}
 .nc-id b{font-size:19px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
@@ -836,8 +832,8 @@ input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 @media (max-width:374px){.nc .slp{grid-template-columns:1fr 1fr}.nc-v{font-size:32px}.nc-id b{font-size:17px}}
 .ss{display:grid;gap:14px}
 .ss .s+.s{border:0}
-.nc-d>.more{display:none;font-size:12.5px}
-.al.open .nc-d>.more{display:block}
+.nc-d>.xp{padding:0;border:0}
+.nc-d .more{display:block;margin:0;padding:16px 18px;border-top:1px solid var(--tile-line);font-size:12.5px}
 .nc-d>.jr-go,.nc-d>.jr-go.has{position:static;display:flex;align-items:center;gap:10px;width:100%;height:52px;padding:0 18px;
   border:0;border-top:1px solid var(--tile-line);background:none;color:var(--k-text)}
 .nc-d>.jr-go:not(.has){color:var(--k-dim)}
@@ -845,6 +841,72 @@ input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 .jr-go.has::after{display:none}
 .jr-go:active{transform:none}
 .jr-go .jr-lb{position:static;transform:none;margin:0;font-size:13px;color:inherit}
+
+/* ── Yerleşim ── */
+header{align-items:center;justify-content:space-between;margin:-6px 0 12px}
+header .mark{height:26px;padding:0}
+.seg.lang{margin-right:-8px}
+.seg.lang button{min-height:36px;transition:color .2s ease}
+.who{background:var(--tile-bg);min-height:62px;padding:12px 14px}
+.who.pick{padding:12px 44px 12px 14px}
+.who.pick .dd{right:14px}
+.daynav{gap:0}
+.daynav>*+*{margin-left:var(--tile-gap)}
+.daynav .day,.daynav .day.past{flex-direction:column;gap:1px;height:56px;line-height:1.3;transition:background .2s ease,box-shadow .28s ease}
+.daynav .day span{font-size:11.5px;letter-spacing:.08em}
+.daynav .arr{height:56px;transition:background .2s ease}
+.daynav .arr svg{transition:transform .2s var(--tile-ease),opacity .2s ease}
+.daynav .arr:disabled{opacity:1}
+.daynav .arr:disabled svg{opacity:.3}
+/* "Bugün" kutucuğu: yalnız geçmiş bir gün açıkken gün satırının içinde yer açıyor. */
+.daynav .go-today{align-self:stretch;width:0;margin-left:0;padding:0;overflow:hidden;white-space:nowrap;opacity:0;visibility:hidden;
+  background:var(--tile-bg);color:var(--tile-lime);font-weight:700;
+  transition:width .28s var(--tile-ease),margin-left .28s var(--tile-ease),opacity .2s ease,visibility 0s .28s}
+.daynav.past .go-today{width:72px;margin-left:var(--tile-gap);opacity:1;visibility:visible;transition-delay:0s}
+/* Sekmeler: iki kutucuk zeminde, limon seçim üstlerinde kayan tek parça. */
+.tabs{position:relative;background:linear-gradient(90deg,var(--tile-bg) calc(50% - 1px),transparent 0,transparent calc(50% + 1px),var(--tile-bg) 0)}
+.tabs .ink{position:absolute;left:0;top:0;bottom:0;width:calc(50% - 1px);background:var(--tile-lime);
+  transition:transform .28s cubic-bezier(.645,.045,.355,1)}
+.tabs.r .ink{transform:translateX(calc(100% + 2px))}
+.tabs button{position:relative;transition:color .22s ease}
+.tabs button .n{transition:background .22s ease,color .22s ease}
+.fill .meter i{width:100%;transform-origin:left;transition:transform .6s var(--tile-ease),background .3s ease}
+.fill .lbl{transition:opacity .2s ease}
+.fill.wait .lbl{opacity:.55}
+.fill .chev,.fill.open .chev{transition:transform .28s var(--tile-ease)}
+.fill .ls{display:block}
+.seg5.s10{grid-template-columns:repeat(10,1fr)}
+.nc-d>.jr-go .go{margin-left:auto;color:var(--k-dim)}
+.jr-go .go{transition:transform .2s var(--tile-ease)}
+
+/* ── Hareket ──
+   Açılır alanlar (.xp) yükseklikle açılıyor; listeler bakılan yöne doğru kayarak geliyor.
+   --t0: listenin girişinden beri geçen süre (eksi). Canlı kayıt listeyi yeniden kurduğunda
+   animasyon baştan başlamıyor, kaldığı yerden sürüyor (bkz. enter / paint). */
+.xp{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s var(--tile-ease),visibility 0s .28s}
+.xp-in{min-height:0;overflow:hidden;opacity:0;transition:opacity .2s ease}
+.xp.on,.fill.open>.xp,.al.open>.nc-d>.xp{grid-template-rows:1fr;visibility:visible;transition-delay:0s}
+.xp.on>.xp-in,.fill.open>.xp>.xp-in,.al.open>.nc-d>.xp>.xp-in{opacity:1}
+.wrap{overflow-x:clip;animation:tFade .25s ease backwards;transition:opacity .16s ease}
+.wrap.leaving{opacity:0}
+.nc,.list>.none,.list>.msg{animation:tIn .36s var(--tile-ease) calc(var(--i,0)*35ms + var(--t0,0ms)) backwards}
+.nc-d>.seg5 i.lit{transform-origin:left;animation:tBar .3s var(--tile-ease) calc(var(--i,0)*35ms + var(--n,0)*28ms + 120ms + var(--t0,0ms)) backwards}
+.fill,.pol,.card{animation:tFade .28s ease backwards}
+.sk{height:148px;margin-bottom:10px;padding:18px;background:var(--tile-bg);display:flex;gap:14px;animation:tFade .25s ease .12s backwards}
+.sk i{display:block;background:var(--tile-line);animation:tPulse 1.3s ease-in-out infinite alternate}
+.sk i:first-child{flex:none;width:60px;height:60px}
+.sk i+i{flex:1;height:18px;max-width:170px;margin-top:21px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.jr-bg,.jr-sh{animation-duration:.28s;animation-timing-function:var(--tile-ease)}
+.jr-bg.out{opacity:0;transition:opacity .18s ease}
+.jr-bg.out .jr-sh{transform:translateY(24px);transition:transform .18s ease}
+.daynav .arr:active:not(:disabled) svg{transform:translateX(4px)}
+.daynav .arr.back:active:not(:disabled) svg{transform:rotate(180deg) translateX(4px)}
+.jr-go:active .go{transform:translateX(4px)}
+@keyframes tIn{from{opacity:0;transform:translate(var(--dx,0),var(--dy,10px))}}
+@keyframes tBar{from{transform:scaleX(0)}}
+@keyframes tFade{from{opacity:0}}
+@keyframes tPulse{from{opacity:.45}}
 
 /* Günlük penceresi */
 .jr-bg{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(5,6,7,.8)}
@@ -857,26 +919,30 @@ input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 .jr-none{border:0;background:var(--tile-bg)}
 
 @media (hover:hover){
-  .who.pick:hover,.teams button:not(.on):hover,.seg.lang button:not(.on):hover,.tabs button:not(.on):hover,
+  .who.pick:hover,.teams button:not(.on):hover,
   .daynav .arr:hover:not(:disabled),.daynav .day:hover,.jr-x:hover{background:var(--tile-bg-h)}
   .nc-d>.jr-go:hover{background:var(--tile-bg-h);color:var(--k-text)}
+  .tabs button:not(.on):hover,.seg.lang button:not(.on):hover{color:var(--k-text)}
+  .daynav .go-today:hover{background:var(--tile-bg-h)}
   .teams button:hover{transform:scale(1.03);position:relative;z-index:2}
   .nc:hover{transform:scale(1.012);z-index:2}
+}
+@media (prefers-reduced-motion:reduce){
+  .wrap,.wrap *,.jr-bg,.jr-bg *{animation:none!important;transition:none!important}
 }
 @media (prefers-reduced-motion:reduce){.nc,.teams button,.btn,.who.pick .dd{transition:none}.nc:hover,.teams button:hover{transform:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <!-- Dil seçimi başlığın ÜSTÜNDE kendi satırında: başlığın içine konunca dar bir
-       telefonda takım adına yer kalmıyor, "Tofa…" diye kesiliyordu. -->
-  <div class="topbar"><div class="seg lang" id="lang" role="group" aria-label="Dil / Language"></div></div>
+  <!-- Logo ve dil aynı satırda; takım seçici altında TAM genişlikte: logonun yanında
+       dururken kişinin rolü "Perfo…" diye kesiliyordu. -->
   <header>
     <img class="mark" src="logo-wordmark.png" alt="CoachOS"/>
-    <div class="rule"></div>
-    <div class="who"><div class="n" id="who-n">…</div><div class="r" id="who-r"></div></div>
+    <div class="seg lang" id="lang" role="group" aria-label="Dil / Language"></div>
   </header>
-  <div class="teams" id="teams" hidden></div>
+  <div class="who"><div class="n" id="who-n">…</div><div class="r" id="who-r"></div></div>
+  <div class="xp" id="teams-xp"><div class="xp-in"><div class="teams" id="teams"></div></div></div>
   <div id="setup"></div>
   <div id="install"></div>
   <div id="feed"></div>
@@ -1125,6 +1191,14 @@ function el(tag,attrs,kids){
   (kids||[]).forEach(function(c){if(c)n.appendChild(c);});
   return n;
 }
+/* Açılır alan: yükseklik 0'dan içeriğe yumuşakça açılıyor (CSS: .xp). */
+function xp(kid){return el('div',{class:'xp'},[el('div',{class:'xp-in'},[kid])]);}
+/* Sayfa yeniden yüklenmeden önce kısa bir sönme (dil / takım değişimi). */
+function leave(then){
+  document.querySelector('.wrap').classList.add('leaving');
+  setTimeout(then,170);
+}
+var CALM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches);
 /* Tek satırlık SVG ikonlar. Görsel dosya OLARAK durmuyorlar: dördü de birkaç yüz
    bayt ve satır içinde renkleri metinden miras alıyor; ayrı dosya olsalar dört ek
    istek ve tema başına ayrı bir kopya demek olurdu. */
@@ -1428,7 +1502,7 @@ function drawLang(){
       text:o[1],onclick:function(){
         if(LANG===o[0])return;
         try{localStorage.setItem(LS_LANG,o[0]);}catch(e){}
-        location.reload();
+        leave(function(){location.reload();});
       }}));
   });
 }
@@ -1674,8 +1748,8 @@ function drawWho(){
   n.textContent=(LINK.teamName||'').trim()||(LINK.staffName||'').trim()||T('team');
   r.textContent=[(HOME.staffName||LINK.staffName||'').trim(),HOME.roleLabel||LINK.roleLabel]
     .filter(Boolean).join(' · ');
-  /* Takım seçici HER ZAMAN var: link tek takımlıysa listede o takım ve ötekilerin
-     nasıl açılacağı yazıyor (yetkiyi yalnızca koç, ekip kartından veriyor). */
+  /* Takım seçici HER ZAMAN var: link tek takımlıysa altında yalnızca ötekilerin
+     nasıl açılacağı yazıyor, başlıktaki takım ikinci kez listelenmiyor (yetkiyi yalnızca koç, ekip kartından veriyor). */
   who.classList.add('pick');
   who.setAttribute('role','button');
   who.setAttribute('tabindex','0');
@@ -1687,30 +1761,34 @@ function drawWho(){
   var box=document.getElementById('teams');
   box.setAttribute('role','group');
   box.setAttribute('aria-label',T('pick_team'));
-  var list=TEAMS.length?TEAMS:[{teamId:LINK.teamId,teamName:LINK.teamName}];
+  var list=TEAMS.length>1?TEAMS:[];
   list.forEach(function(t){
     var on=t.teamId===LINK.teamId;
     box.appendChild(el('button',{type:'button',class:on?'on':'','aria-pressed':on?'true':'false',
       onclick:function(){if(on)toggle(false);else switchTeam(t.teamId);}},[
       el('b',{text:(t.teamName||'').trim()||T('team')}),
-      list.length>1&&t.teamId===HOME.teamId?el('small',{text:T('team_home')}):null]));
+      t.teamId===HOME.teamId?el('small',{text:T('team_home')}):null]));
   });
-  if(list.length<2)box.appendChild(el('p',{text:T('team_more')}));
+  if(!list.length)box.appendChild(el('p',{text:T('team_more')}));
+  var pane=document.getElementById('teams-xp');
+  function isOpen(){return pane.classList.contains('on');}
   function toggle(open){
-    box.hidden=!open;
+    pane.classList.toggle('on',open);
     who.setAttribute('aria-expanded',open?'true':'false');
   }
-  who.onclick=function(){toggle(box.hidden);};
+  who.onclick=function(){toggle(!isOpen());};
   who.onkeydown=function(e){
-    if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(box.hidden);}
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(!isOpen());}
     else if(e.key==='Escape')toggle(false);
   };
 }
 function switchTeam(id){
   try{localStorage.setItem(LS_TEAM,id);}catch(e){}
   // Adresteki #t= (bildirimden gelinmişse) seçimi ezmesin: yalnızca token kalıyor.
-  location.replace(location.pathname+'#k='+encodeURIComponent(TOKEN));
-  location.reload();
+  leave(function(){
+    location.replace(location.pathname+'#k='+encodeURIComponent(TOKEN));
+    location.reload();
+  });
 }
 
 /* Sayfa açıkken bildirime dokunuldu: worker sekmeyi öne alıp uyarının kimliğini
@@ -2017,11 +2095,16 @@ function bigVal(v,max,color){
   if(v!=null)b.style.color=color;
   return b;
 }
-/* 1–5 skorun beş parçalı çubuğu: dolan parçalar skorun renginde. */
-function seg5(v,color){
-  var lit=v==null?0:Math.max(0,Math.min(5,Math.round(v)));
-  var d=el('span',{class:'seg5','aria-hidden':'true'});
-  for(var n=1;n<=5;n++){var i=el('i');if(n<=lit)i.style.background=color;d.appendChild(i);}
+/* Skorun parçalı çubuğu (wellness 5, RPE 10 parça): dolan parçalar skorun renginde. */
+function seg5(v,color,max){
+  max=max||5;
+  var lit=v==null?0:Math.max(0,Math.min(max,Math.round(v)));
+  var d=el('span',{class:'seg5'+(max===10?' s10':''),'aria-hidden':'true'});
+  for(var n=1;n<=max;n++){
+    var i=el('i');
+    if(n<=lit){i.className='lit';i.style.background=color;i.style.setProperty('--n',n);}
+    d.appendChild(i);
+  }
   return d;
 }
 /* Ölçüm kutusu: simge + kısa ad, büyük değer (skor renginde), beş parçalı çubuk. */
@@ -2036,6 +2119,9 @@ function mtile(ic,label,v,five,unit){
 }
 function shell(card,a){
   card.classList.add('nc-card');
+  card.setAttribute('data-ath',String(a.athleteId||''));
+  // Açılacak ayrıntısı olmayan kart (RPE) düğme gibi davranmıyor.
+  if(card.querySelector('.more')){
   card.setAttribute('tabindex','0');
   card.setAttribute('role','button');
   card.setAttribute('aria-expanded','false');
@@ -2043,12 +2129,14 @@ function shell(card,a){
   card.querySelector('.nc-h').onclick=toggle;
   // Yalnız kartın kendisi odaktayken: içindeki günlük düğmesinin Enter'ı kartı kapatmasın.
   card.onkeydown=function(e){if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle();}};
+  }
   var name=(a.athleteName||'').trim()||T('unnamed');
   var go=el('button',{type:'button',class:'jr-go'+(hasJr(JR[a.athleteId]||a.journal)?' has':''),
     'data-ath':String(a.athleteId||''),'aria-label':name+': '+T('jr_open'),title:T('jr_open'),
     onclick:function(e){e.stopPropagation();openJournal(name,a.date,a.journal||JR[a.athleteId]);}});
   go.appendChild(icon(ICON.pen,17));
   go.appendChild(el('span',{class:'jr-lb',text:T('jr_lbl')}));
+  var ch=icon(ICON.chev,16);ch.setAttribute('class','go');go.appendChild(ch);
   card.querySelector('.nc-d').appendChild(go);
   return el('div',{class:'nc'},[card]);
 }
@@ -2060,7 +2148,14 @@ function refreshJr(){
 function openJournal(name,date,j){
   var prev=document.activeElement;
   var bg=el('div',{class:'jr-bg'});
-  function close(){document.removeEventListener('keydown',esc);if(bg.parentNode)bg.parentNode.removeChild(bg);try{prev&&prev.focus();}catch(e){}}
+  var closed=false;
+  function close(){
+    if(closed)return;closed=true;
+    document.removeEventListener('keydown',esc);
+    bg.classList.add('out');bg.style.pointerEvents='none';
+    setTimeout(function(){if(bg.parentNode)bg.parentNode.removeChild(bg);},CALM?0:190);
+    try{prev&&prev.focus();}catch(e){}
+  }
   function esc(e){if(e.key==='Escape')close();}
   bg.onclick=function(e){if(e.target===bg)close();};
   var x=el('button',{type:'button',class:'jr-x','aria-label':T('jr_close'),text:'✕',onclick:close});
@@ -2141,7 +2236,7 @@ function alertCard(a){
     el('span',{text:un.map(function(r){return (r.name||'').trim()||r.staffId;}).join(', ')})
   ]));
   if(a.teamName)more.appendChild(el('div',{},[el('b',{text:T('team_l')}),el('span',{text:a.teamName})]));
-  body.appendChild(more);
+  body.appendChild(xp(more));
 
   return shell(card,a);
 }
@@ -2159,6 +2254,7 @@ function rpeCard(r){
     bigVal(r.maxRpe,10,color),r.athleteId));
   var body=el('div',{class:'nc-d'});
   card.appendChild(body);
+  body.appendChild(seg5(r.maxRpe,color,10));
   var list=el('div',{class:'ss'});
   (r.sessions||[]).forEach(function(x){
     var au=el('span',{class:'au',text:x.load==null?'—':String(Math.round(x.load))});
@@ -2399,21 +2495,43 @@ function watchFeed(){
   var picker=el('input',{type:'date','aria-label':T('pick_day'),title:T('pick_day'),
     onchange:function(){if(/^\d{4}-\d{2}-\d{2}$/.test(picker.value))go(picker.value);}});
   var dayBox=el('div',{class:'day'},[dayB,dayS,picker]);
-  var todayBtn=el('button',{type:'button',class:'go-today',text:T('back_today'),
+  var todayBtn=el('button',{type:'button',class:'go-today',text:T('today'),'aria-label':T('back_today'),title:T('back_today'),
     onclick:function(){go(todayKey());}});
-  feedBox.appendChild(el('div',{class:'daynav'},[prevBtn,dayBox,nextBtn]));
+  var dayNav=el('div',{class:'daynav'},[prevBtn,dayBox,todayBtn,nextBtn]);
+  feedBox.appendChild(dayNav);
   function drawDay(){
     var t=todayKey(),isToday=shownDay===t;
     dayB.textContent=dayLabel(shownDay);
     dayS.textContent=prettyDate(shownDay);
     dayBox.classList.toggle('past',!isToday);
+    dayNav.classList.toggle('past',!isToday);
     nextBtn.disabled=shownDay>=t;
     picker.max=t;
     picker.value=shownDay;
-    todayBtn.hidden=isToday;
+  }
+  /* Gün etiketi, gidilen yönden kayarak geliyor (geri: soldan, ileri: sağdan). */
+  function slideDay(dir){
+    if(CALM||!dir||!dayB.animate)return;
+    [dayB,dayS].forEach(function(n){
+      n.animate([{opacity:0,transform:'translateX('+dir*18+'px)'},{opacity:1,transform:'none'}],
+        {duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+    });
+  }
+  /* Liste girişi: dir -1 / 1 yana, 0 aşağıdan. Süre damgası, giriş sürerken gelen ikinci
+     kaynağın (sunucu + form) animasyonu baştan başlatmaması için. */
+  function enter(F,dir){
+    F.at=Date.now();
+    F.list.style.setProperty('--dx',dir*24+'px');
+    F.list.style.setProperty('--dy',dir?'0px':'10px');
+    F.list.style.setProperty('--t0','0ms');
+  }
+  function skeleton(F){
+    F.list.innerHTML='';
+    F.list.appendChild(el('div',{class:'sr',role:'status',text:T('loading')}));
+    for(var i=0;i<3;i++)F.list.appendChild(el('div',{class:'sk','aria-hidden':'true'},[el('i'),el('i')]));
   }
 
-  var tabs=el('div',{class:'seg tabs',role:'tablist'});
+  var tabs=el('div',{class:'seg tabs',role:'tablist'},[el('i',{class:'ink','aria-hidden':'true'})]);
   var FEEDS=[
     {id:'wellness',label:T('tab_wellness'),head:T('wellness_h'),col:'wellness_alerts',
      kind:'wellness',build:localWellness,
@@ -2428,7 +2546,7 @@ function watchFeed(){
       [el('span',{text:F.label}),F.count]);
     tabs.appendChild(F.btn);
     F.c=el('span',{class:'c',text:''});
-    F.list=el('div',{},[el('div',{class:'load',text:T('loading')})]);
+    F.list=el('div',{class:'list'});
     F.fill=fillStrip();
     F.rem={st:null,at:0,busy:false,note:null,bad:false};
     F.fill.rmBtn.addEventListener('click',function(){sendRemind(F);});
@@ -2436,7 +2554,7 @@ function watchFeed(){
     F.pane=el('div',{class:'pane',role:'tabpanel'},[
       F.fill.box,
       F.id==='wellness'?polarBar():null,
-      F.head_=el('div',{class:'sec-h'},[el('span',{class:'t',text:F.head}),F.c]),
+      el('div',{class:'sec-h'},[el('span',{class:'t',text:F.head}),F.c]),
       F.list
     ]);
   });
@@ -2444,15 +2562,16 @@ function watchFeed(){
   FEEDS.forEach(function(F){feedBox.appendChild(F.pane);});
 
   function select(id){
+    var moved=id!==tab,dir=id==='rpe'?1:-1;
     tab=id;
+    tabs.classList.toggle('r',id==='rpe');
     try{localStorage.setItem(LS_TAB,id);}catch(e){}
     FEEDS.forEach(function(F){
       var on=F.id===id;
       F.btn.classList.toggle('on',on);
       F.btn.setAttribute('aria-selected',on?'true':'false');
+      if(on&&moved)enter(F,dir);
       F.pane.hidden=!on;
-      // "Bugüne dön" tek bir düğme; görünen sekmenin başlığına taşınıyor.
-      if(on)F.head_.appendChild(todayBtn);
     });
   }
   select(tab);
@@ -2515,7 +2634,7 @@ function watchFeed(){
     var rmSt=el('div',{class:'st',role:'status'});
     var rmBtn=el('button',{type:'button',class:'btn',text:T('rem_btn')});
     var rm=el('div',{class:'remind',hidden:''},[rmSt,rmBtn]);
-    box.appendChild(hd);box.appendChild(rm);box.appendChild(ls);
+    box.appendChild(hd);box.appendChild(rm);box.appendChild(xp(ls));
     return {box:box,bar:bar,lbl:lbl,ls:ls,ringN:ringN,rm:rm,rmSt:rmSt,rmBtn:rmBtn};
   }
   function byName(a,b){return String(a.name||'').localeCompare(String(b.name||''),'tr');}
@@ -2523,6 +2642,15 @@ function watchFeed(){
     var f=F.fill;
     var fallback=!(ROSTER&&ROSTER.length);
     var list=fallback?RECENT:ROSTER;
+    if(F.loading&&!f.box.hidden){
+      // Gün değişiyor: şerit yerinde kalıyor (sayfa zıplamasın), çubuk boşalıp yeni güne doluyor.
+      f.box.classList.add('wait');
+      f.bar.style.transform='scaleX(0)';
+      f.lbl.textContent=T('loading');
+      f.ls.innerHTML='';f.rm.hidden=true;
+      return;
+    }
+    f.box.classList.remove('wait');
     if(!list||!F.rows){f.box.hidden=true;return;}
     if(fallback){
       // Yedek listede, bugün ilk kez form dolduran sporcu da görünsün.
@@ -2541,7 +2669,8 @@ function watchFeed(){
     yes.sort(byName);no.sort(byName);
     var total=list.length;
     var pct=Math.round(yes.length*100/total);
-    f.bar.style.width=pct+'%';
+    if(f.box.hidden){f.bar.style.transform='scaleX(0)';f.box.hidden=false;void f.bar.offsetWidth;}
+    f.bar.style.transform='scaleX('+pct/100+')';
     /* Halka: doluluk oranı; rengi yeşil (≥ %67) / sarı (≥ %34) / kırmızı. */
     f.box.style.setProperty('--p',pct);
     f.box.style.setProperty('--c',pct>=67?'var(--w-green)':pct>=34?'var(--w-yellow)':'var(--w-red)');
@@ -2572,7 +2701,6 @@ function watchFeed(){
     drawRemind(F,fallback?[]:no);
     if(fallback)f.ls.appendChild(el('div',{class:'src',
       text:T('roster_recent')+(rosterWhy?' ('+rosterWhy+')':'')}));
-    f.box.hidden=false;
   }
   /* Dinleyici hata verdiğinde Firestore onu KAPATIYOR ve bir daha kendiliğinden
      açmıyor. Eskiden burada tek bir deneme vardı: ana ekrandan açılıp günlerce açık
@@ -2701,22 +2829,32 @@ function watchFeed(){
     if(day!==shownDay)return;     // gün değişti; geç gelen eski cevap ekrana yazılmasın
     rows.sort(F.sort);
     F.rows=rows;
+    if(F.loading){F.loading=false;enter(F,F.dir||0);}
+    else F.list.style.setProperty('--t0',(F.at||0)-Date.now()+'ms');
     if(F.id==='rpe'){JR={};rows.forEach(function(r){if(r&&r.athleteId&&hasJr(r.journal))JR[r.athleteId]=r.journal;});}
     F.count.textContent=String(rows.length);
     F.c.textContent=rows.length?rows.length+T('records_only'):'';
     drawFill(F);
+    // Canlı kayıt listeyi yeniden kurarken açık kartlar açık kalsın.
+    var open={};
+    [].forEach.call(F.list.querySelectorAll('.al.open'),function(c){open[c.getAttribute('data-ath')]=true;});
     F.list.innerHTML='';
     if(!rows.length){
       F.list.appendChild(el('div',{class:'none',text:day===todayKey()?F.none:F.nonePast}));
       return;
     }
-    rows.forEach(function(a){F.list.appendChild(F.card(a));});
+    rows.forEach(function(a,i){
+      var n=F.card(a),c=n.querySelector('.al');
+      n.style.setProperty('--i',Math.min(i,7));
+      if(a.athleteId&&open[a.athleteId]&&c.getAttribute('role')){c.classList.add('open');c.setAttribute('aria-expanded','true');}
+      F.list.appendChild(n);
+    });
     if(F.id==='rpe')refreshJr();
   }
   function fail(F,err){
     F.list.innerHTML='';
     F.count.textContent='!';
-    F.rows=null;drawFill(F);
+    F.rows=null;F.loading=false;drawFill(F);
     var why=(err&&err.code)==='permission-denied'
       ?T('read_denied')
       :T('read_fail')+((err&&err.message)||err);
@@ -2796,16 +2934,17 @@ function watchFeed(){
       .onSnapshot(function(snap){ok(rowsOf(snap));},bad);
   }
   function subscribeAll(day){
+    var dir=!shownDay||day===shownDay?0:(day<shownDay?-1:1);
     shownDay=day;
     JR={};
     drawDay();
+    slideDay(dir);
     if(!rosterUnsub)watchRoster();     // gün değişimi ölü kadro dinleyicisini de diriltsin
     FEEDS.forEach(function(F){
       // Yeni gün yüklenirken eski günün satırları ekranda kalmasın.
-      F.rows=null;drawFill(F);
+      F.rows=null;F.loading=true;F.dir=dir;drawFill(F);
       F.count.textContent='·';F.c.textContent='';
-      F.list.innerHTML='';
-      F.list.appendChild(el('div',{class:'load',text:T('loading')}));
+      skeleton(F);
       subscribe(F,day);
     });
     subscribeForms(day);
