@@ -905,28 +905,6 @@
   .dwx,.dwx *,.dwx *::before,.dwx *::after,.dw-scrim{animation:none!important;transition:none!important}
 }
 
-/* ═════════════ EGZERSİZ ÖNERİSİ (`rx-*`, 411) — Atletik Profil (`.arp`) dilinde ═════════════ */
-.arp.rx{margin-top:12px}
-.rx .rx-need{align-content:start}
-.rx .rx-need .arp-tags em{padding:5px 7px}
-.rx .rx-need .arp-tags em:not([class]){--ink:var(--tile-lbl)}
-.rx .rx-need .arp-tags em.good{--ink:var(--arp-green)}
-.rx .rx-need .arp-tags em.warn{--ink:var(--arp-gold)}
-.rx .arp-line b small{display:block;margin-top:3px;font:600 11px system-ui;text-transform:none;letter-spacing:0;color:var(--ink,var(--muted))}
-.rx .rx-list{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:var(--tile-gap)}
-.rx .rx-list li{background:var(--panel);padding:10px 12px}
-.rx .rx-list b{display:block;font-size:13.5px;color:var(--text)}
-.rx .rx-list span{font-size:12px;color:var(--muted)}
-.rx details{margin-top:12px}
-.rx .rx-need details{margin-top:2px}
-.rx summary{cursor:pointer;font-weight:650;font-size:12px}
-.rx a{color:var(--arp-blue)}
-.rx .arp-line{overflow-wrap:normal}
-.rx .rx-dose{align-items:baseline}
-.rx .arp-line:not(.rx-dose)>b{flex:none;max-width:50%}
-@container athletic (max-width:640px){.rx .arp-duo{grid-template-columns:minmax(0,1fr)}}
-.rx .rx-note{border-left:3px solid var(--ink,var(--tile-lbl));padding-left:9px;margin:0 0 10px;color:var(--text)}
-
 /* ═════════════ YÜK DAĞILIMI (`ldx-*`, 190) ve yan penceresi (`di-loadwin`, 242) ═════════════ */
 :is(:root,:root[data-theme]) .di-loadwin{border-radius:0;border-color:var(--tile-line)}
 :is(:root,:root[data-theme]) .di-loadwin-hd{background:var(--tile-bg);border-bottom:0}
