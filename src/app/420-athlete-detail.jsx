@@ -234,7 +234,7 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
   </div>);
 }
 const ATH_TAB_IDS=['profile','training','calendar','body','injuries'];
-function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId,athletes}){
+function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId,athletes,saveIndiv}){
   const[tab,setTab]=useState(ATH_TAB_IDS.includes(initialTab)?initialTab:'profile');
   const[editProfileOpen,setEditProfileOpen]=useState(false);
   const[rpeOpen,setRpeOpen]=useState(false);
@@ -332,7 +332,7 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
     {tab==='body'&&<AthBody ath={ath} updAth={updAth} setup={setup}/>}
     {tab==='calendar'&&<><CalendarView days={ath.days||{}} selected={athSel} setSelected={setAthSel}
       goDayView={()=>{}} weeks={weeks}
-      saveDays={saveAthDays} setup={setup} labelOwner={ath.name} exercises={exercises} ownerAth={ath}/>
+      saveDays={saveAthDays} saveIndiv={saveIndiv} setup={setup} labelOwner={ath.name} exercises={exercises} ownerAth={ath}/>
     <MuscleLoadDistribution days={ath.days||{}} refDate={athSel.date}
       footer={<button type="button" className="btn sm white" onClick={()=>setRpeOpen(true)}>RPE Scores</button>}/>
     {rpeOpen&&<AthRpeScores ath={ath} updAth={updAth} onClose={()=>setRpeOpen(false)}/>}</>}

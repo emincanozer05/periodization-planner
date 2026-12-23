@@ -239,7 +239,7 @@ function CwsStrainParts({load,mono}){
     <div className="cwf-t"><em>{L('Monotonluk','Monotony')}</em><b>{mono!=null?mono.toFixed(2):'—'}</b></div>
   </div>);
 }
-function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth,headLeft}){
+function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,saveIndiv,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth,headLeft}){
   const ref=parseD(selected.date);
   const weekStart=sow(ref);
   const weekEnd=addD(weekStart,6);
@@ -580,18 +580,23 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     let newFrom=oldFrom;
     let newDays={...days};
     if(!copy){newFrom=oldFrom.filter(s=>s.id!==sessionId);newDays[fromDate]={...fromDay,sessions:newFrom,date:fromDate};}
+    const own=!copy&&!teamMode&&ownerAth?moveOwnSession(session,fromDate,toDate,ownerAth.id):null;
     const newSession=copy
       ?{...session,id:uid(),sRPE:'',au:'',athletes:[],sourceId:null,blocks:(session.blocks||[]).map(b=>({...b,id:uid(),athletes:[],exercises:(b.exercises||[]).map(e=>({...e}))}))}
-      :session;
+      :own?own.session:session;
     const toDay=newDays[toDate]||{date:toDate,sessions:[],dailyNotes:''};
     const oldTo=toDay.sessions||[];const newTo=[...oldTo,newSession];
     newDays[toDate]={...toDay,sessions:newTo,date:toDate};
     if(teamMode){
       let newAths=athletes;
-      if(!copy&&fromDate!==toDate)newAths=syncSessionsToAthletes(newAths,fromDate,oldFrom,newFrom);
+      if(!copy)newAths=syncSessionsToAthletes(moveSessionCopies(newAths,fromDate,toDate,session.id),fromDate,oldFrom,newFrom);
       newAths=syncSessionsToAthletes(newAths,toDate,oldTo,newTo);
       saveDays(newDays);saveAthletes(newAths);
-    } else saveDays(newDays);
+      if(!copy&&saveIndiv)saveIndiv(iv=>moveIndivStore(iv,fromDate,toDate,teamSrcKey(fromDate,session.id),teamSrcKey(toDate,session.id)));
+    } else{
+      saveDays(newDays);
+      if(own&&saveIndiv)saveIndiv(iv=>moveIndivStore(iv,fromDate,toDate,own.oldKey,own.newKey,ownerAth.id));
+    }
   };
   const printWeek=()=>{try{printWeekA4Land(labelOwner||setup?.teamName||'',fmt(weekStart),days,teamMode?athletes:undefined);}catch(e){alert('Print error: '+e.message);}};
   const printMonth=()=>{try{printMonthA4Land(labelOwner||setup?.teamName||'',yr,mo,days);}catch(e){alert('Print error: '+e.message);}};

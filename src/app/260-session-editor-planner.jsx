@@ -497,7 +497,7 @@ function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printC
 /* =========================================================
    PLANNER (week view + day detail; reusable for team/athlete)
    ========================================================= */
-function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,saveAthletes,asTeam}){
+function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,saveAthletes,saveIndiv,asTeam}){
   // When `athletes` is provided, this Planner is in TEAM mode: it shows the
   // participant picker on each session and propagates changes to the
   // athletes' personal calendars via `saveAthletes`.
@@ -553,9 +553,10 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
     newDays[toDate]={...toDay,sessions:newToSessions,date:toDate};
     if(teamMode&&Array.isArray(athletes)){
       let newAths=athletes;
-      if(!copy&&fromDate!==toDate)newAths=syncSessionsToAthletes(newAths,fromDate,oldFromSessions,newFromSessions);
+      if(!copy)newAths=syncSessionsToAthletes(moveSessionCopies(newAths,fromDate,toDate,session.id),fromDate,oldFromSessions,newFromSessions);
       newAths=syncSessionsToAthletes(newAths,toDate,oldToSessions,newToSessions);
       saveDays(newDays);saveAthletes(newAths);
+      if(!copy&&saveIndiv)saveIndiv(iv=>moveIndivStore(iv,fromDate,toDate,teamSrcKey(fromDate,session.id),teamSrcKey(toDate,session.id)));
     } else saveDays(newDays);
   };
   // Quick duplicate inside the same day

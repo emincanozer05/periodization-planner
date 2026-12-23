@@ -267,6 +267,8 @@ function App(){
      old one, it put back whatever had changed in between, which is how one photo wiped
      out the one uploaded just before it. */
   const updateTeam=(id,upd)=>setData(d=>({...d,teams:d.teams.map(t=>t.id===id?{...t,...(typeof upd==='function'?upd(t):upd)}:t)}));
+  /* Bir seans başka güne taşınınca Bireyselleştirme kaydı da onunla gider (090, moveIndivStore). */
+  const saveIndiv=fn=>updateTeam(team.id,t=>{const indiv=fn(t.indiv);return indiv===t.indiv?{}:{indiv};});
   const goDayView=k=>{setDayKey(k);setView('program');};
 
   const exCount=(data.exercises||[]).length;
@@ -386,12 +388,14 @@ function App(){
         setup={team.setup} labelOwner={team.setup.teamName} athletes={team.athletes||[]} staff={team.staff||[]} exercises={data.exercises||[]}
         saveDays={d=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,days:d}:t)}))}
         saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}
+        saveIndiv={saveIndiv}
         headLeft={!clubMember?<WeightRoomButton team={team} sync={sync} setData={setData}/>:null}/>
         <TeamInsights days={team.days} athletes={team.athletes||[]} refDate={selected.date} setup={team.setup}/></>}
       {view==='program'&&<Planner days={team.days} setup={team.setup} dateKey={dayKey} setDateKey={setDayKey} labelOwner={team.setup.teamName}
         athletes={team.athletes||[]} asTeam={team}
         saveDays={d=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,days:d}:t)}))}
-        saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}/>}
+        saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}
+        saveIndiv={saveIndiv}/>}
       {view==='athletes'&&<Athletes team={team} updateTeam={updateTeam} weeks={weeks} ai={data.ai} exercises={data.exercises||[]} customTests={data.customTests||[]} focus={athFocus}/>}
       {view==='evaluation'&&<EvaluationView team={team} updateTeam={updateTeam} data={data} setData={setData}/>}
       {view==='exercises'&&<ExercisesView data={data} setData={setData}/>}

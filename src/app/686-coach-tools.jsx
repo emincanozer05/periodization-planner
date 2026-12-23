@@ -173,6 +173,16 @@ function agCommit(action,edit,undo=false){
     result='';
     if(inj)return {athletes:t.athletes.map(a=>a===ath?{...ath,injuries:next}:a)};
     const nd={...days,[date]:{...day,sessions:next}};
+    /* The second half of a move to another day: the athletes' copies and their individual
+       programmes go with the session (090), and come back with it on undo. */
+    if(action.movedFrom){
+      const id=(from||to).id,[a,b]=undo?[date,action.movedFrom]:[action.movedFrom,date];
+      const key=d=>team?teamSrcKey(d,id):indivAthSrcKey(d,ath.id,id);
+      const indiv=moveIndivStore(t.indiv,a,b,key(a),key(b));
+      const iv=indiv===t.indiv?{}:{indiv};
+      if(team)return {days:nd,athletes:moveSessionCopies(t.athletes,a,b,id),...iv};
+      return {athletes:t.athletes.map(x=>x===ath?{...ath,days:nd}:x),...iv};
+    }
     return team?{days:nd}:{athletes:t.athletes.map(a=>a===ath?{...ath,days:nd}:a)};
   });
   return result;
