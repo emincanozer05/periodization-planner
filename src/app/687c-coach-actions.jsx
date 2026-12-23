@@ -132,7 +132,7 @@ function agProposal(spec,{team,now,refs,cb,restore}){
         if(date===r.date&&smCanon(record)===smCanon(old))throw 0;
         const detail=desc(old)+' → '+(date!==r.date?fd(date)+' · ':'')+desc(record);
         const actions=date===r.date?[{...base(r.owner),date,kind:'revise',old,record}]:
-          [{...base(r.owner),date:r.date,kind:'session-delete',old},{...base(r.owner),date,kind:'session',record}];
+          [{...base(r.owner),date:r.date,kind:'session-delete',old},{...base(r.owner),date,kind:'session',record,movedFrom:r.date}];
         out.items.push({verb:L('Güncelle','Update'),who:who(r.owner),date:r.date,detail,note:record.notes!==old.notes?record.notes:'',
           open:r.owner==='team'?null:{id:r.owner,tab:'calendar',date},actions});
       }else if(op==='add_injury'){

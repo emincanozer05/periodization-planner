@@ -345,13 +345,13 @@ function IndivAthleteCard({plan,calendar,panel,open,setOpen}){
    athlete summary, the same editing and the same load distribution under it, except that opening a session and editing it happens INSIDE the card rather
    than in a modal over the page. It keeps its own week cursor, starting on the day
    being individualized. */
-function IndivAthleteCalendar({ath,team,setup,weeks,exercises,saveDays,date,showCal=true,showLoad=true}){
+function IndivAthleteCalendar({ath,team,setup,weeks,exercises,saveDays,saveIndiv,date,showCal=true,showLoad=true}){
   const[sel,setSel]=useState(()=>{const d=parseD(date||fmt(today));
     return{year:d.getFullYear(),month:d.getMonth()+1,date:date||fmt(today)};});
   /* Each part is drawn only when its header button is on; the week cursor lives here, so
      it survives the calendar being hidden and shown again. */
   return<>{showCal&&<CalendarView days={ath.days||{}} selected={sel} setSelected={setSel} goDayView={()=>{}}
-    weeks={weeks||[]} saveDays={saveDays} setup={setup} labelOwner={ath.name} exercises={exercises} inline
+    weeks={weeks||[]} saveDays={saveDays} saveIndiv={saveIndiv} setup={setup} labelOwner={ath.name} exercises={exercises} inline
     coachAthlete={ath} ownerAth={ath} sesTip/>}
     {showLoad&&<MuscleLoadDistribution days={ath.days||{}} refDate={sel.date}/>}</>;
 }

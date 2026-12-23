@@ -511,7 +511,8 @@ function IndividualizationView({data,team,updateTeam,weeks}){
         calSes={written[p.ath.id]||null}/>:null}
       calendar={<IndivAthleteCalendar ath={p.ath} team={team} setup={team.setup} weeks={weeks}
         exercises={exercises} date={date}
-        saveDays={d=>saveAthDays(p.ath.id,d)}/>}/>);})}
+        saveDays={d=>saveAthDays(p.ath.id,d)}
+        saveIndiv={fn=>updateTeam(team.id,t=>{const indiv=fn(t.indiv);return indiv===t.indiv?{}:{indiv};})}/>}/>);})}
     {src&&plans.length===0&&<div className="ex-empty">{srcRoster&&!srcRoster.length
       ?L('Bu seans yalnızca kadroda olmayan sporculara atanmış — seansın katılımcı listesini takvimden güncelle.',
          'This session is assigned only to athletes who have left the roster — update its participant list on the session itself.')

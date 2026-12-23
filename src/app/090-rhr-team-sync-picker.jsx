@@ -424,6 +424,73 @@ function syncSessionsToAthletes(athletes,dateKey,oldSessions,newSessions){
   return touched?out:athletes;
 }
 
+/* MOVING A SESSION TO ANOTHER DAY IS A MOVE, NOT A DELETE AND AN ADD.
+   What was written for each athlete hangs on the session AND its day: the copy on their
+   calendar (`indiv`), and the sheet's own record of it (`team.indiv.ai` / `ovr`), both
+   under keys that name the date. Run through the sync alone, a drag read as "deleted here,
+   added there": the individual programmes went with the old day and a plain copy of the team
+   session appeared on the new one. So the copies travel first, whole, restamped with the new
+   day, and only then does the sync run. Deleting the session still removes them. */
+const teamSrcKey=(date,sesId)=>`team:${date}:${sesId}`;
+function moveSessionCopies(athletes,from,to,sesId){
+  if(from===to||!Array.isArray(athletes))return athletes;
+  const oldKey=teamSrcKey(from,sesId),newKey=teamSrcKey(to,sesId);
+  let touched=false;
+  const out=athletes.map(ath=>{
+    const day=(ath.days||{})[from];
+    const mine=((day&&day.sessions)||[]).filter(s=>s&&s.sourceId===sesId);
+    if(!mine.length)return ath;
+    touched=true;
+    const days={...ath.days};
+    const left=day.sessions.filter(s=>!mine.includes(s));
+    if(!left.length&&!day.dailyNotes)delete days[from];else days[from]={...day,sessions:left};
+    const dest=days[to]||{date:to,sessions:[],dailyNotes:''};
+    days[to]={...dest,sessions:[...(dest.sessions||[]),...mine.map(s=>
+      s.indiv&&s.indiv.srcKey===oldKey?{...s,indiv:{...s.indiv,srcKey:newKey,date:to}}:s)]};
+    return{...ath,days};
+  });
+  return touched?out:athletes;
+}
+/* The sheet's record (`team.indiv`) follows the session to its new key. With `athId` only
+   that athlete's part moves. A programme already standing at the new key is not replaced by
+   a record that holds none. Returns the same object when there was nothing to move. */
+function moveIndivStore(indiv,from,to,oldKey,newKey,athId){
+  if(!indiv||oldKey===newKey)return indiv;
+  const next={...indiv};let touched=false;
+  const pre=`${from}|${oldKey}|`;
+  const keys=Object.keys(indiv.ai||{}).filter(k=>k.startsWith(pre)&&(!athId||k===pre+athId));
+  if(keys.length){
+    const ai={...indiv.ai};
+    keys.forEach(k=>{
+      const rec=ai[k],nk=`${to}|${newKey}|${k.slice(pre.length)}`;
+      if(!rec||(ai[nk]&&ai[nk].program&&!rec.program))return;
+      ai[nk]={...rec,...(rec.date?{date:to}:{}),...(rec.src?{src:newKey}:{})};
+      delete ai[k];touched=true;
+    });
+    next.ai=ai;
+  }
+  const ov=(indiv.ovr||{})[oldKey];
+  if(ov&&(!athId||ov[athId])){
+    const ovr={...indiv.ovr},rest={...ov};
+    ovr[newKey]={...(ovr[newKey]||{}),...(athId?{[athId]:ov[athId]}:ov)};
+    if(athId)delete rest[athId];
+    if(athId&&Object.keys(rest).length)ovr[oldKey]=rest;else delete ovr[oldKey];
+    next.ovr=ovr;touched=true;
+  }
+  return touched?next:indiv;
+}
+/* The same move on ONE athlete's own calendar. Their copy of a team session, taken to another
+   day there, becomes that athlete's own session: still linked to a team session of another
+   day, it was dropped as an orphan at the next load, programme and all. */
+function moveOwnSession(s,from,to,athId){
+  const oldKey=s.sourceId?teamSrcKey(from,s.sourceId):indivAthSrcKey(from,athId,s.id);
+  const newKey=indivAthSrcKey(to,athId,s.id);
+  let session=s.sourceId?{...s,sourceId:null}:s;
+  if(s.indiv&&s.indiv.srcKey===oldKey)
+    session={...session,indiv:{...s.indiv,srcKey:newKey,date:to,...(s.sourceId?{base:indivAthBase({...session,indiv:null})}:{})}};
+  return{session,oldKey,newKey};
+}
+
 /* =========================================================
    ATHLETE PICKER (checkbox grid for session participants)
    ========================================================= */

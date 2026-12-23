@@ -97,7 +97,7 @@ function loadApp() {
     'phvOffset', 'phvCompute', 'phvStatus', 'phvAgeAt', 'phvGrowthVelocity', 'isxAnalyse', 'isxSeverity', 'isxDaysLost', 'isxExposure',
     'fvVertical', 'fvSprint', 'fvOptSlope', 'fvJumpHeight', 'phEntries', 'phFilter', 'phTemplates', 'phNorm',
     'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMult', 'liftExStats', 'liftKgRange', 'liftBestMap', 'wrLifted', 'wrLiftDetail', 'liftMultFor', 'liftEditEntry', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
-    'guardSessions', 'restoreSessionsFrom', 'sesCount', 'liftLocalMedia', 'swapStrings', 'indivSig', 'indivSigRaw', 'indivSigCompact', 'indivHandEdited', 'hasPendingMedia', 'syncSizeReport', 'fmsReadPdf',
+    'guardSessions', 'restoreSessionsFrom', 'sesCount', 'liftLocalMedia', 'swapStrings', 'indivSig', 'indivSigRaw', 'indivSigCompact', 'indivHandEdited', 'syncSessionsToAthletes', 'moveSessionCopies', 'moveIndivStore', 'moveOwnSession', 'agCommitAll',  'hasPendingMedia', 'syncSizeReport', 'fmsReadPdf',
     'MV_CATS', 'mvGuessType', 'mvGuessDir', 'mvNormType', 'mvNormDir', 'mvMigrateLibCard', 'mvLibCat', 'aggSessions', 'ldPeriod', 'exTagsFromLib', 'EX_TYPES', 'SUB_TYPES', 'EX_EXTRA_FILTERS', 'ptLibFiling', 'ptAlignToLib', 'setExerciseTags', 'registerLibTags', 'getLibItems', 'tdItems', 'TEST_CATALOG', 'CMP_METRICS', 'CMP_METRIC_TEST',
     'tryoutTestRecord', 'tryoutPicked', 'tryoutHas', 'tryoutReadout', 'tryoutValText', 'tryoutTestCatalog', 'tryoutTestDef', 'testTook', 'tryoutFmsObj', 'fmsCalc'];
   /* Arayüz dilini sınama süresince Türkçeye çevirmek için: JSON'un arayüz dilinden
@@ -1684,6 +1684,45 @@ group('16 — Seçilen model gerçekten tele gidiyor');
       check('çevrilecek iz kalmayınca ikinci tur hiçbir şeye dokunmuyor', A.indivSigCompact(st.teams) === 0);
       const m = A.migrate(JSON.parse(JSON.stringify({ teams: [{ id: 'T', athletes: [{ id: 'a', days: { [TODAY]: { sessions: [oldSes] } } }] }] })));
       check('migrate buluttan gelen veride izleri çeviriyor', /^h1:/.test(m.teams[0].athletes[0].days[TODAY].sessions[0].indiv.sig));
+    }
+
+    /* Kuvvet bloğu başka güne taşınınca bireysel programlar da onunla gider; silinince gider. */
+    {
+      const D1 = '2026-12-22', D2 = '2026-12-24', k1 = `team:${D1}:TS`, k2 = `team:${D2}:TS`;
+      const ts = { id: 'TS', name: 'Kuvvet', time: '17:30', duration: 60, athletes: ['a', 'b'], blocks: [{ id: 'B', name: 'Kuvvet', exercises: [{ id: 'E', name: 'Squat' }] }] };
+      const prog = { ...ses, id: 'CA', sourceId: 'TS', indiv: { ...ses.indiv, srcKey: k1, date: D1 } };
+      prog.indiv.sig = A.indivSig(prog);
+      const team = () => ({ id: 'T', days: { [D1]: { date: D1, sessions: [ts] } },
+        athletes: [{ id: 'a', name: 'A', days: { [D1]: { date: D1, sessions: [prog] } } }, { id: 'b', name: 'B', days: { [D1]: { date: D1, sessions: [{ ...ts, id: 'CB', sourceId: 'TS' }], dailyNotes: 'not' } } }],
+        indiv: { ovr: { [k1]: { a: { x: 1 } } }, ai: { [`${D1}|${k1}|a`]: { athlete: 'a', date: D1, src: k1, program: { blocks: [1] }, decision: 'accept' }, [`${D1}|${k1}|b`]: { instr: { q: 1 } }, [`${D1}|team:${D1}:TS2|a`]: { program: 1 } } } });
+      const t = team();
+      let aths = A.syncSessionsToAthletes(A.moveSessionCopies(t.athletes, D1, D2, 'TS'), D1, [ts], []);
+      aths = A.syncSessionsToAthletes(aths, D2, [], [ts]);
+      const ca = aths[0].days[D2].sessions;
+      check('taşıma: bireysel program yeni günde, içeriği ve kimliği aynı, eski gün boş',
+        ca.length === 1 && ca[0].id === 'CA' && ca[0].blocks === prog.blocks && ca[0].indiv.srcKey === k2 && ca[0].indiv.date === D2 && !A.indivHandEdited(ca[0]) && !aths[0].days[D1], JSON.stringify(ca).slice(0, 200));
+      check('taşıma: takım kopyası da tek satır olarak gider, gün notu yerinde kalır',
+        aths[1].days[D2].sessions.length === 1 && aths[1].days[D2].sessions[0].id === 'CB' && aths[1].days[D1].dailyNotes === 'not' && !aths[1].days[D1].sessions.length);
+      const iv = A.moveIndivStore(t.indiv, D1, D2, k1, k2);
+      const r = iv.ai[`${D2}|${k2}|a`];
+      check('taşıma: Bireyselleştirme tablosu ve onay yeni günün anahtarında, başka seansınki yerinde',
+        r && r.decision === 'accept' && r.date === D2 && r.src === k2 && iv.ai[`${D2}|${k2}|b`].instr.q === 1 && Object.keys(iv.ai).length === 3 && iv.ai[`${D1}|team:${D1}:TS2|a`] && iv.ovr[k2].a.x === 1 && !iv.ovr[k1]);
+      check('taşınacak kayıt yoksa depo aynı nesne', A.moveIndivStore(iv, D1, D2, k1, k2) === iv);
+      check('silme: bireysel program sporcunun takviminden kalkıyor', !A.syncSessionsToAthletes(t.athletes, D1, [ts], [])[0].days[D1]);
+      const own = A.moveOwnSession(prog, D1, D2, 'a').session;
+      const load = A.migrate(JSON.parse(JSON.stringify({ teams: [{ ...team(), athletes: [{ id: 'a', days: { [D2]: { date: D2, sessions: [own] } } }] }] })));
+      const kept = load.teams[0].athletes[0].days[D2];
+      check('sporcunun kendi takviminde taşınan bireysel program yeniden yüklemede duruyor',
+        !!kept && kept.sessions.length === 1 && kept.sessions[0].indiv.srcKey === `ath:${D2}:a:CA` && !A.indivHandEdited(own) && own.indiv.base.blocks === prog.blocks);
+      let st = team();
+      const edit = (id, f) => { st = { ...st, ...f(st) }; };
+      const base = { teamId: 'T', id: 'team', name: 'T' };
+      const acts = [{ ...base, date: D1, kind: 'session-delete', old: ts }, { ...base, date: D2, kind: 'session', record: ts, movedFrom: D1 }];
+      const e1 = A.agCommitAll(acts, edit);
+      const ok1 = !e1 && (st.athletes[0].days[D2] || {}).sessions?.[0].id === 'CA' && !!st.indiv.ai[`${D2}|${k2}|a`];
+      const e2 = A.agCommitAll(acts, edit, true);
+      check('asistanla taşıma bireysel programı götürüyor, geri alma geri getiriyor',
+        ok1 && !e2 && st.athletes[0].days[D1].sessions[0].indiv.srcKey === k1 && !!st.indiv.ai[`${D1}|${k1}|a`], e1 + '/' + e2);
     }
 
     /* Fazlar: her faz programda kendi adıyla bir bölüm; fazsız satırlar sona kalıyor. */

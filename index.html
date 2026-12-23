@@ -18625,6 +18625,73 @@ function syncSessionsToAthletes(athletes,dateKey,oldSessions,newSessions){
   return touched?out:athletes;
 }
 
+/* MOVING A SESSION TO ANOTHER DAY IS A MOVE, NOT A DELETE AND AN ADD.
+   What was written for each athlete hangs on the session AND its day: the copy on their
+   calendar (`indiv`), and the sheet's own record of it (`team.indiv.ai` / `ovr`), both
+   under keys that name the date. Run through the sync alone, a drag read as "deleted here,
+   added there": the individual programmes went with the old day and a plain copy of the team
+   session appeared on the new one. So the copies travel first, whole, restamped with the new
+   day, and only then does the sync run. Deleting the session still removes them. */
+const teamSrcKey=(date,sesId)=>`team:${date}:${sesId}`;
+function moveSessionCopies(athletes,from,to,sesId){
+  if(from===to||!Array.isArray(athletes))return athletes;
+  const oldKey=teamSrcKey(from,sesId),newKey=teamSrcKey(to,sesId);
+  let touched=false;
+  const out=athletes.map(ath=>{
+    const day=(ath.days||{})[from];
+    const mine=((day&&day.sessions)||[]).filter(s=>s&&s.sourceId===sesId);
+    if(!mine.length)return ath;
+    touched=true;
+    const days={...ath.days};
+    const left=day.sessions.filter(s=>!mine.includes(s));
+    if(!left.length&&!day.dailyNotes)delete days[from];else days[from]={...day,sessions:left};
+    const dest=days[to]||{date:to,sessions:[],dailyNotes:''};
+    days[to]={...dest,sessions:[...(dest.sessions||[]),...mine.map(s=>
+      s.indiv&&s.indiv.srcKey===oldKey?{...s,indiv:{...s.indiv,srcKey:newKey,date:to}}:s)]};
+    return{...ath,days};
+  });
+  return touched?out:athletes;
+}
+/* The sheet's record (`team.indiv`) follows the session to its new key. With `athId` only
+   that athlete's part moves. A programme already standing at the new key is not replaced by
+   a record that holds none. Returns the same object when there was nothing to move. */
+function moveIndivStore(indiv,from,to,oldKey,newKey,athId){
+  if(!indiv||oldKey===newKey)return indiv;
+  const next={...indiv};let touched=false;
+  const pre=`${from}|${oldKey}|`;
+  const keys=Object.keys(indiv.ai||{}).filter(k=>k.startsWith(pre)&&(!athId||k===pre+athId));
+  if(keys.length){
+    const ai={...indiv.ai};
+    keys.forEach(k=>{
+      const rec=ai[k],nk=`${to}|${newKey}|${k.slice(pre.length)}`;
+      if(!rec||(ai[nk]&&ai[nk].program&&!rec.program))return;
+      ai[nk]={...rec,...(rec.date?{date:to}:{}),...(rec.src?{src:newKey}:{})};
+      delete ai[k];touched=true;
+    });
+    next.ai=ai;
+  }
+  const ov=(indiv.ovr||{})[oldKey];
+  if(ov&&(!athId||ov[athId])){
+    const ovr={...indiv.ovr},rest={...ov};
+    ovr[newKey]={...(ovr[newKey]||{}),...(athId?{[athId]:ov[athId]}:ov)};
+    if(athId)delete rest[athId];
+    if(athId&&Object.keys(rest).length)ovr[oldKey]=rest;else delete ovr[oldKey];
+    next.ovr=ovr;touched=true;
+  }
+  return touched?next:indiv;
+}
+/* The same move on ONE athlete's own calendar. Their copy of a team session, taken to another
+   day there, becomes that athlete's own session: still linked to a team session of another
+   day, it was dropped as an orphan at the next load, programme and all. */
+function moveOwnSession(s,from,to,athId){
+  const oldKey=s.sourceId?teamSrcKey(from,s.sourceId):indivAthSrcKey(from,athId,s.id);
+  const newKey=indivAthSrcKey(to,athId,s.id);
+  let session=s.sourceId?{...s,sourceId:null}:s;
+  if(s.indiv&&s.indiv.srcKey===oldKey)
+    session={...session,indiv:{...s.indiv,srcKey:newKey,date:to,...(s.sourceId?{base:indivAthBase({...session,indiv:null})}:{})}};
+  return{session,oldKey,newKey};
+}
+
 /* =========================================================
    ATHLETE PICKER (checkbox grid for session participants)
    ========================================================= */
@@ -24731,7 +24798,7 @@ function CwsStrainParts({load,mono}){
     <div className="cwf-t"><em>{L('Monotonluk','Monotony')}</em><b>{mono!=null?mono.toFixed(2):'—'}</b></div>
   </div>);
 }
-function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth,headLeft}){
+function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,saveIndiv,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth,headLeft}){
   const ref=parseD(selected.date);
   const weekStart=sow(ref);
   const weekEnd=addD(weekStart,6);
@@ -25072,18 +25139,23 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     let newFrom=oldFrom;
     let newDays={...days};
     if(!copy){newFrom=oldFrom.filter(s=>s.id!==sessionId);newDays[fromDate]={...fromDay,sessions:newFrom,date:fromDate};}
+    const own=!copy&&!teamMode&&ownerAth?moveOwnSession(session,fromDate,toDate,ownerAth.id):null;
     const newSession=copy
       ?{...session,id:uid(),sRPE:'',au:'',athletes:[],sourceId:null,blocks:(session.blocks||[]).map(b=>({...b,id:uid(),athletes:[],exercises:(b.exercises||[]).map(e=>({...e}))}))}
-      :session;
+      :own?own.session:session;
     const toDay=newDays[toDate]||{date:toDate,sessions:[],dailyNotes:''};
     const oldTo=toDay.sessions||[];const newTo=[...oldTo,newSession];
     newDays[toDate]={...toDay,sessions:newTo,date:toDate};
     if(teamMode){
       let newAths=athletes;
-      if(!copy&&fromDate!==toDate)newAths=syncSessionsToAthletes(newAths,fromDate,oldFrom,newFrom);
+      if(!copy)newAths=syncSessionsToAthletes(moveSessionCopies(newAths,fromDate,toDate,session.id),fromDate,oldFrom,newFrom);
       newAths=syncSessionsToAthletes(newAths,toDate,oldTo,newTo);
       saveDays(newDays);saveAthletes(newAths);
-    } else saveDays(newDays);
+      if(!copy&&saveIndiv)saveIndiv(iv=>moveIndivStore(iv,fromDate,toDate,teamSrcKey(fromDate,session.id),teamSrcKey(toDate,session.id)));
+    } else{
+      saveDays(newDays);
+      if(own&&saveIndiv)saveIndiv(iv=>moveIndivStore(iv,fromDate,toDate,own.oldKey,own.newKey,ownerAth.id));
+    }
   };
   const printWeek=()=>{try{printWeekA4Land(labelOwner||setup?.teamName||'',fmt(weekStart),days,teamMode?athletes:undefined);}catch(e){alert('Print error: '+e.message);}};
   const printMonth=()=>{try{printMonthA4Land(labelOwner||setup?.teamName||'',yr,mo,days);}catch(e){alert('Print error: '+e.message);}};
@@ -29172,7 +29244,7 @@ function SessEd({session,index,total,onUpdate,onRemove,onDuplicate,onMove,printC
 /* =========================================================
    PLANNER (week view + day detail; reusable for team/athlete)
    ========================================================= */
-function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,saveAthletes,asTeam}){
+function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,saveAthletes,saveIndiv,asTeam}){
   // When `athletes` is provided, this Planner is in TEAM mode: it shows the
   // participant picker on each session and propagates changes to the
   // athletes' personal calendars via `saveAthletes`.
@@ -29228,9 +29300,10 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
     newDays[toDate]={...toDay,sessions:newToSessions,date:toDate};
     if(teamMode&&Array.isArray(athletes)){
       let newAths=athletes;
-      if(!copy&&fromDate!==toDate)newAths=syncSessionsToAthletes(newAths,fromDate,oldFromSessions,newFromSessions);
+      if(!copy)newAths=syncSessionsToAthletes(moveSessionCopies(newAths,fromDate,toDate,session.id),fromDate,oldFromSessions,newFromSessions);
       newAths=syncSessionsToAthletes(newAths,toDate,oldToSessions,newToSessions);
       saveDays(newDays);saveAthletes(newAths);
+      if(!copy&&saveIndiv)saveIndiv(iv=>moveIndivStore(iv,fromDate,toDate,teamSrcKey(fromDate,session.id),teamSrcKey(toDate,session.id)));
     } else saveDays(newDays);
   };
   // Quick duplicate inside the same day
@@ -39823,7 +39896,7 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
   </div>);
 }
 const ATH_TAB_IDS=['profile','training','calendar','body','injuries'];
-function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId,athletes}){
+function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId,athletes,saveIndiv}){
   const[tab,setTab]=useState(ATH_TAB_IDS.includes(initialTab)?initialTab:'profile');
   const[editProfileOpen,setEditProfileOpen]=useState(false);
   const[rpeOpen,setRpeOpen]=useState(false);
@@ -39921,7 +39994,7 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
     {tab==='body'&&<AthBody ath={ath} updAth={updAth} setup={setup}/>}
     {tab==='calendar'&&<><CalendarView days={ath.days||{}} selected={athSel} setSelected={setAthSel}
       goDayView={()=>{}} weeks={weeks}
-      saveDays={saveAthDays} setup={setup} labelOwner={ath.name} exercises={exercises} ownerAth={ath}/>
+      saveDays={saveAthDays} saveIndiv={saveIndiv} setup={setup} labelOwner={ath.name} exercises={exercises} ownerAth={ath}/>
     <MuscleLoadDistribution days={ath.days||{}} refDate={athSel.date}
       footer={<button type="button" className="btn sm white" onClick={()=>setRpeOpen(true)}>RPE Scores</button>}/>
     {rpeOpen&&<AthRpeScores ath={ath} updAth={updAth} onClose={()=>setRpeOpen(false)}/>}</>}
@@ -45112,7 +45185,7 @@ function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
   const fmtLoad=v=>v?v.toLocaleString('en-US').replace(/,/g,'.'):'—';
   if(sel){const ath=athletes.find(a=>a.id===sel);
     if(!ath)return<div className="panel"><button className="btn sec" onClick={()=>setSel(null)}>← {L('Geri','Back')}</button><p>{L('Sporcu bulunamadı','Athlete not found')}</p></div>;
-    return<AthleteDetail athletes={athletes} key={ath.id+':'+(focusTab||'')+':'+(focus?.at||'')} initialDate={focusTab==='calendar'&&focus?.athleteId===ath.id?focus.date:null} ath={ath} onBack={()=>{setSel(null);setFocusTab(null);}} updAth={updAth} setup={team.setup} teamDays={team.days} weeks={weeks} exercises={exercises} ai={ai} customTests={customTests} initialTab={focusTab} teamId={team.id}/>;}
+    return<AthleteDetail athletes={athletes} saveIndiv={fn=>updateTeam(team.id,t=>{const indiv=fn(t.indiv);return indiv===t.indiv?{}:{indiv};})} key={ath.id+':'+(focusTab||'')+':'+(focus?.at||'')} initialDate={focusTab==='calendar'&&focus?.athleteId===ath.id?focus.date:null} ath={ath} onBack={()=>{setSel(null);setFocusTab(null);}} updAth={updAth} setup={team.setup} teamDays={team.days} weeks={weeks} exercises={exercises} ai={ai} customTests={customTests} initialTab={focusTab} teamId={team.id}/>;}
   return(<div>
     <PageHero title={L('Kadro','Roster')}
       sub={L(`Sezonun yazıldığı kadro · ${team.setup.teamName}`,`The squad the season is written for · ${team.setup.teamName}`)}
@@ -60164,13 +60237,13 @@ function IndivAthleteCard({plan,calendar,panel,open,setOpen}){
    athlete summary, the same editing and the same load distribution under it, except that opening a session and editing it happens INSIDE the card rather
    than in a modal over the page. It keeps its own week cursor, starting on the day
    being individualized. */
-function IndivAthleteCalendar({ath,team,setup,weeks,exercises,saveDays,date,showCal=true,showLoad=true}){
+function IndivAthleteCalendar({ath,team,setup,weeks,exercises,saveDays,saveIndiv,date,showCal=true,showLoad=true}){
   const[sel,setSel]=useState(()=>{const d=parseD(date||fmt(today));
     return{year:d.getFullYear(),month:d.getMonth()+1,date:date||fmt(today)};});
   /* Each part is drawn only when its header button is on; the week cursor lives here, so
      it survives the calendar being hidden and shown again. */
   return<>{showCal&&<CalendarView days={ath.days||{}} selected={sel} setSelected={setSel} goDayView={()=>{}}
-    weeks={weeks||[]} saveDays={saveDays} setup={setup} labelOwner={ath.name} exercises={exercises} inline
+    weeks={weeks||[]} saveDays={saveDays} saveIndiv={saveIndiv} setup={setup} labelOwner={ath.name} exercises={exercises} inline
     coachAthlete={ath} ownerAth={ath} sesTip/>}
     {showLoad&&<MuscleLoadDistribution days={ath.days||{}} refDate={sel.date}/>}</>;
 }
@@ -60688,7 +60761,8 @@ function IndividualizationView({data,team,updateTeam,weeks}){
         calSes={written[p.ath.id]||null}/>:null}
       calendar={<IndivAthleteCalendar ath={p.ath} team={team} setup={team.setup} weeks={weeks}
         exercises={exercises} date={date}
-        saveDays={d=>saveAthDays(p.ath.id,d)}/>}/>);})}
+        saveDays={d=>saveAthDays(p.ath.id,d)}
+        saveIndiv={fn=>updateTeam(team.id,t=>{const indiv=fn(t.indiv);return indiv===t.indiv?{}:{indiv};})}/>}/>);})}
     {src&&plans.length===0&&<div className="ex-empty">{srcRoster&&!srcRoster.length
       ?L('Bu seans yalnızca kadroda olmayan sporculara atanmış — seansın katılımcı listesini takvimden güncelle.',
          'This session is assigned only to athletes who have left the roster — update its participant list on the session itself.')
@@ -65460,6 +65534,16 @@ function agCommit(action,edit,undo=false){
     result='';
     if(inj)return {athletes:t.athletes.map(a=>a===ath?{...ath,injuries:next}:a)};
     const nd={...days,[date]:{...day,sessions:next}};
+    /* The second half of a move to another day: the athletes' copies and their individual
+       programmes go with the session (090), and come back with it on undo. */
+    if(action.movedFrom){
+      const id=(from||to).id,[a,b]=undo?[date,action.movedFrom]:[action.movedFrom,date];
+      const key=d=>team?teamSrcKey(d,id):indivAthSrcKey(d,ath.id,id);
+      const indiv=moveIndivStore(t.indiv,a,b,key(a),key(b));
+      const iv=indiv===t.indiv?{}:{indiv};
+      if(team)return {days:nd,athletes:moveSessionCopies(t.athletes,a,b,id),...iv};
+      return {athletes:t.athletes.map(x=>x===ath?{...ath,days:nd}:x),...iv};
+    }
     return team?{days:nd}:{athletes:t.athletes.map(a=>a===ath?{...ath,days:nd}:a)};
   });
   return result;
@@ -66000,7 +66084,7 @@ function agProposal(spec,{team,now,refs,cb,restore}){
         if(date===r.date&&smCanon(record)===smCanon(old))throw 0;
         const detail=desc(old)+' → '+(date!==r.date?fd(date)+' · ':'')+desc(record);
         const actions=date===r.date?[{...base(r.owner),date,kind:'revise',old,record}]:
-          [{...base(r.owner),date:r.date,kind:'session-delete',old},{...base(r.owner),date,kind:'session',record}];
+          [{...base(r.owner),date:r.date,kind:'session-delete',old},{...base(r.owner),date,kind:'session',record,movedFrom:r.date}];
         out.items.push({verb:L('Güncelle','Update'),who:who(r.owner),date:r.date,detail,note:record.notes!==old.notes?record.notes:'',
           open:r.owner==='team'?null:{id:r.owner,tab:'calendar',date},actions});
       }else if(op==='add_injury'){
@@ -66665,6 +66749,8 @@ function App(){
      old one, it put back whatever had changed in between, which is how one photo wiped
      out the one uploaded just before it. */
   const updateTeam=(id,upd)=>setData(d=>({...d,teams:d.teams.map(t=>t.id===id?{...t,...(typeof upd==='function'?upd(t):upd)}:t)}));
+  /* Bir seans başka güne taşınınca Bireyselleştirme kaydı da onunla gider (090, moveIndivStore). */
+  const saveIndiv=fn=>updateTeam(team.id,t=>{const indiv=fn(t.indiv);return indiv===t.indiv?{}:{indiv};});
   const goDayView=k=>{setDayKey(k);setView('program');};
 
   const exCount=(data.exercises||[]).length;
@@ -66784,12 +66870,14 @@ function App(){
         setup={team.setup} labelOwner={team.setup.teamName} athletes={team.athletes||[]} staff={team.staff||[]} exercises={data.exercises||[]}
         saveDays={d=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,days:d}:t)}))}
         saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}
+        saveIndiv={saveIndiv}
         headLeft={!clubMember?<WeightRoomButton team={team} sync={sync} setData={setData}/>:null}/>
         <TeamInsights days={team.days} athletes={team.athletes||[]} refDate={selected.date} setup={team.setup}/></>}
       {view==='program'&&<Planner days={team.days} setup={team.setup} dateKey={dayKey} setDateKey={setDayKey} labelOwner={team.setup.teamName}
         athletes={team.athletes||[]} asTeam={team}
         saveDays={d=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,days:d}:t)}))}
-        saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}/>}
+        saveAthletes={a=>setData(prev=>({...prev,teams:prev.teams.map(t=>t.id===team.id?{...t,athletes:a}:t)}))}
+        saveIndiv={saveIndiv}/>}
       {view==='athletes'&&<Athletes team={team} updateTeam={updateTeam} weeks={weeks} ai={data.ai} exercises={data.exercises||[]} customTests={data.customTests||[]} focus={athFocus}/>}
       {view==='evaluation'&&<EvaluationView team={team} updateTeam={updateTeam} data={data} setData={setData}/>}
       {view==='exercises'&&<ExercisesView data={data} setData={setData}/>}
