@@ -171,7 +171,8 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
             canUp:n>0,canDown:n<at.length-1,
             /* Kartın Alet / Tekrar seçimi (242 → PtPill, 675 → liftMultFor); takvimdeki kartla aynı. */
             ...(String(p.exercise||'').trim()?(()=>{const mu=liftMultFor(p.exercise,p.reps,p.load,p);
-              return{li:String(p.liftImpl||''),ls:String(p.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side};})():{})};})};
+              return{li:String(p.liftImpl||''),ls:String(p.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side,
+                pc:plyoDoseText({name:p.exercise,pattern:ck,plane:(p.type||[])[0],dir:(p.direction||[])[0],sets:p.sets,reps:p.reps,load:p.load,liftSide:p.liftSide})};})():{})};})};
       return g;
     });
     /* What a library exercise says about the row it lands on: its category, type and direction.

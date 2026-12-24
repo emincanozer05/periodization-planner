@@ -34,10 +34,13 @@ const EX_PLYO_EQUIPMENT=['No Equipment','Box','Resistance Band','Hurdle','Mini H
 const EX_GENERAL_EQUIPMENT=[...EX_EQUIPMENT,'Foam Roller','Lacrosse Ball','Mini Band','Slider','Bench','Pull-Up Bar',
   'Wall','Ab Wheel','Balance Pad','Agility Ladder','Cone','Hurdle'];
 const EX_EXTRA_FILTERS=Object.fromEntries(MV_CATS.map(c=>[c.k,[
+  ...(c.k==='Plyometric'?[{key:'mPlane',label:'Plane of Motion',values:MV_PLYO_PLANES}]:[]),
   ...(c.dirs.length?[{key:'dir',label:mvDirLab(c.k)[1],values:c.dirs.map(d=>d[0])}]:[]),
   {key:'equipment',label:'Equipment',values:c.k==='Plyometric'?EX_PLYO_EQUIPMENT:EX_GENERAL_EQUIPMENT,multi:true}]]));
 const EX_CONTRACTIONS=['Concentric','Eccentric','Isometric','Plyometric'];
-const EX_EXTRA_KEYS=['exKind','technique','position','equipment','bodyRegion','contraction','dir'];
+const EX_EXTRA_KEYS=['exKind','technique','position','equipment','bodyRegion','contraction','dir','mPlane','plyoContacts'];
+/* Bir filtrenin karttaki değeri. Düzlem seçilmemişse yönden çıkan düzlem geçerlidir: süzgeç de onu görür. */
+const exFilterVal=(e,key)=>key==='mPlane'?mvPlyoPlane(e.mPlane,e.dir||mvLibDir(e,mvLibCat(e))):e[key];
 /* A `multi` filter (Equipment) holds a list — a step-up takes dumbbells AND a box. Entries
    saved before it became a list hold one string; both read the same through exMulti. */
 const exMulti=v=>Array.isArray(v)?v.filter(Boolean):(v?[v]:[]);
@@ -50,6 +53,8 @@ const exEquipText=v=>exMulti(v).join(', ');
    English original) by the active app language — used well beyond the
    exercise library despite the name. */
 const EX_TERM_TR={
+  'Sagittal':'Sagittal','Frontal':'Frontal','Transverse':'Transversal','Multiplanar':'Çok Düzlemli',
+  'Plyometric Type':'Egzersiz Türü','Movement Direction':'Hareket Yönü',
   'No Equipment':'Ekipmansız',
   'Warm-Up':'Isınma','Upper Body Push':'Üst Vücut İtiş','Upper Body Pull':'Üst Vücut Çekiş',
   'Hip Dominant':'Kalça Dominant','Knee Dominant':'Diz Dominant','Carry':'Carry','Core':'Core','Full Body':'Tüm Vücut',

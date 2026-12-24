@@ -514,7 +514,7 @@ const ATP_MV_FAMILY={
   'Upper Body Pull':{'Horizontal Pull':'Horizontal Pull Family','Vertical Pull':'Vertical Pull Family'},
   'Core':{'Anti-Extension':'Anti-Extension Family','Anti-Rotation':'Anti-Rotation Family','Anti-Lateral Flexion':'Anti-Lateral Flexion Family',
     'Rotation':'Rotation Family','Flexion':'Trunk Flexion Family'},
-  'Plyometric':{Jump:'Jump Family',Hop:'Hop / Bound Family',Bound:'Hop / Bound Family'},
+  'Plyometric':{Jump:'Jump Family',Hop:'Hop / Bound Family',Bound:'Hop / Bound Family','Drop Jump':'Depth / Drop Jump Family',Landing:'Landing Family'},
 };
 const ATP_MV_CAT_FAMILY={'Carry':'Carry Family','Olympic Lift':'Olympic Lift Family','Medicine Ball':'Med Ball Throw Family','Mobility':'Mobility Family'};
 const ATP_MV_FAM_OK={
@@ -693,7 +693,7 @@ function atpClassify(row,libMap){
   }else if(cat==='Multi Directional Speed'){
     put('Skill',pick(sub,V('Skill'))||(st.has('Change of Direction')?'COD':st.has('Deceleration')?'Deceleration':st.has('Acceleration')?'Acceleration':''));
   }else if(cat==='Plyometric'){
-    put('Direction',pick(sub,V('Direction'))||(mk==='Plyometric'&&({Vertical:'Vertical',Forward:'Horizontal',Backward:'Horizontal',Lateral:'Lateral','Multi-Directional':'Multi-Directional'})[md])||(/rotational|rotation|twist/.test(n)?'Rotational'
+    put('Direction',pick(sub,V('Direction'))||(mk==='Plyometric'&&({Vertical:'Vertical',Forward:'Horizontal',Backward:'Horizontal',Lateral:'Lateral',Rotational:'Rotational','Multi-Directional':'Multi-Directional'})[md])||(/rotational|rotation|twist/.test(n)?'Rotational'
       :/lateral|skater|side ?(hop|jump|bound)|\byan\b/.test(n)?'Lateral'
       :/broad jump|horizontal|bounds?\b|standing long|hurdle hop/.test(n)?'Horizontal'
       :/box jump|vertical|cmj|counter ?movement|squat jump|jump squat|tuck|drop jump|depth jump|pogo|ankle hop/.test(n)?'Vertical':''));

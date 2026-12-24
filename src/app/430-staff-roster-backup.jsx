@@ -316,7 +316,7 @@ function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
   const fmtLoad=v=>v?v.toLocaleString('en-US').replace(/,/g,'.'):'—';
   if(sel){const ath=athletes.find(a=>a.id===sel);
     if(!ath)return<div className="panel"><button className="btn sec" onClick={()=>setSel(null)}>← {L('Geri','Back')}</button><p>{L('Sporcu bulunamadı','Athlete not found')}</p></div>;
-    return<AthleteDetail athletes={athletes} saveIndiv={fn=>updateTeam(team.id,t=>{const indiv=fn(t.indiv);return indiv===t.indiv?{}:{indiv};})} key={ath.id+':'+(focusTab||'')+':'+(focus?.at||'')} initialDate={focusTab==='calendar'&&focus?.athleteId===ath.id?focus.date:null} ath={ath} onBack={()=>{setSel(null);setFocusTab(null);}} updAth={updAth} setup={team.setup} teamDays={team.days} weeks={weeks} exercises={exercises} ai={ai} customTests={customTests} initialTab={focusTab} teamId={team.id}/>;}
+    return<AthleteDetail athletes={athletes} team={team} saveIndiv={fn=>updateTeam(team.id,t=>{const indiv=fn(t.indiv);return indiv===t.indiv?{}:{indiv};})} key={ath.id+':'+(focusTab||'')+':'+(focus?.at||'')} initialDate={focusTab==='calendar'&&focus?.athleteId===ath.id?focus.date:null} ath={ath} onBack={()=>{setSel(null);setFocusTab(null);}} updAth={updAth} setup={team.setup} teamDays={team.days} weeks={weeks} exercises={exercises} ai={ai} customTests={customTests} initialTab={focusTab} teamId={team.id}/>;}
   return(<div>
     <PageHero title={L('Kadro','Roster')}
       sub={L(`Sezonun yazıldığı kadro · ${team.setup.teamName}`,`The squad the season is written for · ${team.setup.teamName}`)}

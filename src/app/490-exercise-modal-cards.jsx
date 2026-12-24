@@ -118,6 +118,9 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
      is chosen on the row, where the coach can see the box it lands in, so the slot on this
      page was a second place to set the same thing — `thumb`/`planImage` are still read
      when the exercise is written into a session. */
+  const plyo=!ball&&ex.type==='Plyometric';
+  /* Seçilmemiş pliometrik alanın hesapta kullanılan karşılığı (677): yön addan, düzlem yönden okunur. */
+  const plyoAuto=plyo?{dir:mvLibDir({...ex,dir:''},'Plyometric'),mPlane:mvPlyoPlane('',mvLibDir(ex,'Plyometric'))}:{};
   const viewRight=(
     <div className="ex-modal-right">
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:14}}>
@@ -129,6 +132,9 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
         {ball&&metaBox(L('Oyuncu','Players'),ex.players)}
         {!ball&&(EX_EXTRA_FILTERS[ex.type]||[]).some(d=>d.key==='equipment')
           &&metaBox(exLabel('Equipment'),exMulti(ex.equipment).map(exLabel).join(', ')||'—')}
+        {plyo&&[[mvTypeLab('Plyometric'),mvLibType(ex,'Plyometric')],[['Hareket Düzlemi','Plane of Motion'],exFilterVal(ex,'mPlane')],
+          [mvDirLab('Plyometric'),mvLibDir(ex,'Plyometric')]].map(([n,v])=>v&&<React.Fragment key={n[1]}>{metaBox(L(n[0],n[1]),mvTermOr('Plyometric',v))}</React.Fragment>)}
+        {plyo&&metaBox(L('Tekrar başına iniş teması','Landing contacts per rep'),String(ex.plyoContacts||1))}
         {!ball&&(ex.liftSide||ex.liftImpl)&&metaBox(L('Yük hesabı','Load total'),[
           ex.liftSide==='2'?L('Tek taraflı ×2','Unilateral ×2'):ex.liftSide==='1'?L('Çift taraflı ×1','Bilateral ×1'):'',
           ex.liftImpl==='2'?L('Çift alet ×2','Two implements ×2'):ex.liftImpl==='1'?L('Tek alet ×1','One implement ×1'):''].filter(Boolean).join(' · '))}
@@ -168,7 +174,7 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
           <select value={ex.type||''} onChange={e=>{const v=e.target.value;
             /* The category's own extra fields go with it: an Equipment set on a push is
                not carried onto a Core entry, where there is no filter to find it by. */
-            const keep=new Set((EX_EXTRA_FILTERS[v]||[]).map(d=>d.key));
+            const keep=new Set((EX_EXTRA_FILTERS[v]||[]).map(d=>d.key));if(v==='Plyometric')keep.add('plyoContacts');
             const drop={};EX_EXTRA_KEYS.forEach(k=>{if(!keep.has(k)&&ex[k])drop[k]='';});
             onChange({type:v,subType:'',...(ACTIONS_FOR[v]?{}:{action:''}),...drop});}}>
             <option value="">—</option>
@@ -198,10 +204,15 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
           </div>
         </div>:<div key={d.key}><label>{exLabel(d.label)}</label>
           <select value={ex[d.key]||''} onChange={e=>set(d.key,e.target.value)}>
-            <option value="">—</option>
+            <option value="">{plyoAuto[d.key]?`${L('Otomatik','Automatic')}: ${mvTermOr(ex.type,plyoAuto[d.key])}`:'—'}</option>
             {d.values.map(v=><option key={v} value={v}>{mvTermOr(ex.type,v)}</option>)}
           </select>
         </div>)}
+        {plyo&&<div title={L('Bir tekrarda ayağın yere kaç kez indiği. İki ayakla birlikte iniş tek temastır. Boşsa 1 sayılır.','How many times the feet land in one rep. A two-foot landing is one contact. Blank counts as 1.')}>
+          <label>{L('Tekrar başına iniş teması','Landing contacts per rep')}</label>
+          <input type="number" min={1} max={20} step={1} value={ex.plyoContacts||''} placeholder="1"
+            onChange={e=>{const n=parseInt(e.target.value,10);set('plyoContacts',n>=1?String(Math.min(20,n)):'');}}/>
+        </div>}
         {ball
           ?<div><label>{L('Oyuncu Sayısı','Players')}</label>
             <input value={ex.players||''} onChange={e=>set('players',e.target.value)} placeholder={L('ör. 3v3, 5 oyuncu','e.g. 3v3, 5 players')}/></div>

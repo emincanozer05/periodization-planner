@@ -56,9 +56,13 @@ const MV_CATS=[
       ['Technique / Assistance','Teknik / Yardımcı','Technique / Assistance']],
     dirs:[]},
   {k:'Plyometric',id:'plyometric',tr:'Pliometrik',en:'Plyometric',color:'#7cb518',
-    types:[['Jump','Jump','Jump'],['Hop','Hop','Hop'],['Bound','Bound','Bound'],['Upper Body','Upper Body','Upper Body']],
-    dirs:[['Vertical','Dikey','Vertical'],['Forward','İleriye','Forward'],['Backward','Geriye','Backward'],
-      ['Lateral','Yanal','Lateral'],['Diagonal','Diyagonal','Diagonal'],['Multi-Directional','Çok Yönlü','Multi-directional']]},
+    /* Jump çift ayakla, Hop aynı ayakla, Bound bir ayaktan diğerine; Drop Jump yükseklikten inip hemen
+       sıçrama, Landing yalnızca iniş. Upper Body temas sayımına girmez (677). */
+    types:[['Jump','Jump','Jump'],['Hop','Hop','Hop'],['Bound','Bound','Bound'],['Drop Jump','Drop Jump','Drop Jump'],
+      ['Landing','Landing','Landing'],['Upper Body','Upper Body','Upper Body']],typeLab:['Egzersiz Türü','Plyometric Type'],
+    dirs:[['Vertical','Dikey','Vertical'],['Forward','Öne','Forward'],['Backward','Geriye','Backward'],
+      ['Lateral','Yana','Lateral'],['Diagonal','Çapraz','Diagonal'],['Rotational','Rotasyonel','Rotational'],
+      ['Multi-Directional','Çok Yönlü','Multi-directional']],dirLab:['Hareket Yönü','Movement Direction']},
   /* Multi-Directional Speed — sprint and field work filed by the quality it trains: getting up to
      speed, braking, reacting, cutting and running a curve. */
   {k:'Multi-Directional Speed',id:'mds',tr:'Çok Yönlü Hız',en:'Multi-Directional Speed',color:'#0891b2',
@@ -126,8 +130,8 @@ const mvDirs=k=>{const c=mvCat(k);return c?c.dirs.map(t=>t[0]):[];};
 const mvTypeLab=k=>(mvCat(k)||{}).typeLab||['Tür','Type'];
 const mvDirLab=k=>(mvCat(k)||{}).dirLab||['Yön','Direction'];
 /* A type or a direction of a category, in the app's language. The same English word can
-   read differently under two categories ("Lateral" is Yana for a lunge and Yanal for a
-   jump), so the category is part of the question. */
+   read differently under two categories ("Diagonal" is Çapraz for a jump and Diyagonal for a
+   throw), so the category is part of the question. */
 const mvTerm=(k,v)=>{const c=mvCat(k);if(!c||!v)return'';
   const hit=c.types.find(t=>t[0]===v)||c.dirs.find(t=>t[0]===v);return hit?L(hit[1],hit[2]):'';};
 const mvTermOr=(k,v)=>mvTerm(k,v)||(typeof exLabel==='function'?exLabel(v):v);
@@ -157,7 +161,8 @@ const MV_TYPE_WORDS={
     [/overhead|waiter/,'Overhead Carry'],[/zercher/,'Zercher Carry']],
   'Olympic Lift':[[/\bpull\b/,'Olympic Pull'],[/snatch/,'Snatch'],[/\bjerk\b/,'Jerk'],[/clean/,'Clean'],
     [/drill|technique|teknik|complex|balance|muscle|tall|scarecrow/,'Technique / Assistance']],
-  'Plyometric':[[/push[- ]?up|clap|upper|plyo push|med ?ball push/,'Upper Body'],[/bound/,'Bound'],[/\bhop|pogo|skip/,'Hop'],
+  'Plyometric':[[/push[- ]?up|clap|upper|plyo push|med ?ball push/,'Upper Body'],[/drop ?jump|depth ?jump|\bdj\b/,'Drop Jump'],
+    [/^(?!.*(jump|hop|bound)).*(landing|snap ?down|depth ?drop|altitude ?drop|i\u0307?niş)/,'Landing'],[/bound/,'Bound'],[/\bhop|pogo|skip/,'Hop'],
     [/jump|cmj|\bdj\b|depth|drop/,'Jump']],
   'Multi-Directional Speed':[[/curv|bend|\barc\b|circle|kavis/,'Curvilinear Sprint'],[/react|mirror|agility|çeviklik/,'Agility'],
     [/\bcod\b|change of direction|cut|shuttle|5[- ]?0[- ]?5|pro[- ]?agility|t[- ]?test|zig ?zag/,'Change of Direction'],
@@ -203,8 +208,8 @@ const MV_DIR_WORDS={
     [/walking|forward/,'Forward'],[/clock|multi/,'Multi-Directional']],
   'Upper Body Push':MV_STANCE_WORDS_PUSH,
   'Upper Body Pull':MV_STANCE_WORDS_PULL,
-  'Plyometric':[[/lateral|skater|side/,'Lateral'],[/backward|reverse/,'Backward'],[/diagonal|zig ?zag/,'Diagonal'],
-    [/broad|forward|horizontal|\bbound/,'Forward'],[/multi/,'Multi-Directional'],[/box|tuck|vertical|cmj|squat jump|depth|drop|pogo/,'Vertical']],
+  'Plyometric':[[/rotat|twist|\b(90|180|360)\b/,'Rotational'],[/lateral|skater|side/,'Lateral'],[/backward|reverse/,'Backward'],[/diagonal|zig ?zag/,'Diagonal'],
+    [/broad|forward|horizontal|\bbound/,'Forward'],[/multi/,'Multi-Directional'],[/box|tuck|vertical|cmj|squat jump|depth|drop|pogo|snap ?down/,'Vertical']],
   'Medicine Ball':[[/slam/,'Down'],[/scoop|backward|overhead back/,'Backward'],[/rotational|side|twist/,'Rotational'],
     [/vertical|up/,'Up'],[/chest|shot ?put|forward/,'Forward']],
   'Full Body':[[/lateral|side/,'Lateral'],[/reverse|backward/,'Backward'],[/walking|forward/,'Forward']],
@@ -238,6 +243,11 @@ const MV_TYPE_ALIAS={
    Angled); that is their plane now, so only an angled press carries over — as an incline. */
 const MV_DIR_RETIRED={Horizontal:'',Vertical:'',Angled:'Incline'};
 const MV_DIR_RETIRED_CATS=['Upper Body Push','Upper Body Pull'];
+/* Pliometrikte hareket düzlemi: kartta seçilen (mPlane), seçilmemişse yönünden çıkan. İkisi de yoksa ''. */
+const MV_PLYO_PLANES=['Sagittal','Frontal','Transverse','Multiplanar'];
+const MV_PLYO_PLANE_OF_DIR={Vertical:'Sagittal',Forward:'Sagittal',Backward:'Sagittal',Lateral:'Frontal',
+  Rotational:'Transverse',Diagonal:'Multiplanar','Multi-Directional':'Multiplanar'};
+const mvPlyoPlane=(set,dir)=>MV_PLYO_PLANES.includes(set)?set:(MV_PLYO_PLANE_OF_DIR[dir]||'');
 function mvNormType(k,v,name){
   const ok=mvTypes(k);if(!ok.length)return'';
   const s=String(v||'').trim();
@@ -284,7 +294,7 @@ function mvLibDir(it,k,type){
    eccentric squat keeps its contraction on the contraction field. */
 const MV_OLD_DIR={'Plyometric':{Vertical:'Vertical',Horizontal:'Forward',Lateral:'Lateral','Multi-Directional':'Multi-Directional'},
   'Medicine Ball':{Vertical:'Up',Horizontal:'Forward',Rotational:'Rotational'}};
-const MV_OLD_KIND={'Plyometric':{Jump:'Jump','Drop Jump':'Jump',Hop:'Hop',Bound:'Bound'},'Medicine Ball':{Slam:'Slam',Pass:'Chest Pass'}};
+const MV_OLD_KIND={'Plyometric':{Jump:'Jump','Drop Jump':'Drop Jump',Hop:'Hop',Bound:'Bound',Landing:'Landing'},'Medicine Ball':{Slam:'Slam',Pass:'Chest Pass'}};
 const MV_OLD_ACC={'Shoulder & Scapula':'Shoulder','Arms':'Arm','Forearm & Grip':'Forearm / Grip','Calf & Ankle':'Calf','Neck':'Neck',
   'Glutes':'Hip Isolation','Quadriceps':'Knee Extension','Adductors & Abductors':'Adductor'};
 function mvMigrateLibCard(e){

@@ -176,6 +176,7 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/665-ai-byok.jsx` | KİŞİSEL MODEL BAĞLANTISI — koçun kendi Gemini / Claude / ChatGPT / OpenRouter anahtarı (yalnız bu cihazda) |
 | `app/670-checkin-wellness-alerts-client.jsx` | CHECK-IN FORMLARI — uygulamanın kendi anketleri (Tally'siz yol) · WELLNESS UYARILARI — istemci tarafı |
 | `app/675-lift-log.jsx` | ANTRENMAN GÜNLÜĞÜ — lift.html planı yayını, gelen günlüğün işlenmesi, 1RM / e1RM / PR, Check-in bölümü |
+| `app/677-plyo-load.jsx` | PLİOMETRİK YÜK — temas sayısı: hedef (set × tekrar × taraf), gerçekleşen (`plyoLog` / `liftLog`), tür / düzlem / yön dağılımı, Takım Yük panosu |
 | `app/680-wellness-alerts-coach.jsx` | WELLNESS ALERTS — the coach's side |
 | `app/690-app.jsx` | — |
 | `app/700-boot.jsx` | — |

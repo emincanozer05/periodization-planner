@@ -315,6 +315,7 @@ const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detai
       </div>
     </div>
     {dose('',lab)}
+    {slot.pc?<div className="pt-plyo">{slot.pc}</div>:null}
     <div className="pt-foot" role="row">
       <div className="pt-td pt-link" role="cell">{link('',lab)}</div>
       {!showAlt&&<button type="button" className="pt-altadd" onClick={()=>setAltOn(true)}
@@ -627,7 +628,8 @@ function CalPlanGrid({rows,labels,fns,phase,loose,onAdd,onRemoveIdx}){
         /* Kaldırılan yükün çarpanları (675 → liftMultFor): kartın Alet / Tekrar düğmeleri. li / ls satırın
            kendi seçimi ('' = otomatik), mi / ms geçerli olan, mis / mss kararın kaynağı. */
         ...(String(ex.name||'').trim()?(()=>{const mu=liftMultFor(ex.name,ex.reps,ex.load,ex);
-          return{li:String(ex.liftImpl||''),ls:String(ex.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side};})():{})};})}));
+          return{li:String(ex.liftImpl||''),ls:String(ex.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side,
+            pc:plyoDoseText({...ex,pattern:run.pat||ex.pattern})};})():{})};})}));
   const named=ex=>!!(String(ex.name||'').trim()||String(ex.sets||'').trim()||String(ex.reps||'').trim());
   const confirmDrop=list=>!list.some(r=>named(r.ex))||confirm(L(
     `${list.length} egzersiz silinecek. Devam edilsin mi?`,`${list.length} exercise${list.length>1?'s':''} will be deleted. Continue?`));

@@ -99,6 +99,7 @@ function exLibraryEntries(list,opts){
         if(ACTIONS_FOR[e.type])put(lab('Action'),e.action?lab(e.action):'');
         if(PATTERNS_FOR[e.type])put(lab('Movement Pattern'),e.pattern?lab(e.pattern):'');
         (EX_EXTRA_FILTERS[e.type]||[]).forEach(d=>put(lab(d.label),exMulti(e[d.key]).map(v=>tl(e.type,v)).join(', ')));
+        if(e.type==='Plyometric')put(T('Tekrar başına iniş teması','Landing contacts per rep'),e.plyoContacts);
         put('movement_pattern',exPatternOf(e));
       }
       put(T('Zorluk','Difficulty'),e.difficulty?`${lab(e.difficulty)}${LEVEL_LABEL[e.difficulty]?` (${tr?({Beginner:'Başlangıç',Intermediate:'Orta',Advanced:'İleri'}[LEVEL_LABEL[e.difficulty]]):LEVEL_LABEL[e.difficulty]})`:''}`:'');
