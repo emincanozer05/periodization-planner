@@ -286,6 +286,38 @@ function tdxSeason(setup){
   const b=ps.length?ps.map(p=>p.end).sort().slice(-1)[0]:s.seasonEnd||null;
   return a&&b&&a<=b?{a,b}:null;
 }
+/* Pencerede seçilen ilk / son ay ('YYYY-AA' ya da '': sezonun kendi ucu) → çıktının aralığı.
+   İkisi de boşsa sezon aralığı aynen döner. Seçilen ay ilk gününden son gününe kadar sayılır.
+   custom: çıktının yazıları "sezon" yerine "dönem" der (tdxPeriodL). */
+function tdxRange(base,from,to,months){
+  if(!from&&!to)return base;
+  const edge=(m,end)=>{const[y,mo]=m.split('-').map(Number);return fmt(end?new Date(y,mo,0):new Date(y,mo-1,1));};
+  const a=from?edge(from):base?base.a:edge(months[0].k),b=to?edge(to,true):base?base.b:edge(months[months.length-1].k,true);
+  return a<=b?{a,b,custom:true}:base;
+}
+/* Seçilebilen aylar: sezonun ve bütün test kayıtlarının kapsadığı aylar; n: o ay testi olan sporcu. */
+function tdxMonths(athletes,base){
+  const by=new Map();
+  (athletes||[]).forEach(a=>new Set(tdRecords(a,true).map(t=>String(t.date).slice(0,7)).filter(k=>/^20\d\d-(0[1-9]|1[0-2])$/.test(k)))
+    .forEach(k=>by.set(k,(by.get(k)||0)+1)));
+  const ks=[...by.keys(),...(base?[base.a.slice(0,7),base.b.slice(0,7)]:[])].sort();
+  if(!ks.length)return[];
+  const out=[],end=ks[ks.length-1];let[y,m]=ks[0].split('-').map(Number);
+  for(;;){const k=`${y}-${String(m).padStart(2,'0')}`;if(k>end)break;out.push({k,n:by.get(k)||0});if(++m>12){m=1;y++;}}
+  return out;
+}
+const TDX_PERIOD_TXT=[
+  [/Sezon sekmesindeki faz tarihlerinin belirlediği sezon aralığından/g,'seçilen dönemden'],
+  [/sezon aralığındaki \(Sezon sekmesi, faz tarihleri\)/g,'seçilen dönemdeki'],
+  [/önceki sezon ya da ileri tarih/g,'öncesi ya da sonrası'],[/sezon aralığında/g,'seçilen dönemde'],
+  [/Sezon başı testi/g,'İlk test'],[/Sezon dışı/g,'Dönem dışı'],[/sezon dışı/g,'dönem dışı'],
+  [/Sezonda/g,'Dönemde'],[/sezonda/g,'dönemde'],[/^Sezon (?=\d)/,'Seçilen dönem '],
+  [/the season window set by the phase dates on the Season tab/g,'the selected period'],
+  [/the season window \(Season tab, phase dates\)/g,'the selected period'],
+  [/an earlier season or a future date/g,'earlier or later'],[/the season window/g,'the selected period'],
+  [/Season's first test/g,'First test'],[/this season/g,'in this period'],[/the season/g,'the period'],[/^Season (?=\d)/,'Selected period ']];
+const tdxPeriodL=(Lx,win)=>win&&win.custom?(t,e)=>TDX_PERIOD_TXT.reduce((s,[re,to])=>s.replace(re,to),String(Lx(t,e))):Lx;
+
 /* tdBuild'in seri süzgeci: sezon aralığındaki ölçümlerden İLK ve SON test (stg F / L; n0: aralıktaki
    farklı test günü sayısı). Aynı günün birden çok kaydı tek test günü sayılır (günün son kaydı);
    aralıkta tek test günü olan sporcunun değeri ilk test olarak kalır, değişimi yok.
@@ -445,17 +477,17 @@ function tdxLatestSheets({wb,ctx,L,M,cats,sheets,info,rowsAll,used,eyebrow,seaso
 }
 
 /* ═════════════ ÇIKTI ═════════════ */
-async function tdExcelExport({athletes,setup,ids,sheets,coach,mode,Lx}){
+async function tdExcelExport({athletes,setup,ids,sheets,coach,mode,win:range,Lx}){
+  const win=range===undefined?tdxSeason(setup):range;
   const last=mode==='last';
   await needLibs('exceljs');
-  const L=Lx,tr=Lx('tr','en')==='tr';
+  const L=tdxPeriodL(Lx,win),tr=Lx('tr','en')==='tr';
   const up=s=>String(s).toLocaleUpperCase(tr?'tr':'en');
   const low=s=>String(s).toLocaleLowerCase(tr?'tr':'en');
   const ML=tr?MN_TR:MN_EN,MS=tr?_MN_TR_S:_MN_EN_S;
   const longDate=s=>{const[y,m,d]=s.split('-').map(Number);return`${d} ${ML[m-1]} ${y}`;};
   const team=setup.teamName||L('Takım','Team');
   const sel=new Set(ids);
-  const win=tdxSeason(setup);
   const roster=[...athletes].sort(byAthleteName);
   const model=tdBuild(roster,tdItems().filter(m=>sel.has(m.id)),tdxPick(win,last),true);
   const moLong=mo=>{const[y,m]=mo.split('-').map(Number);return`${ML[m-1]} ${y}`;};
@@ -907,7 +939,7 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,mode,Lx}){
 }
 
 /* ═════════════ SEÇİM PENCERESİ ═════════════
-   En üstte sezon aralığı (Sezon sekmesindeki faz tarihleri — çıktının ilk / son testi bu aralıktan
+   En üstte ilk ve son ay seçimi (varsayılan: Sezon sekmesindeki faz tarihleri — çıktının ilk / son testi bu aralıktan
    alınır), altında metrikler kategori kategori kutucuklar (seçili limon); sezon aralığında verisi
    olmayan test seçilemez. Sayfalar da kutucuk; Özet her zaman çıktıda. Seçim, sayfalar ve
    antrenörün adı bu cihazda hatırlanır (bir sonraki çıktı aynı seçimle açılır). Antrenör adı
@@ -923,7 +955,16 @@ const TDX_SHEETS=[
   {id:'raw',tr:'Ham Veri',en:'Raw Data',dtr:'Sezondaki bütün kayıtlar, süzülebilir',den:'Every record this season, filterable',
     last:{tr:'Ham Veri',en:'Raw Data',dtr:'Yalnız son test kayıtları, süzülebilir',den:'Latest test records only, filterable'}}];
 function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
-  const win=useMemo(()=>tdxSeason(setup),[setup]);
+  const base=useMemo(()=>tdxSeason(setup),[setup]);
+  const months=useMemo(()=>tdxMonths(athletes,base),[athletes,base]);
+  const[from,setFrom]=useState('');   // seçilen ilk / son ay; '' = sezonun kendi ucu
+  const[to,setTo]=useState('');
+  const win=useMemo(()=>tdxRange(base,from,to,months),[base,from,to,months]);
+  const Lp=tdxPeriodL(Lx,win);
+  /* Seçili uçlar; biri öbürünü geçerse öbürü de aynı aya gelir. */
+  const mA=win?win.a.slice(0,7):months.length?months[0].k:'',mB=win?win.b.slice(0,7):months.length?months[months.length-1].k:'';
+  const pickFrom=k=>{setFrom(k);if(k>mB)setTo(k);};
+  const pickTo=k=>{setTo(k);if(k<mA)setFrom(k);};
   const sinfo=useMemo(()=>tdxSeasonInfo(athletes,win),[athletes,win]);
   const roster=useMemo(()=>[...athletes].sort(byAthleteName),[athletes]);
   const model=useMemo(()=>tdBuild(roster,tdItems(),tdxPick(win),true),[roster,win]);
@@ -933,6 +974,7 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
   const dd=d=>d?fd(d).replace(/\//g,'.'):'';
   const ML=Lx('tr','en')==='tr'?MN_TR:MN_EN;
   const dl=s=>{if(!s)return'—';const[y,m,d]=s.split('-').map(Number);return`${d} ${ML[m-1]} ${y}`;};
+  const mName=k=>`${ML[Number(k.slice(5))-1]} ${k.slice(0,4)}`;
   const[sheets,setSheets]=useState(()=>({map:true,ath:true,tests:true,raw:true,...(saved.sheets||{})}));
   const[mode,setMode]=useState(saved.mode==='last'?'last':'cmp');
   const last=mode==='last';
@@ -955,17 +997,17 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
     setBusy(true);setErr('');
     const ids=[...sel].filter(id=>avail.has(id));
     try{localStorage.setItem(TDX_STORE,JSON.stringify({ids,sheets,mode,coach:coach.trim()}));}catch(e){}
-    try{await tdExcelExport({athletes,setup,ids,sheets,mode,coach:coach.trim(),Lx});onClose();}
+    try{await tdExcelExport({athletes,setup,ids,sheets,mode,coach:coach.trim(),win,Lx});onClose();}
     catch(e){console.error(e);setErr(String((e&&e.message)||e));setBusy(false);}
   };
-  const meta=x=>!x.n?Lx(win?'sezonda veri yok':'veri yok',win?'no data this season':'no data'):last?Lx(`${x.n} sporcu`,`${x.n} athletes`):x.cmp?Lx(`${x.n} sporcu · ${x.cmp} karşılaştırma`,`${x.n} athletes · ${x.cmp} compared`):Lx(`${x.n} sporcu · tek test`,`${x.n} athletes · single test`);
+  const meta=x=>!x.n?Lp(win?'sezonda veri yok':'veri yok',win?'no data this season':'no data'):last?Lx(`${x.n} sporcu`,`${x.n} athletes`):x.cmp?Lx(`${x.n} sporcu · ${x.cmp} karşılaştırma`,`${x.n} athletes · ${x.cmp} compared`):Lx(`${x.n} sporcu · tek test`,`${x.n} athletes · single test`);
   return(<div className="modal-bg" onClick={()=>!busy&&onClose()}>
     <div className="modal tdx-modal" role="dialog" aria-modal="true" aria-labelledby="tdx-title" onClick={e=>e.stopPropagation()}>
       <div className="modal-head tdx-head">
         <div className="tdx-head-t">
           <div className="tdx-eyebrow">{Lx('Takım Verileri','Team Data')} · {setup.teamName}</div>
           <h2 id="tdx-title">{Lx('Excel Çıktısı Al','Export to Excel')}</h2>
-          <p>{last?Lx('Çıktıya girecek metrikleri seç. Her sporcunun yalnız son test sonucu yazılır; önceki testler ve değişim yüzdeleri çıktıya girmez.','Pick the metrics. Only each athlete\'s latest result is written; earlier tests and change percentages are left out.'):Lx('Çıktıya girecek metrikleri seç. Her sporcunun sezon içindeki ilk ve son testi karşılaştırılır; sporcunun ve takımın değişim yüzdesi ve gelişim oranları hazırlanır.','Pick the metrics. Each athlete\'s first and latest test of the season are compared; the athlete\'s and the squad\'s change percentages and development rates are prepared.')}</p>
+          <p>{last?Lx('Çıktıya girecek metrikleri seç. Her sporcunun yalnız son test sonucu yazılır; önceki testler ve değişim yüzdeleri çıktıya girmez.','Pick the metrics. Only each athlete\'s latest result is written; earlier tests and change percentages are left out.'):Lx('Çıktıya girecek metrikleri seç. Her sporcunun seçilen dönemdeki ilk ve son testi karşılaştırılır; sporcunun ve takımın değişim yüzdesi ve gelişim oranları hazırlanır.','Pick the metrics. Each athlete\'s first and latest test of the chosen period are compared; the athlete\'s and the squad\'s change percentages and development rates are prepared.')}</p>
         </div>
         <button type="button" className="x-btn" onClick={onClose} disabled={busy} aria-label={Lx('Kapat','Close')}>✕</button>
       </div>
@@ -980,18 +1022,22 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
           </div>
         </section>
         <section className="tdx-sec">
-          <div className="tdx-sec-h"><h3>{last?Lx('Sezon · Son test','Season · Latest test'):Lx('Sezon · İlk test → Son test','Season · First test → Latest test')}</h3></div>
+          <div className="tdx-sec-h"><h3>{last?Lx('Dönem · Son test','Period · Latest test'):Lx('Dönem · İlk test → Son test','Period · First test → Latest test')}</h3>
+            {(from||to)&&<button type="button" className="tdx-all" disabled={busy} onClick={()=>{setFrom('');setTo('');}}>{base?Lx('Sezon tarihlerine dön','Back to season dates'):Lx('Bütün kayıtlar','All records')}</button>}</div>
           <div className="tdx-season">
-            <div className="tdx-sz"><span>{Lx('Sezon başı','Season start')}</span><b>{win?dl(win.a):'—'}</b></div>
-            <div className="tdx-sz"><span>{Lx('Sezon sonu','Season end')}</span><b>{win?dl(win.b):'—'}</b></div>
+            {[[Lx('İlk ay','First month'),mA,pickFrom,win&&win.a],[Lx('Son ay','Last month'),mB,pickTo,win&&win.b]].map(([lb,v,pick,day])=>
+              <label key={lb} className="tdx-sz tdx-mo"><span>{lb}</span><b>{v?mName(v):'—'}</b><small>{day?dl(day):Lx('bütün kayıtlar','all records')}</small>
+                <select value={v} disabled={busy||!months.length} aria-label={lb} onChange={e=>pick(e.target.value)}>
+                  {months.map(m=><option key={m.k} value={m.k}>{mName(m.k)}{m.n?Lx(` · ${m.n} sporcunun testi var`,` · ${m.n} athletes tested`):''}</option>)}
+                </select></label>)}
             <div className="tdx-sz"><span>{last?Lx('Testi olan','With a test'):Lx('İki testi olan','With two tests')}</span><b>{last?sinfo.any:sinfo.multi}<em>{Lx('sporcu','athletes')}</em></b></div>
           </div>
-          {!win?<div className="tdx-err" role="status">{Lx('Sezon sekmesinde faz tarihleri yok: bütün test kayıtları kullanılır. Sezonun başlangıç ve bitişini Sezon sekmesinden gir.','The Season tab has no phase dates: every test record is used. Set the season\'s start and end on the Season tab.')}</div>
+          {!win?<div className="tdx-err" role="status">{Lx('Sezon sekmesinde faz tarihleri yok: bütün test kayıtları kullanılır. İlk ve son ayı yukarıdan seçebilirsin.','The Season tab has no phase dates: every test record is used. You can pick the first and last month above.')}</div>
           :last?<div className="tdx-hint">{Lx(`Her sporcunun bu aralıktaki son testi alınır; bir ölçü son testte yapılmadıysa o ölçünün en son kaydı yazılır.${sinfo.out?` Aralık dışındaki ${sinfo.out} kayıt çıktıya girmez.`:''}`,
             `Each athlete's latest test in this window is used; if a measure was not taken at the latest test, its most recent record is written.${sinfo.out?` ${sinfo.out} records outside the window are left out.`:''}`)}</div>
-          :sinfo.multi<1?<div className="tdx-err" role="alert">{Lx('Sezon aralığında iki farklı tarihte test kaydı olan sporcu yok: değişim hesaplanamaz, yalnız ilk test değerleri çıkar.','No athlete has tests on two different dates within the season: no change can be calculated, only first-test values are exported.')}</div>
-          :<div className="tdx-hint">{Lx(`Sezon sekmesindeki faz tarihleri referans alınır: her sporcunun bu aralıktaki ilk testi${sinfo.first?` (çoğu ${dd(sinfo.first)})`:''} ile son testi${sinfo.last?` (çoğu ${dd(sinfo.last)})`:''} karşılaştırılır.${sinfo.out?` Aralık dışındaki ${sinfo.out} kayıt çıktıya girmez.`:''}`,
-            `The phase dates on the Season tab are the reference: each athlete's first test in this window${sinfo.first?` (mostly ${dd(sinfo.first)})`:''} is compared with their latest${sinfo.last?` (mostly ${dd(sinfo.last)})`:''}.${sinfo.out?` ${sinfo.out} records outside the window are left out.`:''}`)}</div>}
+          :sinfo.multi<1?<div className="tdx-err" role="alert">{Lx('Bu dönemde iki farklı tarihte test kaydı olan sporcu yok: değişim hesaplanamaz, yalnız ilk test değerleri çıkar.','No athlete has tests on two different dates within this period: no change can be calculated, only first-test values are exported.')}</div>
+          :<div className="tdx-hint">{Lx(`${from||to?'Seçtiğin aylar':'Sezon sekmesindeki faz tarihleri'} referans alınır: her sporcunun bu aralıktaki ilk testi${sinfo.first?` (çoğu ${dd(sinfo.first)})`:''} ile son testi${sinfo.last?` (çoğu ${dd(sinfo.last)})`:''} karşılaştırılır.${sinfo.out?` Aralık dışındaki ${sinfo.out} kayıt çıktıya girmez.`:''}`,
+            `${from||to?'The months you picked':'The phase dates on the Season tab'} are the reference: each athlete's first test in this window${sinfo.first?` (mostly ${dd(sinfo.first)})`:''} is compared with their latest${sinfo.last?` (mostly ${dd(sinfo.last)})`:''}.${sinfo.out?` ${sinfo.out} records outside the window are left out.`:''}`)}</div>}
         </section>
         <div className="tdx-tools">
           <button type="button" onClick={()=>setSel(new Set(avail))} disabled={busy}>{Lx('Tümünü seç','Select all')}</button>

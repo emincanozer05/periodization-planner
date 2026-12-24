@@ -12995,8 +12995,14 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 :is(:root,:root[data-theme]) :is(.ex-card,.ex-card *,.pp-sec,.pp-sec *,.pp-bar,.pp-bar *){border-radius:0!important}
 :is(:root,:root[data-theme]) .ex-card{background:var(--tile-bg);border:0;box-shadow:none;
   transition:background var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease),box-shadow var(--tile-dur) var(--tile-ease)}
-:is(:root,:root[data-theme]) .ex-card:hover{z-index:2;background:var(--tile-bg-h);border-color:transparent;transform:scale(1.03);
+:is(:root,:root[data-theme]) .ex-card:is(:hover,:focus-visible){z-index:2;background:var(--tile-lime);border-color:transparent;transform:scale(1.03);
   box-shadow:0 22px 44px -16px rgba(0,0,0,.7)}
+/* Yalnız ad ve zorluk; üzerine gelince limon, tıklayınca egzersizin penceresi. */
+:is(:root,:root[data-theme]) .ex-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:16px;
+  min-height:112px;padding:16px;text-align:left;font:inherit;color:var(--text);animation-fill-mode:backwards}
+:is(:root,:root[data-theme]) .ex-card .ex-cname{margin:0;color:inherit}
+:is(:root,:root[data-theme]) .ex-card:is(:hover,:focus-visible) .ex-cname{color:#0b0b0c}
+:is(:root,:root[data-theme]) .ex-card:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
 :is(:root,:root[data-theme]) .pt-item{background:var(--tile-bg)}
 :is(:root,:root[data-theme]) .pt-item+.pt-item{border-top:0;margin-top:var(--tile-gap)}
 
@@ -13114,6 +13120,15 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 :is(:root,:root[data-theme]) .tdx-sz b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 :is(:root,:root[data-theme]) .tdx-sz em{font-style:normal;font-weight:600;font-size:11px;margin-left:6px;color:var(--tile-lbl)}
 @media (max-width:560px){:is(:root,:root[data-theme]) .tdx-season{grid-template-columns:1fr}}
+/* İlk / son ay: kutucuğun tamamı ay listesini açar. */
+:is(:root,:root[data-theme]) .tdx-mo{position:relative;cursor:pointer;margin:0;color:var(--text);text-transform:none;letter-spacing:normal;transition:background var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .tdx-mo:hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .tdx-mo:focus-within{outline:2px solid var(--tile-lime);outline-offset:-2px}
+:is(:root,:root[data-theme]) .tdx-mo::after{content:'';position:absolute;right:16px;top:50%;width:7px;height:7px;margin-top:-6px;
+  border:solid var(--tile-lbl);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+:is(:root,:root[data-theme]) .tdx-mo b{padding-right:24px}
+:is(:root,:root[data-theme]) .tdx-mo small{font-size:11px;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .tdx-mo select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font-size:14px}
 :is(:root,:root[data-theme]) .tdx-foot{align-items:center;flex-wrap:wrap;padding:14px 20px}
 :is(:root,:root[data-theme]) .tdx-sum{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 :is(:root,:root[data-theme]) .tdx-foot-b{display:flex;gap:var(--tile-gap);margin-left:auto}
@@ -13331,22 +13346,14 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
   background:var(--tile-bg);transform-origin:center}
 :is(:root,:root[data-theme]) .ex-library .ex-categories .ex-category b{
   font-family:Archivo,sans-serif!important;font-weight:800;font-style:italic!important;
-  font-size:clamp(19px,1.65cqi,27px);line-height:1.08;letter-spacing:-.025em;max-width:57%;text-wrap:balance}
+  font-size:clamp(19px,1.65cqi,27px);line-height:1.08;letter-spacing:-.025em;max-width:85%;text-wrap:balance}
 .ex-category span{display:flex;align-items:baseline;gap:7px;color:var(--tile-lbl);font-size:13px}
 .ex-category strong{color:var(--text);font:700 clamp(23px,2cqi,32px)/1 var(--f-wide);letter-spacing:-.04em}
-/* The mask is measured against the entire tile. All covers fade about
-   its centre, independent of source aspect ratio and focal point. */
-.ex-cover{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;
-  mask-image:linear-gradient(90deg,transparent 30%,rgb(0 0 0 / .13) 40%,rgb(0 0 0 / .5) 50%,rgb(0 0 0 / .87) 60%,#000 70%)}
-.ex-cover img{position:absolute;right:0;width:70%;height:100%;object-fit:cover}
-.ex-cover[data-movement="knee_dominant"] img{object-position:center bottom}
-.ex-cover[data-movement="upper_push"] img{object-position:50% 75%}
-.ex-cover[data-movement="upper_pull"] img{object-position:50% 16%}
-.ex-cover[data-movement="mobility"] img{object-position:50% 23%}
-.ex-open{position:absolute;right:16px;top:16px;color:white;filter:drop-shadow(0 1px 3px #000)}
-.ex-category:is(:hover,:focus-visible){z-index:2;box-shadow:0 6px 22px #0005}
+.ex-open{position:absolute;right:16px;top:16px;color:var(--tile-lbl)}
+.ex-category:is(:hover,:focus-visible){z-index:2;background:var(--tile-lime);color:#0b0b0c;box-shadow:0 6px 22px #0005}
+.ex-category:is(:hover,:focus-visible) :is(b,span,strong,.ex-open){color:#0b0b0c}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  .ex-category{transition:scale .24s var(--tile-ease),box-shadow .24s ease}
+  .ex-category{transition:scale .24s var(--tile-ease),box-shadow .24s ease,background .2s ease,color .2s ease}
   .ex-category:hover{scale:1.035}
 }
 @container library (max-width:980px){
@@ -13367,8 +13374,6 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
   :is(:root,:root[data-theme]) .ex-library .ex-categories .ex-category b{font-size:clamp(16px,4.8cqi,19px);max-width:86%;overflow-wrap:anywhere}
   .ex-category span{flex-direction:column;gap:3px;font-size:11px}
   .ex-open{right:8px;top:12px;width:12px;height:12px}
-  .ex-category .ex-cover img{width:81%}
-  .ex-category b{text-shadow:0 1px 3px var(--tile-bg),0 0 8px var(--tile-bg)}
 }
 @media(max-width:560px){
   .pg-start .pg-seg button{padding:0 5px;gap:4px}
@@ -13511,6 +13516,10 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 :is(:root,:root[data-theme]) .dwx-new .dw-quickadd button{width:100%;padding:14px;text-align:left;background:var(--tile-bg);border:0;color:var(--text);
   font-weight:600;transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease)}
 :is(:root,:root[data-theme]) .dwx-new .dw-quickadd button:hover{background:var(--tile-lime);color:#0b0b0c;transform:none}
+/* Tür adları büyük ve italik: kütüphanedeki hareket kategorileriyle aynı yazı. */
+:is(:root,:root[data-theme]) .dwx-new .dw-quickadd button{font-family:'Archivo',sans-serif!important;font-weight:800;font-style:italic!important;
+  font-size:17px;line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
+:is(:root,:root[data-theme]) .dwx-new.solo .dw-quickadd button{font-size:23px}
 .dwx-new.solo{flex:1;overflow-y:auto;padding-top:10px}
 .dwx-new.solo .dw-quickadd{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 .dwx-new.solo{padding-bottom:24px}
@@ -13595,6 +13604,7 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
   .dwx-secs button{flex:1}
   .dwx-new{padding:0 14px 14px}
   .dwx-new .dw-quickadd{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(:root,:root[data-theme]) .dwx-new.solo .dw-quickadd button{font-size:18px}
   .dwx-top{padding:14px 14px 0}
   .dwx-prog{padding:22px 14px 24px}
 }
@@ -13689,6 +13699,128 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   .ldx-ex .ds{grid-column:1/-1;grid-row:2;text-align:left}
   .ldx-eh .ds{display:none}
 }
+
+/* ═════════════ ZİNDELİK — Takım Ortalaması ve haftalık trend (428) ═════════════ */
+.wv-dl{font-style:normal;font-size:11px;font-weight:700;color:var(--tile-lbl);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wv-dl.up{color:#46d6a0}.wv-dl.dn{color:#ff7788}
+.wv-team .wv-tm{grid-template-columns:minmax(180px,.55fr) minmax(0,1fr);align-items:stretch}
+.wv-r5{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;background:var(--rc,var(--tile-bg));color:#0b0b0c}
+.wv-r5.none{color:var(--tile-lbl)}
+.wv-r5-k{font-size:13px;font-weight:700}
+.wv-r5>b{margin:auto 0;font:750 68px/1 var(--f-wide);font-stretch:125%;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.wv-r5>b small{font-size:18px;letter-spacing:0;opacity:.6}
+.wv-r5-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--tile-gap);height:10px}
+.wv-r5-bar em{background:linear-gradient(90deg,currentColor calc(var(--f)*100%),#0003 0)}
+.wv-r5-d{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:12px;font-weight:600}
+.wv-r5 .wv-dl{color:inherit;font-size:12px}
+.wv-team .wv-meters{flex:1}
+.wv-team .wv-meter{flex:1;display:flex;flex-direction:column;justify-content:center;padding:11px 14px}
+.wv-team .wv-meter-h{justify-content:flex-start}
+.wv-team .wv-meter-h span{margin-right:auto}
+.wv-team .wv-meter-h b{min-width:34px;text-align:right;font-size:18px}
+.wv-team .wv-meter-bar{height:10px;background:var(--tile-line)}
+.wv-team .wv-meter-bar::after{background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 2px),var(--tile-bg) calc(20% - 2px) 20%)}
+.wv-team .wv-tile{padding:13px 14px;gap:10px}
+.wv-team .wv-dist{border-top:0;padding-top:0}
+.wv-team .wv-dist-bar{height:46px;gap:var(--tile-gap);background:none}
+.wv-team .wv-dist-bar i{flex-direction:column;align-items:flex-start;gap:3px;min-width:52px;padding:0 10px;overflow:hidden;white-space:nowrap}
+.wv-team .wv-dist-bar i.none{background:var(--tile-bg)}
+.wv-team .wv-dist-bar b{font-size:16px;line-height:1}
+.wv-team .wv-dist-bar span{font-size:10.5px;font-weight:600;line-height:1}
+.wv-team .wv-wk{padding:10px}
+.wv-team .wv-wk-sub{align-items:baseline;flex-wrap:wrap;margin:4px 0 10px}
+.wv-team .wv-wk-sub b{font:750 24px/1 var(--f-wide);font-stretch:125%}
+.wv-team .wv-wkb-hit{fill:var(--tile-bg);stroke:none}
+.wv-team :is(.wv-wkb:hover,.wv-wkb.sel) .wv-wkb-hit{fill:var(--tile-bg-h);stroke:none}
+.wv-team .wv-wkb-on{fill:var(--tile-lime)}
+.wv-team .wv-wkb-v.in{fill:#0b0b0c;font-size:16px}
+.wv-team .wv-wkb-dn{font-size:12px}
+.wv-team .wv-wkbars .wv-teamline{stroke:var(--text);opacity:.55}
+.wv-team .wv-wkb.fut .wv-wkb-none{stroke:none}
+@media(max-width:620px){
+  .wv-team .wv-tm{grid-template-columns:minmax(0,1fr)}
+  .wv-team .wv-wks{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .wv-team .wv-wkb-v.in{font-size:13px}
+}
+
+/* ═════════════ SEZON — yük dalgası, plan kontrolü, MD etiketleri (180) ═════════════ */
+.sp{--sp-warn:#f5b13d}
+.sp-ov{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:var(--tile-gap);margin-bottom:22px}
+.sp-ov>section{min-width:0;padding:14px 16px;background:var(--tile-bg)}
+.sp-ov-h{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}
+.sp-ov-h>b{font-size:14px;font-weight:700;color:var(--text)}
+.sp-ov-h>span{font-size:12px;color:var(--tile-lbl)}
+.sp-wv-lg{display:flex;align-items:center;gap:6px}
+.sp-wv-lg i{width:9px;height:9px;margin-left:8px}
+.sp-wv-lg .t{background:var(--tile-num-dim)}.sp-wv-lg .a{background:var(--sp-teal)}.sp-wv-lg .g{background:#ff5a5f}
+.sp-wv{display:flex;flex-direction:column}
+.sp-wv-c{flex:1;display:flex;gap:var(--tile-gap);min-height:150px;overflow-x:auto;scrollbar-width:thin}
+.sp-wv-b{flex:1 0 24px;display:flex;flex-direction:column;gap:5px;min-width:0;padding:5px 3px 0;border:0;border-radius:0;cursor:pointer;
+  background:var(--tile-bg-wk);color:var(--tile-lbl);font-family:inherit}
+.sp-wv-b:hover{background:var(--tile-bg-h);color:var(--text)}
+.sp-wv-b:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.sp-wv-b .g{display:flex;justify-content:center;gap:2px;height:5px}
+.sp-wv-b .g i{width:5px;height:5px;background:#ff5a5f}
+.sp-wv-b .p{position:relative;flex:1;min-height:80px}
+.sp-wv-b .p i{position:absolute;bottom:0;left:0;right:0}
+.sp-wv-b .p .t{background:var(--tile-num-dim);opacity:.6}
+.sp-wv-b .p .a{left:22%;right:22%;background:var(--sp-teal)}
+.sp-wv-b b{font-size:11px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.sp-wv-b.warn b{color:var(--sp-warn)}
+.sp-wv-b.cur b{background:var(--tile-lime);color:#101114}
+.sp-wv-b u{height:3px;margin:0 -3px}
+.sp-wv-f{display:flex;align-items:center;flex-wrap:wrap;gap:var(--tile-gap);margin-top:12px;font-size:12px;color:var(--tile-lbl)}
+.sp-wv-f>span{margin-right:8px}
+.sp-wv-f>em{font-style:normal;margin-left:10px}
+:is(.sp-wv-f,.sp-ck-r) button,.rp-cp{padding:6px 10px;border:0;border-radius:0;background:var(--tile-bg-h);color:var(--text);
+  font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+:is(.sp-wv-f,.sp-ck-r) button:hover:not(:disabled),.rp-cp:hover{background:var(--tile-lime);color:#101114}
+:is(.sp-wv-f,.sp-ck-r) button:focus-visible,.rp-cp:focus-visible{outline:2px solid var(--tile-lime);outline-offset:1px}
+.sp-wv-f button:disabled{opacity:.45;cursor:default}
+.sp-ck-ok{font-size:12.5px;color:var(--text2)}
+.sp-ck-r+.sp-ck-r{margin-top:14px}
+.sp-ck-r>b{font-size:13px;color:var(--sp-warn)}
+.sp-ck-r p{margin:3px 0 7px;font-size:12px;line-height:1.45;color:var(--text2)}
+.sp-ck-r div{display:flex;flex-wrap:wrap;align-items:center;gap:var(--tile-gap);font-size:12px;color:var(--tile-lbl)}
+.sp-ck-r button{padding:4px 8px}
+.sp-rf{margin-top:14px;font-size:12px;color:var(--tile-lbl)}
+.sp-rf summary{cursor:pointer;font-weight:600}
+.sp-rf p{margin:8px 0}
+.sp-rf a{display:block;padding:5px 0;color:var(--text2);text-decoration:none;line-height:1.4}
+.sp-rf a b{display:block;color:var(--text);font-weight:600}
+.sp-rf a:hover b{text-decoration:underline}
+.sp-dl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--tile-gap);margin-bottom:8px}
+.sp-dl span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;background:var(--tile-bg-wk);font-size:9.5px;color:var(--tile-lbl)}
+.sp-dl em{font-style:normal}
+.sp-dl i{display:flex;align-items:flex-end;width:100%;height:20px;padding:0 4px}
+.sp-dl u{width:100%;background:var(--sp-teal)}
+.sp-dl b{font-size:10px;font-weight:700;color:var(--text2)}
+.sp-dl .md{background:#ff5a5f;color:#0b0b0c}.sp-dl .md u{background:#0b0b0c}
+.sp-dl .md b{color:#0b0b0c}.sp-dl .m1 b{color:var(--sp-warn)}
+.sp-st{display:flex;gap:var(--tile-gap);margin-top:9px}
+.sp-st span{flex:1 1 0;min-width:0;padding:6px 7px;background:var(--tile-bg-wk);font-size:10.5px;color:var(--tile-lbl)}
+.sp-st b{display:block;margin-top:2px;font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums}
+.sp-fl2{display:flex;flex-wrap:wrap;gap:var(--tile-gap);margin-top:var(--tile-gap)}
+.sp-fl2 span{flex:1 1 auto;padding:5px 7px;font-size:11px;font-weight:700;color:#0b0b0c;background:var(--sp-warn)}
+.rp-mix{display:flex;gap:var(--tile-gap);margin-top:var(--tile-gap)}
+.rp-mix span{flex:1 1 0;min-width:0;padding:7px 10px;border-top:3px solid var(--tc);background:var(--tile-bg);font-size:12px;color:var(--text2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-mix b{margin-right:6px;color:var(--text)}
+.rp-md{margin:0 auto 0 2px;font-size:11px;font-weight:700;color:var(--tile-lbl);white-space:nowrap}
+.rp-md.md{padding:2px 6px;background:#ff5a5f;color:#0b0b0c}.rp-md.m1{color:var(--sp-warn)}.rp-md.po{color:#5ab8ff}
+.rp-ft{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-top:auto;font-size:11px;line-height:1.3}
+.rp-ft span{color:var(--sp-warn);font-weight:600}
+.rp-ft em{margin-left:auto;font-style:normal;color:var(--tile-lbl);font-variant-numeric:tabular-nums}
+.rp-wk>small{font-size:11px;line-height:1.35;color:var(--tile-lbl)}
+.rp-wk>small b{color:var(--text)}
+.rp-wk>small.w{color:var(--sp-warn);font-weight:700}
+.rp-cp{margin-top:4px;padding:6px 8px;font-size:11px;text-align:left}
+.rp-menu-md{padding:7px 8px;font-size:12px;line-height:1.4;color:var(--text2);background:var(--tile-bg)}
+.rp-menu-md b{margin-right:6px;color:var(--text)}
+.rp-menu-i em{margin-left:auto;padding:2px 5px;font-style:normal;font-size:10px;font-weight:700;color:#0b0b0c;background:var(--tile-lime)}
+.rp .rp-menu{width:226px}
+@media(max-width:900px){.sp-ov{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.rp-mix{flex-wrap:wrap}.rp-mix span{flex-basis:30%}}
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
 
@@ -21690,16 +21822,18 @@ const wltLbl=(key,id)=>{const o=wltOpt(key,id);return o&&o.id!=='none'?L(o.l[0],
    objective"; each one reads as the load level closest to it. */
 const WLT_OBJ_LOAD={preparation:'low',loading:'moderate',overreaching:'high',deload:'deload',peaking:'peaking',competition:'moderate'};
 /* What a week reads as before the coach has chosen anything: its phase is the period it
-   falls in; the two focuses follow the phase; the load follows a taper, the transition
-   period and a period's first week. Weeks saved with the older five-step phase scale
+   falls in; the two focuses follow the phase; the load follows the final taper, the
+   transition period and a period's first week. Peaking is only suggested for the last two
+   competition weeks: a taper works over about two weeks (Bosquet 2007), so a season of
+   weekly games is not one long taper. Weeks saved with the older five-step phase scale
    (Foundation … Transition) read as the period that phase belongs to. */
 const WLT_PERIOD_PHASE={gp:'gp',sp:'sp',comp:'perf',trans:'trans'};
 const WLT_OLD_PHASE={base:'gp',accumulation:'gp',intensification:'sp',realization:'perf',transition:'trans'};
 const WLT_PHASE_EMPH={gp:['aerobic','hypertrophy'],sp:['maxStrength','power'],perf:['power','speed'],trans:['aerobic','none']};
-function wltDefaults(w,firstOfPeriod,games){
+function wltDefaults(w,firstOfPeriod,finalWeeks){
   const phase=WLT_PERIOD_PHASE[w.period]||'gp';
   const[emphasis,emphasis2]=WLT_PHASE_EMPH[phase]||['aerobic','none'];
-  const load=w.taper?'peaking':(w.period==='trans'||w.focus==='Deload'||w.focus==='Active recovery')?'deload'
+  const load=w.taper&&finalWeeks?'peaking':(w.period==='trans'||w.focus==='Deload'||w.focus==='Active recovery')?'deload'
     :firstOfPeriod?'low':'moderate';
   return{phase,emphasis,emphasis2,load};
 }
@@ -21718,12 +21852,16 @@ function wltRows(team,weeks){
   const comps=(team.setup&&team.setup.competitions)||[];
   const daily=teamDailyLoadMap(days,team.athletes);
   const tk=fmt(today);
+  const matches=asMatches(team);
   const rows=weeks.map((w,i)=>{
     const ws=parseD(w.week),end=fmt(addD(ws,6));
-    let au=0,ses=0;
-    for(let d=0;d<7;d++){const k=fmt(addD(ws,d));au+=Math.round(daily[k]||0);ses+=((days[k]&&days[k].sessions)||[]).length;}
+    let ses=0;
+    const dl=Array.from({length:7},(_,d)=>{const k=fmt(addD(ws,d));ses+=((days[k]&&days[k].sessions)||[]).length;
+      return{k,au:Math.round(daily[k]||0),md:asMdOf(matches,k)};});
+    const au=dl.reduce((n,d)=>n+d.au,0);
     const games=comps.filter(c=>c&&c.date&&c.date>=w.week&&c.date<=end);
-    const def=wltDefaults(w,i===0||weeks[i-1].period!==w.period,games.length);
+    matches.forEach(x=>{if(x.date>=w.week&&x.date<=end&&!games.some(c=>c.date===x.date))games.push(x);});
+    const def=wltDefaults(w,i===0||weeks[i-1].period!==w.period,(weeks[i+2]||{}).period!==w.period);
     const o=ov[w.week]||{};
     const has=(k,v)=>!!wltOpt(k,v);
     const oLoad=o.load||WLT_OBJ_LOAD[o.objective];
@@ -21731,7 +21869,7 @@ function wltRows(team,weeks){
     const steps={phase:has('phase',oPhase)?oPhase:def.phase,emphasis:has('emphasis',o.emphasis)?o.emphasis:def.emphasis,
       emphasis2:has('emphasis2',o.emphasis2)?o.emphasis2:def.emphasis2,load:has('load',oLoad)?oLoad:def.load};
     const hand=Number(o.target)>0?Math.round(Number(o.target)):null;
-    return{...w,idx:i,end,au,ses,games,steps,set:{phase:has('phase',oPhase),emphasis:has('emphasis',o.emphasis),emphasis2:has('emphasis2',o.emphasis2),load:has('load',oLoad)},
+    return{...w,idx:i,end,au,ses,games,dl,steps,set:{phase:has('phase',oPhase),emphasis:has('emphasis',o.emphasis),emphasis2:has('emphasis2',o.emphasis2),load:has('load',oLoad)},
       hand,current:tk>=w.week&&tk<=end,past:end<tk,edited:!!ov[w.week]};
   });
   const ref=Number(team.setup&&team.setup.loadRef)>0?Math.round(Number(team.setup.loadRef)):null;
@@ -21741,8 +21879,60 @@ function wltRows(team,weeks){
   rows.forEach(r=>{r.sug=base?Math.round(base*(wltOpt('load',r.steps.load).f||1)/10)*10:null;
     r.target=r.hand!=null?r.hand:r.sug;
     r.ratio=r.target?Math.round(r.au/r.target*100):null;});
+  spReview(rows);
   return{rows,ref,autoRef};
 }
+/* ---- Plan review ----------------------------------------------------------------
+   What the load-planning literature asks of a weekly plan, read off the same rows. Each
+   row gets: `chg` (% against the week before), `mono` (Foster, finished weeks only — an
+   unfinished week's empty days would read as rest), `streak` (loading weeks since the last
+   light one) and `flags`. A finished week is judged by the load that was done, any other
+   by its target. The limits are the app's own guard values, not cut-offs from a paper:
+   SP_SPIKE — % above the hardest of the previous three weeks; SP_STREAK — loading weeks in a
+   row; SP_TAPER — peaking weeks in a row (Bosquet 2007: about two). They are prompts for
+   the coach; nothing is changed by them. */
+const SP_SPIKE=25,SP_STREAK=6,SP_TAPER=2;
+const SP_LIGHT=['low','deload','peaking'];
+const SP_RULES=[
+  {id:'spike',l:['Ani yük artışı','Load spike'],d:[`Haftanın yükü, önceki üç haftanın en yükseğini %${SP_SPIKE}'ten fazla aşıyor. Artışı iki haftaya böl.`,
+    `The week exceeds the hardest of the previous three by more than ${SP_SPIKE}%. Spread the rise over two weeks.`]},
+  {id:'streak',l:['Yük azaltma gecikti','Deload overdue'],d:[`${SP_STREAK} haftadan uzun süredir düşük yüklü hafta yok. Bir yük azaltma haftası koy.`,
+    `More than ${SP_STREAK} weeks without a light week. Plan a deload.`]},
+  {id:'taper',l:['Zirveleme uzadı','Taper too long'],d:[`Zirveleme ${SP_TAPER} haftayı geçti. Uzun süren düşük hacim, kazanılan kapasiteyi geriletebilir.`,
+    `Peaking has run past ${SP_TAPER} weeks. Low volume held for long can cost the capacity gained.`]},
+  {id:'dense',l:['Yoğun maç haftası','Congested week'],d:['Haftada 2 ya da daha çok maç var ve yük Yüksek seçili. Maçlar yükün bir kısmını zaten veriyor.',
+    'Two or more games in a week set to High. The games already supply part of the load.']},
+  {id:'mono',l:['Yüksek monotoni','High monotony'],d:['Günlük yükler birbirine çok yakın (monotoni 2\'nin üstünde). Ağır ve hafif günleri ayır.',
+    'The daily loads are too alike (monotony above 2). Separate hard and easy days.']},
+];
+function spReview(rows){
+  let streak=0,peak=0;
+  const val=r=>(r.past?r.au:r.target)||0;
+  rows.forEach((r,i)=>{
+    const id=r.steps.load,v=val(r),prev=i?val(rows[i-1]):0;
+    const top=Math.max(0,...rows.slice(Math.max(0,i-3),i).map(val));
+    streak=r.period==='trans'||SP_LIGHT.includes(id)?0:streak+1;
+    peak=id==='peaking'?peak+1:0;
+    const m=r.past?weekMono(r.dl.map(d=>({load:d.au}))):null;
+    r.chg=v&&prev?Math.round((v/prev-1)*100):null;
+    r.streak=streak;r.mono=m&&m.total?m:null;
+    r.flags=[v&&top&&Math.round((v/top-1)*100)>SP_SPIKE&&'spike',streak>SP_STREAK&&'streak',peak>SP_TAPER&&'taper',
+      id==='high'&&r.games.length>1&&'dense',m&&Math.round(m.monotony*100)>200&&'mono'].filter(Boolean);
+  });
+}
+/* Mesocycle waves: load levels repeated over the weeks to come. A High week with two or more
+   games drops to Moderate. */
+const SP_WAVES=[{id:'3:1',s:['moderate','moderate','high','deload']},{id:'2:1',s:['moderate','high','deload']}];
+const SP_REFS=[
+  ['Foster 1998 · Med Sci Sports Exerc','10.1097/00005768-199807000-00023',['Monotoni ve zorlanma','Monotony and strain']],
+  ['Bosquet 2007 · Med Sci Sports Exerc','10.1249/mss.0b013e31806010e0',['Taper: yaklaşık 2 hafta, hacim %41–60 azalır, şiddet korunur','Taper: about 2 weeks, volume down 41–60%, intensity kept']],
+  ['Gabbett 2016 · Br J Sports Med','10.1136/bjsports-2015-095788',['Ani yük artışlarından kaçınma','Avoiding rapid load increases']],
+  ['Bell 2023 · Sports Med Open','10.1186/s40798-023-00633-0',['Yük azaltma haftası (uzman görüş birliği)','Deload weeks (expert consensus)']],
+  ['Conte 2018 · Int J Sports Physiol Perform','10.1123/ijspp.2017-0689',['Basketbolda 1 ve 2 maçlı haftaların yükü','Load of 1- and 2-game weeks in basketball']],
+  ['Molina 2025 · J Strength Cond Res','10.1519/JSC.0000000000005023',['Basketbolda maça yakınlığa göre günlük yük','Daily load by proximity to the game in basketball']],
+];
+const spMd=d=>d.md.md?d.md.md.replace('-','−'):'';
+const spSigned=n=>(n>0?'+':n<0?'−':'')+spPct(Math.abs(n));
 /* A number field that writes when the coach is done (blur / Enter), not on every key:
    each write is a sync round, and a half-typed "6" for "650" is not a target. */
 function SpNumInput({value,placeholder,onCommit,className,ariaLabel}){
@@ -21809,6 +21999,23 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
   shown.forEach(r=>{const g=groups[groups.length-1];if(g&&g.period===r.period)g.rows.push(r);else groups.push({period:r.period,rows:[r]});});
   const pName=id=>{const p=(periods||[]).find(x=>x.id===id);return exLabel((p&&p.name)||PHASE_NAME[id]||id);};
   const edited=rows.filter(r=>r.edited).length;
+  /* The wave writes only weeks still to come whose load the coach has not chosen by hand;
+     weeks it wrote carry `wave`, so another pattern (or "remove") can replace them. */
+  const waveable=shown.filter(r=>!r.past&&!r.current&&r.period!=='trans'&&(!r.set.load||(ov[r.week]||{}).wave)&&(r.steps.load!=='peaking'||r.set.load));
+  const waved=shown.filter(r=>!r.past&&(ov[r.week]||{}).wave);
+  const applyWave=w=>{const n={...ov};
+    waveable.forEach((r,i)=>{let id=w.s[i%w.s.length];if(id==='high'&&r.games.length>1)id='moderate';
+      const o=wltOpt('load',id),x={...(n[r.week]||{}),load:id,wave:w.id,volume:o.v,intensity:o.i,focus:`${wltOpt('phase',r.steps.phase).l[1]} · ${o.l[1]}`};
+      delete x.objective;n[r.week]=x;});
+    updateTeam(team.id,{weekOverrides:n});};
+  const clearWave=()=>{const n={...ov};
+    waved.forEach(r=>{const x={...n[r.week]};['load','wave','volume','intensity','focus'].forEach(k=>delete x[k]);
+      if(Object.keys(x).length)n[r.week]=x;else delete n[r.week];});
+    updateTeam(team.id,{weekOverrides:n});};
+  const goWeek=k=>{const el=refs.current[k];if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});
+    el.classList.remove('sp-flash');void el.offsetWidth;el.classList.add('sp-flash');};
+  const top=Math.max(1,...shown.map(r=>Math.max(r.target||0,r.au)));
+  const found=SP_RULES.map(x=>({...x,w:shown.filter(r=>r.flags.includes(x.id))})).filter(x=>x.w.length);
   /* The header's "this week" chip asks for a week: show it whatever the filter, then scroll. */
   useEffect(()=>{if(!focusWeek||!focusWeek.k)return;
     if(!shown.some(r=>r.week===focusWeek.k))setFilter('all');
@@ -21832,6 +22039,37 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
     </div>
     {!ref&&!autoRef&&<div className="sp-note">{L('Hedef yükler için yukarıya bir normal hafta yükü (AU) yaz ya da kartlara tek tek hedef gir. Haftalar tamamlandıkça bu değer gerçekleşen yüklerden kendiliğinden önerilir.',
       'For target loads, type a normal week load (AU) above or enter a target on each card. As weeks are completed this value is suggested from the realised loads by itself.')}</div>}
+    {shown.length>0&&<div className="sp-ov">
+      <section className="sp-wv">
+        <div className="sp-ov-h"><b>{L('Yük dalgası','Load wave')}</b>
+          <span className="sp-wv-lg"><i className="t"/>{L('Hedef','Target')}<i className="a"/>{L('Gerçekleşen','Actual')}<i className="g"/>{L('Maç','Game')}</span></div>
+        <div className="sp-wv-c">{shown.map(r=>{const ld=wltOpt('load',r.steps.load);
+          return(<button key={r.week} type="button" className={'sp-wv-b'+(r.current?' cur':'')+(r.flags.length?' warn':'')} onClick={()=>goWeek(r.week)}
+            title={`${L('H','W')}${r.idx+1} · ${fd(r.week).slice(0,5)} – ${fd(r.end).slice(0,5)} · ${L(ld.l[0],ld.l[1])}\n${L('Hedef','Target')} ${r.target?nfAU(r.target):'—'} · ${L('Gerçekleşen','Actual')} ${nfAU(r.au)} AU`}>
+            <span className="g">{r.games.slice(0,3).map((_,k)=><i key={k}/>)}</span>
+            <span className="p"><i className="t" style={{height:(r.target||0)/top*100+'%'}}/><i className="a" style={{height:r.au/top*100+'%'}}/></span>
+            <b>{r.idx+1}</b><u style={{background:ld.c}}/></button>);})}</div>
+        <div className="sp-wv-f">
+          <span>{L('Kalan haftalara uygula','Apply to the weeks ahead')}</span>
+          {SP_WAVES.map(w=><button key={w.id} type="button" disabled={!waveable.length} onClick={()=>applyWave(w)}
+            title={w.s.map(id=>L(...wltOpt('load',id).l)).join(' → ')}>{w.id}</button>)}
+          {waved.length>0&&<button type="button" onClick={clearWave}>{L('Dalgayı kaldır','Remove the wave')}</button>}
+          <em>{waveable.length?L(`${waveable.length} hafta değişir; elle seçtiklerin korunur`,`${waveable.length} weeks change; your own choices stay`)
+            :L('Bu görünümde uygulanacak hafta yok','No weeks to apply it to in this view')}</em>
+        </div>
+      </section>
+      <section className="sp-ck">
+        <div className="sp-ov-h"><b>{L('Plan kontrolü','Plan review')}</b><span>{found.length?L(`${found.length} konu`,`${found.length} to look at`):''}</span></div>
+        {found.length===0&&<div className="sp-ck-ok">{L('Bu haftalarda uyarı yok.','Nothing to flag in these weeks.')}</div>}
+        {found.map(x=><div key={x.id} className="sp-ck-r"><b>{L(x.l[0],x.l[1])}</b><p>{L(x.d[0],x.d[1])}</p>
+          <div>{x.w.slice(0,8).map(r=><button key={r.week} type="button" onClick={()=>goWeek(r.week)}>{L('H','W')}{r.idx+1}</button>)}
+            {x.w.length>8&&<span>+{x.w.length-8}</span>}</div></div>)}
+        <details className="sp-rf"><summary>{L('Dayandığı kaynaklar','Sources')}</summary>
+          <p>{L('Kontrol sınırları uygulamanın uyarı değerleridir; karar antrenörün.','The review limits are the app\'s own guard values; the coach decides.')}</p>
+          {SP_REFS.map(([n,doi,t])=><a key={doi} href={'https://doi.org/'+doi} target="_blank" rel="noopener noreferrer"><b>{n}</b>{L(t[0],t[1])}</a>)}
+        </details>
+      </section>
+    </div>}
     {groups.map((g,gi)=>{const a=g.rows[0],z=g.rows[g.rows.length-1];
       const tSum=g.rows.reduce((n,r)=>n+(r.target||0),0),aSum=g.rows.reduce((n,r)=>n+r.au,0);
       return(<section key={g.period+gi} className="sp-grp" style={{'--pc':PHASE_COL[g.period]||'#64748b'}}>
@@ -21860,6 +22098,10 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
                   </div>}
                 </div>
               </div>
+              {/* Haftanın yedi günü: maça göre yeri (MD) ve günün gerçekleşen yükü. */}
+              <div className="sp-dl">{(()=>{const mx=Math.max(1,...w.dl.map(d=>d.au));return w.dl.map((d,i)=>
+                <span key={d.k} className={d.md.mdN===0?'md':d.md.mdN===-1?'m1':''} title={[`${DN[i]} ${fd(d.k)}`,spMd(d),d.au?`${nfAU(d.au)} AU`:''].filter(Boolean).join(' · ')}>
+                  <em>{DN[i]}</em><i><u style={{height:d.au/mx*100+'%'}}/></i><b>{spMd(d).replace(/^MD(?=.)/,'')||'·'}</b></span>);})()}</div>
               <div className="sp-box">
                 {WLT_STEPS.map(st=><WltSelect key={st.key} step={st} value={w.steps[st.key]} edited={w.set[st.key]}
                   onChange={o=>{
@@ -21868,7 +22110,7 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
                     /* The load level carries a volume / intensity profile, so the Planned
                        Microcycles chart follows the choice without another control. */
                     setWeek(w.week,{[st.key]:o.id,objective:null,focus:`${ph.l[1]} · ${ld.l[1]}`,
-                      ...(st.key==='load'?{volume:o.v,intensity:o.i}:{})});
+                      ...(st.key==='load'?{volume:o.v,intensity:o.i,wave:null}:{})});
                   }}/>)}
               </div>
               <div className="sp-loads">
@@ -21894,6 +22136,14 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
                   :<>{L('Hedef aşıldı','Over target')}: <em>+{nfAU(-left)} AU</em></>}</span>
                 <b title={L('Hedef gerçekleşme oranı','Target completion')}>{r==null?'—':spPct(r)}</b>
               </div>
+              <div className="sp-st">
+                <span title={w.past?L('Gerçekleşen yükün önceki haftaya göre değişimi','Change in actual load from the week before'):L('Hedefin önceki haftaya göre değişimi','Change in target from the week before')}>
+                  {L('Değişim','Change')}<b>{w.chg==null?'—':spSigned(w.chg)}</b></span>
+                {w.past?<><span title={L('Günlük ortalama yük ÷ standart sapma','Mean daily load ÷ standard deviation')}>{L('Monotoni','Monotony')}<b>{w.mono?w.mono.monotony.toFixed(2):'—'}</b></span>
+                  <span title={L('Haftalık yük × monotoni','Weekly load × monotony')}>{L('Zorlanma','Strain')}<b>{w.mono?nfAU(w.mono.strain):'—'}</b></span></>
+                :<span title={L('Son düşük yüklü haftadan beri art arda yüklenme haftası','Loading weeks in a row since the last light one')}>{L('Art arda yüklenme','Loading streak')}<b>{w.streak?L(`${w.streak} hafta`,`${w.streak} wk`):'—'}</b></span>}
+              </div>
+              {w.flags.length>0&&<div className="sp-fl2">{w.flags.map(f=>{const x=SP_RULES.find(q=>q.id===f);return <span key={f} title={L(x.d[0],x.d[1])}>{L(x.l[0],x.l[1])}</span>;})}</div>}
             </article>);})}
         </div>
       </section>);})}
@@ -21934,14 +22184,38 @@ const rpIds=list=>(list||[]).map(e=>{const b=rpBox(e);return!b||b.id?b:{id:uid()
 const rpView=(e,typeBy)=>{const b=rpBox(e);if(!b)return null;const t=typeBy[b.t];
   if(!t&&!b.name)return null;
   return{...b,name:b.name||(t&&t.name)||L('Antrenman','Training'),color:b.color||(t&&t.color)||'#94a3b8',type:t||null};};
-function RpAddMenu({types,onPick,onEdit,onClose,alignRight,up}){
+/* Türün niteliği: hazır türlerde kimliğinden, antrenörün eklediği türlerde adından okunur. */
+function rpKind(t){
+  if(!t)return null;if(RP_DEFAULT_TYPES.some(x=>x.id===t.id))return t.id;
+  const n=String(t.name||'').toLocaleLowerCase('tr');
+  return /kuvvet|strength|hipertrofi/.test(n)?'str':/güç|power|pliyo|plyo/.test(n)?'pow':/sürat|hız|speed|sprint/.test(n)?'spd'
+    :/kondisyon|condition|hiit|aerob/.test(n)?'cond':/basket|taktik|teknik/.test(n)?'bb':/toparlan|recover|mobil|yenilen/.test(n)?'rec':null;
+}
+/* Güne en uygun nitelikler, maça göre (S&C Asistanı'nın 685'teki kuralıyla aynı yön: ağır iş
+   MD−4 / MD−3'te, MD−1 kısa ve keskin, MD+1 toparlanma). */
+const RP_MD_GUIDE={
+  '-4':[['str','cond'],['Ağır kuvvet ve yüksek yük için uygun gün.','A good day for heavy strength and high load.']],
+  '-3':[['str','cond','bb'],['Haftanın en yüksek yükü burada olabilir.','The week\'s highest load can sit here.']],
+  '-2':[['pow','spd','bb'],['Şiddeti koru, hacmi düşür.','Keep intensity, trim volume.']],
+  '-1':[['spd','bb'],['Kısa ve keskin: düşük hacim.','Short and sharp: low volume.']],
+  '0':[[],['Maç günü: en fazla kısa aktivasyon.','Game day: a short activation at most.']],
+  '1':[['rec'],['Toparlanma; az oynayanlara telafi çalışması.','Recovery; top-up work for low-minute players.']],
+  '2':[['bb','str'],['Orta yük; maç yorgunluğu sürebilir.','Moderate load; game fatigue may linger.']],
+};
+/* Ağır iş maça çok yakınsa hücrede kısa bir uyarı. */
+const rpClash=(kinds,mdN)=>mdN!=null&&mdN>=-1&&mdN<=1&&kinds.some(k=>k==='str'||k==='cond')
+  ?(mdN===1?L('Maç ertesi ağır yük','Heavy load after a game'):mdN===0?L('Maç günü ağır yük','Heavy load on game day'):L('Maça 1 gün: hacmi düşür','1 day out: trim volume')):null;
+function RpAddMenu({types,md,onPick,onEdit,onClose,alignRight,up}){
+  const g=md&&md.mdN!=null?RP_MD_GUIDE[String(md.mdN)]:null;
+  const good=t=>!!g&&g[0].includes(rpKind(t));
   const ref=useRef(null);
   useDDOutside([ref],true,onClose);
   useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[]);
   return(<div className={'rp-menu'+(alignRight?' r':'')+(up?' up':'')} ref={ref} role="menu" onClick={e=>e.stopPropagation()}>
     <div className="rp-menu-h">{L('Antrenman ekle','Add training')}</div>
-    {types.map(t=><button key={t.id} type="button" role="menuitem" className="rp-menu-i" style={{'--tc':t.color}} onClick={()=>onPick(t.id)}>
-      <i/>{t.name||L('Adsız','Untitled')}</button>)}
+    {g&&<div className="rp-menu-md"><b>{md.md.replace('-','−')}</b>{L(g[1][0],g[1][1])}</div>}
+    {[...types.filter(good),...types.filter(t=>!good(t))].map(t=><button key={t.id} type="button" role="menuitem" className="rp-menu-i" style={{'--tc':t.color}} onClick={()=>onPick(t.id)}>
+      <i/>{t.name||L('Adsız','Untitled')}{good(t)&&<em>{L('Önerilen','Suggested')}</em>}</button>)}
     {types.length===0&&<div className="rp-menu-none">{L('Henüz antrenman türü yok.','No training types yet.')}</div>}
     <button type="button" className="rp-menu-e" onClick={onEdit}>{L('Türleri düzenle…','Edit types…')}</button>
   </div>);
@@ -22091,6 +22365,14 @@ function RoughCalendar({team,updateTeam,rows}){
   const clearMonth=()=>{if(!total)return;
     if(!confirm(L(`${MNF[m]} ${y} ayındaki ${total} kutucuk silinsin mi?`,`Delete the ${total} boxes placed in ${MNF[m]} ${y}?`)))return;
     const nd={};Object.entries(dayMap).forEach(([k,l])=>{if(k.slice(0,7)!==mk)nd[k]=l;});setDays(nd);};
+  /* Ayın kutucukları türlerine göre; "tür" kutucuğun türüdür, kendi adı ve rengi değil. */
+  const mix=types.map(t=>({t,n:Object.entries(dayMap).reduce((a,[k,l])=>a+(k.slice(0,7)===mk?(l||[]).filter(e=>(rpBox(e)||{}).t===t.id).length:0),0)})).filter(x=>x.n);
+  const matches=useMemo(()=>asMatches(team),[team.setup,team.days]);
+  const wkKeys=ws=>[0,1,2,3,4,5,6].map(i=>fmt(addD(ws,i)));
+  const cnt=k=>(dayMap[k]||[]).filter(e=>rpView(e,typeBy)).length;
+  /* Boş haftaya bir önceki haftanın taslağını gün gün kopyalar (yeni kimliklerle). */
+  const copyPrev=ws=>{const nd={...dayMap};wkKeys(ws).forEach((k,i)=>{const l=(dayMap[fmt(addD(ws,i-7))]||[]).map(rpBox).filter(Boolean);
+    if(l.length)nd[k]=l.map(b=>({...b,id:uid()}));});setDays(nd);};
   const edBox=boxEd&&rpBox((dayMap[boxEd.k]||[])[boxEd.i]);
   return(<div className="rp">
     <div className="rp-top">
@@ -22109,6 +22391,8 @@ function RoughCalendar({team,updateTeam,rows}){
       {Array.from({length:12},(_,i)=><button type="button" key={i} aria-pressed={i===m}
         aria-label={MNF[i]+' '+y} onClick={()=>shift(i-m)}>{MN[i]}</button>)}
     </div>
+    {mix.length>0&&<div className="rp-mix" role="img" aria-label={mix.map(x=>`${x.t.name}: ${x.n}`).join(', ')}>
+      {mix.map(x=><span key={x.t.id} style={{'--tc':x.t.color,flexGrow:x.n}} title={`${x.t.name}: ${x.n}`}><b>{x.n}</b>{x.t.name}</span>)}</div>}
     {editing&&<div className="rp-ed">
       <div className="rp-ed-h"><b>{L('Antrenman türleri','Training types')}</b>
         <span>{L('Günün + menüsünde listelenir. Yeni eklenen kutucuk türün adını ve rengini alır.','Listed in a day\'s + menu. A new box takes its type\'s name and colour.')}</span>
@@ -22130,14 +22414,17 @@ function RoughCalendar({team,updateTeam,rows}){
       </div>)}
       <button type="button" className="rp-ed-add" onClick={addType}>+ {L('Yeni tür ekle','Add a type')}</button>
     </div>}
-    <div className="rp-hintbar">{L('Güne dokunarak antrenman ekle. Antrenmana dokunarak düzenle veya sürükleyerek başka güne taşı.',
-      'Tap a day to add training. Tap a session to edit it or drag it to another day.')}</div>
+    <div className="rp-hintbar">{L('MD: maç günü, −2: maça iki gün. Güne dokunarak antrenman ekle; antrenmana dokunarak düzenle veya sürükleyerek başka güne taşı.',
+      'MD: game day, −2: two days out. Tap a day to add training; tap a session to edit it or drag it to another day.')}</div>
     <div className="rp-scroll">
       <div className="rp-grid">
         <div className="rp-hd rp-hd-w">{L('Hafta','Week')}</div>
         {[0,1,2,3,4,5,6].map(i=><div key={i} className={'rp-hd'+(i>4?' we':'')}>{DN[i]}</div>)}
         {wkStarts.map((ws,wi)=>{const wk=fmt(ws),r=rowBy[wk];
           const ph=r&&wltOpt('phase',r.steps.phase),em=r&&wltOpt('emphasis',r.steps.emphasis),em2=r&&wltOpt('emphasis2',r.steps.emphasis2),ld=r&&wltOpt('load',r.steps.load);
+          const wks=wkKeys(ws),nBox=wks.reduce((n,k)=>n+cnt(k),0),gm=matches.filter(x=>x.date>=wks[0]&&x.date<=wks[6]);
+          const noRest=nBox>0&&wks.every(k=>gm.some(x=>x.date===k)||(dayMap[k]||[]).some(e=>{const b=rpBox(e);return b&&rpView(e,typeBy)&&rpKind(typeBy[b.t])!=='rec';}));
+          const canCopy=nBox===0&&wks.some((_,i)=>cnt(fmt(addD(ws,i-7)))>0);
           return(<React.Fragment key={wk}>
             <div className={'rp-wk'+(r&&r.current?' cur':'')} style={{'--pc':r?PHASE_COL[r.period]||'#64748b':'transparent'}}>
               {r?<>
@@ -22146,9 +22433,15 @@ function RoughCalendar({team,updateTeam,rows}){
                 <span style={{'--oc':em.c}}><i/>{L(em.l[0],em.l[1])}</span>
                 {em2&&em2.id!=='none'&&<span style={{'--oc':em2.c}}><i/>{L(em2.l[0],em2.l[1])}</span>}
                 <span style={{'--oc':ld.c}}><i/>{L(ld.l[0],ld.l[1])}</span>
+                {r.target>0&&<small>{L('Hedef','Target')} <b>{nfAU(r.target)}</b> AU</small>}
               </>:<b className="none">{L('Sezon dışı','Off-season')}</b>}
+              {(nBox>0||gm.length>0)&&<small>{[nBox>0&&L(`${nBox} antrenman`,`${nBox} training${nBox>1?'s':''}`),gm.length>0&&L(`${gm.length} maç`,`${gm.length} game${gm.length>1?'s':''}`)].filter(Boolean).join(' · ')}</small>}
+              {noRest&&<small className="w" title={L('Haftanın her gününde yük var; en az bir gün boş ya da toparlanma olsun.','Every day of the week carries load; leave at least one off or for recovery.')}>{L('Dinlenme günü yok','No rest day')}</small>}
+              {canCopy&&<button type="button" className="rp-cp" onClick={()=>copyPrev(ws)}>{L('Önceki haftayı kopyala','Copy previous week')}</button>}
             </div>
-            {[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),k=fmt(d),list=dayMap[k]||[],games=compsBy[k]||[];
+            {[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),k=fmt(d),list=dayMap[k]||[],games=compsBy[k]||matches.filter(x=>x.date===k);
+              const md=asMdOf(matches,k),au=r?r.dl[i].au:0;
+              const clash=rpClash(list.map(e=>{const b=rpBox(e);return b&&rpKind(typeBy[b.t]);}),md.mdN);
               const out=d.getMonth()!==m,isT=k===tk,isOpen=menu===k;
               return(<div key={k} className={'rp-day'+(out?' out':'')+(inSeason(k)?'':' off')+(isT?' today':'')+(over===k?' over':'')+(i>4?' we':'')+(isOpen?' open':'')}
                 onDragOver={e=>{e.preventDefault();if(over!==k)setOver(k);}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOver(o=>o===k?null:o);}}
@@ -22157,6 +22450,8 @@ function RoughCalendar({team,updateTeam,rows}){
                 <div className="rp-day-h">
                   <span className="rp-num" aria-current={isT?'date':undefined}>{d.getDate()}</span>
                   <span className="rp-dow">{DN[i]}</span>
+                  {md.md&&md.mdN>=-4&&<span className={'rp-md'+(md.mdN===0?' md':md.mdN===-1?' m1':md.mdN>0?' po':'')}
+                    title={RP_MD_GUIDE[String(md.mdN)]&&L(...RP_MD_GUIDE[String(md.mdN)][1])}>{md.md.replace('-','−')}</span>}
                   <button type="button" className="rp-add" aria-label={L(`${fd(k)} için antrenman ekle`,`Add training on ${fd(k)}`)}
                     aria-expanded={isOpen} onClick={()=>setMenu(isOpen?null:k)}>+</button>
                 </div>
@@ -22183,7 +22478,8 @@ function RoughCalendar({team,updateTeam,rows}){
                       {meta.length>0&&<div className="mt">{v.time&&<span>{v.time}</span>}{v.time&&v.loc&&<span className="sep"/>}{v.loc&&<span className="rp-loc">{v.loc}</span>}</div>}
                     </div>);})}
                 </div>
-                {isOpen&&<RpAddMenu types={types} alignRight={i>3} up={wi>=2&&wi>=wkStarts.length-2} onClose={()=>setMenu(null)}
+                {(clash||au>0)&&<div className="rp-ft">{clash&&<span>{clash}</span>}{au>0&&<em title={L('Gerçekleşen takım yükü','Actual team load')}>{nfAU(au)} AU</em>}</div>}
+                {isOpen&&<RpAddMenu types={types} md={md} alignRight={i>3} up={wi>=2&&wi>=wkStarts.length-2} onClose={()=>setMenu(null)}
                   onPick={tid=>{add(k,tid);setMenu(null);}} onEdit={()=>{setMenu(null);setEditing(true);}}/>}
               </div>);})}
           </React.Fragment>);})}
@@ -22301,8 +22597,8 @@ const SP_TAB_KEY='coachos_season_tab';
 const SP_TABS=[
   {id:'weeks',l:['Haftalık Plan','Weekly Plan'],d:['Her haftanın fazını, odağını ve yükünü seç; hedef yükü yaz ve gerçekleşenle karşılaştır.',
     'Choose each week\'s phase, focus and load; set the target load and compare it with what was done.']},
-  {id:'month',l:['Aylık Takvim','Monthly Calendar'],d:['Günlere antrenman türleri yerleştirerek ayın kaba taslağını çıkar.',
-    'Sketch the month by placing training types on its days.']},
+  {id:'month',l:['Aylık Takvim','Monthly Calendar'],d:['Günlere antrenman türleri yerleştir; her gün maça göre yerini (MD) ve uygun yükü gösterir.',
+    'Place training types on the days; each day shows where it sits around the game (MD) and what suits it.']},
   {id:'chart',l:['Mikrosikluslar','Microcycles'],d:['Sezonun haftalık hedef ve gerçekleşen yükü ya da hacim–şiddet profili.',
     'The season\'s weekly target and actual load, or its volume–intensity profile.']},
   {id:'dates',l:['Faz Tarihleri','Period Dates'],d:['Makrosiklüsün dört fazının başlangıç ve bitiş tarihleri.',
@@ -35232,6 +35528,38 @@ function tdxSeason(setup){
   const b=ps.length?ps.map(p=>p.end).sort().slice(-1)[0]:s.seasonEnd||null;
   return a&&b&&a<=b?{a,b}:null;
 }
+/* Pencerede seçilen ilk / son ay ('YYYY-AA' ya da '': sezonun kendi ucu) → çıktının aralığı.
+   İkisi de boşsa sezon aralığı aynen döner. Seçilen ay ilk gününden son gününe kadar sayılır.
+   custom: çıktının yazıları "sezon" yerine "dönem" der (tdxPeriodL). */
+function tdxRange(base,from,to,months){
+  if(!from&&!to)return base;
+  const edge=(m,end)=>{const[y,mo]=m.split('-').map(Number);return fmt(end?new Date(y,mo,0):new Date(y,mo-1,1));};
+  const a=from?edge(from):base?base.a:edge(months[0].k),b=to?edge(to,true):base?base.b:edge(months[months.length-1].k,true);
+  return a<=b?{a,b,custom:true}:base;
+}
+/* Seçilebilen aylar: sezonun ve bütün test kayıtlarının kapsadığı aylar; n: o ay testi olan sporcu. */
+function tdxMonths(athletes,base){
+  const by=new Map();
+  (athletes||[]).forEach(a=>new Set(tdRecords(a,true).map(t=>String(t.date).slice(0,7)).filter(k=>/^20\d\d-(0[1-9]|1[0-2])$/.test(k)))
+    .forEach(k=>by.set(k,(by.get(k)||0)+1)));
+  const ks=[...by.keys(),...(base?[base.a.slice(0,7),base.b.slice(0,7)]:[])].sort();
+  if(!ks.length)return[];
+  const out=[],end=ks[ks.length-1];let[y,m]=ks[0].split('-').map(Number);
+  for(;;){const k=`${y}-${String(m).padStart(2,'0')}`;if(k>end)break;out.push({k,n:by.get(k)||0});if(++m>12){m=1;y++;}}
+  return out;
+}
+const TDX_PERIOD_TXT=[
+  [/Sezon sekmesindeki faz tarihlerinin belirlediği sezon aralığından/g,'seçilen dönemden'],
+  [/sezon aralığındaki \(Sezon sekmesi, faz tarihleri\)/g,'seçilen dönemdeki'],
+  [/önceki sezon ya da ileri tarih/g,'öncesi ya da sonrası'],[/sezon aralığında/g,'seçilen dönemde'],
+  [/Sezon başı testi/g,'İlk test'],[/Sezon dışı/g,'Dönem dışı'],[/sezon dışı/g,'dönem dışı'],
+  [/Sezonda/g,'Dönemde'],[/sezonda/g,'dönemde'],[/^Sezon (?=\d)/,'Seçilen dönem '],
+  [/the season window set by the phase dates on the Season tab/g,'the selected period'],
+  [/the season window \(Season tab, phase dates\)/g,'the selected period'],
+  [/an earlier season or a future date/g,'earlier or later'],[/the season window/g,'the selected period'],
+  [/Season's first test/g,'First test'],[/this season/g,'in this period'],[/the season/g,'the period'],[/^Season (?=\d)/,'Selected period ']];
+const tdxPeriodL=(Lx,win)=>win&&win.custom?(t,e)=>TDX_PERIOD_TXT.reduce((s,[re,to])=>s.replace(re,to),String(Lx(t,e))):Lx;
+
 /* tdBuild'in seri süzgeci: sezon aralığındaki ölçümlerden İLK ve SON test (stg F / L; n0: aralıktaki
    farklı test günü sayısı). Aynı günün birden çok kaydı tek test günü sayılır (günün son kaydı);
    aralıkta tek test günü olan sporcunun değeri ilk test olarak kalır, değişimi yok.
@@ -35391,17 +35719,17 @@ function tdxLatestSheets({wb,ctx,L,M,cats,sheets,info,rowsAll,used,eyebrow,seaso
 }
 
 /* ═════════════ ÇIKTI ═════════════ */
-async function tdExcelExport({athletes,setup,ids,sheets,coach,mode,Lx}){
+async function tdExcelExport({athletes,setup,ids,sheets,coach,mode,win:range,Lx}){
+  const win=range===undefined?tdxSeason(setup):range;
   const last=mode==='last';
   await needLibs('exceljs');
-  const L=Lx,tr=Lx('tr','en')==='tr';
+  const L=tdxPeriodL(Lx,win),tr=Lx('tr','en')==='tr';
   const up=s=>String(s).toLocaleUpperCase(tr?'tr':'en');
   const low=s=>String(s).toLocaleLowerCase(tr?'tr':'en');
   const ML=tr?MN_TR:MN_EN,MS=tr?_MN_TR_S:_MN_EN_S;
   const longDate=s=>{const[y,m,d]=s.split('-').map(Number);return`${d} ${ML[m-1]} ${y}`;};
   const team=setup.teamName||L('Takım','Team');
   const sel=new Set(ids);
-  const win=tdxSeason(setup);
   const roster=[...athletes].sort(byAthleteName);
   const model=tdBuild(roster,tdItems().filter(m=>sel.has(m.id)),tdxPick(win,last),true);
   const moLong=mo=>{const[y,m]=mo.split('-').map(Number);return`${ML[m-1]} ${y}`;};
@@ -35853,7 +36181,7 @@ async function tdExcelExport({athletes,setup,ids,sheets,coach,mode,Lx}){
 }
 
 /* ═════════════ SEÇİM PENCERESİ ═════════════
-   En üstte sezon aralığı (Sezon sekmesindeki faz tarihleri — çıktının ilk / son testi bu aralıktan
+   En üstte ilk ve son ay seçimi (varsayılan: Sezon sekmesindeki faz tarihleri — çıktının ilk / son testi bu aralıktan
    alınır), altında metrikler kategori kategori kutucuklar (seçili limon); sezon aralığında verisi
    olmayan test seçilemez. Sayfalar da kutucuk; Özet her zaman çıktıda. Seçim, sayfalar ve
    antrenörün adı bu cihazda hatırlanır (bir sonraki çıktı aynı seçimle açılır). Antrenör adı
@@ -35869,7 +36197,16 @@ const TDX_SHEETS=[
   {id:'raw',tr:'Ham Veri',en:'Raw Data',dtr:'Sezondaki bütün kayıtlar, süzülebilir',den:'Every record this season, filterable',
     last:{tr:'Ham Veri',en:'Raw Data',dtr:'Yalnız son test kayıtları, süzülebilir',den:'Latest test records only, filterable'}}];
 function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
-  const win=useMemo(()=>tdxSeason(setup),[setup]);
+  const base=useMemo(()=>tdxSeason(setup),[setup]);
+  const months=useMemo(()=>tdxMonths(athletes,base),[athletes,base]);
+  const[from,setFrom]=useState('');   // seçilen ilk / son ay; '' = sezonun kendi ucu
+  const[to,setTo]=useState('');
+  const win=useMemo(()=>tdxRange(base,from,to,months),[base,from,to,months]);
+  const Lp=tdxPeriodL(Lx,win);
+  /* Seçili uçlar; biri öbürünü geçerse öbürü de aynı aya gelir. */
+  const mA=win?win.a.slice(0,7):months.length?months[0].k:'',mB=win?win.b.slice(0,7):months.length?months[months.length-1].k:'';
+  const pickFrom=k=>{setFrom(k);if(k>mB)setTo(k);};
+  const pickTo=k=>{setTo(k);if(k<mA)setFrom(k);};
   const sinfo=useMemo(()=>tdxSeasonInfo(athletes,win),[athletes,win]);
   const roster=useMemo(()=>[...athletes].sort(byAthleteName),[athletes]);
   const model=useMemo(()=>tdBuild(roster,tdItems(),tdxPick(win),true),[roster,win]);
@@ -35879,6 +36216,7 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
   const dd=d=>d?fd(d).replace(/\//g,'.'):'';
   const ML=Lx('tr','en')==='tr'?MN_TR:MN_EN;
   const dl=s=>{if(!s)return'—';const[y,m,d]=s.split('-').map(Number);return`${d} ${ML[m-1]} ${y}`;};
+  const mName=k=>`${ML[Number(k.slice(5))-1]} ${k.slice(0,4)}`;
   const[sheets,setSheets]=useState(()=>({map:true,ath:true,tests:true,raw:true,...(saved.sheets||{})}));
   const[mode,setMode]=useState(saved.mode==='last'?'last':'cmp');
   const last=mode==='last';
@@ -35901,17 +36239,17 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
     setBusy(true);setErr('');
     const ids=[...sel].filter(id=>avail.has(id));
     try{localStorage.setItem(TDX_STORE,JSON.stringify({ids,sheets,mode,coach:coach.trim()}));}catch(e){}
-    try{await tdExcelExport({athletes,setup,ids,sheets,mode,coach:coach.trim(),Lx});onClose();}
+    try{await tdExcelExport({athletes,setup,ids,sheets,mode,coach:coach.trim(),win,Lx});onClose();}
     catch(e){console.error(e);setErr(String((e&&e.message)||e));setBusy(false);}
   };
-  const meta=x=>!x.n?Lx(win?'sezonda veri yok':'veri yok',win?'no data this season':'no data'):last?Lx(`${x.n} sporcu`,`${x.n} athletes`):x.cmp?Lx(`${x.n} sporcu · ${x.cmp} karşılaştırma`,`${x.n} athletes · ${x.cmp} compared`):Lx(`${x.n} sporcu · tek test`,`${x.n} athletes · single test`);
+  const meta=x=>!x.n?Lp(win?'sezonda veri yok':'veri yok',win?'no data this season':'no data'):last?Lx(`${x.n} sporcu`,`${x.n} athletes`):x.cmp?Lx(`${x.n} sporcu · ${x.cmp} karşılaştırma`,`${x.n} athletes · ${x.cmp} compared`):Lx(`${x.n} sporcu · tek test`,`${x.n} athletes · single test`);
   return(<div className="modal-bg" onClick={()=>!busy&&onClose()}>
     <div className="modal tdx-modal" role="dialog" aria-modal="true" aria-labelledby="tdx-title" onClick={e=>e.stopPropagation()}>
       <div className="modal-head tdx-head">
         <div className="tdx-head-t">
           <div className="tdx-eyebrow">{Lx('Takım Verileri','Team Data')} · {setup.teamName}</div>
           <h2 id="tdx-title">{Lx('Excel Çıktısı Al','Export to Excel')}</h2>
-          <p>{last?Lx('Çıktıya girecek metrikleri seç. Her sporcunun yalnız son test sonucu yazılır; önceki testler ve değişim yüzdeleri çıktıya girmez.','Pick the metrics. Only each athlete\'s latest result is written; earlier tests and change percentages are left out.'):Lx('Çıktıya girecek metrikleri seç. Her sporcunun sezon içindeki ilk ve son testi karşılaştırılır; sporcunun ve takımın değişim yüzdesi ve gelişim oranları hazırlanır.','Pick the metrics. Each athlete\'s first and latest test of the season are compared; the athlete\'s and the squad\'s change percentages and development rates are prepared.')}</p>
+          <p>{last?Lx('Çıktıya girecek metrikleri seç. Her sporcunun yalnız son test sonucu yazılır; önceki testler ve değişim yüzdeleri çıktıya girmez.','Pick the metrics. Only each athlete\'s latest result is written; earlier tests and change percentages are left out.'):Lx('Çıktıya girecek metrikleri seç. Her sporcunun seçilen dönemdeki ilk ve son testi karşılaştırılır; sporcunun ve takımın değişim yüzdesi ve gelişim oranları hazırlanır.','Pick the metrics. Each athlete\'s first and latest test of the chosen period are compared; the athlete\'s and the squad\'s change percentages and development rates are prepared.')}</p>
         </div>
         <button type="button" className="x-btn" onClick={onClose} disabled={busy} aria-label={Lx('Kapat','Close')}>✕</button>
       </div>
@@ -35926,18 +36264,22 @@ function TdExcelDialog({athletes,setup,staff,Lx,onClose}){
           </div>
         </section>
         <section className="tdx-sec">
-          <div className="tdx-sec-h"><h3>{last?Lx('Sezon · Son test','Season · Latest test'):Lx('Sezon · İlk test → Son test','Season · First test → Latest test')}</h3></div>
+          <div className="tdx-sec-h"><h3>{last?Lx('Dönem · Son test','Period · Latest test'):Lx('Dönem · İlk test → Son test','Period · First test → Latest test')}</h3>
+            {(from||to)&&<button type="button" className="tdx-all" disabled={busy} onClick={()=>{setFrom('');setTo('');}}>{base?Lx('Sezon tarihlerine dön','Back to season dates'):Lx('Bütün kayıtlar','All records')}</button>}</div>
           <div className="tdx-season">
-            <div className="tdx-sz"><span>{Lx('Sezon başı','Season start')}</span><b>{win?dl(win.a):'—'}</b></div>
-            <div className="tdx-sz"><span>{Lx('Sezon sonu','Season end')}</span><b>{win?dl(win.b):'—'}</b></div>
+            {[[Lx('İlk ay','First month'),mA,pickFrom,win&&win.a],[Lx('Son ay','Last month'),mB,pickTo,win&&win.b]].map(([lb,v,pick,day])=>
+              <label key={lb} className="tdx-sz tdx-mo"><span>{lb}</span><b>{v?mName(v):'—'}</b><small>{day?dl(day):Lx('bütün kayıtlar','all records')}</small>
+                <select value={v} disabled={busy||!months.length} aria-label={lb} onChange={e=>pick(e.target.value)}>
+                  {months.map(m=><option key={m.k} value={m.k}>{mName(m.k)}{m.n?Lx(` · ${m.n} sporcunun testi var`,` · ${m.n} athletes tested`):''}</option>)}
+                </select></label>)}
             <div className="tdx-sz"><span>{last?Lx('Testi olan','With a test'):Lx('İki testi olan','With two tests')}</span><b>{last?sinfo.any:sinfo.multi}<em>{Lx('sporcu','athletes')}</em></b></div>
           </div>
-          {!win?<div className="tdx-err" role="status">{Lx('Sezon sekmesinde faz tarihleri yok: bütün test kayıtları kullanılır. Sezonun başlangıç ve bitişini Sezon sekmesinden gir.','The Season tab has no phase dates: every test record is used. Set the season\'s start and end on the Season tab.')}</div>
+          {!win?<div className="tdx-err" role="status">{Lx('Sezon sekmesinde faz tarihleri yok: bütün test kayıtları kullanılır. İlk ve son ayı yukarıdan seçebilirsin.','The Season tab has no phase dates: every test record is used. You can pick the first and last month above.')}</div>
           :last?<div className="tdx-hint">{Lx(`Her sporcunun bu aralıktaki son testi alınır; bir ölçü son testte yapılmadıysa o ölçünün en son kaydı yazılır.${sinfo.out?` Aralık dışındaki ${sinfo.out} kayıt çıktıya girmez.`:''}`,
             `Each athlete's latest test in this window is used; if a measure was not taken at the latest test, its most recent record is written.${sinfo.out?` ${sinfo.out} records outside the window are left out.`:''}`)}</div>
-          :sinfo.multi<1?<div className="tdx-err" role="alert">{Lx('Sezon aralığında iki farklı tarihte test kaydı olan sporcu yok: değişim hesaplanamaz, yalnız ilk test değerleri çıkar.','No athlete has tests on two different dates within the season: no change can be calculated, only first-test values are exported.')}</div>
-          :<div className="tdx-hint">{Lx(`Sezon sekmesindeki faz tarihleri referans alınır: her sporcunun bu aralıktaki ilk testi${sinfo.first?` (çoğu ${dd(sinfo.first)})`:''} ile son testi${sinfo.last?` (çoğu ${dd(sinfo.last)})`:''} karşılaştırılır.${sinfo.out?` Aralık dışındaki ${sinfo.out} kayıt çıktıya girmez.`:''}`,
-            `The phase dates on the Season tab are the reference: each athlete's first test in this window${sinfo.first?` (mostly ${dd(sinfo.first)})`:''} is compared with their latest${sinfo.last?` (mostly ${dd(sinfo.last)})`:''}.${sinfo.out?` ${sinfo.out} records outside the window are left out.`:''}`)}</div>}
+          :sinfo.multi<1?<div className="tdx-err" role="alert">{Lx('Bu dönemde iki farklı tarihte test kaydı olan sporcu yok: değişim hesaplanamaz, yalnız ilk test değerleri çıkar.','No athlete has tests on two different dates within this period: no change can be calculated, only first-test values are exported.')}</div>
+          :<div className="tdx-hint">{Lx(`${from||to?'Seçtiğin aylar':'Sezon sekmesindeki faz tarihleri'} referans alınır: her sporcunun bu aralıktaki ilk testi${sinfo.first?` (çoğu ${dd(sinfo.first)})`:''} ile son testi${sinfo.last?` (çoğu ${dd(sinfo.last)})`:''} karşılaştırılır.${sinfo.out?` Aralık dışındaki ${sinfo.out} kayıt çıktıya girmez.`:''}`,
+            `${from||to?'The months you picked':'The phase dates on the Season tab'} are the reference: each athlete's first test in this window${sinfo.first?` (mostly ${dd(sinfo.first)})`:''} is compared with their latest${sinfo.last?` (mostly ${dd(sinfo.last)})`:''}.${sinfo.out?` ${sinfo.out} records outside the window are left out.`:''}`)}</div>}
         </section>
         <div className="tdx-tools">
           <button type="button" onClick={()=>setSel(new Set(avail))} disabled={busy}>{Lx('Tümünü seç','Select all')}</button>
@@ -42202,20 +42544,6 @@ function useWvCount(target,dur){
   },[target]);
   return v;
 }
-/* Halka gösterge: 1-5 puanı (ya da 0-1 oranı) çevresine dolan bir yay olarak çizer. */
-function WvRing({value,max,color,size,stroke,children,delay}){
-  const S=size||84,SW=stroke||7,r=(S-SW)/2,C=2*Math.PI*r;
-  const frac=value==null?0:Math.max(0,Math.min(1,value/(max||5)));
-  return(<div className="wv-ring" style={{width:S,height:S}}>
-    <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} aria-hidden="true">
-      <circle cx={S/2} cy={S/2} r={r} className="wv-ring-bg" strokeWidth={SW}/>
-      <circle cx={S/2} cy={S/2} r={r} className="wv-ring-fg" strokeWidth={SW} stroke={color||'var(--dim)'}
-        strokeDasharray={C} style={{'--wv-c':C,'--wv-off':C*(1-frac),animationDelay:(delay||0)+'ms'}}
-        transform={`rotate(-90 ${S/2} ${S/2})`}/>
-    </svg>
-    <div className="wv-ring-in">{children}</div>
-  </div>);
-}
 /* Bir değer serisi için alan + çizgi grafiği; boş günler boşluk kalır, çizgi girişte kendini çizer. */
 function WvArea({vals,labels,color,lo,hi,h,five,team}){
   const ref=useRef(null);const w=useElW(ref,600);
@@ -42285,15 +42613,27 @@ function WvHero({title,sub,dayKey,setDayKey,stats,onBack,photo,name,actions}){
 }
 
 /* ---- Takımın o günkü ortalaması ----
-   Solda büyük hazır oluş halkası; sağda uyku ve iki yorgunluk 1-5 ölçek çubuğu (beş dilimli,
-   puanın renginde), altında üç küçük kutu: Polar gece nabzı, ağrı bildirimi, check-in doluluğu.
+   Solda hazır oluş kutucuğu (puanın renginde dolu); sağda uyku ve iki yorgunluk 1-5 ölçek
+   çubuğu, altında üç küçük kutu: Polar gece nabzı, ağrı bildirimi, check-in doluluğu.
+   Her puanın yanında önceki 7 günün takım ortalamasına göre farkı yazar (WvDelta).
    Kas ağrısı burada yok — ağrının takım görünümündeki karşılığı ağrı bildirimi sayısı.
    En altta hazır oluşun 1-5 dağılımı. */
+/* Fark, ekranda yazan bir ondalıklı iki sayı arasındadır: 3.8 ile 3.9 yan yana dururken −0.1. */
+const wvDiff=(v,ref)=>v==null||ref==null?null:Math.round((+v.toFixed(1)-+ref.toFixed(1))*10)/10;
+function WvDelta({v,base,title}){
+  const d=wvDiff(v,base);if(d==null)return null;
+  return <em className={'wv-dl'+(d>0?' up':d<0?' dn':'')} title={title}>{d>0?'▲ +':d<0?'▼ −':'= '}{Math.abs(d).toFixed(1)}</em>;
+}
 function WvTeamPanel({athletes,dayKey,setDayKey,rows,pnhr}){
   const MS=WV_METRICS().filter(m=>m.five&&m.id!=='readiness'&&m.id!=='soreness');
   const avg=id=>wvMean(rows.map(r=>r.d&&r.d[id]));
   const rdy=avg('readiness');
   const rdyN=useWvCount(rdy);
+  /* Seçili günden önceki 7 günün günlük takım ortalamalarının ortalaması. */
+  const base=useMemo(()=>{const d0=parseD(dayKey),o={};
+    const days=Array.from({length:7},(_,i)=>{const k=fmt(addD(d0,-i-1));return athletes.map(a=>wvDay(a,k)).filter(Boolean);});
+    ['readiness',...MS.map(m=>m.id)].forEach(id=>{o[id]=wvMean(days.map(ds=>wvMean(ds.map(d=>d[id]))));});return o;},[athletes,dayKey]);
+  const tip=id=>base[id]==null?undefined:L(`Önceki 7 günün ortalaması ${base[id].toFixed(1)}`,`Previous 7-day average ${base[id].toFixed(1)}`);
   /* Ortalama gece nabzı: Polar'a bağlı sporcuların o sabah biten gecesinin ortalaması. */
   const nhr=wvMean(rows.map(r=>wvNhr(r.a,dayKey,pnhr)));
   const nhrN=useWvCount(nhr);
@@ -42306,17 +42646,18 @@ function WvTeamPanel({athletes,dayKey,setDayKey,rows,pnhr}){
     <div className="panel wv-team-main">
       <div className="wv-ph"><h2>{L('Takım Ortalaması','Team Average')}</h2><span>{fd(dayKey)}</span></div>
       <div className="wv-tm">
-        <div className="wv-tm-ring">
-          <WvRing value={rdy} max={5} color={score5Color(rdy)||'var(--border2)'} size={152} stroke={12}>
-            <b style={{color:rdy!=null?score5Color(rdy):'var(--dim)'}}>{rdyN==null?'—':rdyN.toFixed(1)}</b>
-            <span>{L('hazır oluş','readiness')}</span>
-          </WvRing>
+        <div className={'wv-r5'+(rdy==null?' none':'')} style={rdy!=null?{'--rc':score5Color(rdy)}:undefined}>
+          <span className="wv-r5-k">{L('Hazır oluş','Readiness')}</span>
+          <b>{rdyN==null?'—':rdyN.toFixed(1)}<small>/5</small></b>
+          <i className="wv-r5-bar" aria-hidden="true">{[0,1,2,3,4].map(n=><em key={n} style={{'--f':rdy==null?0:Math.max(0,Math.min(1,rdy-n))}}/>)}</i>
+          <span className="wv-r5-d">{base.readiness==null||rdy==null?L('Karşılaştıracak gün yok','No days to compare')
+            :<><WvDelta v={rdy} base={base.readiness}/>{L(`7 gün ort. ${base.readiness.toFixed(1)}`,`7-day avg ${base.readiness.toFixed(1)}`)}</>}</span>
         </div>
         <div className="wv-tm-side">
           <div className="wv-meters">
             {MS.map((m,i)=>{const v=avg(m.id),c=score5Color(v);
               return<div key={m.id} className="wv-meter" style={{animationDelay:(80+i*70)+'ms'}}>
-                <div className="wv-meter-h"><span>{m.label}</span><b style={{color:v!=null?c:'var(--dim)'}}>{v==null?'—':v.toFixed(1)}</b></div>
+                <div className="wv-meter-h"><span>{m.label}</span><WvDelta v={v} base={base[m.id]} title={tip(m.id)}/><b style={{color:v!=null?c:'var(--dim)'}}>{v==null?'—':v.toFixed(1)}</b></div>
                 <i className="wv-meter-bar" role="meter" aria-label={m.label} aria-valuemin={1} aria-valuemax={5} aria-valuenow={v==null?undefined:+v.toFixed(1)}>
                   <em style={{width:v==null?0:(v/5*100)+'%',background:c||'var(--dim)',animationDelay:(200+i*90)+'ms'}}/></i>
               </div>;})}
@@ -42340,8 +42681,7 @@ function WvTeamPanel({athletes,dayKey,setDayKey,rows,pnhr}){
       </div>
       <div className="wv-dist">
         <div className="wv-dist-k">{L('Hazır oluş dağılımı','Readiness spread')}<span>{L(`${distN} sporcu`,`${distN} athletes`)}</span></div>
-        <div className="wv-dist-bar">{distN===0?<i className="none"/>:dist.map((n,i)=>n?<i key={i} style={{flexGrow:n,background:SCORE5_COLORS[i],animationDelay:(i*70)+'ms'}} title={`${i+1}: ${n}`}>{n}</i>:null)}</div>
-        <div className="wv-dist-leg">{SCORE5_COLORS.map((c,i)=><span key={i} className={dist[i]?undefined:'zero'}><i style={{background:c}}/>{i+1}<em>{dist[i]}</em></span>)}</div>
+        <div className="wv-dist-bar">{distN===0?<i className="none"/>:dist.map((n,i)=>n?<i key={i} style={{flexGrow:n,background:SCORE5_COLORS[i],animationDelay:(i*70)+'ms'}} title={L(`${i+1} puan: ${n} sporcu`,`Score ${i+1}: ${n} athletes`)}><b>{n}</b><span>{L(`${i+1} puan`,`score ${i+1}`)}</span></i>:null)}</div>
       </div>
     </div>
     <WvWeekTrend athletes={athletes} dayKey={dayKey} setDayKey={setDayKey}/>
@@ -42376,6 +42716,7 @@ function WvWeekTrend({athletes,dayKey,setDayKey}){
   const strip=Array.from({length:WV_WK_STRIP},(_,i)=>weekOf(fmt(addD(parseD(stripEnd),7*(i-(WV_WK_STRIP-1))))));
   const W=weekOf(wk);
   const shift=d=>setWk(fmt(addD(wkD,7*d)));
+  const prevAvg=weekOf(fmt(addD(wkD,-7))).avg;
   return(<div className="panel wv-team-trend">
     <div className="wv-ph wv-ph-wrap"><h2>{L('Takım Hazır Oluş Trendi','Team Readiness Trend')}</h2>
       <div className="wv-cal-nav">
@@ -42394,37 +42735,37 @@ function WvWeekTrend({athletes,dayKey,setDayKey}){
         <i className="wv-wk-bar"><em style={{width:x.avg==null?0:(x.avg/5*100)+'%',background:score5Color(x.avg)||'var(--dim)'}}/></i>
       </button>)}
     </div>
-    <div className="wv-wk-sub">{L('haftalık ort.','week avg')} <b style={{color:W.avg!=null?score5Color(W.avg):'var(--dim)'}}>{wvFmt(W.avg,true)}</b>
+    <div className="wv-wk-sub">{L('haftalık ort.','week avg')} <b style={{color:W.avg!=null?score5Color(W.avg):'var(--dim)'}}>{W.avg==null?'—':W.avg.toFixed(1)}</b>
+      {prevAvg!=null&&W.avg!=null&&<><WvDelta v={W.avg} base={prevAvg}/>{L('önceki haftaya göre','vs previous week')}</>}
       <span>{L(`${W.days.filter(d=>d.n).length}/7 gün veri`,`${W.days.filter(d=>d.n).length}/7 days with data`)}</span></div>
     <WvWeekBars key={wk} days={W.days} avg={W.avg} total={athletes.length} dayKey={dayKey} tk={tk} onPick={setDayKey}/>
   </div>);
 }
-/* Haftanın yedi günü, çubuk: 0–5 ekseni, değer çubuğun üstünde, altında gün + tarih + doldurma. */
+/* Haftanın yedi günü, yedi birleşik kutucuk: 0–5 çubuk, değer çubuğun içinde, altında gün + tarih +
+   doldurma; seçili günün altında limon çizgi, haftanın ortalaması kesikli çizgi. */
 function WvWeekBars({days,avg,total,dayKey,tk,onPick}){
   const ref=useRef(null);const w=useElW(ref,520);
-  const H=226,pl=26,pr=50,pt=22,pb=46;
-  const cw=(w-pl-pr)/7,bw=Math.min(46,cw*.56);
+  const H=262,pl=0,pr=0,pt=26,pb=62;
+  const cw=(w-pl-pr)/7,bw=Math.max(8,cw-20);
   const Y=v=>pt+(1-v/5)*(H-pt-pb);
   const base=Y(0);
   return(<div ref={ref} className="wv-wkbars" style={{height:H}}>
     <svg width={w} height={H} role="img" aria-label={L('Haftanın günlük takım hazır oluşu','Daily team readiness of the week')}>
-      {[1,2,3,4,5].map(t=><g key={t}><line x1={pl} x2={w-pr} y1={Y(t)} y2={Y(t)} className="wv-gl"/>
-        <text x={pl-7} y={Y(t)+3.5} textAnchor="end" className="wv-ax">{t}</text></g>)}
-      <line x1={pl} x2={w-pr} y1={base} y2={base} className="wv-gl"/>
       {days.map((d,i)=>{const cx=pl+cw*(i+.5),x=cx-bw/2,fut=d.k>tk,sel=d.k===dayKey;
         const c=score5Color(d.v)||'var(--dim)';const y=d.v!=null?Y(d.v):base;
         return<g key={d.k} className={'wv-wkb'+(sel?' sel':'')+(fut?' fut':'')} onClick={()=>onPick&&onPick(d.k)} style={{cursor:onPick?'pointer':'default'}}>
           <title>{`${DN[i]} ${fd(d.k)} · ${d.v==null?'—':d.v.toFixed(1)} · ${d.n}/${total} ${L('sporcu','athletes')}`}</title>
-          <rect x={pl+cw*i+2} y={pt-14} width={cw-4} height={H-pt-pb+14+40} className="wv-wkb-hit" rx="4"/>
-          {d.v!=null?<rect x={x} y={y} width={bw} height={Math.max(2,base-y)} rx="4" fill={c} className="wv-wkb-r" style={{animationDelay:(i*55)+'ms'}}/>
-            :<rect x={x} y={base-3} width={bw} height={3} rx="1.5" className="wv-wkb-none"/>}
-          <text x={cx} y={(d.v!=null?y:base-3)-6} textAnchor="middle" className="wv-wkb-v" style={{fill:d.v!=null?c:undefined}}>{d.v==null?(fut?'':'—'):d.v.toFixed(1)}</text>
-          <text x={cx} y={H-pb+15} textAnchor="middle" className={'wv-wkb-dn'+(d.k===tk?' today':'')}>{DN[i]}</text>
-          <text x={cx} y={H-pb+28} textAnchor="middle" className="wv-ax">{fd(d.k).slice(0,5)}</text>
-          {d.n>0&&<text x={cx} y={H-pb+40} textAnchor="middle" className="wv-ax wv-wkb-n">{d.n}/{total}</text>}
+          <rect x={pl+cw*i+(i?1:0)} y={0} width={cw-(i&&i<6?2:1)} height={H} className="wv-wkb-hit"/>
+          {sel&&<rect x={pl+cw*i+(i?1:0)} y={H-4} width={cw-(i&&i<6?2:1)} height={4} className="wv-wkb-on"/>}
+          {d.v!=null?<rect x={x} y={y} width={bw} height={Math.max(2,base-y)} fill={c} className="wv-wkb-r" style={{animationDelay:(i*55)+'ms'}}/>
+            :<rect x={x} y={base-3} width={bw} height={3} className="wv-wkb-none"/>}
+          <text x={cx} y={d.v!=null?y+22:base-10} textAnchor="middle" className={'wv-wkb-v'+(d.v!=null?' in':'')}>{d.v==null?(fut?'':'—'):d.v.toFixed(1)}</text>
+          <text x={cx} y={H-pb+18} textAnchor="middle" className={'wv-wkb-dn'+(d.k===tk?' today':'')}>{DN[i]}</text>
+          <text x={cx} y={H-pb+32} textAnchor="middle" className="wv-ax">{fd(d.k).slice(0,5)}</text>
+          {d.n>0&&<text x={cx} y={H-pb+46} textAnchor="middle" className="wv-ax wv-wkb-n">{d.n}/{total}</text>}
         </g>;})}
       {avg!=null&&<g><line x1={pl} x2={w-pr} y1={Y(avg)} y2={Y(avg)} className="wv-teamline"/>
-        <text x={w-pr+6} y={Y(avg)+3.5} textAnchor="start" className="wv-ax">{L('ort.','avg')} {avg.toFixed(1)}</text></g>}
+        </g>}
     </svg>
   </div>);
 }
@@ -52459,47 +52800,15 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
   </div>);
 }
 
+/* Kütüphane kutucuğu: yalnız ad ve zorluk. Görsel ve video, tıklayınca açılan pencerede. */
 function ExerciseCardRaw({ex,onOpen}){
-  const v=videoEmbed(ex.videoData||ex.videoUrl);
   const shownName=useExerciseText(ex.name);
-  const[hov,setHov]=useState(false);
-  const[igImg,setIgImg]=useState('');
-  /* The card's picture is the one the coach put on the exercise — the same one the
-     library PDF prints — and only without one does the video's auto-thumbnail (or an
-     Instagram reel's og:image) stand in. Hovering still plays the clip. */
-  const pic=exPicture(ex);
-  const cover=(hasMedia(pic)?pic:'')||videoThumb(ex.videoData||ex.videoUrl)||igImg;
-  // Instagram reels have no auto thumbnail → fetch the og:image once
-  useEffect(()=>{
-    if(!v||!v.ig){setIgImg('');return;}
-    let alive=true;(async()=>{const img=await fetchOgImage(ex.videoData||ex.videoUrl);if(alive&&img)setIgImg(img);})();
-    return()=>{alive=false;};
-  },[ex.videoUrl,ex.videoData]);
-  // Add autoplay+mute params to YouTube/Vimeo URLs so the preview plays silently on hover
-  const previewSrc=v&&v.kind==='iframe'?(v.src+(v.src.indexOf('?')>=0?'&':'?')+'autoplay=1&mute=1&muted=1&controls=0&playsinline=1&loop=1&modestbranding=1'):null;
-  return(<div className="ex-card" onClick={()=>onOpen(ex.id)} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}>
-    <div className="ex-thumb">
-      {hov&&v?(v.kind==='file'
-        ? <video className="ex-thumb-vid" src={v.src} autoPlay muted loop playsInline/>
-        : <iframe className="ex-thumb-vid" src={previewSrc} title={L('önizleme','preview')} allow="autoplay; encrypted-media" frameBorder="0"/>
-      ):(
-        cover ? <img src={mediaSrc(cover)} alt="" onError={e=>{e.target.style.display='none';}}/>
-        : (v&&v.kind==='file') ? <video className="ex-thumb-vid" src={v.src+'#t=0.1'} muted preload="metadata" playsInline/>
-        /* A drill with no clip is recognised by its diagram, not by a placeholder — the
-           court IS the thumbnail, which is how a coach picks one off a shelf. */
-        : !sceneIsEmpty(ex.court) ? <CourtView scene={ex.court} className="bp-card-court"/>
-        : <div className="ex-thumb-ph">{exLib(ex)==='ball'?'🏀':'🏋'}</div>
-      )}
-      {v&&!hov&&<span className="ex-vbadge">▶</span>}
-    </div>
-    <div className="ex-cbody">
-      <div className="ex-cname">{shownName||L('(isimsiz egzersiz)','(unnamed exercise)')}</div>
-      {ex.difficulty&&<div className="diff-badge" style={{background:DIFF_COLOR[ex.difficulty],color:'#fff'}}>{exLabel(ex.difficulty)}</div>}
-    </div>
-  </div>);
+  return(<button type="button" className="ex-card" onClick={()=>onOpen(ex.id)}>
+    <span className="ex-cname">{shownName||L('(isimsiz egzersiz)','(unnamed exercise)')}</span>
+    {ex.difficulty&&<span className="diff-badge" style={{background:DIFF_COLOR[ex.difficulty],color:'#fff'}}>{exLabel(ex.difficulty)}</span>}
+  </button>);
 }
-/* A shelf holds hundreds of cards, and each one reads a video embed, resolves a picture and
-   may draw a whole court diagram. Every keystroke in the open exercise's panel rewrites the
+/* A shelf holds hundreds of cards. Every keystroke in the open exercise's panel rewrites the
    state, which re-rendered all of them — the freeze felt while writing an exercise. Patching
    one entry leaves every other entry the same object, so the cards that did not change now
    stand still. `onOpen` takes the id rather than closing over it: a fresh closure per card
@@ -52576,25 +52885,6 @@ function LibDownloadMenu({disabled,busy,items,compact=false}){
     </div>}
   </div>);
 }
-/* Fixed category covers are independent of athlete and exercise records. */
-const EX_COVERS={
-  knee_dominant:'category-photos/1552249.jpg',
-  hip_dominant:'category-photos/1552103.jpg',
-  upper_push:'category-photos/4803733.jpg',
-  upper_pull:'category-photos/4803675.jpg',
-  core:'category-photos/5149167.jpg',
-  carry:'category-photos/8193450.jpg',
-  olympic:'category-photos/34237215.jpg',
-  plyometric:'category-photos/37972529.jpg',
-  mds:'category-photos/13741887.jpg',
-  med_ball:'category-photos/6455800.jpg',
-  full_body:'category-photos/622297.jpg',
-  accessory:'category-photos/5327466.jpg',
-  fms:'category-photos/18187616.jpg',
-  mobility:'category-photos/4775187.jpg',
-  motor_control:'category-photos/20860617.jpg',
-  other:'category-photos/6339480.jpg',
-};
 function ExercisesView({data,setData}){
   /* The library is the S&C shelf only. Ball-practice drills (lib:'ball') stay stored —
      the ball-practice blocks still name them — but are no longer a library section. */
@@ -52706,12 +52996,9 @@ function ExercisesView({data,setData}){
       {results&&<div className="ex-result-count" role="status">{L(`${results.length} sonuç`,`${results.length} results`)}</div>}
       {!results?<div className="ex-categories">
         {CAT_OPTIONS.map(([label,val])=>{
-          const cat=mvCat(val),n=countFor(val);
+          const n=countFor(val);
           return <button type="button" key={val} className="ex-category"
             onClick={()=>selectCategory(val)}>
-            <div className="ex-cover" data-movement={cat?.id}>
-              <img src={EX_COVERS[cat?.id]||EX_COVERS.other} alt="" decoding="async"/>
-            </div>
             <b>{label}</b>
             <svg className="ex-open" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
             <span><strong>{n}</strong> {L('egzersiz',n===1?'exercise':'exercises')}</span>

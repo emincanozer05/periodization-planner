@@ -71,20 +71,6 @@ function useWvCount(target,dur){
   },[target]);
   return v;
 }
-/* Halka gösterge: 1-5 puanı (ya da 0-1 oranı) çevresine dolan bir yay olarak çizer. */
-function WvRing({value,max,color,size,stroke,children,delay}){
-  const S=size||84,SW=stroke||7,r=(S-SW)/2,C=2*Math.PI*r;
-  const frac=value==null?0:Math.max(0,Math.min(1,value/(max||5)));
-  return(<div className="wv-ring" style={{width:S,height:S}}>
-    <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} aria-hidden="true">
-      <circle cx={S/2} cy={S/2} r={r} className="wv-ring-bg" strokeWidth={SW}/>
-      <circle cx={S/2} cy={S/2} r={r} className="wv-ring-fg" strokeWidth={SW} stroke={color||'var(--dim)'}
-        strokeDasharray={C} style={{'--wv-c':C,'--wv-off':C*(1-frac),animationDelay:(delay||0)+'ms'}}
-        transform={`rotate(-90 ${S/2} ${S/2})`}/>
-    </svg>
-    <div className="wv-ring-in">{children}</div>
-  </div>);
-}
 /* Bir değer serisi için alan + çizgi grafiği; boş günler boşluk kalır, çizgi girişte kendini çizer. */
 function WvArea({vals,labels,color,lo,hi,h,five,team}){
   const ref=useRef(null);const w=useElW(ref,600);
@@ -154,15 +140,27 @@ function WvHero({title,sub,dayKey,setDayKey,stats,onBack,photo,name,actions}){
 }
 
 /* ---- Takımın o günkü ortalaması ----
-   Solda büyük hazır oluş halkası; sağda uyku ve iki yorgunluk 1-5 ölçek çubuğu (beş dilimli,
-   puanın renginde), altında üç küçük kutu: Polar gece nabzı, ağrı bildirimi, check-in doluluğu.
+   Solda hazır oluş kutucuğu (puanın renginde dolu); sağda uyku ve iki yorgunluk 1-5 ölçek
+   çubuğu, altında üç küçük kutu: Polar gece nabzı, ağrı bildirimi, check-in doluluğu.
+   Her puanın yanında önceki 7 günün takım ortalamasına göre farkı yazar (WvDelta).
    Kas ağrısı burada yok — ağrının takım görünümündeki karşılığı ağrı bildirimi sayısı.
    En altta hazır oluşun 1-5 dağılımı. */
+/* Fark, ekranda yazan bir ondalıklı iki sayı arasındadır: 3.8 ile 3.9 yan yana dururken −0.1. */
+const wvDiff=(v,ref)=>v==null||ref==null?null:Math.round((+v.toFixed(1)-+ref.toFixed(1))*10)/10;
+function WvDelta({v,base,title}){
+  const d=wvDiff(v,base);if(d==null)return null;
+  return <em className={'wv-dl'+(d>0?' up':d<0?' dn':'')} title={title}>{d>0?'▲ +':d<0?'▼ −':'= '}{Math.abs(d).toFixed(1)}</em>;
+}
 function WvTeamPanel({athletes,dayKey,setDayKey,rows,pnhr}){
   const MS=WV_METRICS().filter(m=>m.five&&m.id!=='readiness'&&m.id!=='soreness');
   const avg=id=>wvMean(rows.map(r=>r.d&&r.d[id]));
   const rdy=avg('readiness');
   const rdyN=useWvCount(rdy);
+  /* Seçili günden önceki 7 günün günlük takım ortalamalarının ortalaması. */
+  const base=useMemo(()=>{const d0=parseD(dayKey),o={};
+    const days=Array.from({length:7},(_,i)=>{const k=fmt(addD(d0,-i-1));return athletes.map(a=>wvDay(a,k)).filter(Boolean);});
+    ['readiness',...MS.map(m=>m.id)].forEach(id=>{o[id]=wvMean(days.map(ds=>wvMean(ds.map(d=>d[id]))));});return o;},[athletes,dayKey]);
+  const tip=id=>base[id]==null?undefined:L(`Önceki 7 günün ortalaması ${base[id].toFixed(1)}`,`Previous 7-day average ${base[id].toFixed(1)}`);
   /* Ortalama gece nabzı: Polar'a bağlı sporcuların o sabah biten gecesinin ortalaması. */
   const nhr=wvMean(rows.map(r=>wvNhr(r.a,dayKey,pnhr)));
   const nhrN=useWvCount(nhr);
@@ -175,17 +173,18 @@ function WvTeamPanel({athletes,dayKey,setDayKey,rows,pnhr}){
     <div className="panel wv-team-main">
       <div className="wv-ph"><h2>{L('Takım Ortalaması','Team Average')}</h2><span>{fd(dayKey)}</span></div>
       <div className="wv-tm">
-        <div className="wv-tm-ring">
-          <WvRing value={rdy} max={5} color={score5Color(rdy)||'var(--border2)'} size={152} stroke={12}>
-            <b style={{color:rdy!=null?score5Color(rdy):'var(--dim)'}}>{rdyN==null?'—':rdyN.toFixed(1)}</b>
-            <span>{L('hazır oluş','readiness')}</span>
-          </WvRing>
+        <div className={'wv-r5'+(rdy==null?' none':'')} style={rdy!=null?{'--rc':score5Color(rdy)}:undefined}>
+          <span className="wv-r5-k">{L('Hazır oluş','Readiness')}</span>
+          <b>{rdyN==null?'—':rdyN.toFixed(1)}<small>/5</small></b>
+          <i className="wv-r5-bar" aria-hidden="true">{[0,1,2,3,4].map(n=><em key={n} style={{'--f':rdy==null?0:Math.max(0,Math.min(1,rdy-n))}}/>)}</i>
+          <span className="wv-r5-d">{base.readiness==null||rdy==null?L('Karşılaştıracak gün yok','No days to compare')
+            :<><WvDelta v={rdy} base={base.readiness}/>{L(`7 gün ort. ${base.readiness.toFixed(1)}`,`7-day avg ${base.readiness.toFixed(1)}`)}</>}</span>
         </div>
         <div className="wv-tm-side">
           <div className="wv-meters">
             {MS.map((m,i)=>{const v=avg(m.id),c=score5Color(v);
               return<div key={m.id} className="wv-meter" style={{animationDelay:(80+i*70)+'ms'}}>
-                <div className="wv-meter-h"><span>{m.label}</span><b style={{color:v!=null?c:'var(--dim)'}}>{v==null?'—':v.toFixed(1)}</b></div>
+                <div className="wv-meter-h"><span>{m.label}</span><WvDelta v={v} base={base[m.id]} title={tip(m.id)}/><b style={{color:v!=null?c:'var(--dim)'}}>{v==null?'—':v.toFixed(1)}</b></div>
                 <i className="wv-meter-bar" role="meter" aria-label={m.label} aria-valuemin={1} aria-valuemax={5} aria-valuenow={v==null?undefined:+v.toFixed(1)}>
                   <em style={{width:v==null?0:(v/5*100)+'%',background:c||'var(--dim)',animationDelay:(200+i*90)+'ms'}}/></i>
               </div>;})}
@@ -209,8 +208,7 @@ function WvTeamPanel({athletes,dayKey,setDayKey,rows,pnhr}){
       </div>
       <div className="wv-dist">
         <div className="wv-dist-k">{L('Hazır oluş dağılımı','Readiness spread')}<span>{L(`${distN} sporcu`,`${distN} athletes`)}</span></div>
-        <div className="wv-dist-bar">{distN===0?<i className="none"/>:dist.map((n,i)=>n?<i key={i} style={{flexGrow:n,background:SCORE5_COLORS[i],animationDelay:(i*70)+'ms'}} title={`${i+1}: ${n}`}>{n}</i>:null)}</div>
-        <div className="wv-dist-leg">{SCORE5_COLORS.map((c,i)=><span key={i} className={dist[i]?undefined:'zero'}><i style={{background:c}}/>{i+1}<em>{dist[i]}</em></span>)}</div>
+        <div className="wv-dist-bar">{distN===0?<i className="none"/>:dist.map((n,i)=>n?<i key={i} style={{flexGrow:n,background:SCORE5_COLORS[i],animationDelay:(i*70)+'ms'}} title={L(`${i+1} puan: ${n} sporcu`,`Score ${i+1}: ${n} athletes`)}><b>{n}</b><span>{L(`${i+1} puan`,`score ${i+1}`)}</span></i>:null)}</div>
       </div>
     </div>
     <WvWeekTrend athletes={athletes} dayKey={dayKey} setDayKey={setDayKey}/>
@@ -245,6 +243,7 @@ function WvWeekTrend({athletes,dayKey,setDayKey}){
   const strip=Array.from({length:WV_WK_STRIP},(_,i)=>weekOf(fmt(addD(parseD(stripEnd),7*(i-(WV_WK_STRIP-1))))));
   const W=weekOf(wk);
   const shift=d=>setWk(fmt(addD(wkD,7*d)));
+  const prevAvg=weekOf(fmt(addD(wkD,-7))).avg;
   return(<div className="panel wv-team-trend">
     <div className="wv-ph wv-ph-wrap"><h2>{L('Takım Hazır Oluş Trendi','Team Readiness Trend')}</h2>
       <div className="wv-cal-nav">
@@ -263,37 +262,37 @@ function WvWeekTrend({athletes,dayKey,setDayKey}){
         <i className="wv-wk-bar"><em style={{width:x.avg==null?0:(x.avg/5*100)+'%',background:score5Color(x.avg)||'var(--dim)'}}/></i>
       </button>)}
     </div>
-    <div className="wv-wk-sub">{L('haftalık ort.','week avg')} <b style={{color:W.avg!=null?score5Color(W.avg):'var(--dim)'}}>{wvFmt(W.avg,true)}</b>
+    <div className="wv-wk-sub">{L('haftalık ort.','week avg')} <b style={{color:W.avg!=null?score5Color(W.avg):'var(--dim)'}}>{W.avg==null?'—':W.avg.toFixed(1)}</b>
+      {prevAvg!=null&&W.avg!=null&&<><WvDelta v={W.avg} base={prevAvg}/>{L('önceki haftaya göre','vs previous week')}</>}
       <span>{L(`${W.days.filter(d=>d.n).length}/7 gün veri`,`${W.days.filter(d=>d.n).length}/7 days with data`)}</span></div>
     <WvWeekBars key={wk} days={W.days} avg={W.avg} total={athletes.length} dayKey={dayKey} tk={tk} onPick={setDayKey}/>
   </div>);
 }
-/* Haftanın yedi günü, çubuk: 0–5 ekseni, değer çubuğun üstünde, altında gün + tarih + doldurma. */
+/* Haftanın yedi günü, yedi birleşik kutucuk: 0–5 çubuk, değer çubuğun içinde, altında gün + tarih +
+   doldurma; seçili günün altında limon çizgi, haftanın ortalaması kesikli çizgi. */
 function WvWeekBars({days,avg,total,dayKey,tk,onPick}){
   const ref=useRef(null);const w=useElW(ref,520);
-  const H=226,pl=26,pr=50,pt=22,pb=46;
-  const cw=(w-pl-pr)/7,bw=Math.min(46,cw*.56);
+  const H=262,pl=0,pr=0,pt=26,pb=62;
+  const cw=(w-pl-pr)/7,bw=Math.max(8,cw-20);
   const Y=v=>pt+(1-v/5)*(H-pt-pb);
   const base=Y(0);
   return(<div ref={ref} className="wv-wkbars" style={{height:H}}>
     <svg width={w} height={H} role="img" aria-label={L('Haftanın günlük takım hazır oluşu','Daily team readiness of the week')}>
-      {[1,2,3,4,5].map(t=><g key={t}><line x1={pl} x2={w-pr} y1={Y(t)} y2={Y(t)} className="wv-gl"/>
-        <text x={pl-7} y={Y(t)+3.5} textAnchor="end" className="wv-ax">{t}</text></g>)}
-      <line x1={pl} x2={w-pr} y1={base} y2={base} className="wv-gl"/>
       {days.map((d,i)=>{const cx=pl+cw*(i+.5),x=cx-bw/2,fut=d.k>tk,sel=d.k===dayKey;
         const c=score5Color(d.v)||'var(--dim)';const y=d.v!=null?Y(d.v):base;
         return<g key={d.k} className={'wv-wkb'+(sel?' sel':'')+(fut?' fut':'')} onClick={()=>onPick&&onPick(d.k)} style={{cursor:onPick?'pointer':'default'}}>
           <title>{`${DN[i]} ${fd(d.k)} · ${d.v==null?'—':d.v.toFixed(1)} · ${d.n}/${total} ${L('sporcu','athletes')}`}</title>
-          <rect x={pl+cw*i+2} y={pt-14} width={cw-4} height={H-pt-pb+14+40} className="wv-wkb-hit" rx="4"/>
-          {d.v!=null?<rect x={x} y={y} width={bw} height={Math.max(2,base-y)} rx="4" fill={c} className="wv-wkb-r" style={{animationDelay:(i*55)+'ms'}}/>
-            :<rect x={x} y={base-3} width={bw} height={3} rx="1.5" className="wv-wkb-none"/>}
-          <text x={cx} y={(d.v!=null?y:base-3)-6} textAnchor="middle" className="wv-wkb-v" style={{fill:d.v!=null?c:undefined}}>{d.v==null?(fut?'':'—'):d.v.toFixed(1)}</text>
-          <text x={cx} y={H-pb+15} textAnchor="middle" className={'wv-wkb-dn'+(d.k===tk?' today':'')}>{DN[i]}</text>
-          <text x={cx} y={H-pb+28} textAnchor="middle" className="wv-ax">{fd(d.k).slice(0,5)}</text>
-          {d.n>0&&<text x={cx} y={H-pb+40} textAnchor="middle" className="wv-ax wv-wkb-n">{d.n}/{total}</text>}
+          <rect x={pl+cw*i+(i?1:0)} y={0} width={cw-(i&&i<6?2:1)} height={H} className="wv-wkb-hit"/>
+          {sel&&<rect x={pl+cw*i+(i?1:0)} y={H-4} width={cw-(i&&i<6?2:1)} height={4} className="wv-wkb-on"/>}
+          {d.v!=null?<rect x={x} y={y} width={bw} height={Math.max(2,base-y)} fill={c} className="wv-wkb-r" style={{animationDelay:(i*55)+'ms'}}/>
+            :<rect x={x} y={base-3} width={bw} height={3} className="wv-wkb-none"/>}
+          <text x={cx} y={d.v!=null?y+22:base-10} textAnchor="middle" className={'wv-wkb-v'+(d.v!=null?' in':'')}>{d.v==null?(fut?'':'—'):d.v.toFixed(1)}</text>
+          <text x={cx} y={H-pb+18} textAnchor="middle" className={'wv-wkb-dn'+(d.k===tk?' today':'')}>{DN[i]}</text>
+          <text x={cx} y={H-pb+32} textAnchor="middle" className="wv-ax">{fd(d.k).slice(0,5)}</text>
+          {d.n>0&&<text x={cx} y={H-pb+46} textAnchor="middle" className="wv-ax wv-wkb-n">{d.n}/{total}</text>}
         </g>;})}
       {avg!=null&&<g><line x1={pl} x2={w-pr} y1={Y(avg)} y2={Y(avg)} className="wv-teamline"/>
-        <text x={w-pr+6} y={Y(avg)+3.5} textAnchor="start" className="wv-ax">{L('ort.','avg')} {avg.toFixed(1)}</text></g>}
+        </g>}
     </svg>
   </div>);
 }

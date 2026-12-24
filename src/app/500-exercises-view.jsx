@@ -1,22 +1,3 @@
-/* Fixed category covers are independent of athlete and exercise records. */
-const EX_COVERS={
-  knee_dominant:'category-photos/1552249.jpg',
-  hip_dominant:'category-photos/1552103.jpg',
-  upper_push:'category-photos/4803733.jpg',
-  upper_pull:'category-photos/4803675.jpg',
-  core:'category-photos/5149167.jpg',
-  carry:'category-photos/8193450.jpg',
-  olympic:'category-photos/34237215.jpg',
-  plyometric:'category-photos/37972529.jpg',
-  mds:'category-photos/13741887.jpg',
-  med_ball:'category-photos/6455800.jpg',
-  full_body:'category-photos/622297.jpg',
-  accessory:'category-photos/5327466.jpg',
-  fms:'category-photos/18187616.jpg',
-  mobility:'category-photos/4775187.jpg',
-  motor_control:'category-photos/20860617.jpg',
-  other:'category-photos/6339480.jpg',
-};
 function ExercisesView({data,setData}){
   /* The library is the S&C shelf only. Ball-practice drills (lib:'ball') stay stored —
      the ball-practice blocks still name them — but are no longer a library section. */
@@ -128,12 +109,9 @@ function ExercisesView({data,setData}){
       {results&&<div className="ex-result-count" role="status">{L(`${results.length} sonuç`,`${results.length} results`)}</div>}
       {!results?<div className="ex-categories">
         {CAT_OPTIONS.map(([label,val])=>{
-          const cat=mvCat(val),n=countFor(val);
+          const n=countFor(val);
           return <button type="button" key={val} className="ex-category"
             onClick={()=>selectCategory(val)}>
-            <div className="ex-cover" data-movement={cat?.id}>
-              <img src={EX_COVERS[cat?.id]||EX_COVERS.other} alt="" decoding="async"/>
-            </div>
             <b>{label}</b>
             <svg className="ex-open" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
             <span><strong>{n}</strong> {L('egzersiz',n===1?'exercise':'exercises')}</span>
