@@ -417,13 +417,16 @@ ta('gereksiz istek yok: Polar\'da olmayan tür bir gün, hesap bilgisi bir hafta
   assert.strictEqual(count('/users/cardio-load/'), 2, 'bir gün sonra yeniden sorulur');
 });
 
-ta('mevcut dokümanların yalnızca özeti okunur; büyük nabız günleri birden çok partiye bölünür', async () => {
+ta('mevcut dokümanların yalnızca özeti okunur; büyük nabız günleri küçük doküman olarak yazılır', async () => {
   const big = d => ({ date: d, heart_rate_samples: Array.from({ length: 60000 }, (_, i) => ({ heart_rate: 60 + (i % 40), sample_time: '00:00:' + String(i % 60).padStart(2, '0') })) });
   const env = setup({ routes: { 'GET /users/continuous-heart-rate?from=2026-10-07&to=2026-11-03': () => ({ status: 200, body: { heart_rates: [big('2026-10-30'), big('2026-10-31'), big('2026-11-01')] } }) } });
   const r = await syncReq(env);
   assert.strictEqual(r.json.report.hr.status, 'ok', JSON.stringify(r.json.report.hr));
   assert.strictEqual(r.json.report.hr.written, 3);
-  assert.ok(env.events.filter(e => e === 'write:polar_hr_daily').length >= 2, 'tek partiye sığmayan yazım bölünmeli');
+  const doc = env.db.get('polar_hr_daily', 'coach1__ath1__2026-11-01');
+  assert.strictEqual(doc.samples, 60000);
+  assert.strictEqual(doc.hrMin, 60);
+  assert.ok(JSON.stringify(doc).length < 5000, 'ham örnekler dokümana yazılmamalı (1 MiB / 40.000 dizin sınırı)');
   assert.ok(env.db.masks.length > 0 && env.db.masks.every(m => JSON.stringify(m) === '["hash"]'), 'getAll yalnızca hash okumalı');
 });
 
