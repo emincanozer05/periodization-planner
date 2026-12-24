@@ -334,47 +334,15 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
   </div>);
 }
 
+/* Kütüphane kutucuğu: yalnız ad ve zorluk. Görsel ve video, tıklayınca açılan pencerede. */
 function ExerciseCardRaw({ex,onOpen}){
-  const v=videoEmbed(ex.videoData||ex.videoUrl);
   const shownName=useExerciseText(ex.name);
-  const[hov,setHov]=useState(false);
-  const[igImg,setIgImg]=useState('');
-  /* The card's picture is the one the coach put on the exercise — the same one the
-     library PDF prints — and only without one does the video's auto-thumbnail (or an
-     Instagram reel's og:image) stand in. Hovering still plays the clip. */
-  const pic=exPicture(ex);
-  const cover=(hasMedia(pic)?pic:'')||videoThumb(ex.videoData||ex.videoUrl)||igImg;
-  // Instagram reels have no auto thumbnail → fetch the og:image once
-  useEffect(()=>{
-    if(!v||!v.ig){setIgImg('');return;}
-    let alive=true;(async()=>{const img=await fetchOgImage(ex.videoData||ex.videoUrl);if(alive&&img)setIgImg(img);})();
-    return()=>{alive=false;};
-  },[ex.videoUrl,ex.videoData]);
-  // Add autoplay+mute params to YouTube/Vimeo URLs so the preview plays silently on hover
-  const previewSrc=v&&v.kind==='iframe'?(v.src+(v.src.indexOf('?')>=0?'&':'?')+'autoplay=1&mute=1&muted=1&controls=0&playsinline=1&loop=1&modestbranding=1'):null;
-  return(<div className="ex-card" onClick={()=>onOpen(ex.id)} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}>
-    <div className="ex-thumb">
-      {hov&&v?(v.kind==='file'
-        ? <video className="ex-thumb-vid" src={v.src} autoPlay muted loop playsInline/>
-        : <iframe className="ex-thumb-vid" src={previewSrc} title={L('önizleme','preview')} allow="autoplay; encrypted-media" frameBorder="0"/>
-      ):(
-        cover ? <img src={mediaSrc(cover)} alt="" onError={e=>{e.target.style.display='none';}}/>
-        : (v&&v.kind==='file') ? <video className="ex-thumb-vid" src={v.src+'#t=0.1'} muted preload="metadata" playsInline/>
-        /* A drill with no clip is recognised by its diagram, not by a placeholder — the
-           court IS the thumbnail, which is how a coach picks one off a shelf. */
-        : !sceneIsEmpty(ex.court) ? <CourtView scene={ex.court} className="bp-card-court"/>
-        : <div className="ex-thumb-ph">{exLib(ex)==='ball'?'🏀':'🏋'}</div>
-      )}
-      {v&&!hov&&<span className="ex-vbadge">▶</span>}
-    </div>
-    <div className="ex-cbody">
-      <div className="ex-cname">{shownName||L('(isimsiz egzersiz)','(unnamed exercise)')}</div>
-      {ex.difficulty&&<div className="diff-badge" style={{background:DIFF_COLOR[ex.difficulty],color:'#fff'}}>{exLabel(ex.difficulty)}</div>}
-    </div>
-  </div>);
+  return(<button type="button" className="ex-card" onClick={()=>onOpen(ex.id)}>
+    <span className="ex-cname">{shownName||L('(isimsiz egzersiz)','(unnamed exercise)')}</span>
+    {ex.difficulty&&<span className="diff-badge" style={{background:DIFF_COLOR[ex.difficulty],color:'#fff'}}>{exLabel(ex.difficulty)}</span>}
+  </button>);
 }
-/* A shelf holds hundreds of cards, and each one reads a video embed, resolves a picture and
-   may draw a whole court diagram. Every keystroke in the open exercise's panel rewrites the
+/* A shelf holds hundreds of cards. Every keystroke in the open exercise's panel rewrites the
    state, which re-rendered all of them — the freeze felt while writing an exercise. Patching
    one entry leaves every other entry the same object, so the cards that did not change now
    stand still. `onOpen` takes the id rather than closing over it: a fresh closure per card

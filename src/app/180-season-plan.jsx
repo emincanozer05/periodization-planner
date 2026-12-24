@@ -56,16 +56,18 @@ const wltLbl=(key,id)=>{const o=wltOpt(key,id);return o&&o.id!=='none'?L(o.l[0],
    objective"; each one reads as the load level closest to it. */
 const WLT_OBJ_LOAD={preparation:'low',loading:'moderate',overreaching:'high',deload:'deload',peaking:'peaking',competition:'moderate'};
 /* What a week reads as before the coach has chosen anything: its phase is the period it
-   falls in; the two focuses follow the phase; the load follows a taper, the transition
-   period and a period's first week. Weeks saved with the older five-step phase scale
+   falls in; the two focuses follow the phase; the load follows the final taper, the
+   transition period and a period's first week. Peaking is only suggested for the last two
+   competition weeks: a taper works over about two weeks (Bosquet 2007), so a season of
+   weekly games is not one long taper. Weeks saved with the older five-step phase scale
    (Foundation … Transition) read as the period that phase belongs to. */
 const WLT_PERIOD_PHASE={gp:'gp',sp:'sp',comp:'perf',trans:'trans'};
 const WLT_OLD_PHASE={base:'gp',accumulation:'gp',intensification:'sp',realization:'perf',transition:'trans'};
 const WLT_PHASE_EMPH={gp:['aerobic','hypertrophy'],sp:['maxStrength','power'],perf:['power','speed'],trans:['aerobic','none']};
-function wltDefaults(w,firstOfPeriod,games){
+function wltDefaults(w,firstOfPeriod,finalWeeks){
   const phase=WLT_PERIOD_PHASE[w.period]||'gp';
   const[emphasis,emphasis2]=WLT_PHASE_EMPH[phase]||['aerobic','none'];
-  const load=w.taper?'peaking':(w.period==='trans'||w.focus==='Deload'||w.focus==='Active recovery')?'deload'
+  const load=w.taper&&finalWeeks?'peaking':(w.period==='trans'||w.focus==='Deload'||w.focus==='Active recovery')?'deload'
     :firstOfPeriod?'low':'moderate';
   return{phase,emphasis,emphasis2,load};
 }
@@ -84,12 +86,16 @@ function wltRows(team,weeks){
   const comps=(team.setup&&team.setup.competitions)||[];
   const daily=teamDailyLoadMap(days,team.athletes);
   const tk=fmt(today);
+  const matches=asMatches(team);
   const rows=weeks.map((w,i)=>{
     const ws=parseD(w.week),end=fmt(addD(ws,6));
-    let au=0,ses=0;
-    for(let d=0;d<7;d++){const k=fmt(addD(ws,d));au+=Math.round(daily[k]||0);ses+=((days[k]&&days[k].sessions)||[]).length;}
+    let ses=0;
+    const dl=Array.from({length:7},(_,d)=>{const k=fmt(addD(ws,d));ses+=((days[k]&&days[k].sessions)||[]).length;
+      return{k,au:Math.round(daily[k]||0),md:asMdOf(matches,k)};});
+    const au=dl.reduce((n,d)=>n+d.au,0);
     const games=comps.filter(c=>c&&c.date&&c.date>=w.week&&c.date<=end);
-    const def=wltDefaults(w,i===0||weeks[i-1].period!==w.period,games.length);
+    matches.forEach(x=>{if(x.date>=w.week&&x.date<=end&&!games.some(c=>c.date===x.date))games.push(x);});
+    const def=wltDefaults(w,i===0||weeks[i-1].period!==w.period,(weeks[i+2]||{}).period!==w.period);
     const o=ov[w.week]||{};
     const has=(k,v)=>!!wltOpt(k,v);
     const oLoad=o.load||WLT_OBJ_LOAD[o.objective];
@@ -97,7 +103,7 @@ function wltRows(team,weeks){
     const steps={phase:has('phase',oPhase)?oPhase:def.phase,emphasis:has('emphasis',o.emphasis)?o.emphasis:def.emphasis,
       emphasis2:has('emphasis2',o.emphasis2)?o.emphasis2:def.emphasis2,load:has('load',oLoad)?oLoad:def.load};
     const hand=Number(o.target)>0?Math.round(Number(o.target)):null;
-    return{...w,idx:i,end,au,ses,games,steps,set:{phase:has('phase',oPhase),emphasis:has('emphasis',o.emphasis),emphasis2:has('emphasis2',o.emphasis2),load:has('load',oLoad)},
+    return{...w,idx:i,end,au,ses,games,dl,steps,set:{phase:has('phase',oPhase),emphasis:has('emphasis',o.emphasis),emphasis2:has('emphasis2',o.emphasis2),load:has('load',oLoad)},
       hand,current:tk>=w.week&&tk<=end,past:end<tk,edited:!!ov[w.week]};
   });
   const ref=Number(team.setup&&team.setup.loadRef)>0?Math.round(Number(team.setup.loadRef)):null;
@@ -107,8 +113,60 @@ function wltRows(team,weeks){
   rows.forEach(r=>{r.sug=base?Math.round(base*(wltOpt('load',r.steps.load).f||1)/10)*10:null;
     r.target=r.hand!=null?r.hand:r.sug;
     r.ratio=r.target?Math.round(r.au/r.target*100):null;});
+  spReview(rows);
   return{rows,ref,autoRef};
 }
+/* ---- Plan review ----------------------------------------------------------------
+   What the load-planning literature asks of a weekly plan, read off the same rows. Each
+   row gets: `chg` (% against the week before), `mono` (Foster, finished weeks only — an
+   unfinished week's empty days would read as rest), `streak` (loading weeks since the last
+   light one) and `flags`. A finished week is judged by the load that was done, any other
+   by its target. The limits are the app's own guard values, not cut-offs from a paper:
+   SP_SPIKE — % above the hardest of the previous three weeks; SP_STREAK — loading weeks in a
+   row; SP_TAPER — peaking weeks in a row (Bosquet 2007: about two). They are prompts for
+   the coach; nothing is changed by them. */
+const SP_SPIKE=25,SP_STREAK=6,SP_TAPER=2;
+const SP_LIGHT=['low','deload','peaking'];
+const SP_RULES=[
+  {id:'spike',l:['Ani yük artışı','Load spike'],d:[`Haftanın yükü, önceki üç haftanın en yükseğini %${SP_SPIKE}'ten fazla aşıyor. Artışı iki haftaya böl.`,
+    `The week exceeds the hardest of the previous three by more than ${SP_SPIKE}%. Spread the rise over two weeks.`]},
+  {id:'streak',l:['Yük azaltma gecikti','Deload overdue'],d:[`${SP_STREAK} haftadan uzun süredir düşük yüklü hafta yok. Bir yük azaltma haftası koy.`,
+    `More than ${SP_STREAK} weeks without a light week. Plan a deload.`]},
+  {id:'taper',l:['Zirveleme uzadı','Taper too long'],d:[`Zirveleme ${SP_TAPER} haftayı geçti. Uzun süren düşük hacim, kazanılan kapasiteyi geriletebilir.`,
+    `Peaking has run past ${SP_TAPER} weeks. Low volume held for long can cost the capacity gained.`]},
+  {id:'dense',l:['Yoğun maç haftası','Congested week'],d:['Haftada 2 ya da daha çok maç var ve yük Yüksek seçili. Maçlar yükün bir kısmını zaten veriyor.',
+    'Two or more games in a week set to High. The games already supply part of the load.']},
+  {id:'mono',l:['Yüksek monotoni','High monotony'],d:['Günlük yükler birbirine çok yakın (monotoni 2\'nin üstünde). Ağır ve hafif günleri ayır.',
+    'The daily loads are too alike (monotony above 2). Separate hard and easy days.']},
+];
+function spReview(rows){
+  let streak=0,peak=0;
+  const val=r=>(r.past?r.au:r.target)||0;
+  rows.forEach((r,i)=>{
+    const id=r.steps.load,v=val(r),prev=i?val(rows[i-1]):0;
+    const top=Math.max(0,...rows.slice(Math.max(0,i-3),i).map(val));
+    streak=r.period==='trans'||SP_LIGHT.includes(id)?0:streak+1;
+    peak=id==='peaking'?peak+1:0;
+    const m=r.past?weekMono(r.dl.map(d=>({load:d.au}))):null;
+    r.chg=v&&prev?Math.round((v/prev-1)*100):null;
+    r.streak=streak;r.mono=m&&m.total?m:null;
+    r.flags=[v&&top&&Math.round((v/top-1)*100)>SP_SPIKE&&'spike',streak>SP_STREAK&&'streak',peak>SP_TAPER&&'taper',
+      id==='high'&&r.games.length>1&&'dense',m&&Math.round(m.monotony*100)>200&&'mono'].filter(Boolean);
+  });
+}
+/* Mesocycle waves: load levels repeated over the weeks to come. A High week with two or more
+   games drops to Moderate. */
+const SP_WAVES=[{id:'3:1',s:['moderate','moderate','high','deload']},{id:'2:1',s:['moderate','high','deload']}];
+const SP_REFS=[
+  ['Foster 1998 · Med Sci Sports Exerc','10.1097/00005768-199807000-00023',['Monotoni ve zorlanma','Monotony and strain']],
+  ['Bosquet 2007 · Med Sci Sports Exerc','10.1249/mss.0b013e31806010e0',['Taper: yaklaşık 2 hafta, hacim %41–60 azalır, şiddet korunur','Taper: about 2 weeks, volume down 41–60%, intensity kept']],
+  ['Gabbett 2016 · Br J Sports Med','10.1136/bjsports-2015-095788',['Ani yük artışlarından kaçınma','Avoiding rapid load increases']],
+  ['Bell 2023 · Sports Med Open','10.1186/s40798-023-00633-0',['Yük azaltma haftası (uzman görüş birliği)','Deload weeks (expert consensus)']],
+  ['Conte 2018 · Int J Sports Physiol Perform','10.1123/ijspp.2017-0689',['Basketbolda 1 ve 2 maçlı haftaların yükü','Load of 1- and 2-game weeks in basketball']],
+  ['Molina 2025 · J Strength Cond Res','10.1519/JSC.0000000000005023',['Basketbolda maça yakınlığa göre günlük yük','Daily load by proximity to the game in basketball']],
+];
+const spMd=d=>d.md.md?d.md.md.replace('-','−'):'';
+const spSigned=n=>(n>0?'+':n<0?'−':'')+spPct(Math.abs(n));
 /* A number field that writes when the coach is done (blur / Enter), not on every key:
    each write is a sync round, and a half-typed "6" for "650" is not a target. */
 function SpNumInput({value,placeholder,onCommit,className,ariaLabel}){
@@ -175,6 +233,23 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
   shown.forEach(r=>{const g=groups[groups.length-1];if(g&&g.period===r.period)g.rows.push(r);else groups.push({period:r.period,rows:[r]});});
   const pName=id=>{const p=(periods||[]).find(x=>x.id===id);return exLabel((p&&p.name)||PHASE_NAME[id]||id);};
   const edited=rows.filter(r=>r.edited).length;
+  /* The wave writes only weeks still to come whose load the coach has not chosen by hand;
+     weeks it wrote carry `wave`, so another pattern (or "remove") can replace them. */
+  const waveable=shown.filter(r=>!r.past&&!r.current&&r.period!=='trans'&&(!r.set.load||(ov[r.week]||{}).wave)&&(r.steps.load!=='peaking'||r.set.load));
+  const waved=shown.filter(r=>!r.past&&(ov[r.week]||{}).wave);
+  const applyWave=w=>{const n={...ov};
+    waveable.forEach((r,i)=>{let id=w.s[i%w.s.length];if(id==='high'&&r.games.length>1)id='moderate';
+      const o=wltOpt('load',id),x={...(n[r.week]||{}),load:id,wave:w.id,volume:o.v,intensity:o.i,focus:`${wltOpt('phase',r.steps.phase).l[1]} · ${o.l[1]}`};
+      delete x.objective;n[r.week]=x;});
+    updateTeam(team.id,{weekOverrides:n});};
+  const clearWave=()=>{const n={...ov};
+    waved.forEach(r=>{const x={...n[r.week]};['load','wave','volume','intensity','focus'].forEach(k=>delete x[k]);
+      if(Object.keys(x).length)n[r.week]=x;else delete n[r.week];});
+    updateTeam(team.id,{weekOverrides:n});};
+  const goWeek=k=>{const el=refs.current[k];if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});
+    el.classList.remove('sp-flash');void el.offsetWidth;el.classList.add('sp-flash');};
+  const top=Math.max(1,...shown.map(r=>Math.max(r.target||0,r.au)));
+  const found=SP_RULES.map(x=>({...x,w:shown.filter(r=>r.flags.includes(x.id))})).filter(x=>x.w.length);
   /* The header's "this week" chip asks for a week: show it whatever the filter, then scroll. */
   useEffect(()=>{if(!focusWeek||!focusWeek.k)return;
     if(!shown.some(r=>r.week===focusWeek.k))setFilter('all');
@@ -198,6 +273,37 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
     </div>
     {!ref&&!autoRef&&<div className="sp-note">{L('Hedef yükler için yukarıya bir normal hafta yükü (AU) yaz ya da kartlara tek tek hedef gir. Haftalar tamamlandıkça bu değer gerçekleşen yüklerden kendiliğinden önerilir.',
       'For target loads, type a normal week load (AU) above or enter a target on each card. As weeks are completed this value is suggested from the realised loads by itself.')}</div>}
+    {shown.length>0&&<div className="sp-ov">
+      <section className="sp-wv">
+        <div className="sp-ov-h"><b>{L('Yük dalgası','Load wave')}</b>
+          <span className="sp-wv-lg"><i className="t"/>{L('Hedef','Target')}<i className="a"/>{L('Gerçekleşen','Actual')}<i className="g"/>{L('Maç','Game')}</span></div>
+        <div className="sp-wv-c">{shown.map(r=>{const ld=wltOpt('load',r.steps.load);
+          return(<button key={r.week} type="button" className={'sp-wv-b'+(r.current?' cur':'')+(r.flags.length?' warn':'')} onClick={()=>goWeek(r.week)}
+            title={`${L('H','W')}${r.idx+1} · ${fd(r.week).slice(0,5)} – ${fd(r.end).slice(0,5)} · ${L(ld.l[0],ld.l[1])}\n${L('Hedef','Target')} ${r.target?nfAU(r.target):'—'} · ${L('Gerçekleşen','Actual')} ${nfAU(r.au)} AU`}>
+            <span className="g">{r.games.slice(0,3).map((_,k)=><i key={k}/>)}</span>
+            <span className="p"><i className="t" style={{height:(r.target||0)/top*100+'%'}}/><i className="a" style={{height:r.au/top*100+'%'}}/></span>
+            <b>{r.idx+1}</b><u style={{background:ld.c}}/></button>);})}</div>
+        <div className="sp-wv-f">
+          <span>{L('Kalan haftalara uygula','Apply to the weeks ahead')}</span>
+          {SP_WAVES.map(w=><button key={w.id} type="button" disabled={!waveable.length} onClick={()=>applyWave(w)}
+            title={w.s.map(id=>L(...wltOpt('load',id).l)).join(' → ')}>{w.id}</button>)}
+          {waved.length>0&&<button type="button" onClick={clearWave}>{L('Dalgayı kaldır','Remove the wave')}</button>}
+          <em>{waveable.length?L(`${waveable.length} hafta değişir; elle seçtiklerin korunur`,`${waveable.length} weeks change; your own choices stay`)
+            :L('Bu görünümde uygulanacak hafta yok','No weeks to apply it to in this view')}</em>
+        </div>
+      </section>
+      <section className="sp-ck">
+        <div className="sp-ov-h"><b>{L('Plan kontrolü','Plan review')}</b><span>{found.length?L(`${found.length} konu`,`${found.length} to look at`):''}</span></div>
+        {found.length===0&&<div className="sp-ck-ok">{L('Bu haftalarda uyarı yok.','Nothing to flag in these weeks.')}</div>}
+        {found.map(x=><div key={x.id} className="sp-ck-r"><b>{L(x.l[0],x.l[1])}</b><p>{L(x.d[0],x.d[1])}</p>
+          <div>{x.w.slice(0,8).map(r=><button key={r.week} type="button" onClick={()=>goWeek(r.week)}>{L('H','W')}{r.idx+1}</button>)}
+            {x.w.length>8&&<span>+{x.w.length-8}</span>}</div></div>)}
+        <details className="sp-rf"><summary>{L('Dayandığı kaynaklar','Sources')}</summary>
+          <p>{L('Kontrol sınırları uygulamanın uyarı değerleridir; karar antrenörün.','The review limits are the app\'s own guard values; the coach decides.')}</p>
+          {SP_REFS.map(([n,doi,t])=><a key={doi} href={'https://doi.org/'+doi} target="_blank" rel="noopener noreferrer"><b>{n}</b>{L(t[0],t[1])}</a>)}
+        </details>
+      </section>
+    </div>}
     {groups.map((g,gi)=>{const a=g.rows[0],z=g.rows[g.rows.length-1];
       const tSum=g.rows.reduce((n,r)=>n+(r.target||0),0),aSum=g.rows.reduce((n,r)=>n+r.au,0);
       return(<section key={g.period+gi} className="sp-grp" style={{'--pc':PHASE_COL[g.period]||'#64748b'}}>
@@ -226,6 +332,10 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
                   </div>}
                 </div>
               </div>
+              {/* Haftanın yedi günü: maça göre yeri (MD) ve günün gerçekleşen yükü. */}
+              <div className="sp-dl">{(()=>{const mx=Math.max(1,...w.dl.map(d=>d.au));return w.dl.map((d,i)=>
+                <span key={d.k} className={d.md.mdN===0?'md':d.md.mdN===-1?'m1':''} title={[`${DN[i]} ${fd(d.k)}`,spMd(d),d.au?`${nfAU(d.au)} AU`:''].filter(Boolean).join(' · ')}>
+                  <em>{DN[i]}</em><i><u style={{height:d.au/mx*100+'%'}}/></i><b>{spMd(d).replace(/^MD(?=.)/,'')||'·'}</b></span>);})()}</div>
               <div className="sp-box">
                 {WLT_STEPS.map(st=><WltSelect key={st.key} step={st} value={w.steps[st.key]} edited={w.set[st.key]}
                   onChange={o=>{
@@ -234,7 +344,7 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
                     /* The load level carries a volume / intensity profile, so the Planned
                        Microcycles chart follows the choice without another control. */
                     setWeek(w.week,{[st.key]:o.id,objective:null,focus:`${ph.l[1]} · ${ld.l[1]}`,
-                      ...(st.key==='load'?{volume:o.v,intensity:o.i}:{})});
+                      ...(st.key==='load'?{volume:o.v,intensity:o.i,wave:null}:{})});
                   }}/>)}
               </div>
               <div className="sp-loads">
@@ -260,6 +370,14 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
                   :<>{L('Hedef aşıldı','Over target')}: <em>+{nfAU(-left)} AU</em></>}</span>
                 <b title={L('Hedef gerçekleşme oranı','Target completion')}>{r==null?'—':spPct(r)}</b>
               </div>
+              <div className="sp-st">
+                <span title={w.past?L('Gerçekleşen yükün önceki haftaya göre değişimi','Change in actual load from the week before'):L('Hedefin önceki haftaya göre değişimi','Change in target from the week before')}>
+                  {L('Değişim','Change')}<b>{w.chg==null?'—':spSigned(w.chg)}</b></span>
+                {w.past?<><span title={L('Günlük ortalama yük ÷ standart sapma','Mean daily load ÷ standard deviation')}>{L('Monotoni','Monotony')}<b>{w.mono?w.mono.monotony.toFixed(2):'—'}</b></span>
+                  <span title={L('Haftalık yük × monotoni','Weekly load × monotony')}>{L('Zorlanma','Strain')}<b>{w.mono?nfAU(w.mono.strain):'—'}</b></span></>
+                :<span title={L('Son düşük yüklü haftadan beri art arda yüklenme haftası','Loading weeks in a row since the last light one')}>{L('Art arda yüklenme','Loading streak')}<b>{w.streak?L(`${w.streak} hafta`,`${w.streak} wk`):'—'}</b></span>}
+              </div>
+              {w.flags.length>0&&<div className="sp-fl2">{w.flags.map(f=>{const x=SP_RULES.find(q=>q.id===f);return <span key={f} title={L(x.d[0],x.d[1])}>{L(x.l[0],x.l[1])}</span>;})}</div>}
             </article>);})}
         </div>
       </section>);})}
@@ -300,14 +418,38 @@ const rpIds=list=>(list||[]).map(e=>{const b=rpBox(e);return!b||b.id?b:{id:uid()
 const rpView=(e,typeBy)=>{const b=rpBox(e);if(!b)return null;const t=typeBy[b.t];
   if(!t&&!b.name)return null;
   return{...b,name:b.name||(t&&t.name)||L('Antrenman','Training'),color:b.color||(t&&t.color)||'#94a3b8',type:t||null};};
-function RpAddMenu({types,onPick,onEdit,onClose,alignRight,up}){
+/* Türün niteliği: hazır türlerde kimliğinden, antrenörün eklediği türlerde adından okunur. */
+function rpKind(t){
+  if(!t)return null;if(RP_DEFAULT_TYPES.some(x=>x.id===t.id))return t.id;
+  const n=String(t.name||'').toLocaleLowerCase('tr');
+  return /kuvvet|strength|hipertrofi/.test(n)?'str':/güç|power|pliyo|plyo/.test(n)?'pow':/sürat|hız|speed|sprint/.test(n)?'spd'
+    :/kondisyon|condition|hiit|aerob/.test(n)?'cond':/basket|taktik|teknik/.test(n)?'bb':/toparlan|recover|mobil|yenilen/.test(n)?'rec':null;
+}
+/* Güne en uygun nitelikler, maça göre (S&C Asistanı'nın 685'teki kuralıyla aynı yön: ağır iş
+   MD−4 / MD−3'te, MD−1 kısa ve keskin, MD+1 toparlanma). */
+const RP_MD_GUIDE={
+  '-4':[['str','cond'],['Ağır kuvvet ve yüksek yük için uygun gün.','A good day for heavy strength and high load.']],
+  '-3':[['str','cond','bb'],['Haftanın en yüksek yükü burada olabilir.','The week\'s highest load can sit here.']],
+  '-2':[['pow','spd','bb'],['Şiddeti koru, hacmi düşür.','Keep intensity, trim volume.']],
+  '-1':[['spd','bb'],['Kısa ve keskin: düşük hacim.','Short and sharp: low volume.']],
+  '0':[[],['Maç günü: en fazla kısa aktivasyon.','Game day: a short activation at most.']],
+  '1':[['rec'],['Toparlanma; az oynayanlara telafi çalışması.','Recovery; top-up work for low-minute players.']],
+  '2':[['bb','str'],['Orta yük; maç yorgunluğu sürebilir.','Moderate load; game fatigue may linger.']],
+};
+/* Ağır iş maça çok yakınsa hücrede kısa bir uyarı. */
+const rpClash=(kinds,mdN)=>mdN!=null&&mdN>=-1&&mdN<=1&&kinds.some(k=>k==='str'||k==='cond')
+  ?(mdN===1?L('Maç ertesi ağır yük','Heavy load after a game'):mdN===0?L('Maç günü ağır yük','Heavy load on game day'):L('Maça 1 gün: hacmi düşür','1 day out: trim volume')):null;
+function RpAddMenu({types,md,onPick,onEdit,onClose,alignRight,up}){
+  const g=md&&md.mdN!=null?RP_MD_GUIDE[String(md.mdN)]:null;
+  const good=t=>!!g&&g[0].includes(rpKind(t));
   const ref=useRef(null);
   useDDOutside([ref],true,onClose);
   useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[]);
   return(<div className={'rp-menu'+(alignRight?' r':'')+(up?' up':'')} ref={ref} role="menu" onClick={e=>e.stopPropagation()}>
     <div className="rp-menu-h">{L('Antrenman ekle','Add training')}</div>
-    {types.map(t=><button key={t.id} type="button" role="menuitem" className="rp-menu-i" style={{'--tc':t.color}} onClick={()=>onPick(t.id)}>
-      <i/>{t.name||L('Adsız','Untitled')}</button>)}
+    {g&&<div className="rp-menu-md"><b>{md.md.replace('-','−')}</b>{L(g[1][0],g[1][1])}</div>}
+    {[...types.filter(good),...types.filter(t=>!good(t))].map(t=><button key={t.id} type="button" role="menuitem" className="rp-menu-i" style={{'--tc':t.color}} onClick={()=>onPick(t.id)}>
+      <i/>{t.name||L('Adsız','Untitled')}{good(t)&&<em>{L('Önerilen','Suggested')}</em>}</button>)}
     {types.length===0&&<div className="rp-menu-none">{L('Henüz antrenman türü yok.','No training types yet.')}</div>}
     <button type="button" className="rp-menu-e" onClick={onEdit}>{L('Türleri düzenle…','Edit types…')}</button>
   </div>);
@@ -457,6 +599,14 @@ function RoughCalendar({team,updateTeam,rows}){
   const clearMonth=()=>{if(!total)return;
     if(!confirm(L(`${MNF[m]} ${y} ayındaki ${total} kutucuk silinsin mi?`,`Delete the ${total} boxes placed in ${MNF[m]} ${y}?`)))return;
     const nd={};Object.entries(dayMap).forEach(([k,l])=>{if(k.slice(0,7)!==mk)nd[k]=l;});setDays(nd);};
+  /* Ayın kutucukları türlerine göre; "tür" kutucuğun türüdür, kendi adı ve rengi değil. */
+  const mix=types.map(t=>({t,n:Object.entries(dayMap).reduce((a,[k,l])=>a+(k.slice(0,7)===mk?(l||[]).filter(e=>(rpBox(e)||{}).t===t.id).length:0),0)})).filter(x=>x.n);
+  const matches=useMemo(()=>asMatches(team),[team.setup,team.days]);
+  const wkKeys=ws=>[0,1,2,3,4,5,6].map(i=>fmt(addD(ws,i)));
+  const cnt=k=>(dayMap[k]||[]).filter(e=>rpView(e,typeBy)).length;
+  /* Boş haftaya bir önceki haftanın taslağını gün gün kopyalar (yeni kimliklerle). */
+  const copyPrev=ws=>{const nd={...dayMap};wkKeys(ws).forEach((k,i)=>{const l=(dayMap[fmt(addD(ws,i-7))]||[]).map(rpBox).filter(Boolean);
+    if(l.length)nd[k]=l.map(b=>({...b,id:uid()}));});setDays(nd);};
   const edBox=boxEd&&rpBox((dayMap[boxEd.k]||[])[boxEd.i]);
   return(<div className="rp">
     <div className="rp-top">
@@ -475,6 +625,8 @@ function RoughCalendar({team,updateTeam,rows}){
       {Array.from({length:12},(_,i)=><button type="button" key={i} aria-pressed={i===m}
         aria-label={MNF[i]+' '+y} onClick={()=>shift(i-m)}>{MN[i]}</button>)}
     </div>
+    {mix.length>0&&<div className="rp-mix" role="img" aria-label={mix.map(x=>`${x.t.name}: ${x.n}`).join(', ')}>
+      {mix.map(x=><span key={x.t.id} style={{'--tc':x.t.color,flexGrow:x.n}} title={`${x.t.name}: ${x.n}`}><b>{x.n}</b>{x.t.name}</span>)}</div>}
     {editing&&<div className="rp-ed">
       <div className="rp-ed-h"><b>{L('Antrenman türleri','Training types')}</b>
         <span>{L('Günün + menüsünde listelenir. Yeni eklenen kutucuk türün adını ve rengini alır.','Listed in a day\'s + menu. A new box takes its type\'s name and colour.')}</span>
@@ -496,14 +648,17 @@ function RoughCalendar({team,updateTeam,rows}){
       </div>)}
       <button type="button" className="rp-ed-add" onClick={addType}>+ {L('Yeni tür ekle','Add a type')}</button>
     </div>}
-    <div className="rp-hintbar">{L('Güne dokunarak antrenman ekle. Antrenmana dokunarak düzenle veya sürükleyerek başka güne taşı.',
-      'Tap a day to add training. Tap a session to edit it or drag it to another day.')}</div>
+    <div className="rp-hintbar">{L('MD: maç günü, −2: maça iki gün. Güne dokunarak antrenman ekle; antrenmana dokunarak düzenle veya sürükleyerek başka güne taşı.',
+      'MD: game day, −2: two days out. Tap a day to add training; tap a session to edit it or drag it to another day.')}</div>
     <div className="rp-scroll">
       <div className="rp-grid">
         <div className="rp-hd rp-hd-w">{L('Hafta','Week')}</div>
         {[0,1,2,3,4,5,6].map(i=><div key={i} className={'rp-hd'+(i>4?' we':'')}>{DN[i]}</div>)}
         {wkStarts.map((ws,wi)=>{const wk=fmt(ws),r=rowBy[wk];
           const ph=r&&wltOpt('phase',r.steps.phase),em=r&&wltOpt('emphasis',r.steps.emphasis),em2=r&&wltOpt('emphasis2',r.steps.emphasis2),ld=r&&wltOpt('load',r.steps.load);
+          const wks=wkKeys(ws),nBox=wks.reduce((n,k)=>n+cnt(k),0),gm=matches.filter(x=>x.date>=wks[0]&&x.date<=wks[6]);
+          const noRest=nBox>0&&wks.every(k=>gm.some(x=>x.date===k)||(dayMap[k]||[]).some(e=>{const b=rpBox(e);return b&&rpView(e,typeBy)&&rpKind(typeBy[b.t])!=='rec';}));
+          const canCopy=nBox===0&&wks.some((_,i)=>cnt(fmt(addD(ws,i-7)))>0);
           return(<React.Fragment key={wk}>
             <div className={'rp-wk'+(r&&r.current?' cur':'')} style={{'--pc':r?PHASE_COL[r.period]||'#64748b':'transparent'}}>
               {r?<>
@@ -512,9 +667,15 @@ function RoughCalendar({team,updateTeam,rows}){
                 <span style={{'--oc':em.c}}><i/>{L(em.l[0],em.l[1])}</span>
                 {em2&&em2.id!=='none'&&<span style={{'--oc':em2.c}}><i/>{L(em2.l[0],em2.l[1])}</span>}
                 <span style={{'--oc':ld.c}}><i/>{L(ld.l[0],ld.l[1])}</span>
+                {r.target>0&&<small>{L('Hedef','Target')} <b>{nfAU(r.target)}</b> AU</small>}
               </>:<b className="none">{L('Sezon dışı','Off-season')}</b>}
+              {(nBox>0||gm.length>0)&&<small>{[nBox>0&&L(`${nBox} antrenman`,`${nBox} training${nBox>1?'s':''}`),gm.length>0&&L(`${gm.length} maç`,`${gm.length} game${gm.length>1?'s':''}`)].filter(Boolean).join(' · ')}</small>}
+              {noRest&&<small className="w" title={L('Haftanın her gününde yük var; en az bir gün boş ya da toparlanma olsun.','Every day of the week carries load; leave at least one off or for recovery.')}>{L('Dinlenme günü yok','No rest day')}</small>}
+              {canCopy&&<button type="button" className="rp-cp" onClick={()=>copyPrev(ws)}>{L('Önceki haftayı kopyala','Copy previous week')}</button>}
             </div>
-            {[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),k=fmt(d),list=dayMap[k]||[],games=compsBy[k]||[];
+            {[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),k=fmt(d),list=dayMap[k]||[],games=compsBy[k]||matches.filter(x=>x.date===k);
+              const md=asMdOf(matches,k),au=r?r.dl[i].au:0;
+              const clash=rpClash(list.map(e=>{const b=rpBox(e);return b&&rpKind(typeBy[b.t]);}),md.mdN);
               const out=d.getMonth()!==m,isT=k===tk,isOpen=menu===k;
               return(<div key={k} className={'rp-day'+(out?' out':'')+(inSeason(k)?'':' off')+(isT?' today':'')+(over===k?' over':'')+(i>4?' we':'')+(isOpen?' open':'')}
                 onDragOver={e=>{e.preventDefault();if(over!==k)setOver(k);}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOver(o=>o===k?null:o);}}
@@ -523,6 +684,8 @@ function RoughCalendar({team,updateTeam,rows}){
                 <div className="rp-day-h">
                   <span className="rp-num" aria-current={isT?'date':undefined}>{d.getDate()}</span>
                   <span className="rp-dow">{DN[i]}</span>
+                  {md.md&&md.mdN>=-4&&<span className={'rp-md'+(md.mdN===0?' md':md.mdN===-1?' m1':md.mdN>0?' po':'')}
+                    title={RP_MD_GUIDE[String(md.mdN)]&&L(...RP_MD_GUIDE[String(md.mdN)][1])}>{md.md.replace('-','−')}</span>}
                   <button type="button" className="rp-add" aria-label={L(`${fd(k)} için antrenman ekle`,`Add training on ${fd(k)}`)}
                     aria-expanded={isOpen} onClick={()=>setMenu(isOpen?null:k)}>+</button>
                 </div>
@@ -549,7 +712,8 @@ function RoughCalendar({team,updateTeam,rows}){
                       {meta.length>0&&<div className="mt">{v.time&&<span>{v.time}</span>}{v.time&&v.loc&&<span className="sep"/>}{v.loc&&<span className="rp-loc">{v.loc}</span>}</div>}
                     </div>);})}
                 </div>
-                {isOpen&&<RpAddMenu types={types} alignRight={i>3} up={wi>=2&&wi>=wkStarts.length-2} onClose={()=>setMenu(null)}
+                {(clash||au>0)&&<div className="rp-ft">{clash&&<span>{clash}</span>}{au>0&&<em title={L('Gerçekleşen takım yükü','Actual team load')}>{nfAU(au)} AU</em>}</div>}
+                {isOpen&&<RpAddMenu types={types} md={md} alignRight={i>3} up={wi>=2&&wi>=wkStarts.length-2} onClose={()=>setMenu(null)}
                   onPick={tid=>{add(k,tid);setMenu(null);}} onEdit={()=>{setMenu(null);setEditing(true);}}/>}
               </div>);})}
           </React.Fragment>);})}
@@ -667,8 +831,8 @@ const SP_TAB_KEY='coachos_season_tab';
 const SP_TABS=[
   {id:'weeks',l:['Haftalık Plan','Weekly Plan'],d:['Her haftanın fazını, odağını ve yükünü seç; hedef yükü yaz ve gerçekleşenle karşılaştır.',
     'Choose each week\'s phase, focus and load; set the target load and compare it with what was done.']},
-  {id:'month',l:['Aylık Takvim','Monthly Calendar'],d:['Günlere antrenman türleri yerleştirerek ayın kaba taslağını çıkar.',
-    'Sketch the month by placing training types on its days.']},
+  {id:'month',l:['Aylık Takvim','Monthly Calendar'],d:['Günlere antrenman türleri yerleştir; her gün maça göre yerini (MD) ve uygun yükü gösterir.',
+    'Place training types on the days; each day shows where it sits around the game (MD) and what suits it.']},
   {id:'chart',l:['Mikrosikluslar','Microcycles'],d:['Sezonun haftalık hedef ve gerçekleşen yükü ya da hacim–şiddet profili.',
     'The season\'s weekly target and actual load, or its volume–intensity profile.']},
   {id:'dates',l:['Faz Tarihleri','Period Dates'],d:['Makrosiklüsün dört fazının başlangıç ve bitiş tarihleri.',
