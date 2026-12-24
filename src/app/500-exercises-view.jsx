@@ -144,7 +144,7 @@ function ExercisesView({data,setData}){
     else if(e.type!==activeType)return false;
     if(q&&!(e.name||'').toLowerCase().includes(ql))return false;
     if(filt.difficulty&&e.difficulty!==filt.difficulty)return false;
-    return dims.every(d=>!filt[d.key]||(d.multi?exMulti(e[d.key]).includes(filt[d.key]):e[d.key]===filt[d.key]));
+    return dims.every(d=>!filt[d.key]||(d.multi?exMulti(e[d.key]).includes(filt[d.key]):exFilterVal(e,d.key)===filt[d.key]));
   });
 
   return(<div className="ex-wrap">

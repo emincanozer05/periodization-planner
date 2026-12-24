@@ -13883,6 +13883,86 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .rp .rp-menu{width:226px}
 @media(max-width:900px){.sp-ov{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.rp-mix{flex-wrap:wrap}.rp-mix span{flex-basis:30%}}
+
+/* ═════════════ TAKIM YÜK — pliometrik temaslar (677) ═════════════ */
+:is(:root,:root[data-theme]) .plyo{--plyo-done:#3b82f6;--plyo-plan:#8b9099}
+.plyo-who{display:flex;align-items:center;gap:var(--tile-gap);flex-wrap:wrap}
+:is(:root,:root[data-theme]) .plyo-who select{width:auto;min-width:170px;border:0;border-radius:0;background:var(--tile-bg);color:var(--text);font-size:12px;height:34px;padding:0 10px}
+.plyo-range{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .plyo-range button{appearance:none;border:0;border-radius:0;background:var(--tile-bg);color:var(--text2);font:inherit;font-size:12px;font-weight:600;padding:10px 6px;cursor:pointer;
+  transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
+:is(:root,:root[data-theme]) .plyo-range button:hover{background:var(--tile-bg-h);color:var(--text)}
+:is(:root,:root[data-theme]) .plyo-range button.on{background:var(--tile-lime);color:#0b0b0c}
+.plyo button:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.plyo-step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--tile-gap);margin-top:var(--tile-gap)}
+.plyo-step>*{background:var(--tile-bg);min-height:38px}
+.plyo-step b{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.plyo-step button{appearance:none;border:0;border-radius:0;color:var(--text);font-size:18px;cursor:pointer}
+.plyo-step button:hover{background:var(--tile-bg-h)}
+.plyo-cust{grid-template-columns:repeat(2,minmax(0,1fr))}
+.plyo-cust label{display:flex;align-items:center;gap:12px;margin:0;padding:0 12px;font-size:12px;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .plyo-cust input{border:0;border-radius:0;background:none;color:var(--text);flex:1;min-width:0;padding:8px 0}
+.plyo-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--tile-gap);margin-top:var(--tile-gap)}
+.plyo-kpi{display:flex;flex-direction:column;gap:6px;padding:14px;background:var(--tile-bg);min-width:0}
+.plyo-kpi span,.plyo-kpi small{font-size:12px;line-height:1.35;color:var(--tile-lbl)}
+.plyo-kpi b{font-size:26px;line-height:1.1;font-weight:700;color:var(--text)}
+.plyo-note{font-size:12px;line-height:1.45;color:var(--tile-lbl);margin-top:8px}
+.plyo-sr .plyo-note{margin:0}
+.plyo-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:22px}
+.plyo h3{margin:0;font-size:14px;font-weight:600;color:var(--text)}
+.plyo h3 small{margin-left:10px;font-size:12px;font-weight:400;color:var(--tile-lbl)}
+.plyo-ch{position:relative;height:240px;margin-top:10px}
+.plyo-sh{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:26px 0 10px}
+.plyo-dists{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tile-gap)}
+.plyo-dist{background:var(--tile-bg);padding:14px;min-width:0}
+.plyo-dh{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px;font-size:13px;color:var(--text)}
+.plyo-dh b{font-weight:600}.plyo-dh span{font-variant-numeric:tabular-nums}
+.plyo-dr{display:grid;grid-template-columns:104px minmax(20px,1fr) 44px 46px;align-items:center;gap:8px;height:28px;font-size:12px;color:var(--text2)}
+.plyo-dr>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plyo-dr i{display:block;height:10px;background:var(--tile-line)}
+.plyo-dr u{display:block;height:100%;background:var(--plyo-done)}
+.plyo-dr u.pl{background:var(--plyo-plan)}
+.plyo-dr b,.plyo-dr em{text-align:right;font-style:normal;font-variant-numeric:tabular-nums}
+.plyo-dr b{font-weight:600;color:var(--text)}
+.plyo-dr em,.plyo-dr.z,.plyo-dr.z b{color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .plyo-tbl{min-width:620px;font-size:13px}
+.plyo-tbl td{color:var(--text2);font-variant-numeric:tabular-nums}
+.plyo-tbl td b{color:var(--text);font-weight:600}
+.plyo-nm{appearance:none;border:0;background:none;padding:4px 0;font:inherit;font-weight:600;color:var(--text);cursor:pointer;text-align:left}
+.plyo-nm:hover{text-decoration:underline}
+.plyo-v{display:flex;align-items:center;gap:12px}.plyo-v b{min-width:52px}
+:is(:root,:root[data-theme]) .plyo-v .lb-bar{flex:1;min-width:60px;max-width:220px;height:6px}
+:is(:root,:root[data-theme]) .plyo-v .lb-bar i{background:var(--plyo-done)}
+:is(:root,:root[data-theme]) .plyo-tbl tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--tile-lime)}
+.plyo-ses{display:grid;gap:var(--tile-gap)}
+.plyo-sr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) 260px;align-items:center;gap:14px;min-height:54px;padding:8px 14px;background:var(--tile-bg);font-size:13px;color:var(--text2)}
+.plyo-sr>div:first-child{display:flex;gap:12px;min-width:0}
+.plyo-sr>div:first-child span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plyo-sr b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.plyo-sv{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12px}
+.plyo-sa{display:flex;flex-wrap:wrap;gap:var(--tile-gap);justify-content:flex-end}
+:is(:root,:root[data-theme]) :is(.plyo,.plyo-modal) .btn{border-radius:0}
+.plyo-more{margin-top:10px}
+:is(:root,:root[data-theme]) .modal.plyo-modal{border-radius:0;max-width:760px}
+.plyo-mb{overflow:auto;padding:14px 16px;display:grid;gap:var(--tile-gap)}
+.plyo-mhint{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px;font-size:12px;line-height:1.45;color:var(--tile-lbl)}
+.plyo-mhint .btn{flex:none}
+.plyo-mr{padding:12px 14px;background:var(--tile-bg)}
+.plyo-mn{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);font-size:14px}
+.plyo-mr.off .plyo-mn b{color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .plyo-mn .lb-seg button:not(.on){background:var(--tile-line)}
+.plyo-mx{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.plyo-modal .x-btn{margin-left:auto}
+.plyo-mx label{display:grid;gap:5px;margin:0;text-transform:none;letter-spacing:0;font-size:12px;color:var(--text2)}
+.plyo-mx label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plyo-mx em{font-style:normal;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .plyo-mx input{border-radius:0!important;font-variant-numeric:tabular-nums}
+.plyo-mx input[aria-invalid="true"]{border-color:var(--danger,#e5484d)}
+.pt-plyo{padding:6px 2px 0;font-size:12px;line-height:1.4;color:var(--tile-lbl);font-variant-numeric:tabular-nums}
+@media(max-width:900px){.plyo-range{grid-template-columns:repeat(4,minmax(0,1fr))}.plyo-two,.plyo-dists{grid-template-columns:minmax(0,1fr)}
+  .plyo-sr{grid-template-columns:minmax(0,1fr)}.plyo-sa{justify-content:flex-start}}
+@media(max-width:520px){.plyo-range{grid-template-columns:repeat(2,minmax(0,1fr))}.plyo-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.plyo-kpi:last-child:nth-child(odd){grid-column:1/-1}.plyo-mhint{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.plyo-range button{transition:none}}
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
 
@@ -13900,6 +13980,8 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
    ═══════════════════════════════════════════════════════════════════════════ */
 @media (min-width:1100px) and (pointer:fine){
   html{zoom:.9}
+  /* Chart.js ölçüyü zoom'lu kutudan alır ve kutuyu doldurmaz: grafik kutusu 1'e geri çekilir (677). */
+  .plyo-ch{zoom:1.1111}
   body,.app{min-height:calc(100vh / .9)}
   .lp,.ln{min-height:calc(100vh / .9)}
   .tryo-body{height:calc(100dvh / .9 - 214px)}
@@ -23073,9 +23155,13 @@ const MV_CATS=[
       ['Technique / Assistance','Teknik / Yardımcı','Technique / Assistance']],
     dirs:[]},
   {k:'Plyometric',id:'plyometric',tr:'Pliometrik',en:'Plyometric',color:'#7cb518',
-    types:[['Jump','Jump','Jump'],['Hop','Hop','Hop'],['Bound','Bound','Bound'],['Upper Body','Upper Body','Upper Body']],
-    dirs:[['Vertical','Dikey','Vertical'],['Forward','İleriye','Forward'],['Backward','Geriye','Backward'],
-      ['Lateral','Yanal','Lateral'],['Diagonal','Diyagonal','Diagonal'],['Multi-Directional','Çok Yönlü','Multi-directional']]},
+    /* Jump çift ayakla, Hop aynı ayakla, Bound bir ayaktan diğerine; Drop Jump yükseklikten inip hemen
+       sıçrama, Landing yalnızca iniş. Upper Body temas sayımına girmez (677). */
+    types:[['Jump','Jump','Jump'],['Hop','Hop','Hop'],['Bound','Bound','Bound'],['Drop Jump','Drop Jump','Drop Jump'],
+      ['Landing','Landing','Landing'],['Upper Body','Upper Body','Upper Body']],typeLab:['Egzersiz Türü','Plyometric Type'],
+    dirs:[['Vertical','Dikey','Vertical'],['Forward','Öne','Forward'],['Backward','Geriye','Backward'],
+      ['Lateral','Yana','Lateral'],['Diagonal','Çapraz','Diagonal'],['Rotational','Rotasyonel','Rotational'],
+      ['Multi-Directional','Çok Yönlü','Multi-directional']],dirLab:['Hareket Yönü','Movement Direction']},
   /* Multi-Directional Speed — sprint and field work filed by the quality it trains: getting up to
      speed, braking, reacting, cutting and running a curve. */
   {k:'Multi-Directional Speed',id:'mds',tr:'Çok Yönlü Hız',en:'Multi-Directional Speed',color:'#0891b2',
@@ -23143,8 +23229,8 @@ const mvDirs=k=>{const c=mvCat(k);return c?c.dirs.map(t=>t[0]):[];};
 const mvTypeLab=k=>(mvCat(k)||{}).typeLab||['Tür','Type'];
 const mvDirLab=k=>(mvCat(k)||{}).dirLab||['Yön','Direction'];
 /* A type or a direction of a category, in the app's language. The same English word can
-   read differently under two categories ("Lateral" is Yana for a lunge and Yanal for a
-   jump), so the category is part of the question. */
+   read differently under two categories ("Diagonal" is Çapraz for a jump and Diyagonal for a
+   throw), so the category is part of the question. */
 const mvTerm=(k,v)=>{const c=mvCat(k);if(!c||!v)return'';
   const hit=c.types.find(t=>t[0]===v)||c.dirs.find(t=>t[0]===v);return hit?L(hit[1],hit[2]):'';};
 const mvTermOr=(k,v)=>mvTerm(k,v)||(typeof exLabel==='function'?exLabel(v):v);
@@ -23174,7 +23260,8 @@ const MV_TYPE_WORDS={
     [/overhead|waiter/,'Overhead Carry'],[/zercher/,'Zercher Carry']],
   'Olympic Lift':[[/\bpull\b/,'Olympic Pull'],[/snatch/,'Snatch'],[/\bjerk\b/,'Jerk'],[/clean/,'Clean'],
     [/drill|technique|teknik|complex|balance|muscle|tall|scarecrow/,'Technique / Assistance']],
-  'Plyometric':[[/push[- ]?up|clap|upper|plyo push|med ?ball push/,'Upper Body'],[/bound/,'Bound'],[/\bhop|pogo|skip/,'Hop'],
+  'Plyometric':[[/push[- ]?up|clap|upper|plyo push|med ?ball push/,'Upper Body'],[/drop ?jump|depth ?jump|\bdj\b/,'Drop Jump'],
+    [/^(?!.*(jump|hop|bound)).*(landing|snap ?down|depth ?drop|altitude ?drop|i\u0307?niş)/,'Landing'],[/bound/,'Bound'],[/\bhop|pogo|skip/,'Hop'],
     [/jump|cmj|\bdj\b|depth|drop/,'Jump']],
   'Multi-Directional Speed':[[/curv|bend|\barc\b|circle|kavis/,'Curvilinear Sprint'],[/react|mirror|agility|çeviklik/,'Agility'],
     [/\bcod\b|change of direction|cut|shuttle|5[- ]?0[- ]?5|pro[- ]?agility|t[- ]?test|zig ?zag/,'Change of Direction'],
@@ -23220,8 +23307,8 @@ const MV_DIR_WORDS={
     [/walking|forward/,'Forward'],[/clock|multi/,'Multi-Directional']],
   'Upper Body Push':MV_STANCE_WORDS_PUSH,
   'Upper Body Pull':MV_STANCE_WORDS_PULL,
-  'Plyometric':[[/lateral|skater|side/,'Lateral'],[/backward|reverse/,'Backward'],[/diagonal|zig ?zag/,'Diagonal'],
-    [/broad|forward|horizontal|\bbound/,'Forward'],[/multi/,'Multi-Directional'],[/box|tuck|vertical|cmj|squat jump|depth|drop|pogo/,'Vertical']],
+  'Plyometric':[[/rotat|twist|\b(90|180|360)\b/,'Rotational'],[/lateral|skater|side/,'Lateral'],[/backward|reverse/,'Backward'],[/diagonal|zig ?zag/,'Diagonal'],
+    [/broad|forward|horizontal|\bbound/,'Forward'],[/multi/,'Multi-Directional'],[/box|tuck|vertical|cmj|squat jump|depth|drop|pogo|snap ?down/,'Vertical']],
   'Medicine Ball':[[/slam/,'Down'],[/scoop|backward|overhead back/,'Backward'],[/rotational|side|twist/,'Rotational'],
     [/vertical|up/,'Up'],[/chest|shot ?put|forward/,'Forward']],
   'Full Body':[[/lateral|side/,'Lateral'],[/reverse|backward/,'Backward'],[/walking|forward/,'Forward']],
@@ -23255,6 +23342,11 @@ const MV_TYPE_ALIAS={
    Angled); that is their plane now, so only an angled press carries over — as an incline. */
 const MV_DIR_RETIRED={Horizontal:'',Vertical:'',Angled:'Incline'};
 const MV_DIR_RETIRED_CATS=['Upper Body Push','Upper Body Pull'];
+/* Pliometrikte hareket düzlemi: kartta seçilen (mPlane), seçilmemişse yönünden çıkan. İkisi de yoksa ''. */
+const MV_PLYO_PLANES=['Sagittal','Frontal','Transverse','Multiplanar'];
+const MV_PLYO_PLANE_OF_DIR={Vertical:'Sagittal',Forward:'Sagittal',Backward:'Sagittal',Lateral:'Frontal',
+  Rotational:'Transverse',Diagonal:'Multiplanar','Multi-Directional':'Multiplanar'};
+const mvPlyoPlane=(set,dir)=>MV_PLYO_PLANES.includes(set)?set:(MV_PLYO_PLANE_OF_DIR[dir]||'');
 function mvNormType(k,v,name){
   const ok=mvTypes(k);if(!ok.length)return'';
   const s=String(v||'').trim();
@@ -23301,7 +23393,7 @@ function mvLibDir(it,k,type){
    eccentric squat keeps its contraction on the contraction field. */
 const MV_OLD_DIR={'Plyometric':{Vertical:'Vertical',Horizontal:'Forward',Lateral:'Lateral','Multi-Directional':'Multi-Directional'},
   'Medicine Ball':{Vertical:'Up',Horizontal:'Forward',Rotational:'Rotational'}};
-const MV_OLD_KIND={'Plyometric':{Jump:'Jump','Drop Jump':'Jump',Hop:'Hop',Bound:'Bound'},'Medicine Ball':{Slam:'Slam',Pass:'Chest Pass'}};
+const MV_OLD_KIND={'Plyometric':{Jump:'Jump','Drop Jump':'Drop Jump',Hop:'Hop',Bound:'Bound',Landing:'Landing'},'Medicine Ball':{Slam:'Slam',Pass:'Chest Pass'}};
 const MV_OLD_ACC={'Shoulder & Scapula':'Shoulder','Arms':'Arm','Forearm & Grip':'Forearm / Grip','Calf & Ankle':'Calf','Neck':'Neck',
   'Glutes':'Hip Isolation','Quadriceps':'Knee Extension','Adductors & Abductors':'Adductor'};
 function mvMigrateLibCard(e){
@@ -27660,6 +27752,7 @@ const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detai
       </div>
     </div>
     {dose('',lab)}
+    {slot.pc?<div className="pt-plyo">{slot.pc}</div>:null}
     <div className="pt-foot" role="row">
       <div className="pt-td pt-link" role="cell">{link('',lab)}</div>
       {!showAlt&&<button type="button" className="pt-altadd" onClick={()=>setAltOn(true)}
@@ -27972,7 +28065,8 @@ function CalPlanGrid({rows,labels,fns,phase,loose,onAdd,onRemoveIdx}){
         /* Kaldırılan yükün çarpanları (675 → liftMultFor): kartın Alet / Tekrar düğmeleri. li / ls satırın
            kendi seçimi ('' = otomatik), mi / ms geçerli olan, mis / mss kararın kaynağı. */
         ...(String(ex.name||'').trim()?(()=>{const mu=liftMultFor(ex.name,ex.reps,ex.load,ex);
-          return{li:String(ex.liftImpl||''),ls:String(ex.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side};})():{})};})}));
+          return{li:String(ex.liftImpl||''),ls:String(ex.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side,
+            pc:plyoDoseText({...ex,pattern:run.pat||ex.pattern})};})():{})};})}));
   const named=ex=>!!(String(ex.name||'').trim()||String(ex.sets||'').trim()||String(ex.reps||'').trim());
   const confirmDrop=list=>!list.some(r=>named(r.ex))||confirm(L(
     `${list.length} egzersiz silinecek. Devam edilsin mi?`,`${list.length} exercise${list.length>1?'s':''} will be deleted. Continue?`));
@@ -30720,6 +30814,10 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
     </div>
 
     <AthleteLoadBoard athletes={team.athletes} refDate={lmRef} teamId={team.id}
+      updAth={updateTeam?(id,f)=>updateTeam(team.id,t=>({athletes:(t.athletes||[]).map(a=>a.id===id?{...a,...f(a)}:a)})):null}/>
+
+    {/* Takım Yük: pliometrik temaslar, takım ve sporcu bazında (677). */}
+    <PlyoLoadPanel key={team.id} athletes={team.athletes} team={team} setup={team.setup}
       updAth={updateTeam?(id,f)=>updateTeam(team.id,t=>({athletes:(t.athletes||[]).map(a=>a.id===id?{...a,...f(a)}:a)})):null}/>
 
     <MonotonyPanel team={team} refWeek={lmWeek}/>
@@ -40297,7 +40395,7 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
   </div>);
 }
 const ATH_TAB_IDS=['profile','training','calendar','body','injuries'];
-function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId,athletes,saveIndiv}){
+function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,customTests,initialTab,initialDate,teamId,athletes,saveIndiv,team}){
   const[tab,setTab]=useState(ATH_TAB_IDS.includes(initialTab)?initialTab:'profile');
   const[editProfileOpen,setEditProfileOpen]=useState(false);
   const[rpeOpen,setRpeOpen]=useState(false);
@@ -40398,6 +40496,7 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
       saveDays={saveAthDays} saveIndiv={saveIndiv} setup={setup} labelOwner={ath.name} exercises={exercises} ownerAth={ath}/>
     <MuscleLoadDistribution days={ath.days||{}} refDate={athSel.date}
       footer={<button type="button" className="btn sm white" onClick={()=>setRpeOpen(true)}>RPE Scores</button>}/>
+    <PlyoLoadPanel key={ath.id} ath={ath} team={team} setup={setup} updAth={updAth}/>
     {rpeOpen&&<AthRpeScores ath={ath} updAth={updAth} onClose={()=>setRpeOpen(false)}/>}</>}
   </div>);
 }
@@ -45586,7 +45685,7 @@ function Athletes({team,updateTeam,weeks,ai,exercises,customTests,focus}){
   const fmtLoad=v=>v?v.toLocaleString('en-US').replace(/,/g,'.'):'—';
   if(sel){const ath=athletes.find(a=>a.id===sel);
     if(!ath)return<div className="panel"><button className="btn sec" onClick={()=>setSel(null)}>← {L('Geri','Back')}</button><p>{L('Sporcu bulunamadı','Athlete not found')}</p></div>;
-    return<AthleteDetail athletes={athletes} saveIndiv={fn=>updateTeam(team.id,t=>{const indiv=fn(t.indiv);return indiv===t.indiv?{}:{indiv};})} key={ath.id+':'+(focusTab||'')+':'+(focus?.at||'')} initialDate={focusTab==='calendar'&&focus?.athleteId===ath.id?focus.date:null} ath={ath} onBack={()=>{setSel(null);setFocusTab(null);}} updAth={updAth} setup={team.setup} teamDays={team.days} weeks={weeks} exercises={exercises} ai={ai} customTests={customTests} initialTab={focusTab} teamId={team.id}/>;}
+    return<AthleteDetail athletes={athletes} team={team} saveIndiv={fn=>updateTeam(team.id,t=>{const indiv=fn(t.indiv);return indiv===t.indiv?{}:{indiv};})} key={ath.id+':'+(focusTab||'')+':'+(focus?.at||'')} initialDate={focusTab==='calendar'&&focus?.athleteId===ath.id?focus.date:null} ath={ath} onBack={()=>{setSel(null);setFocusTab(null);}} updAth={updAth} setup={team.setup} teamDays={team.days} weeks={weeks} exercises={exercises} ai={ai} customTests={customTests} initialTab={focusTab} teamId={team.id}/>;}
   return(<div>
     <PageHero title={L('Kadro','Roster')}
       sub={L(`Sezonun yazıldığı kadro · ${team.setup.teamName}`,`The squad the season is written for · ${team.setup.teamName}`)}
@@ -52211,10 +52310,13 @@ const EX_PLYO_EQUIPMENT=['No Equipment','Box','Resistance Band','Hurdle','Mini H
 const EX_GENERAL_EQUIPMENT=[...EX_EQUIPMENT,'Foam Roller','Lacrosse Ball','Mini Band','Slider','Bench','Pull-Up Bar',
   'Wall','Ab Wheel','Balance Pad','Agility Ladder','Cone','Hurdle'];
 const EX_EXTRA_FILTERS=Object.fromEntries(MV_CATS.map(c=>[c.k,[
+  ...(c.k==='Plyometric'?[{key:'mPlane',label:'Plane of Motion',values:MV_PLYO_PLANES}]:[]),
   ...(c.dirs.length?[{key:'dir',label:mvDirLab(c.k)[1],values:c.dirs.map(d=>d[0])}]:[]),
   {key:'equipment',label:'Equipment',values:c.k==='Plyometric'?EX_PLYO_EQUIPMENT:EX_GENERAL_EQUIPMENT,multi:true}]]));
 const EX_CONTRACTIONS=['Concentric','Eccentric','Isometric','Plyometric'];
-const EX_EXTRA_KEYS=['exKind','technique','position','equipment','bodyRegion','contraction','dir'];
+const EX_EXTRA_KEYS=['exKind','technique','position','equipment','bodyRegion','contraction','dir','mPlane','plyoContacts'];
+/* Bir filtrenin karttaki değeri. Düzlem seçilmemişse yönden çıkan düzlem geçerlidir: süzgeç de onu görür. */
+const exFilterVal=(e,key)=>key==='mPlane'?mvPlyoPlane(e.mPlane,e.dir||mvLibDir(e,mvLibCat(e))):e[key];
 /* A `multi` filter (Equipment) holds a list — a step-up takes dumbbells AND a box. Entries
    saved before it became a list hold one string; both read the same through exMulti. */
 const exMulti=v=>Array.isArray(v)?v.filter(Boolean):(v?[v]:[]);
@@ -52227,6 +52329,8 @@ const exEquipText=v=>exMulti(v).join(', ');
    English original) by the active app language — used well beyond the
    exercise library despite the name. */
 const EX_TERM_TR={
+  'Sagittal':'Sagittal','Frontal':'Frontal','Transverse':'Transversal','Multiplanar':'Çok Düzlemli',
+  'Plyometric Type':'Egzersiz Türü','Movement Direction':'Hareket Yönü',
   'No Equipment':'Ekipmansız',
   'Warm-Up':'Isınma','Upper Body Push':'Üst Vücut İtiş','Upper Body Pull':'Üst Vücut Çekiş',
   'Hip Dominant':'Kalça Dominant','Knee Dominant':'Diz Dominant','Carry':'Carry','Core':'Core','Full Body':'Tüm Vücut',
@@ -52644,6 +52748,9 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
      is chosen on the row, where the coach can see the box it lands in, so the slot on this
      page was a second place to set the same thing — `thumb`/`planImage` are still read
      when the exercise is written into a session. */
+  const plyo=!ball&&ex.type==='Plyometric';
+  /* Seçilmemiş pliometrik alanın hesapta kullanılan karşılığı (677): yön addan, düzlem yönden okunur. */
+  const plyoAuto=plyo?{dir:mvLibDir({...ex,dir:''},'Plyometric'),mPlane:mvPlyoPlane('',mvLibDir(ex,'Plyometric'))}:{};
   const viewRight=(
     <div className="ex-modal-right">
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:14}}>
@@ -52655,6 +52762,9 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
         {ball&&metaBox(L('Oyuncu','Players'),ex.players)}
         {!ball&&(EX_EXTRA_FILTERS[ex.type]||[]).some(d=>d.key==='equipment')
           &&metaBox(exLabel('Equipment'),exMulti(ex.equipment).map(exLabel).join(', ')||'—')}
+        {plyo&&[[mvTypeLab('Plyometric'),mvLibType(ex,'Plyometric')],[['Hareket Düzlemi','Plane of Motion'],exFilterVal(ex,'mPlane')],
+          [mvDirLab('Plyometric'),mvLibDir(ex,'Plyometric')]].map(([n,v])=>v&&<React.Fragment key={n[1]}>{metaBox(L(n[0],n[1]),mvTermOr('Plyometric',v))}</React.Fragment>)}
+        {plyo&&metaBox(L('Tekrar başına iniş teması','Landing contacts per rep'),String(ex.plyoContacts||1))}
         {!ball&&(ex.liftSide||ex.liftImpl)&&metaBox(L('Yük hesabı','Load total'),[
           ex.liftSide==='2'?L('Tek taraflı ×2','Unilateral ×2'):ex.liftSide==='1'?L('Çift taraflı ×1','Bilateral ×1'):'',
           ex.liftImpl==='2'?L('Çift alet ×2','Two implements ×2'):ex.liftImpl==='1'?L('Tek alet ×1','One implement ×1'):''].filter(Boolean).join(' · '))}
@@ -52694,7 +52804,7 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
           <select value={ex.type||''} onChange={e=>{const v=e.target.value;
             /* The category's own extra fields go with it: an Equipment set on a push is
                not carried onto a Core entry, where there is no filter to find it by. */
-            const keep=new Set((EX_EXTRA_FILTERS[v]||[]).map(d=>d.key));
+            const keep=new Set((EX_EXTRA_FILTERS[v]||[]).map(d=>d.key));if(v==='Plyometric')keep.add('plyoContacts');
             const drop={};EX_EXTRA_KEYS.forEach(k=>{if(!keep.has(k)&&ex[k])drop[k]='';});
             onChange({type:v,subType:'',...(ACTIONS_FOR[v]?{}:{action:''}),...drop});}}>
             <option value="">—</option>
@@ -52724,10 +52834,15 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
           </div>
         </div>:<div key={d.key}><label>{exLabel(d.label)}</label>
           <select value={ex[d.key]||''} onChange={e=>set(d.key,e.target.value)}>
-            <option value="">—</option>
+            <option value="">{plyoAuto[d.key]?`${L('Otomatik','Automatic')}: ${mvTermOr(ex.type,plyoAuto[d.key])}`:'—'}</option>
             {d.values.map(v=><option key={v} value={v}>{mvTermOr(ex.type,v)}</option>)}
           </select>
         </div>)}
+        {plyo&&<div title={L('Bir tekrarda ayağın yere kaç kez indiği. İki ayakla birlikte iniş tek temastır. Boşsa 1 sayılır.','How many times the feet land in one rep. A two-foot landing is one contact. Blank counts as 1.')}>
+          <label>{L('Tekrar başına iniş teması','Landing contacts per rep')}</label>
+          <input type="number" min={1} max={20} step={1} value={ex.plyoContacts||''} placeholder="1"
+            onChange={e=>{const n=parseInt(e.target.value,10);set('plyoContacts',n>=1?String(Math.min(20,n)):'');}}/>
+        </div>}
         {ball
           ?<div><label>{L('Oyuncu Sayısı','Players')}</label>
             <input value={ex.players||''} onChange={e=>set('players',e.target.value)} placeholder={L('ör. 3v3, 5 oyuncu','e.g. 3v3, 5 players')}/></div>
@@ -53148,7 +53263,7 @@ function ExercisesView({data,setData}){
     else if(e.type!==activeType)return false;
     if(q&&!(e.name||'').toLowerCase().includes(ql))return false;
     if(filt.difficulty&&e.difficulty!==filt.difficulty)return false;
-    return dims.every(d=>!filt[d.key]||(d.multi?exMulti(e[d.key]).includes(filt[d.key]):e[d.key]===filt[d.key]));
+    return dims.every(d=>!filt[d.key]||(d.multi?exMulti(e[d.key]).includes(filt[d.key]):exFilterVal(e,d.key)===filt[d.key]));
   });
 
   return(<div className="ex-wrap">
@@ -53697,6 +53812,7 @@ function exLibraryEntries(list,opts){
         if(ACTIONS_FOR[e.type])put(lab('Action'),e.action?lab(e.action):'');
         if(PATTERNS_FOR[e.type])put(lab('Movement Pattern'),e.pattern?lab(e.pattern):'');
         (EX_EXTRA_FILTERS[e.type]||[]).forEach(d=>put(lab(d.label),exMulti(e[d.key]).map(v=>tl(e.type,v)).join(', ')));
+        if(e.type==='Plyometric')put(T('Tekrar başına iniş teması','Landing contacts per rep'),e.plyoContacts);
         put('movement_pattern',exPatternOf(e));
       }
       put(T('Zorluk','Difficulty'),e.difficulty?`${lab(e.difficulty)}${LEVEL_LABEL[e.difficulty]?` (${tr?({Beginner:'Başlangıç',Intermediate:'Orta',Advanced:'İleri'}[LEVEL_LABEL[e.difficulty]]):LEVEL_LABEL[e.difficulty]})`:''}`:'');
@@ -56564,7 +56680,7 @@ const ATP_MV_FAMILY={
   'Upper Body Pull':{'Horizontal Pull':'Horizontal Pull Family','Vertical Pull':'Vertical Pull Family'},
   'Core':{'Anti-Extension':'Anti-Extension Family','Anti-Rotation':'Anti-Rotation Family','Anti-Lateral Flexion':'Anti-Lateral Flexion Family',
     'Rotation':'Rotation Family','Flexion':'Trunk Flexion Family'},
-  'Plyometric':{Jump:'Jump Family',Hop:'Hop / Bound Family',Bound:'Hop / Bound Family'},
+  'Plyometric':{Jump:'Jump Family',Hop:'Hop / Bound Family',Bound:'Hop / Bound Family','Drop Jump':'Depth / Drop Jump Family',Landing:'Landing Family'},
 };
 const ATP_MV_CAT_FAMILY={'Carry':'Carry Family','Olympic Lift':'Olympic Lift Family','Medicine Ball':'Med Ball Throw Family','Mobility':'Mobility Family'};
 const ATP_MV_FAM_OK={
@@ -56743,7 +56859,7 @@ function atpClassify(row,libMap){
   }else if(cat==='Multi Directional Speed'){
     put('Skill',pick(sub,V('Skill'))||(st.has('Change of Direction')?'COD':st.has('Deceleration')?'Deceleration':st.has('Acceleration')?'Acceleration':''));
   }else if(cat==='Plyometric'){
-    put('Direction',pick(sub,V('Direction'))||(mk==='Plyometric'&&({Vertical:'Vertical',Forward:'Horizontal',Backward:'Horizontal',Lateral:'Lateral','Multi-Directional':'Multi-Directional'})[md])||(/rotational|rotation|twist/.test(n)?'Rotational'
+    put('Direction',pick(sub,V('Direction'))||(mk==='Plyometric'&&({Vertical:'Vertical',Forward:'Horizontal',Backward:'Horizontal',Lateral:'Lateral',Rotational:'Rotational','Multi-Directional':'Multi-Directional'})[md])||(/rotational|rotation|twist/.test(n)?'Rotational'
       :/lateral|skater|side ?(hop|jump|bound)|\byan\b/.test(n)?'Lateral'
       :/broad jump|horizontal|bounds?\b|standing long|hurdle hop/.test(n)?'Horizontal'
       :/box jump|vertical|cmj|counter ?movement|squat jump|jump squat|tuck|drop jump|depth jump|pogo|ankle hop/.test(n)?'Vertical':''));
@@ -59740,7 +59856,8 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
             canUp:n>0,canDown:n<at.length-1,
             /* Kartın Alet / Tekrar seçimi (242 → PtPill, 675 → liftMultFor); takvimdeki kartla aynı. */
             ...(String(p.exercise||'').trim()?(()=>{const mu=liftMultFor(p.exercise,p.reps,p.load,p);
-              return{li:String(p.liftImpl||''),ls:String(p.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side};})():{})};})};
+              return{li:String(p.liftImpl||''),ls:String(p.liftSide||''),mi:mu.impl,ms:mu.side,mis:mu.src.impl,mss:mu.src.side,
+                pc:plyoDoseText({name:p.exercise,pattern:ck,plane:(p.type||[])[0],dir:(p.direction||[])[0],sets:p.sets,reps:p.reps,load:p.load,liftSide:p.liftSide})};})():{})};})};
       return g;
     });
     /* What a library exercise says about the row it lands on: its category, type and direction.
@@ -63755,6 +63872,436 @@ function WeightRoomSync({team,sync}){
   },[on,user&&user.uid,status,team&&team.id,team&&team.athletes,team&&team.setup,cfg.token,libV]);
   return null;
 }
+/* ═════════════════════════════════════════════════════════════════════
+   PLİOMETRİK YÜK / PLYOMETRIC LOAD — temas sayısı takibi ("Takım Yük")
+
+   Sayılan tek şey ayak teması. Yoğunluk katsayısı, ağırlıklı skor ya da risk eşiği YOKTUR.
+
+     KAYNAK    Yalnızca sporcunun kendi takvimi (`ath.days`): takım seansı oraya zaten kopyalanır
+               (090 → syncSessionsToAthletes), bireyselleştirilmiş hali kopyanın yerine geçer. Bu yüzden
+               takım + bireysel çift sayılmaz; aynı günde aynı `sourceId` ikinci kez görülürse atlanır.
+               Seansa atanmamış sporcunun takviminde kopya yoktur, hesaba girmez.
+     HEDEF     set × tekrar × taraf × tekrar başına temas. Taraf: 675 → liftMultFor ("8 e/s", "her taraf"
+               düğmesi, kütüphane). Tekrar başına temas: kütüphane kartı (plyoContacts), boşsa 1; iki
+               ayakla birlikte iniş tek temastır. Süreyle, "max" ile ya da boş yazılmış satır
+               HESAPLANAMAZ (null) — sıfır sayılmaz.
+     GERÇEK    Öncelik: 1) antrenörün kaydı (`ath.plyoLog`), 2) sporcunun günlüğü / tablet (`liftLog`):
+               Σ tekrar × taraf × tekrar başına temas, 3) yoksa null = "kayıt yok".
+     KATILMADI Kayıtta `st:'absent'`: seansın hedefi de gerçekleşeni de toplamlara girmez.
+     DAĞILIM   Her temas her parametrede bir kez sayılır (tür / düzlem / yön); parametreler birbirine
+               eklenmez. Değeri bilinmeyen "Tanımsız"a düşer, böylece her parametrenin toplamı aynıdır.
+
+   Kayıt: `ath.plyoLog[] = {id:<sourceId||seans id>, date, st:'done'|'absent', ex:[{n,c,t,p,d}], at}`.
+   `id` belirlenimlidir: iki cihaz aynı seansı kaydederse tek kayıt kalır. t/p/d yalnızca egzersiz
+   sonradan kütüphaneden ya da programdan kalkarsa kullanılan yedektir.
+   ═════════════════════════════════════════════════════════════════════ */
+/* Dağılım parametreleri. Yeni bir parametre buraya bir satırdır. */
+const PLYO_DIMS=[
+  {id:'t',lab:['Egzersiz türü','Exercise type'],vals:()=>mvTypes('Plyometric').filter(v=>v!=='Upper Body')},
+  {id:'p',lab:['Hareket düzlemi','Plane of motion'],vals:()=>MV_PLYO_PLANES},
+  {id:'d',lab:['Hareket yönü','Movement direction'],vals:()=>mvDirs('Plyometric')},
+];
+const PLYO_RANGES=[['day','Günlük','Daily'],['week','Haftalık','Weekly'],['7','Son 7 gün','Last 7 days'],['14','Son 14 gün','Last 14 days'],
+  ['28','Son 28 gün','Last 28 days'],['month','Aylık','Monthly'],['season','Sezonluk','Season'],['custom','Özel aralık','Custom range']];
+const PLYO_DONE='#3b82f6',PLYO_PLAN='#8b9099';
+const plyoFmt=v=>v==null?'—':Math.round(v).toLocaleString('en-US').replace(/,/g,'.');
+const plyoPct=(v,t)=>{const p=t>0?v/t*100:0;const n=String(p>0&&p<10?Math.round(p*10)/10:Math.round(p));return L(`%${n.replace('.',',')}`,`${n}%`);};
+const plyoCount=v=>{if(v===''||v==null)return null;const n=Number(v);return isFinite(n)&&n>=0&&n<=5000?Math.round(n):null;};
+
+/* ---- Bir satırın temasları ---- */
+/* "3" → 3, "3-4" → 3.5, boş / sayısız → null. */
+function plyoSets(v){
+  const m=String(v==null?'':v).trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?/);
+  if(!m)return null;
+  const a=+m[1],b=m[2]?+m[2]:a;
+  return a>0?(a+b)/2:null;
+}
+/* Tekrar yazısı → {per} bir setin (taraf başına) tekrarı, ya da {sum} bütün setlerin toplamı ("8, 6, 4");
+   `both`: yazıda iki taraf da var ("8/8"), ikinci kez çarpılmaz. Sayılamıyorsa null. */
+function plyoReps(v,sets){
+  const t=String(v==null?'':v).trim().toLowerCase();
+  if(!/^\d/.test(t))return null;
+  if(/^\d+(?:[.,]\d+)?\s*(?:[-–]\s*\d+\s*)?(?:["'”’″]|(?:sn|s|sec|secs|saniye|dk|min|dakika|m|mt|metre|meter|meters|yd|yds|cm|ft)(?![a-zçğıöşü\/]))/.test(t))return null;
+  if(/^\d+(\s*\+\s*\d+)+/.test(t))return{per:t.match(/^[\d\s+]+/)[0].split('+').reduce((s,x)=>s+(+x),0),both:true};
+  let m=t.match(/^(\d+)\s*[x×]\s*(\d+)/);
+  if(m)return{per:m[1]*m[2]};
+  const list=t.match(/^\d+(?:\s*[,\/–-]\s*\d+)+/);
+  if(list){
+    const n=list[0].split(/[,\/–-]/).map(Number);
+    if(n.length===2&&list[0].includes('/'))return{per:n[0]+n[1],both:true};
+    if(n.length===2&&!list[0].includes(',')&&n[1]>=n[0])return{per:(n[0]+n[1])/2};
+    return n.length===sets?{sum:n.reduce((a,b)=>a+b,0)}:null;
+  }
+  m=t.match(/^(\d+)/);
+  return{per:+m[1]};
+}
+const plyoPerRep=name=>{const n=parseInt((exLibHit(name)||{}).plyoContacts,10);return n>=1?Math.min(20,n):1;};
+/* Satır pliometrik mi, sınıfı ne? Değilse (ya da üst vücut pliometrisiyse) null. Kütüphane kartı önce gelir. */
+function plyoClass(row){
+  const nm=String((row&&row.name)||'').trim();
+  if(!nm||row.noPat)return null;
+  const lib=exLibHit(nm),K='Plyometric',isLib=!!lib&&mvLibCat(lib)===K;
+  if(MV_KEYS.includes(row.pattern)?row.pattern!==K:!isLib)return null;
+  const own=(v,ok)=>ok.includes(v)?v:'';
+  const t=(isLib&&own(lib.subType,mvTypes(K)))||own(row.plane,mvTypes(K))||mvGuessType(K,nm);
+  if(t==='Upper Body')return null;
+  const d=(isLib&&own(lib.dir,mvDirs(K)))||own(row.dir,mvDirs(K))||mvGuessDir(K,nm,t);
+  return{t,p:mvPlyoPlane(isLib?lib.mPlane:'',d),d};
+}
+function plyoDose(row){
+  const sets=plyoSets(row.sets),r=plyoReps(row.reps,sets),cpr=plyoPerRep(row.name);
+  const mu=liftMultFor(row.name,row.reps,row.load,row);
+  const foot=mu.src.side==='text'&&/(\/|her|her bir|each|per)\s*(ayak|foot)/.test(String(row.reps||'').toLowerCase());
+  const side=r&&r.both?1:(foot?2:mu.side);
+  const reps=!r?null:r.sum!=null?r.sum:sets==null?null:sets*r.per;
+  return{sets,per:r&&r.per!=null?r.per:null,reps,side,cpr,one:reps==null?null:Math.round(reps*cpr),total:reps==null?null:Math.round(reps*side*cpr)};
+}
+/* Programdaki kartın altındaki satır; pliometrik olmayan egzersizde ''. */
+function plyoDoseText(row){
+  if(!plyoClass(row))return'';
+  const o=plyoDose(row);
+  if(o.total==null)return String(row.sets||'').trim()||String(row.reps||'').trim()
+    ?L('Temas: hesaplanamıyor (set ve tekrar sayı olmalı)','Contacts: cannot be computed (sets and reps must be numbers)'):'';
+  const f=[o.per!=null&&o.sets!=null?`${o.sets} × ${o.per}`:`${o.reps} ${L('tekrar','reps')}`,o.cpr>1?`${o.cpr} ${L('temas','contacts')}`:''].filter(Boolean).join(' × ');
+  return o.side>1?L(`Temas: ${f} = taraf başına ${o.one} · toplam ${o.total}`,`Contacts: ${f} = ${o.one} per side · ${o.total} total`)
+    :L(`Temas: ${f} = ${o.total}`,`Contacts: ${f} = ${o.total}`);
+}
+
+/* ---- Sporcunun seansları ---- */
+const plyoSesId=s=>String(s.sourceId||s.id||'');
+const _plyoCache=new WeakMap();
+/* Sporcunun bütün pliometrik seansları, tarih sırasıyla:
+   {id,date,name,src:'record'|'log'|'none',absent,items:[{n,t,p,d,pl,rl,unk}],pl,rl,unk}. */
+function plyoSessions(ath){
+  if(!ath)return[];
+  const lib=getLibItems(),hit=_plyoCache.get(ath);
+  if(hit&&hit.lib===lib)return hit.out;
+  const days=ath.days||{},log=ath.plyoLog||[],out=[];
+  const has=(date,id)=>(((days[date]||{}).sessions)||[]).some(s=>s&&plyoSesId(s)===id);
+  /* Kayıttan sonra başka güne taşınan seans: kaydın kendi gününde o seans artık yoksa kayıt onunla gelir. */
+  const recOf=(date,id)=>log.find(r=>r&&r.id===id&&r.date===date)||log.find(r=>r&&r.id===id&&!has(r.date,id))||null;
+  const dates=new Set(Object.keys(days));
+  (ath.liftLog||[]).forEach(e=>{if(e&&e.date)dates.add(e.date);});
+  [...dates].filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort().forEach(date=>{
+    const pool=[];
+    (ath.liftLog||[]).forEach(e=>{if(e&&e.date===date)(e.ex||[]).forEach(x=>pool.push({x,nm:liftNorm(x.n),used:false}));});
+    const seen=new Set();let recorded=false;
+    (((days[date]||{}).sessions)||[]).forEach((s,si)=>{
+      if(!s||sesKind(s))return;
+      const id=plyoSesId(s)||`${date}#${si}`;
+      if(seen.has(id))return;seen.add(id);
+      const items=[];
+      (s.blocks||[]).forEach((b,bi)=>{
+        if(!b||blkKind(b)==='ball')return;
+        (b.exercises||[]).forEach((x,ei)=>{
+          const c=x&&plyoClass(x);if(!c)return;
+          const pl=plyoDose(x).total;
+          items.push({k:`${si}.${bi}.${ei}`,n:String(x.name).trim(),...c,pl,rl:null,unk:pl==null});
+        });
+      });
+      const rec=recOf(date,id);
+      if(!items.length&&!rec)return;
+      const o={id,date,name:String(s.name||'').trim(),src:'none',absent:false,items};
+      /* Kaydı olan günün günlük satırları da eşleştirilir ki fazladan sayılmasın. */
+      items.forEach(it=>{
+        const nm=liftNorm(it.n);
+        const p=pool.find(q=>!q.used&&q.nm===nm&&q.x.k===it.k)||pool.find(q=>!q.used&&q.nm===nm);
+        if(!p)return;
+        p.used=true;it.lg=plyoLogged(p.x);
+      });
+      if(rec){
+        o.src='record';o.absent=rec.st==='absent';recorded=true;
+        const left=(rec.ex||[]).map(r=>({...r}));
+        items.forEach(it=>{const i=left.findIndex(r=>liftNorm(r.n)===liftNorm(it.n));
+          if(i>=0)it.rl=plyoCount(left.splice(i,1)[0].c);});
+        left.forEach(r=>{const c=plyoClass({name:r.n,pattern:'Plyometric',plane:r.t,dir:r.d})||{t:r.t||'',p:r.p||'',d:r.d||''};
+          items.push({k:'',n:String(r.n||''),t:c.t,p:c.p||r.p||'',d:c.d,pl:null,rl:plyoCount(r.c),unk:false,extra:true});});
+      }else items.forEach(it=>{if(it.lg!=null){it.rl=it.lg;o.src='log';}});
+      out.push(plyoTotals(o));
+    });
+    /* Programda karşılığı olmayan ama sporcunun günlüğe girdiği pliometrik egzersiz: hedefsiz, gerçekleşen. */
+    const rest=recorded?[]:pool.filter(q=>!q.used).map(q=>({q,c:plyoClass({name:q.x.n})})).filter(o=>o.c);
+    if(rest.length)out.push(plyoTotals({id:'log:'+date,date,name:L('Antrenman günlüğü','Training log'),src:'log',absent:false,logOnly:true,
+      items:rest.map(({q,c})=>({k:'',n:String(q.x.n),...c,pl:null,rl:plyoLogged(q.x),unk:false,extra:true}))}));
+  });
+  _plyoCache.set(ath,{lib,out});
+  return out;
+}
+/* Günlükteki setler (tekrar taraf başına girilir) → temas; set yoksa null. */
+function plyoLogged(x){
+  const reps=(x.s||[]).reduce((t,s)=>t+(s&&s[1]>0?s[1]:0),0);
+  return reps>0?Math.round(reps*liftExMult(x).side*plyoPerRep(x.n)):null;
+}
+const plyoAdd=(a,b)=>b==null?a:(a||0)+b;
+function plyoTotals(o){
+  o.pl=null;o.rl=null;o.unk=0;
+  o.items.forEach(it=>{o.pl=plyoAdd(o.pl,it.pl);o.rl=plyoAdd(o.rl,it.rl);if(it.unk)o.unk++;});
+  return o;
+}
+const plyoIn=(ath,from,to)=>plyoSessions(ath).filter(s=>s.date>=from&&s.date<=to);
+/* Seans listesinin toplamı. pl / rl hiç veri yoksa null (sıfır değil). `due`: günü gelmiş, katılınan seans;
+   `cPl`,`cRl`: hedefi de gerçekleşeni de bilinen egzersizler (yüzde yalnız bunlardan). */
+function plyoSum(list,now){
+  const t0=now||fmt(today);
+  const o={pl:null,rl:null,cPl:0,cRl:0,ses:0,due:0,rec:0,absent:0,unk:0,dims:Object.fromEntries(PLYO_DIMS.map(d=>[d.id,{}]))};
+  (list||[]).forEach(s=>{
+    if(s.absent){o.absent++;return;}
+    o.ses++;if(s.date<=t0||s.rl!=null)o.due++;if(s.rl!=null)o.rec++;
+    o.unk+=s.unk;o.pl=plyoAdd(o.pl,s.pl);o.rl=plyoAdd(o.rl,s.rl);
+    s.items.forEach(it=>{
+      if(it.pl!=null&&it.rl!=null){o.cPl+=it.pl;o.cRl+=it.rl;}
+      PLYO_DIMS.forEach(d=>{const m=o.dims[d.id],k=it[d.id]||'';const c=m[k]||(m[k]={pl:0,rl:0});c.pl+=it.pl||0;c.rl+=it.rl||0;});
+    });
+  });
+  return o;
+}
+
+/* ---- Tarih aralıkları ---- */
+const plyoShift=(d,n)=>fmt(addD(parseD(d),n));
+/* Takımın tarihleri belli sezonları, eskiden yeniye. */
+function plyoSeasons(team,setup){
+  const win=st=>{const w=st&&st.seasonStart?macroWindow(st):null;
+    return w||(st&&st.seasonStart&&st.seasonEnd?{from:st.seasonStart,to:st.seasonEnd}:null);};
+  const cur=win(setup||(team&&team.setup));
+  const all=((team&&team.seasons)||[]).filter(s=>s&&s.id!==team.activeSeasonId)
+    .map(s=>{const w=win(((team.seasonData||{})[s.id]||{}).setup);return w&&{...w,name:seasonName(team,s)};}).filter(Boolean);
+  if(cur)all.push({...cur,name:seasonYears(setup||team.setup),cur:true});
+  return all.sort((a,b)=>a.from.localeCompare(b.from));
+}
+function plyoRange(mode,at,custom,seasons){
+  if(mode==='day')return{from:at,to:at};
+  if(mode==='week'){const a=fmt(sow(parseD(at)));return{from:a,to:plyoShift(a,6)};}
+  if(mode==='month'){const d=parseD(at);return{from:fmt(new Date(d.getFullYear(),d.getMonth(),1)),to:fmt(new Date(d.getFullYear(),d.getMonth()+1,0))};}
+  if(mode==='season'){const s=(seasons||[]).find(x=>x.cur);return s?{from:s.from,to:s.to}:null;}
+  if(mode==='custom')return custom&&custom.from&&custom.to?(custom.from<=custom.to?{from:custom.from,to:custom.to}:{from:custom.to,to:custom.from}):null;
+  const n=Number(mode);return{from:plyoShift(at,1-n),to:at};
+}
+/* Bir önceki eş dönem; sezonda bir önceki sezon (tarihi yoksa null). */
+function plyoPrev(mode,r,seasons){
+  if(!r)return null;
+  if(mode==='month')return plyoRange('month',plyoShift(r.from,-1));
+  if(mode==='season'){const p=(seasons||[]).filter(s=>s.from<r.from);const s=p[p.length-1];return s?{from:s.from,to:s.to}:null;}
+  const n=diffD(r.from,r.to)+1;
+  return{from:plyoShift(r.from,-n),to:plyoShift(r.to,-n)};
+}
+/* Süren dönem, öncekinin aynı sayıda gününe karşı okunur: yarım hafta tam haftayla karşılaştırılmaz. */
+function plyoPrevCut(r,p,now){
+  if(!r||!p||now<r.from||now>=r.to)return p;
+  const to=plyoShift(p.from,diffD(r.from,now));
+  return{from:p.from,to:to<p.to?to:p.to};
+}
+/* Grafik dilimleri: 31 güne kadar gün, bir yıla kadar hafta, ötesi ay. */
+function plyoBins(from,to,unit){
+  const n=diffD(from,to)+1,u=unit||(n<=31?'day':n<=371?'week':'month'),out=[];
+  let a=from;
+  while(a<=to){
+    let b=a;
+    if(u==='week')b=plyoShift(fmt(sow(parseD(a))),6);
+    if(u==='month'){const d=parseD(a);b=fmt(new Date(d.getFullYear(),d.getMonth()+1,0));}
+    if(b>to)b=to;
+    out.push({from:a,to:b,unit:u});a=plyoShift(b,1);
+  }
+  return out;
+}
+const plyoRangeText=r=>!r?'':r.from===r.to?fd(r.from):`${fd(r.from)} – ${fd(r.to)}`;
+
+/* ---- Kayıt ---- */
+/* Taslaktan kayıt. vals: egzersiz sırasıyla yazılar. Boş kutu bilinmiyor demektir ve yazılmaz; hepsi boşsa kayıt yoktur (null). */
+function plyoMakeRec(s,absent,vals,at){
+  if(absent)return{id:s.id,date:s.date,st:'absent',ex:[],at};
+  const ex=s.items.map((it,i)=>({n:it.n,c:plyoCount(vals[i]),t:it.t||'',p:it.p||'',d:it.d||''})).filter(x=>x.c!=null);
+  return ex.length?{id:s.id,date:s.date,st:'done',ex,at}:null;
+}
+/* Seansın kaydını listeye koyar / çıkarır; öbür kayıtlara dokunmaz. */
+function plyoPutRec(log,s,rec){
+  const old=(log||[]).find(r=>r&&r.id===s.id&&r.date===s.date)||(log||[]).find(r=>r&&r.id===s.id);
+  const rest=(log||[]).filter(r=>r!==old);
+  return rec?[...rest,rec]:rest;
+}
+
+/* ---- Görünüm ---- */
+const PLYO_FONT={size:11,family:"'Archivo','IBM Plex Mono',monospace"};
+function plyoChartOpts(o){
+  const still=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const x={...CHART_DARK.scales.x,grid:{display:false},ticks:{autoSkip:true,maxRotation:0,font:PLYO_FONT}};
+  const y={...CHART_DARK.scales.y,beginAtZero:true,ticks:{precision:0,maxTicksLimit:6,font:PLYO_FONT}};
+  const horiz=o&&o.horiz;
+  if(horiz){x.grid=CHART_DARK.scales.y.grid;x.beginAtZero=true;x.ticks={...x.ticks,precision:0,maxTicksLimit:6};y.grid={display:false};y.ticks={autoSkip:false,font:PLYO_FONT};}
+  return{responsive:true,maintainAspectRatio:false,...(still?{animation:false}:{animation:CHART_DARK.animation}),...(horiz?{indexAxis:'y'}:{}),
+    interaction:{mode:'index',axis:horiz?'y':'x',intersect:false},scales:{x,y},
+    plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#cdd3dc',font:PLYO_FONT,usePointStyle:true,pointStyle:'rect',boxWidth:8,padding:14}},
+      tooltip:{callbacks:{label:i=>`${i.dataset.label}: ${i.raw==null?L('kayıt yok','no record'):plyoFmt(i.raw)}`}}}};
+}
+const plyoSeries=(done,plan,line)=>[[L('Gerçekleşen','Completed'),done,PLYO_DONE],[L('Hedeflenen','Target'),plan,PLYO_PLAN]].map(([label,data,c],i)=>
+  line?{label,data,borderColor:c,backgroundColor:c,borderWidth:2,...(i?{borderDash:[5,4]}:{}),pointRadius:3,pointHoverRadius:5,pointStyle:'rect',tension:0,spanGaps:false}
+    :{label,data,backgroundColor:c,borderRadius:0,maxBarThickness:26,categoryPercentage:.7,barPercentage:.92});
+
+function PlyoDist({dim,sum,by}){
+  const m=sum.dims[dim.id],vals=dim.vals(),tot=Object.values(m).reduce((t,c)=>t+c[by],0);
+  const rows=[...vals.map(v=>[v,mvTermOr('Plyometric',v)]),...(m['']&&m[''][by]>0?[['',L('Tanımsız','Not set')]]:[])];
+  const max=Math.max(1,...rows.map(([k])=>(m[k]||{})[by]||0));
+  return(<div className="plyo-dist"><div className="plyo-dh"><b>{L(dim.lab[0],dim.lab[1])}</b><span>{tot>0?plyoFmt(tot):'—'}</span></div>
+    {rows.map(([k,lb])=>{const v=(m[k]||{})[by]||0;return<div key={k||'-'} className={'plyo-dr'+(v?'':' z')}
+      title={`${lb}: ${plyoFmt(v)} ${L('temas','contacts')} · ${plyoPct(v,tot)}`}>
+      <span>{lb}</span><i><u className={by} style={{width:`${v/max*100}%`}}/></i><b>{tot>0?plyoFmt(v):'—'}</b><em>{tot>0?plyoPct(v,tot):''}</em></div>;})}
+  </div>);
+}
+
+/* Bir seansın temas kaydı: sporcu × egzersiz. rows: [{a,s}], onSave(sporcuId, seans, kayıt|null). */
+function PlyoRecordModal({rows:given,onSave,onClose}){
+  const[rows]=useState(given);   // açıkken eşitleme kadroyu değiştirse de taslak kaymasın
+  const str=v=>v==null?'':String(v);
+  const[dr,setDr]=useState(()=>Object.fromEntries(rows.map(({a,s})=>[a.id,{absent:s.absent,v:s.items.map(it=>str(it.rl)),dirty:false}])));
+  const s0=rows[0].s;
+  const dirty=rows.some(({a})=>dr[a.id].dirty);
+  const bad=rows.some(({a})=>dr[a.id].v.some(v=>v!==''&&plyoCount(v)==null));
+  const set=(id,p)=>setDr(d=>({...d,[id]:{...d[id],...(typeof p==='function'?p(d[id]):p),dirty:true}}));
+  const fill=({a,s})=>set(a.id,d=>({v:d.v.map((v,i)=>v===''?str(s.items[i].pl):v)}));
+  const close=()=>{if(!dirty||confirm(L('Kaydedilmemiş değişiklikler var. Çıkılsın mı?','There are unsaved changes. Leave?')))onClose();};
+  const closeRef=useRef(close);closeRef.current=close;
+  useEffect(()=>{const k=e=>{if(e.key==='Escape')closeRef.current();};
+    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[]);
+  const save=()=>{if(bad||!dirty)return;const at=new Date().toISOString();
+    rows.forEach(({a,s})=>{const d=dr[a.id];if(d.dirty)onSave(a.id,s,plyoMakeRec(s,d.absent,d.v,at));});onClose();};
+  return ReactDOM.createPortal(<div className="modal-bg" onClick={close}>
+    <div className="modal plyo-modal" role="dialog" aria-modal="true" aria-labelledby="plyo-mt" onClick={e=>e.stopPropagation()}>
+      <div className="modal-head"><div style={{minWidth:0}}><h2 id="plyo-mt">{L('Gerçekleşen temaslar','Completed contacts')}</h2>
+        <div className="plyo-note">{fd(s0.date)}{s0.name?` · ${s0.name}`:''}</div></div>
+        <button type="button" className="x-btn" onClick={close} aria-label={L('Kapat','Close')}>✕</button></div>
+      <div className="plyo-mb">
+        <div className="plyo-mhint"><span>{L('İki tarafın toplam temasını yazın. Boş kutu "bilinmiyor" sayılır, sıfır değil.','Enter total contacts over both sides. A blank box means unknown, not zero.')}</span>
+          <button type="button" className="btn sec sm" onClick={()=>rows.forEach(r=>{if(!dr[r.a.id].absent)fill(r);})}>{L('Boşları hedefle doldur','Fill blanks with target')}</button></div>
+        {rows.map(({a,s})=>{const d=dr[a.id];return<div key={a.id} className={'plyo-mr'+(d.absent?' off':'')}>
+          <div className="plyo-mn"><b>{a.name||'—'}</b>
+            <div className="lb-seg">{[[false,L('Katıldı','Attended')],[true,L('Katılmadı','Absent')]].map(([v,t])=>
+              <button key={t} type="button" className={d.absent===v?'on':''} aria-pressed={d.absent===v} onClick={()=>set(a.id,{absent:v})}>{t}</button>)}</div></div>
+          {!d.absent&&<div className="plyo-mx">{s.items.map((it,i)=><label key={i}><span>{it.n}</span>
+            <input type="number" inputMode="numeric" min={0} max={5000} step={1} value={d.v[i]} aria-invalid={d.v[i]!==''&&plyoCount(d.v[i])==null}
+              aria-label={`${a.name} · ${it.n}`} onChange={e=>{const v=e.target.value;set(a.id,q=>({v:q.v.map((x,j)=>j===i?v:x)}));}}/>
+            <em>{it.pl!=null?`${L('Hedef','Target')} ${plyoFmt(it.pl)}`:it.extra?L('Programda yok','Not in programme'):L('Hedef hesaplanamıyor','Target not computable')}</em></label>)}</div>}
+        </div>;})}
+      </div>
+      <div className="modal-foot"><button type="button" className="btn sec" onClick={close}>{L('Vazgeç','Cancel')}</button>
+        <button type="button" className="btn" disabled={bad||!dirty} onClick={save}>{L('Kaydet','Save')}</button></div>
+    </div></div>,document.body);
+}
+
+/* Pano. `ath` verilirse yalnız o sporcu (sporcu sayfası); verilmezse takım + sporcu seçimi (Yük Takibi).
+   updAth(id, a=>yama) yoksa salt okunur. */
+function PlyoLoadPanel({athletes,ath,team,setup,updAth}){
+  useLibVersion();
+  const now=fmt(today);
+  const[mode,setMode]=useState('week');
+  const[at,setAt]=useState(now);
+  const[custom,setCustom]=useState({from:plyoShift(now,-27),to:now});
+  const[pick,setPick]=useState('');
+  const[by,setBy]=useState('rl');
+  const[more,setMore]=useState(false);
+  const[edit,setEdit]=useState(null);   // {id,date}
+  const roster=(athletes||[]).filter(a=>a&&a.id);
+  const one=ath||roster.find(a=>a.id===pick)||null;
+  const who=one?[one]:roster;
+  const seasons=plyoSeasons(team,setup||(team&&team.setup));
+  const r=plyoRange(mode,at,custom,seasons);
+  const step=mode==='day'||mode==='week'||mode==='month';
+  const go=n=>setAt(a=>mode==='month'?(()=>{const d=parseD(a);return fmt(new Date(d.getFullYear(),d.getMonth()+n,1));})():plyoShift(a,n*(mode==='day'?1:7)));
+  const setM=m=>{setMode(m);setAt(now);setMore(false);};
+  const of=(from,to)=>plyoSum(who.flatMap(a=>plyoIn(a,from,to)),now);
+
+  const head=<><div className="lb-head">
+      <div className="lb-title">{ath?L('Pliometrik Yük','Plyometric Load'):L('Takım Yük','Team Load')}<span className="lb-sub">{L('pliometrik temas sayısı','plyometric contacts')}{r?` · ${plyoRangeText(r)}`:''}</span></div>
+      {!ath&&roster.length>0&&<div className="plyo-who">
+        <div className="lb-seg"><button type="button" className={one?'':'on'} aria-pressed={!one} onClick={()=>setPick('')}>{L('Takım','Team')}</button>
+          <button type="button" className={one?'on':''} aria-pressed={!!one} onClick={()=>{if(!one)setPick(roster[0].id);}}>{L('Bireysel','Individual')}</button></div>
+        {one&&<select value={one.id} onChange={e=>setPick(e.target.value)} aria-label={L('Sporcu','Athlete')}>{roster.map(a=><option key={a.id} value={a.id}>{a.name||'—'}</option>)}</select>}
+      </div>}
+    </div>
+    <div className="plyo-range" role="group" aria-label={L('Dönem','Period')}>{PLYO_RANGES.map(([k,tr,en])=>
+      <button key={k} type="button" className={mode===k?'on':''} aria-pressed={mode===k} onClick={()=>setM(k)}>{L(tr,en)}</button>)}</div>
+    {step&&<div className="plyo-step"><button type="button" onClick={()=>go(-1)} aria-label={L('Önceki dönem','Previous period')}>‹</button>
+      <b>{mode==='month'?`${MN[parseD(r.from).getMonth()]} ${r.from.slice(0,4)}`:plyoRangeText(r)}</b>
+      <button type="button" onClick={()=>go(1)} aria-label={L('Sonraki dönem','Next period')}>›</button></div>}
+    {mode==='custom'&&<div className="plyo-step plyo-cust">{[['from',L('Başlangıç','From')],['to',L('Bitiş','To')]].map(([k,t])=><label key={k}><span>{t}</span>
+      <input type="date" value={custom[k]} onChange={e=>{const v=e.target.value;if(v)setCustom(c=>({...c,[k]:v}));}}/></label>)}</div>}</>;
+  if(!roster.length&&!ath)return<div className="panel lb-wrap plyo">{head}<div className="empty-st">{L('Kadroda sporcu yok','No athletes on the roster')}</div></div>;
+  if(!r)return<div className="panel lb-wrap plyo">{head}<div className="empty-st">{L('Sezonun başlangıç ve bitiş tarihi tanımlı değil.','The season has no start and end date.')}</div></div>;
+
+  const rows=who.map(a=>{const s=plyoIn(a,r.from,r.to);return{a,s,o:plyoSum(s,now)};});
+  const sum=plyoSum(rows.flatMap(x=>x.s),now);
+  const part=rows.filter(x=>x.o.ses>0),withRl=rows.filter(x=>x.o.rl!=null);
+  const prev=plyoPrev(mode,r,seasons),cut=plyoPrevCut(r,prev,now),po=cut?of(cut.from,cut.to):null;
+  const inProg=!!prev&&cut!==prev&&cut.to!==prev.to;
+  const delta=sum.rl!=null&&po&&po.rl!=null?sum.rl-po.rl:null;
+  const bins=plyoBins(r.from,r.to),bv=bins.map(b=>of(b.from,b.to));
+  const u=bins[0].unit;
+  const blab=b=>u==='month'?`${MN[parseD(b.from).getMonth()].slice(0,3)} ${b.from.slice(2,4)}`:fd(b.from).slice(0,5);
+  /* Uzun dönem çizgisi: seçili dönemin bittiği haftada biten en az 12 hafta. */
+  const endW=r.to<now||r.from>now?r.to:now,l12=plyoShift(fmt(sow(parseD(endW))),-77);
+  const lf=r.from<l12?fmt(sow(parseD(r.from))):l12,lb=plyoBins(lf,plyoShift(fmt(sow(parseD(endW))),6),diffD(lf,endW)>740?'month':'week'),lv=lb.map(b=>of(b.from,b.to));
+  /* Hedef – gerçekleşen: takımda sporcu sporcu, bireyselde egzersiz egzersiz. */
+  let cmp;
+  if(one){const m=new Map();rows[0].s.forEach(s=>{if(!s.absent)s.items.forEach(it=>{const k=liftNorm(it.n),c=m.get(k)||{n:it.n,pl:null,rl:null};
+    c.pl=plyoAdd(c.pl,it.pl);c.rl=plyoAdd(c.rl,it.rl);m.set(k,c);});});cmp=[...m.values()];}
+  else cmp=part.map(x=>({n:x.a.name||'—',pl:x.o.pl,rl:x.o.rl}));
+  cmp.sort((a,b)=>(b.rl||0)-(a.rl||0)||(b.pl||0)-(a.pl||0)||a.n.localeCompare(b.n,'tr'));
+  const tbl=[...part].sort((x,y)=>(y.o.rl==null?-1:y.o.rl)-(x.o.rl==null?-1:x.o.rl)||(y.o.pl||0)-(x.o.pl||0)||byAthleteName(x.a,y.a));
+  const maxC=Math.max(1,...tbl.map(x=>Math.max(x.o.pl||0,x.o.rl||0)));
+  /* Seans kayıtları: aynı takım seansı (aynı id) tek satır. */
+  const sm=new Map();rows.forEach(({a,s})=>s.forEach(x=>{const k=x.date+'|'+x.id;if(!sm.has(k))sm.set(k,{k,id:x.id,date:x.date,name:x.name,logOnly:x.logOnly,rows:[]});sm.get(k).rows.push({a,s:x});}));
+  const ses=[...sm.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name));
+  const editing=edit&&ses.find(x=>x.k===edit);
+  const put=(id,s,rec)=>updAth(id,a=>({plyoLog:plyoPutRec(a.plyoLog,s,rec)}));
+  const asPlan=x=>{const t=new Date().toISOString();x.rows.forEach(({a,s})=>{
+    if(s.src!=='none'||s.absent)return;const rec=plyoMakeRec(s,false,s.items.map(it=>it.pl),t);if(rec)put(a.id,s,rec);});};
+  const hist=[];if(one){let p=prev;for(let i=0;i<6&&p;i++){hist.push({r:p,o:of(p.from,p.to)});p=plyoPrev(mode,p,seasons);}}
+  const comp=sum.cPl>0?plyoPct(sum.cRl,sum.cPl):null;
+  const kpi=(t,v,s)=><div className="plyo-kpi"><span>{t}</span><b>{v}</b><small>{s||'\u00a0'}</small></div>;
+  const miss=sum.due-sum.rec;
+
+  return(<div className="panel lb-wrap plyo">{head}
+    <div className="plyo-kpis">
+      {kpi(L('Gerçekleşen toplam','Completed total'),plyoFmt(sum.rl),sum.rl==null?L('kayıt yok','no record'):comp?L(`kayıtlı hedefin ${comp} kadarı`,`${comp} of recorded target`):'')}
+      {kpi(L('Hedeflenen toplam','Target total'),plyoFmt(sum.pl),sum.unk?L(`${sum.unk} egzersiz hesaplanamadı`,`${sum.unk} exercises not computable`):r.to>now&&sum.pl!=null?L('dönemin tamamı','whole period'):'')}
+      {!one&&kpi(L('Sporcu başına ortalama','Average per athlete'),plyoFmt(withRl.length?sum.rl/withRl.length:null),L(`kaydı olan ${withRl.length} sporcu`,`${withRl.length} athletes with records`))}
+      {kpi(L('Önceki döneme göre','Versus previous period'),delta==null?'—':`${delta>0?'+':delta<0?'−':''}${plyoFmt(Math.abs(delta))}`,
+        delta==null?L('karşılaştırılacak kayıt yok','no record to compare'):inProg?L(`aynı ${diffD(cut.from,cut.to)+1} gün: ${plyoFmt(po.rl)}`,`same ${diffD(cut.from,cut.to)+1} days: ${plyoFmt(po.rl)}`):L(`önceki: ${plyoFmt(po.rl)}`,`previous: ${plyoFmt(po.rl)}`))}
+      {kpi(one?L('Kayıtlı seans','Recorded sessions'):L('Kayıtlı sporcu seansı','Recorded athlete sessions'),`${sum.rec} / ${sum.due}`,sum.absent?L(`${sum.absent} katılmadı, dahil değil`,`${sum.absent} absent, excluded`):'')}
+    </div>
+    {miss>0&&<div className="plyo-note">{L(`Günü geçmiş ${miss} ${one?'seansın':'sporcu seansının'} gerçekleşen kaydı yok. Bunlar sıfır temas sayılmaz, toplamın dışındadır.`,`${miss} past ${one?'':'athlete '}session${miss>1?'s have':' has'} no completed record. They are left out of the total, not counted as zero.`)}</div>}
+    {!sum.ses&&!sum.absent?<div className="empty-st">{L('Bu dönemde pliometrik egzersiz yok.','No plyometric exercises in this period.')}</div>:<>
+    <div className="plyo-two">
+      <section><h3>{u==='day'?L('Günlük temas','Daily contacts'):u==='week'?L('Haftalık temas','Weekly contacts'):L('Aylık temas','Monthly contacts')}</h3>
+        <div className="plyo-ch"><ChartC type="bar" options={plyoChartOpts()} chartData={{labels:bins.map(blab),datasets:plyoSeries(bv.map(o=>o.rl),bv.map(o=>o.pl))}}/></div></section>
+      <section><h3>{L('Uzun dönem değişim','Long-term trend')}<small>{lb[0].unit==='week'?L(`son ${lb.length} hafta`,`${lb.length} weeks`):L(`son ${lb.length} ay`,`${lb.length} months`)}</small></h3>
+        <div className="plyo-ch"><ChartC type="line" options={plyoChartOpts()} chartData={{labels:lb.map(b=>lb[0].unit==='month'?`${MN[parseD(b.from).getMonth()].slice(0,3)} ${b.from.slice(2,4)}`:fd(b.from).slice(0,5)),datasets:plyoSeries(lv.map(o=>o.rl),lv.map(o=>o.pl),true)}}/></div></section>
+    </div>
+    <div className="plyo-sh"><h3>{L('Temas dağılımı','Contact distribution')}<small>{L('her temas her parametrede bir kez sayılır','each contact counts once in every parameter')}</small></h3>
+      <div className="lb-seg">{[['rl',L('Gerçekleşen','Completed')],['pl',L('Hedeflenen','Target')]].map(([k,t])=><button key={k} type="button" className={by===k?'on':''} aria-pressed={by===k} onClick={()=>setBy(k)}>{t}</button>)}</div></div>
+    <div className="plyo-dists">{PLYO_DIMS.map(d=><PlyoDist key={d.id} dim={d} sum={sum} by={by}/>)}</div>
+    {cmp.length>0&&<><div className="plyo-sh"><h3>{L('Hedef ve gerçekleşen','Target and completed')}<small>{one?L('egzersize göre','by exercise'):L('sporcuya göre','by athlete')}</small></h3></div>
+      <div className="plyo-ch" style={{height:70+cmp.length*34}}><ChartC type="bar" options={plyoChartOpts({horiz:true})} chartData={{labels:cmp.map(c=>c.n.length>26?c.n.slice(0,25)+'…':c.n),datasets:plyoSeries(cmp.map(c=>c.rl),cmp.map(c=>c.pl))}}/></div></>}
+    {!one&&tbl.length>0&&<><div className="plyo-sh"><h3>{L('Sporcu karşılaştırması','Athlete comparison')}<small>{L('ayrıntı için sporcuya tıklayın','select an athlete for detail')}</small></h3></div>
+      <div style={{overflowX:'auto'}}><table className="lb-tbl plyo-tbl"><thead><tr><th>{L('Sporcu','Athlete')}</th><th>{L('Gerçekleşen','Completed')}</th><th className="r">{L('Hedeflenen','Target')}</th><th className="r">{L('Hedefe göre','Of target')}</th><th className="r">{L('Kayıtlı seans','Recorded')}</th><th className="r">{L('Katılmadı','Absent')}</th></tr></thead>
+        <tbody>{tbl.map(({a,o})=><tr key={a.id}><td><button type="button" className="plyo-nm" onClick={()=>setPick(a.id)}>{a.name||'—'}</button></td>
+          <td><div className="plyo-v"><b>{plyoFmt(o.rl)}</b><div className="lb-bar"><i style={{width:`${(o.rl||0)/maxC*100}%`}}/></div></div></td>
+          <td className="r">{plyoFmt(o.pl)}</td><td className="r">{o.cPl>0?plyoPct(o.cRl,o.cPl):'—'}</td><td className="r">{o.rec} / {o.due}</td><td className="r">{o.absent||'—'}</td></tr>)}</tbody></table></div></>}
+    </>}
+    {one&&hist.length>0&&<><div className="plyo-sh"><h3>{L('Geçmiş dönemler','Previous periods')}</h3></div>
+      <div style={{overflowX:'auto'}}><table className="lb-tbl plyo-tbl"><thead><tr><th>{L('Dönem','Period')}</th><th className="r">{L('Gerçekleşen','Completed')}</th><th className="r">{L('Hedeflenen','Target')}</th><th className="r">{L('Hedefe göre','Of target')}</th><th className="r">{L('Kayıtlı seans','Recorded')}</th></tr></thead>
+        <tbody>{[{r,o:sum,cur:true},...hist].map((h,i)=><tr key={i} className={h.cur?'cur':''}><td>{plyoRangeText(h.r)}{h.cur?` · ${L('seçili','selected')}`:''}</td><td className="r"><b>{plyoFmt(h.o.rl)}</b></td><td className="r">{plyoFmt(h.o.pl)}</td><td className="r">{h.o.cPl>0?plyoPct(h.o.cRl,h.o.cPl):'—'}</td><td className="r">{h.o.rec} / {h.o.due}</td></tr>)}</tbody></table></div></>}
+    {ses.length>0&&<><div className="plyo-sh"><h3>{L('Seans kayıtları','Session records')}</h3></div>
+      <div className="plyo-ses">{(more?ses:ses.slice(0,8)).map(x=>{const o=plyoSum(x.rows.map(q=>q.s),now),open=x.date>now;
+        const canPlan=updAth&&!open&&x.rows.some(({s})=>s.src==='none'&&s.pl!=null);
+        return<div key={x.k} className="plyo-sr"><div><b>{fd(x.date)}</b><span>{x.name||L('Antrenman','Session')}</span></div>
+          <div className="plyo-sv"><span>{L('Gerçekleşen','Completed')} <b>{plyoFmt(o.rl)}</b></span><span>{L('Hedef','Target')} <b>{plyoFmt(o.pl)}</b></span>
+            {!one&&<span>{L('Kayıt','Records')} <b>{o.rec} / {o.ses}</b></span>}{o.absent>0&&<span>{L('Katılmadı','Absent')}{one?'':<b> {o.absent}</b>}</span>}</div>
+          <div className="plyo-sa">{open?<span className="plyo-note">{L('Henüz yapılmadı','Upcoming')}</span>:x.logOnly?<span className="plyo-note">{L('Sporcu girişi','Athlete entry')}</span>:updAth&&<>
+            {canPlan&&<button type="button" className="btn sec sm" onClick={()=>asPlan(x)}>{L('Planlandığı gibi kaydet','Record as planned')}</button>}
+            <button type="button" className="btn sec sm" onClick={()=>setEdit(x.k)}>{L('Düzenle','Edit')}</button></>}</div></div>;})}</div>
+      {ses.length>8&&<button type="button" className="btn sec sm plyo-more" onClick={()=>setMore(m=>!m)}>{more?L('Daha az göster','Show fewer'):L(`Tümünü göster (${ses.length})`,`Show all (${ses.length})`)}</button>}</>}
+    {editing&&updAth&&<PlyoRecordModal key={editing.k} rows={editing.rows} onSave={put} onClose={()=>setEdit(null)}/>}
+  </div>);
+}
 /* =========================================================
    WELLNESS ALERTS — the coach's side
    ========================================================= */
@@ -67017,6 +67564,8 @@ function App(){
         exPattern:e.exPattern||'',exPlane:e.exPlane||'',dir:e.dir||'',
         /* Kaldırılan yükün çarpanları (675 → liftMultFor): '' = programdaki yazıdan. */
         liftSide:e.liftSide||'',liftImpl:e.liftImpl||'',
+        /* Pliometrik temas hesabı (677): hareket düzlemi ve tekrar başına iniş teması. */
+        mPlane:e.mPlane||'',plyoContacts:e.plyoContacts||'',
         desc:(e.purpose||'').trim()});
     }
     setLibItems(items);

@@ -303,6 +303,10 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
     <AthleteLoadBoard athletes={team.athletes} refDate={lmRef} teamId={team.id}
       updAth={updateTeam?(id,f)=>updateTeam(team.id,t=>({athletes:(t.athletes||[]).map(a=>a.id===id?{...a,...f(a)}:a)})):null}/>
 
+    {/* Takım Yük: pliometrik temaslar, takım ve sporcu bazında (677). */}
+    <PlyoLoadPanel key={team.id} athletes={team.athletes} team={team} setup={team.setup}
+      updAth={updateTeam?(id,f)=>updateTeam(team.id,t=>({athletes:(t.athletes||[]).map(a=>a.id===id?{...a,...f(a)}:a)})):null}/>
+
     <MonotonyPanel team={team} refWeek={lmWeek}/>
 
     {/* Training Purpose Distribution is not on this screen any more. Minutes by purpose

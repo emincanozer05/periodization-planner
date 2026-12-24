@@ -138,6 +138,8 @@ function App(){
         exPattern:e.exPattern||'',exPlane:e.exPlane||'',dir:e.dir||'',
         /* Kaldırılan yükün çarpanları (675 → liftMultFor): '' = programdaki yazıdan. */
         liftSide:e.liftSide||'',liftImpl:e.liftImpl||'',
+        /* Pliometrik temas hesabı (677): hareket düzlemi ve tekrar başına iniş teması. */
+        mPlane:e.mPlane||'',plyoContacts:e.plyoContacts||'',
         desc:(e.purpose||'').trim()});
     }
     setLibItems(items);

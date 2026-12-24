@@ -128,6 +128,7 @@
   "app/670-checkin-wellness-alerts-client.jsx",
   "app/675-lift-log.jsx",
   "app/676-weight-room.jsx",
+  "app/677-plyo-load.jsx",
   "app/680-wellness-alerts-coach.jsx",
   "app/685-sc-assistant.jsx",
   "app/686-coach-tools.jsx",

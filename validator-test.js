@@ -96,6 +96,7 @@ function loadApp() {
     'nightSleepMin', 'athLatestTests', 'scRead', 'SC_TECH', 'weekMono', 'athWeekLoads', 'cardCol', 'CARD_COLORS', 'CardColorMenu', 'sesTypeColor', 'sesCardColor', 'SPRESETS',
     'phvOffset', 'phvCompute', 'phvStatus', 'phvAgeAt', 'phvGrowthVelocity', 'isxAnalyse', 'isxSeverity', 'isxDaysLost', 'isxExposure',
     'fvVertical', 'fvSprint', 'fvOptSlope', 'fvJumpHeight', 'phEntries', 'phFilter', 'phTemplates', 'phNorm',
+    'plyoSets', 'plyoReps', 'plyoClass', 'plyoDose', 'plyoDoseText', 'plyoSessions', 'plyoSum', 'plyoIn', 'plyoRange', 'plyoPrev', 'plyoPrevCut', 'plyoBins', 'plyoSeasons', 'plyoMakeRec', 'plyoPutRec', 'mvPlyoPlane', 'exFilterVal',
     'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMult', 'liftExStats', 'liftKgRange', 'liftBestMap', 'wrLifted', 'wrLiftDetail', 'liftMultFor', 'liftEditEntry', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
     'guardSessions', 'restoreSessionsFrom', 'sesCount', 'liftLocalMedia', 'swapStrings', 'indivSig', 'indivSigRaw', 'indivSigCompact', 'indivHandEdited', 'syncSessionsToAthletes', 'moveSessionCopies', 'moveIndivStore', 'moveOwnSession', 'agCommitAll',  'hasPendingMedia', 'syncSizeReport', 'fmsReadPdf',
     'MV_CATS', 'mvGuessType', 'mvGuessDir', 'mvNormType', 'mvNormDir', 'mvMigrateLibCard', 'mvLibCat', 'aggSessions', 'ldPeriod', 'exTagsFromLib', 'EX_TYPES', 'SUB_TYPES', 'EX_EXTRA_FILTERS', 'ptLibFiling', 'ptAlignToLib', 'setExerciseTags', 'registerLibTags', 'getLibItems', 'tdItems', 'TEST_CATALOG', 'CMP_METRICS', 'CMP_METRIC_TEST',
@@ -828,11 +829,11 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     const rdlTr = row(tr, 'Romanian Deadlift');
     check('kart (tr): bölüm, filtre adları ve değerler Türkçe; movement_pattern her zaman İngilizce',
       tr.sections.map(s => s.title).join('|') === 'Kalça Dominant|Core|Pliometrik|Kategorisiz' &&
-      fld(rdlTr, 'Tür') === 'RDL' && fld(row(tr, 'Box Jump'), 'Yön') === 'Dikey' && fld(row(tr, 'Pallof Press'), 'Tür') === 'Anti-rotasyon' && fld(rdlTr, 'Zorluk') === 'Seviye 2 (Orta)' &&
+      fld(rdlTr, 'Tür') === 'RDL' && fld(row(tr, 'Box Jump'), 'Hareket Yönü') === 'Dikey' && fld(row(tr, 'Pallof Press'), 'Tür') === 'Anti-rotasyon' && fld(rdlTr, 'Zorluk') === 'Seviye 2 (Orta)' &&
       fld(rdlTr, 'Kaslar') && fld(rdlTr, 'movement_pattern') === 'Hinge', tr.sections.map(s => s.title).join('|') + ' ' + JSON.stringify(rdlTr.fields));
     check('kart: kayıtta olmayan alan hiç yazılmıyor; uzun açıklama 600 karakterde kesiliyor',
       !row(en, 'Pallof Press').desc && !fld(row(en, 'Pallof Press'), 'Difficulty') && !fld(row(en, 'Pallof Press'), 'Position') &&
-      fld(row(en, 'Box Jump'), 'Direction') === 'Vertical' && row(en, 'Box Jump').desc.length <= 600 && /…$/.test(row(en, 'Box Jump').desc));
+      fld(row(en, 'Box Jump'), 'Movement Direction') === 'Vertical' && row(en, 'Box Jump').desc.length <= 600 && /…$/.test(row(en, 'Box Jump').desc));
     check('kart: çevrilmiş açıklama descOf ile geliyor; top çalışması kendi kategorilerinde',
       row(A.exLibraryEntries(lib, { lang: 'en', descOf: e => e.name === 'Romanian Deadlift' ? 'Hip hinge for the hamstrings.' : '' }), 'Romanian Deadlift').desc === 'Hip hinge for the hamstrings.' &&
       A.exLibraryEntries([{ name: 'Drill A', type: 'Shooting', players: '2' }], { ball: true, lang: 'en' }).sections[0].title === 'Shooting' &&
@@ -1846,7 +1847,7 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     check('yön listeleri yalnızca istenen kategorilerde',
       A.MV_CATS.filter(c => c.dirs.length).map(c => c.k).join('|') === 'Knee Dominant|Upper Body Push|Upper Body Pull|Plyometric|Medicine Ball|Full Body' &&
       A.MV_CATS.find(c => c.k === 'Medicine Ball').dirs.map(d => d[1]).join(',') === 'Öne,Geriye,Yukarı,Aşağı,Yana,Rotasyonel,Diyagonal' &&
-      A.MV_CATS.find(c => c.k === 'Plyometric').dirs.map(d => d[1]).join(',') === 'Dikey,İleriye,Geriye,Yanal,Diyagonal,Çok Yönlü');
+      A.MV_CATS.find(c => c.k === 'Plyometric').dirs.map(d => d[1]).join(',') === 'Dikey,Öne,Geriye,Yana,Çapraz,Rotasyonel,Çok Yönlü');
     check('itiş ve çekişte kutular Düzlem (Yatay/Dikey) ve Duruş (12 duruş); diğer kategoriler Tür / Yön',
       ['Upper Body Push', 'Upper Body Pull'].every(k => { const c = A.MV_CATS.find(x => x.k === k);
         return c.typeLab.join('/') === 'Düzlem/Plane' && c.dirLab.join('/') === 'Duruş/Stance' && c.types.map(t => t[1]).join(',') === 'Yatay,Dikey' &&
@@ -2104,6 +2105,76 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     check('şablonlar ayrı listeleniyor ve aranabiliyor', t.length === 1 && A.phFilter(t, { q: 'hamstring' }).length === 1);
   }
 
+
+  group('Yeni — Pliometrik yük (temas sayısı)');
+  {
+    A.setLibItems([
+      { name: 'Box Jump', type: 'Plyometric', subType: 'Jump', dir: 'Vertical' },
+      { name: 'Lateral Bound', type: 'Plyometric', subType: 'Bound', dir: 'Lateral', liftSide: '2' },
+      { name: 'Turn Jump', type: 'Plyometric', subType: 'Jump', dir: 'Vertical', mPlane: 'Transverse', plyoContacts: '2' },
+      { name: 'Clap Push-Up', type: 'Plyometric', subType: 'Upper Body' },
+      { name: 'Back Squat', type: 'Knee Dominant', subType: 'Squat' }]);
+    const dose = (name, sets, reps, x) => A.plyoDose({ name, sets, reps, pattern: 'Plyometric', ...x }).total;
+    check('tür adları: Drop Jump ve Landing addan okunuyor; düzlem yönden çıkıyor, kartta seçilen önce geliyor',
+      A.mvGuessType('Plyometric', 'Drop Jump') === 'Drop Jump' && A.mvGuessType('Plyometric', 'Depth Jump 40 cm') === 'Drop Jump' &&
+      A.mvGuessType('Plyometric', 'Single Leg Landing') === 'Landing' && A.mvGuessType('Plyometric', 'Broad Jump to Landing') === 'Jump' &&
+      A.mvGuessDir('Plyometric', '180 Jump') === 'Rotational' &&
+      ['Vertical', 'Forward', 'Backward', 'Lateral', 'Rotational', 'Diagonal', 'Multi-Directional', ''].map(d => A.mvPlyoPlane('', d)).join() ===
+        'Sagittal,Sagittal,Sagittal,Frontal,Transverse,Multiplanar,Multiplanar,' &&
+      A.mvPlyoPlane('Frontal', 'Vertical') === 'Frontal' && A.exFilterVal({ type: 'Plyometric', dir: 'Lateral' }, 'mPlane') === 'Frontal');
+    check('hedef = set × tekrar × taraf × tekrar başına temas',
+      dose('Box Jump', '3', '5') === 15 && dose('Lateral Bound', '3', '5') === 30 && dose('Box Jump', '3', '5 e/s') === 30 &&
+      dose('Box Jump', '3', '5/ayak') === 30 && dose('Box Jump', '3', '8/8') === 48 && dose('Lateral Bound', '3', '8/8') === 48 &&
+      dose('Turn Jump', '3', '4') === 24 && dose('Lateral Bound', '3', '5', { liftSide: '1' }) === 15,
+      [dose('Box Jump', '3', '5'), dose('Lateral Bound', '3', '5'), dose('Box Jump', '3', '5/ayak'), dose('Box Jump', '3', '8/8')].join());
+    check('aralık ortası, set set yazım; sayılamayan yazı null (sıfır değil)',
+      dose('Box Jump', '3', '4-6') === 15 && dose('Box Jump', '3', '8, 6, 4') === 18 && dose('Box Jump', '3', '8-6-4') === 18 &&
+      ['', '10 s', '20 m', 'max', 'AMRAP', '30sn', '8,6'].every(r => dose('Box Jump', '3', r) === null) && dose('Box Jump', '', '5') === null &&
+      A.inTurkish(() => A.plyoDoseText({ name: 'Lateral Bound', sets: '3', reps: '5' })) === 'Temas: 3 × 5 = taraf başına 15 · toplam 30' &&
+      A.plyoDoseText({ name: 'Back Squat', sets: '3', reps: '5' }) === '');
+    check('pliometrik sayılmayanlar: üst vücut, kategorisiz bırakılan, başka kategori',
+      A.plyoClass({ name: 'Clap Push-Up' }) === null && A.plyoClass({ name: 'Box Jump', noPat: true }) === null &&
+      A.plyoClass({ name: 'Box Jump', pattern: 'Core' }) === null && A.plyoClass({ name: 'Bilinmeyen' }) === null);
+
+    const D = '2026-09-07', ses = (id, ex, x) => ({ id, name: 'S&C', blocks: [{ exercises: ex }], ...x });
+    const bj = { name: 'Box Jump', sets: '3', reps: '5' }, lb = { name: 'Lateral Bound', sets: '2', reps: '5' }, sq = { name: 'Back Squat', sets: '3', reps: '5' };
+    const day = (...s) => ({ [D]: { date: D, sessions: s } });
+    const base = { id: 'a', name: 'A', days: day(ses('c1', [bj, sq, lb], { sourceId: 't1' }), ses('own', [bj])) };
+    const sumOf = a => A.plyoSum(A.plyoIn(a, '2026-09-01', '2026-09-30'), '2026-09-20');
+    const s0 = sumOf(base);
+    check('kayıt yoksa gerçekleşen null; takım + bireysel seansın hedefi toplanıyor',
+      s0.pl === 50 && s0.rl === null && s0.due === 2 && s0.rec === 0, JSON.stringify(s0));
+    check('aynı takım seansının ikinci kopyası bir kez sayılıyor; maç / takım antrenmanı seansı girmiyor',
+      sumOf({ ...base, days: day(ses('c1', [bj], { sourceId: 't1' }), ses('c2', [bj], { sourceId: 't1' }), ses('tp', [bj], { kind: 'tp' })) }).pl === 15);
+    const lift = { ...base, days: day(ses('c1', [bj, lb], { sourceId: 't1' })), liftLog: [{ id: 'l', date: D, ex: [
+      { k: '0.0.0', n: 'Box Jump', pl: { r: '5' }, s: [[0, 5, null], [0, 4, null]] }, { k: '0.0.1', n: 'Lateral Bound', pl: { r: '5', u: 2 }, s: [[0, 5, null]] }] }] };
+    check('günlükten gerçekleşen: Σ tekrar × taraf', sumOf(lift).rl === 19 && A.plyoSessions(lift)[0].src === 'log', String(sumOf(lift).rl));
+    const s = A.plyoSessions(lift)[0];
+    const rec = A.plyoMakeRec(s, false, ['0', ''], 'z');
+    const withRec = { ...lift, plyoLog: A.plyoPutRec([{ id: 'x', date: D, st: 'done', ex: [] }], s, rec) };
+    check('antrenör kaydı günlüğün önünde; yazılan 0 sıfırdır, boş kutu bilinmiyor; öbür kayıtlar duruyor',
+      rec.ex.length === 1 && rec.ex[0].c === 0 && rec.id === 't1' && sumOf(withRec).rl === 0 && withRec.plyoLog.length === 2 &&
+      A.plyoSessions(withRec)[0].items[1].rl === null && A.plyoMakeRec(s, false, ['', ''], 'z') === null &&
+      A.plyoPutRec(withRec.plyoLog, s, null).length === 1);
+    const abs = { ...base, plyoLog: [A.plyoMakeRec(A.plyoSessions(base)[0], true, [], 'z')] };
+    check('katılmayan: hedef de gerçekleşen de dışarıda', sumOf(abs).pl === 15 && sumOf(abs).absent === 1 && sumOf(abs).ses === 1, JSON.stringify(sumOf(abs)));
+    const full = { ...base, id: 'b', plyoLog: A.plyoSessions(base).map(x => A.plyoMakeRec(x, false, x.items.map(i => i.pl), 'z')) };
+    const f = sumOf(full), team = A.plyoSum([full, withRec].flatMap(a => A.plyoIn(a, D, D)), '2026-09-20');
+    check('her parametrenin toplamı temas toplamına eşit; takım = bireysellerin toplamı',
+      f.rl === 50 && ['t', 'p', 'd'].every(k => Object.values(f.dims[k]).reduce((n, c) => n + c.rl, 0) === 50) &&
+      f.dims.t.Jump.rl === 30 && f.dims.t.Bound.rl === 20 && f.dims.p.Frontal.rl === 20 && team.rl === f.rl + sumOf(withRec).rl);
+    const moved = { ...full, days: { '2026-09-09': { sessions: base.days[D].sessions } } };
+    check('seans taşınınca kayıt onunla gidiyor; takvimden silinen seansın kaydı sayılmıyor ama silinmiyor',
+      sumOf(moved).rl === 50 && sumOf({ ...full, days: {} }).rl === null && full.plyoLog.length === 2);
+    const wk = A.plyoRange('week', '2026-09-09'), mo = A.plyoRange('month', '2026-02-10');
+    const cut = A.plyoPrevCut(wk, A.plyoPrev('week', wk), '2026-09-09');
+    check('aralıklar: hafta Pzt–Paz, ay, son N gün, önceki dönem ve süren dönemin eş gün sayısı',
+      wk.from === D && wk.to === '2026-09-13' && mo.to === '2026-02-28' && A.plyoPrev('month', mo).from === '2026-01-01' &&
+      A.plyoRange('28', '2026-09-28').from === '2026-09-01' && cut.from === '2026-08-31' && cut.to === '2026-09-02' &&
+      A.plyoRange('custom', '', { from: '2026-09-05', to: '2026-09-01' }).from === '2026-09-01' &&
+      A.plyoBins('2026-09-01', '2026-09-30').length === 30 && A.plyoBins('2026-08-01', '2026-09-30').length === 10 && A.plyoRange('season', '', null, []) === null);
+    A.setLibItems([]);
+  }
 
   group('Yeni — Antrenman günlüğü (kg/tekrar)');
   {
