@@ -334,13 +334,70 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
   </div>);
 }
 
-/* Kütüphane kutucuğu: yalnız ad ve zorluk. Görsel ve video, tıklayınca açılan pencerede. */
+/* Kutucuktaki video önizlemesi: dururken videonun kapağı (YouTube / Vimeo kapağı, yüklenen
+   videonun ilk karesi, Instagram kapağı; yoksa egzersizin kendi görseli), `play` iken sessiz
+   oynar. Yüklenen video ve Instagram kapağı, kutucuk ekrana yaklaşınca istenir: rafta
+   yüzlerce kart var, hepsi birden indirilmesin. */
+function ExVideoPreview({ex,v,play}){
+  const src=ex.videoData||ex.videoUrl;
+  const box=useRef(null);
+  const[near,setNear]=useState(false);
+  const[igImg,setIgImg]=useState('');
+  const[bad,setBad]=useState('');   // yüklenemeyen kapağın adresi
+  useEffect(()=>{
+    if(near)return;
+    if(typeof IntersectionObserver==='undefined'){setNear(true);return;}
+    const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))setNear(true);},{rootMargin:'200px'});
+    io.observe(box.current);
+    return()=>io.disconnect();
+  },[near]);
+  useEffect(()=>{
+    setIgImg('');
+    if(!v.ig||!near)return;
+    let alive=true;
+    fetchOgImage(src).then(img=>{if(alive&&img)setIgImg(img);});
+    return()=>{alive=false;};
+  },[src,v.ig,near]);
+  const pic=exPicture(ex);
+  const own=hasMedia(pic)?mediaSrc(pic):'';
+  const cover=[videoThumb(src),igImg,v.kind==='file'?'':own].find(u=>u&&u!==bad)||'';
+  let body=null;
+  if(v.kind==='file'){
+    if(near)body=play?<video key="play" className="ex-thumb-vid" src={v.src} autoPlay muted loop playsInline/>
+      :<video key="still" className="ex-thumb-vid" src={v.src.startsWith('data:')?v.src:v.src.split('#')[0]+'#t=0.1'} muted preload="metadata" playsInline poster={own||undefined}/>;
+  }else if(play&&!v.ig){
+    const yt=v.src.match(/youtube\.com\/embed\/([\w-]+)/);   // YouTube tek videoyu ancak playlist ile döndürür
+    body=<iframe className="ex-thumb-vid" tabIndex={-1} title={L('önizleme','preview')} allow="autoplay; encrypted-media" frameBorder="0"
+      src={v.src+(v.src.indexOf('?')>=0?'&':'?')+'autoplay=1&mute=1&muted=1&controls=0&playsinline=1&loop=1'+(yt?'&playlist='+yt[1]:'')}/>;
+  }else if(cover)body=<img src={cover} alt="" loading="lazy" onError={()=>setBad(cover)}/>;
+  return(<div className="ex-thumb" ref={box} aria-hidden="true">
+    {body}
+    {!(play&&!v.ig)&&<span className="ex-vbadge">▶</span>}
+  </div>);
+}
+/* Kütüphane kutucuğu: ad, zorluk ve videosu varsa üstte önizlemesi. Fareyle üzerinde
+   durunca sessiz oynar; tıklayınca egzersizin penceresi açılır. */
 function ExerciseCardRaw({ex,onOpen}){
   const shownName=useExerciseText(ex.name);
-  return(<button type="button" className="ex-card" onClick={()=>onOpen(ex.id)}>
+  const v=videoEmbed(ex.videoData||ex.videoUrl);
+  const[play,setPlay]=useState(false);
+  const timer=useRef(0);
+  useEffect(()=>()=>clearTimeout(timer.current),[]);
+  // Kısa bekleme: fare raftan geçerken her kartın oynatıcısı yüklenmesin.
+  const enter=e=>{
+    if(!v||e.pointerType!=='mouse')return;
+    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    clearTimeout(timer.current);timer.current=setTimeout(()=>setPlay(true),200);
+  };
+  const leave=()=>{clearTimeout(timer.current);setPlay(false);};
+  // <button> içine <iframe> konamaz: videolu kart da aynı davranan bir div.
+  return(<div role="button" tabIndex={0} className={'ex-card'+(v?' has-vid':'')} onClick={()=>onOpen(ex.id)}
+    onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onOpen(ex.id);}}}
+    onPointerEnter={enter} onPointerLeave={leave}>
+    {v&&<ExVideoPreview ex={ex} v={v} play={play}/>}
     <span className="ex-cname">{shownName||L('(isimsiz egzersiz)','(unnamed exercise)')}</span>
     {ex.difficulty&&<span className="diff-badge" style={{background:DIFF_COLOR[ex.difficulty],color:'#fff'}}>{exLabel(ex.difficulty)}</span>}
-  </button>);
+  </div>);
 }
 /* A shelf holds hundreds of cards. Every keystroke in the open exercise's panel rewrites the
    state, which re-rendered all of them — the freeze felt while writing an exercise. Patching

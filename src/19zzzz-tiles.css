@@ -304,10 +304,14 @@
   transition:background var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease),box-shadow var(--tile-dur) var(--tile-ease)}
 :is(:root,:root[data-theme]) .ex-card:is(:hover,:focus-visible){z-index:2;background:var(--tile-lime);border-color:transparent;transform:scale(1.03);
   box-shadow:0 22px 44px -16px rgba(0,0,0,.7)}
-/* Yalnız ad ve zorluk; üzerine gelince limon, tıklayınca egzersizin penceresi. */
+/* Ad, zorluk ve videosu varsa üstte kenardan kenara önizleme; üzerine gelince limon, video sessiz oynar. */
 :is(:root,:root[data-theme]) .ex-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:16px;
   min-height:112px;padding:16px;text-align:left;font:inherit;color:var(--text);animation-fill-mode:backwards}
 :is(:root,:root[data-theme]) .ex-card .ex-cname{margin:0;color:inherit}
+:is(:root,:root[data-theme]) .ex-card.has-vid{justify-content:flex-start}
+:is(:root,:root[data-theme]) .ex-card.has-vid .diff-badge{margin-top:auto}
+:is(:root,:root[data-theme]) .ex-card .ex-thumb{flex:none;align-self:stretch;margin:-16px -16px 0;aspect-ratio:16/9;background:#000}
+:is(:root,:root[data-theme]) .ex-card:hover .ex-thumb img{transform:none}
 :is(:root,:root[data-theme]) .ex-card:is(:hover,:focus-visible) .ex-cname{color:#0b0b0c}
 :is(:root,:root[data-theme]) .ex-card:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
 :is(:root,:root[data-theme]) .pt-item{background:var(--tile-bg)}
