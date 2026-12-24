@@ -49,9 +49,9 @@ function makeWorld({ online = true, netDelay = 0 } = {}) {
     stores,
   };
   const world = { online, netDelay, calls: [], routes: {}, caches, noCors: false };
-  const fetchFn = async r => {
+  const fetchFn = async (r, init) => {
     const url = typeof r === 'string' ? r : r.url;
-    world.calls.push({ url, mode: r.mode });
+    world.calls.push({ url, mode: r.mode, cache: init && init.cache });
     if (world.netDelay) await new Promise(res => setTimeout(res, world.netDelay));
     if (!world.online) throw new TypeError('Failed to fetch');
     if (world.noCors && r.mode === 'cors') throw new TypeError('CORS');
@@ -102,13 +102,13 @@ test('çevrimiçiyken uygulama sayfası SUNUCUDAN geliyor ve kopyası saklanıyo
   w.routes[APP + 'index.html'] = { body: 'v2' };
   const res = await w.fetchEvent(get(APP + 'index.html'));
   assert.strictEqual(res.body, 'v2');
-  const hit = await (await w.caches.open('coachos-app-v1')).match(APP + 'index.html');
+  const hit = await (await w.caches.open('coachos-app-v2')).match(APP + 'index.html');
   assert.strictEqual(hit.body, 'v2');
 });
 
 test('çevrimiçiyken ESKİ kopya asla yeni sürümün önüne geçmiyor', async () => {
   const w = makeWorld();
-  (await w.caches.open('coachos-app-v1')).put(APP + 'index.html', new Res('v1'));
+  (await w.caches.open('coachos-app-v2')).put(APP + 'index.html', new Res('v1'));
   w.routes[APP + 'index.html'] = { body: 'v2' };
   const res = await w.fetchEvent(get(APP + 'index.html'));
   assert.strictEqual(res.body, 'v2');
@@ -128,12 +128,31 @@ test('ağ yokken ve kopya da yokken hata, olduğu gibi yukarı çıkıyor', asyn
   await assert.rejects(() => w.fetchEvent(get(APP + 'index.html')), /Failed to fetch/);
 });
 
+test('sayfa sunucuya sorularak alınıyor; sorgulu adres AYNI kopyayı tazeliyor (eski kopya kalmıyor)', async () => {
+  const w = makeWorld();
+  w.routes[APP] = { body: 'v1' };
+  await w.fetchEvent(get(APP + '?source=pwa'));
+  assert.strictEqual(w.calls[0].cache, 'no-cache');
+  w.routes[APP] = { body: 'v2' };
+  await w.fetchEvent(get(APP));
+  assert.strictEqual((await (await w.caches.open('coachos-app-v2')).keys()).length, 1);
+  w.online = false;
+  assert.strictEqual((await w.fetchEvent(get(APP + '?source=pwa'))).body, 'v2');
+});
+
+test('sayfa 5 saniyeden yavaş gelse de eski kopya verilmiyor', async () => {
+  const w = makeWorld({ netDelay: 5500 });
+  await (await w.caches.open('coachos-app-v2')).put(APP, new Res('old'));
+  w.routes[APP] = { body: 'new' };
+  assert.strictEqual((await w.fetchEvent(get(APP))).body, 'new');
+}, 15000);
+
 test('ağ 5 saniyeden yavaşsa kopya veriliyor, kopya yoksa ağ bekleniyor', async () => {
   const w = makeWorld({ netDelay: 5200 });
-  const cache = await w.caches.open('coachos-app-v1');
-  await cache.put(APP + 'index.html', new Res('old'));
+  const cache = await w.caches.open('coachos-app-v2');
+  await cache.put(APP + 'logo.png', new Res('old'));
   const t0 = Date.now();
-  const res = await w.fetchEvent(get(APP + 'index.html'));
+  const res = await w.fetchEvent(get(APP + 'logo.png'));
   // fetchEvent waitUntil'i de bekliyor; yanıtın kendisi zaman aşımında dönmüş olmalı.
   assert.strictEqual(res.body, 'old');
   assert.ok(Date.now() - t0 >= 5000);
@@ -143,7 +162,7 @@ test('hata yanıtları (404/500) kopya olarak SAKLANMIYOR', async () => {
   const w = makeWorld();
   w.routes[APP + 'index.html'] = { body: 'oops', status: 500 };
   await w.fetchEvent(get(APP + 'index.html'));
-  const hit = await (await w.caches.open('coachos-app-v1')).match(APP + 'index.html');
+  const hit = await (await w.caches.open('coachos-app-v2')).match(APP + 'index.html');
   assert.strictEqual(hit, undefined);
 });
 
@@ -195,28 +214,28 @@ test('liste dışı CDN adresleri ve gstatic\'in firebasejs dışı yolları dok
 test('yazı tipi dosyaları (fonts/) uygulama kopyasına giriyor', async () => {
   const w = makeWorld();
   await w.fetchEvent(get(APP + 'fonts/Archivo.woff2'));
-  assert.ok(await (await w.caches.open('coachos-app-v1')).match(APP + 'fonts/Archivo.woff2'));
+  assert.ok(await (await w.caches.open('coachos-app-v2')).match(APP + 'fonts/Archivo.woff2'));
 });
 
 test('FMS bilgilendirme görselleri (fms/) uygulama kopyasına giriyor', async () => {
   const w = makeWorld();
   await w.fetchEvent(get(APP + 'fms/deep-squat.jpg'));
-  assert.ok(await (await w.caches.open('coachos-app-v1')).match(APP + 'fms/deep-squat.jpg'));
+  assert.ok(await (await w.caches.open('coachos-app-v2')).match(APP + 'fms/deep-squat.jpg'));
 });
 
 test('uyarı sayfası kendi kopyasına, uygulama ondan ayrı kopyaya gidiyor', async () => {
   const w = makeWorld();
   await w.fetchEvent(get(APP + 'alerts.html'));
-  assert.ok(await (await w.caches.open('coachos-alerts-v1')).match(APP + 'alerts.html'));
-  assert.strictEqual(w.caches.stores['coachos-app-v1'], undefined);
+  assert.ok(await (await w.caches.open('coachos-alerts-v2')).match(APP + 'alerts.html'));
+  assert.strictEqual(w.caches.stores['coachos-app-v2'], undefined);
 });
 
 test('activate: eski sürüm kopyaları siliniyor, güncel olanlar kalıyor', async () => {
   const w = makeWorld();
-  for (const n of ['coachos-alerts-v0', 'coachos-app-v0', 'coachos-app-v1', 'coachos-libs-v1', 'baska-uygulama']) await w.caches.open(n);
+  for (const n of ['coachos-alerts-v0', 'coachos-app-v0', 'coachos-app-v2', 'coachos-libs-v1', 'baska-uygulama']) await w.caches.open(n);
   let p; w.handlers.activate({ waitUntil: x => { p = x; } });
   await p;
-  assert.deepStrictEqual(Object.keys(w.caches.stores).sort(), ['baska-uygulama', 'coachos-app-v1', 'coachos-libs-v1']);
+  assert.deepStrictEqual(Object.keys(w.caches.stores).sort(), ['baska-uygulama', 'coachos-app-v2', 'coachos-libs-v1']);
 });
 
 const MEDIA_URL = 'https://firebasestorage.googleapis.com/v0/b/periodization-planner.firebasestorage.app/o/users%2Fu1%2Fphotos%2F1_ab.jpg?alt=media&token=t1';
@@ -290,7 +309,7 @@ test('çıkışta (clear-media mesajı) saklanan sporcu fotoğrafları siliniyor
   let p; w.handlers.message({ data: { coachos: 'clear-media' }, waitUntil: x => { p = x; } });
   await p;
   assert.strictEqual(w.caches.stores['coachos-media-v1'], undefined);
-  assert.ok(w.caches.stores['coachos-app-v1']);
+  assert.ok(w.caches.stores['coachos-app-v2']);
   w.handlers.message({ data: { baska: 1 }, waitUntil: () => { throw new Error('dokunmamalıydı'); } });   // başka mesajlar
 });
 
@@ -308,7 +327,7 @@ test('drop-media: bozuk kopya siliniyor ve sayfaya bildiriliyor; Storage dışı
   assert.strictEqual((await (await w.caches.open('coachos-media-v1')).keys()).length, 0);
   assert.deepStrictEqual(await ask(MEDIA_URL), { dropped: false });             // kopya yok: yeniden deneme yok
   assert.deepStrictEqual(await ask(APP + 'index.html'), { dropped: false });    // uygulama dosyası değil medya
-  assert.ok((await (await w.caches.open('coachos-app-v1')).keys()).length);
+  assert.ok((await (await w.caches.open('coachos-app-v2')).keys()).length);
   assert.deepStrictEqual(await ask('kotu adres'), { dropped: false });
 });
 

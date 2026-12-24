@@ -137,6 +137,7 @@ const POLAR_KINDS=[
   ['recharge',()=>'Nightly Recharge',()=>L('gece','nights')],
   ['exercises',()=>L('Antrenman','Training'),()=>L('kayıt','sessions')],
   ['activity',()=>L('Günlük aktivite','Daily activity'),()=>L('gün','days')],
+  ['hr',()=>L('Günlük nabız (RHR)','Daily heart rate (RHR)'),()=>L('gün','days')],
   ['cardioLoad',()=>L('Kardiyo yükü','Cardio load'),()=>L('gün','days')],
 ];
 function polarReportLines(rep){

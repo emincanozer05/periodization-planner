@@ -7,6 +7,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CoachOS — Periodization Planner</title>
 <meta name="theme-color" content="#0a0a0a">
+<!-- Sürüm denetimi. build.js bu değeri sayfanın özetiyle değiştirir ve aynısını version.json'a
+     yazar. Açılan sayfa sunucudakinden eskiyse (hangi önbellekten gelmiş olursa olsun) hemen,
+     sürüm başına BİR kez yenilenir; koç çalışmaya başladıysa ya da sekme uzun süredir açıksa
+     sayfa kendiliğinden yenilenmez, altta "Yenile" düğmesi çıkar. -->
+<meta name="coachos-build" content="dev">
+<script>
+(function(){
+  var me=document.querySelector('meta[name="coachos-build"]').content;
+  if(me==='dev'||!window.fetch)return;
+  var t0=Date.now(),last=0,touched=false,KEY='coachos_reloaded_for';
+  ['pointerdown','keydown'].forEach(function(t){addEventListener(t,function(){touched=true;},{once:true,capture:true});});
+  function bar(){
+    if(document.getElementById('new-ver')||!document.body)return;
+    var b=document.createElement('button');b.id='new-ver';b.type='button';
+    var en=false;try{en=localStorage.getItem('coachos_lang')==='en';}catch(e){}
+    b.textContent=en?'A new version is ready. Reload':'Yeni sürüm hazır. Yenile';
+    b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99999;padding:12px 18px;border:0;border-radius:0;background:#d4ff1a;color:#101114;font:600 14px system-ui;cursor:pointer';
+    b.onclick=function(){location.reload();};
+    document.body.appendChild(b);
+  }
+  function check(){
+    if(Date.now()-last<60000)return;last=Date.now();
+    fetch('version.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+      if(!j||!j.v||j.v===me)return;
+      var done=null;try{done=sessionStorage.getItem(KEY);}catch(e){done=j.v;}
+      if(done!==j.v&&!touched&&Date.now()-t0<10000){
+        try{sessionStorage.setItem(KEY,j.v);}catch(e){return bar();}
+        location.reload();
+      }else bar();
+    }).catch(function(){});
+  }
+  check();
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});
+})();
+</script>
 <!-- Yalnızca koyu tema (Studio): eskiden Ayarlar → Görünüm'de seçilmiş açık tema tercihi siliniyor. -->
 <script>(function(){try{localStorage.removeItem('coachos_theme');}catch(e){}document.documentElement.removeAttribute('data-theme');})();</script>
 <meta property="og:type" content="website">
@@ -12695,10 +12730,8 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
    KUTUCUKLAR — Takvim (ay görünümü) ve Kadro kartları, son stil katmanı
 
    Örnek: koyu zeminde birleşik, köşesiz kare hücreler (aralarında 2px'lik koyu çizgi).
-   Seanslı gün ilk seansının renginde dolu bir kart olur: üstte saat · süre ve ↗, ortada
-   seansın adı geniş ve kalın büyük harfle (Saira Expanded, fonts/, OFL), altında türü, ince
-   bir ayraç, sağ altta büyük gün numarası. Boş gün yalnız sağ altta gri numaradır. Üstte ay
-   şeridi (seçili ay limon). Üzerine gelince kutucuk komşularının üstüne doğru büyür.
+   Ay görünümünde gün zemini nötrdür; günün her seansı ayrı satırdır ve rengi yalnız soldaki
+   şerittedir. Gün numarası sağ altta büyük. Üstte ay şeridi (seçili ay limon).
 
    Kadro aynı dili konuşur: sporcu kartları birleşik, köşesiz kutucuklar; ad geniş büyük
    harfle, forma numarası sağ altta büyük. Üzerine gelince kart hafifçe büyüyüp mora döner.
@@ -12757,53 +12790,46 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
   aspect-ratio:1/.9;padding:12px 12px 11px;background:var(--tile-bg);color:var(--text);border-radius:0;cursor:pointer;overflow:hidden;
   transition:transform var(--tile-dur) var(--tile-ease),box-shadow var(--tile-dur) var(--tile-ease),background var(--tile-dur) var(--tile-ease)}
 :is(:root,:root[data-theme]) .mt-cell.wk:not(.has){background:var(--tile-bg-wk)}
-:is(:root,:root[data-theme]) .mt-cell.has{background:var(--tc);color:var(--ti)}
 :is(:root,:root[data-theme]) .mt-cell.out{opacity:.42}
 :is(:root,:root[data-theme]) .mt-cell:nth-child(7n+1){transform-origin:0 50%}
 :is(:root,:root[data-theme]) .mt-cell:nth-child(7n){transform-origin:100% 50%}
 
-:is(:root,:root[data-theme]) .mt-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:9px;
-  font-size:10.5px;font-weight:600;line-height:1}
-:is(:root,:root[data-theme]) .mt-when{display:inline-flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:is(:root,:root[data-theme]) .mt-when svg,.mt-arr{flex:none}
-:is(:root,:root[data-theme]) .mt-arr{transition:transform var(--tile-dur) var(--tile-ease)}
-:is(:root,:root[data-theme]) .mt-ti{font-size:14px;font-weight:800;line-height:1.1;letter-spacing:.005em;text-transform:uppercase;
-  overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-:is(:root,:root[data-theme]) .mt-sub{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:10.5px;font-weight:600;line-height:1.2;min-width:0;opacity:.9}
-:is(:root,:root[data-theme]) .mt-sub span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Günün seansları: satır başına bir seans, renk yalnız soldaki şeritte */
+:is(:root,:root[data-theme]) .mt-list{display:flex;flex-direction:column;gap:7px;min-width:0;margin-bottom:8px}
+:is(:root,:root[data-theme]) .mt-ses{min-width:0;padding:1px 0 1px 9px;border-left:4px solid var(--tc)}
+:is(:root,:root[data-theme]) .mt-ses:hover .mt-ti{text-decoration:underline;text-underline-offset:3px}
+:is(:root,:root[data-theme]) .mt-when{display:block;font-size:10.5px;font-weight:600;line-height:1.2;color:var(--tile-lbl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .mt-ti{margin-top:3px;font-size:12.5px;font-weight:800;line-height:1.12;letter-spacing:.005em;text-transform:uppercase;
+  overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+:is(:root,:root[data-theme]) .mt-list.n1 .mt-ti{font-size:14px;-webkit-line-clamp:3}
+:is(:root,:root[data-theme]) .mt-list.n3 .mt-ti{-webkit-line-clamp:1}
+:is(:root,:root[data-theme]) .mt-sub{margin-top:5px;font-size:10.5px;font-weight:600;line-height:1.2;min-width:0;color:var(--text2)}
+:is(:root,:root[data-theme]) .mt-sub span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(:root,:root[data-theme]) .mt-rest{font-size:10.5px;font-weight:700;color:var(--tile-lbl)}
 :is(:root,:root[data-theme]) .mt-bot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-width:0}
-:is(:root,:root[data-theme]) .mt-cell.has .mt-bot{border-top:1px solid color-mix(in srgb,currentColor 42%,transparent);padding-top:8px;margin-top:auto}
 :is(:root,:root[data-theme]) .mt-more{min-width:0;font-size:9.5px;font-weight:700;line-height:1.25;letter-spacing:.04em;text-transform:uppercase;
   color:var(--tile-lbl);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:2px}
-:is(:root,:root[data-theme]) .mt-cell.has .mt-more{color:inherit;opacity:.92}
 :is(:root,:root[data-theme]) .mt-d{flex:none;font-size:28px;font-weight:500;line-height:.85;letter-spacing:-.01em;color:var(--tile-num);
   font-variant-numeric:tabular-nums}
-:is(:root,:root[data-theme]) .mt-cell.has .mt-d{color:inherit;font-weight:600;font-size:30px}
 :is(:root,:root[data-theme]) .mt-cell.out .mt-d{color:var(--tile-num-dim)}
-:is(:root,:root[data-theme]) .mt-cell.has.out .mt-d{color:inherit}
-/* Bugün: numaranın altında kalın limon çizgi (renkli kartta kartın yazı renginde) */
+/* Bugün: numaranın altında kalın limon çizgi */
 :is(:root,:root[data-theme]) .mt-cell.today .mt-d{text-decoration:underline 3px var(--tile-lime);text-underline-offset:5px;color:var(--text)}
-:is(:root,:root[data-theme]) .mt-cell.has.today .mt-d{text-decoration-color:currentColor;color:inherit}
 /* Seçili gün: içten ince çerçeve */
 :is(:root,:root[data-theme]) .mt-cell.sel{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--text) 55%,transparent)}
-:is(:root,:root[data-theme]) .mt-cell.has.sel{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ti) 60%,transparent)}
 
 /* Üzerine gelince: kart komşularının üstüne doğru büyür */
 @media (hover:hover){
   :is(:root,:root[data-theme]) .mt-cell:hover{z-index:4;transform:scale(1.04);background:var(--tile-bg-h)}
-  :is(:root,:root[data-theme]) .mt-cell.has:hover{transform:scale(1.1);background:var(--tc);opacity:1;
-    box-shadow:0 22px 44px -14px rgba(0,0,0,.75)}
-  :is(:root,:root[data-theme]) .mt-cell.has:hover .mt-arr{transform:translate(2px,-2px)}
 }
 :is(:root,:root[data-theme]) .mt-cell:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
 
 @media (max-width:900px){
   :is(:root,:root[data-theme]) .mt-cell{aspect-ratio:auto;min-height:84px;padding:8px}
-  :is(:root,:root[data-theme]) .mt-top,:is(:root,:root[data-theme]) .mt-sub{display:none}
-  :is(:root,:root[data-theme]) .mt-ti{font-size:9.5px;-webkit-line-clamp:2}
+  :is(:root,:root[data-theme]) :is(.mt-when,.mt-sub){display:none}
+  :is(:root,:root[data-theme]) .mt-list{gap:4px;margin-bottom:4px}
+  :is(:root,:root[data-theme]) .mt-ses{padding-left:5px;border-left-width:3px}
+  :is(:root,:root[data-theme]) :is(.mt-ti,.mt-list.n1 .mt-ti){margin-top:0;display:block;font-size:9px;font-stretch:100%;white-space:nowrap}
   :is(:root,:root[data-theme]) .mt-d{font-size:18px}
-  :is(:root,:root[data-theme]) .mt-cell.has .mt-d{font-size:18px}
-  :is(:root,:root[data-theme]) .mt-cell.has .mt-bot{border-top:0;padding-top:4px}
   :is(:root,:root[data-theme]) .mt-more{display:none}
   :is(:root,:root[data-theme]) .mt-dows>div{padding:0 6px;font-size:11px}
   :is(:root,:root[data-theme]) .mt-months{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -13147,11 +13173,11 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 
 /* ═════════════ AZ HAREKET ═════════════ */
 @media (prefers-reduced-motion:reduce){
-  :is(:root,:root[data-theme]) :is(.mt-cell,.rt,.wt,.mt-arr,.rt-arr){transition:background .01s,color .01s}
-  :is(:root,:root[data-theme]) :is(.mt-cell,.mt-cell.has,.rt,.wt,.lb-rpe-cell,.ex-card,.iv-card):hover{transform:none}
+  :is(:root,:root[data-theme]) :is(.mt-cell,.rt,.wt,.rt-arr){transition:background .01s,color .01s}
+  :is(:root,:root[data-theme]) :is(.mt-cell,.rt,.wt,.lb-rpe-cell,.ex-card,.iv-card):hover{transform:none}
   :is(:root,:root[data-theme]) .tdx-t:hover:not(:disabled){transform:none}
   :is(:root,:root[data-theme]) :is(.wt.wt-new,.wt.wt-new>*){animation:none}
-  :is(:root,:root[data-theme]) :is(.mt-arr,.rt-arr){transform:none!important}
+  :is(:root,:root[data-theme]) .rt-arr{transform:none!important}
 }
 
 /* Sporcu sekmeleri, kişisel takvim, gelişim raporu ve takım Wellness ekranı.
@@ -13292,13 +13318,13 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
   .sp-tabs,.sp-cur,.sp-wk,.sp-sel,.sp-box,.sp .pm-grid button,.sp .pm-phases button,
   .cmp-row,.cmp-f input,.cmp-f select,.cmc-nav,.cmc-cell,.cmc-ev,.cmc-add,.cmp-panel .pm-month,
   .calw-stats,.cws,.cws-ic,.pg-card,.pg-blank,.pg-tplc,.pg-fc,.pg-head,.pg-search,
-  .ck-hstat,.ck-link,.ck-copy,.ck-ico,.ck-kpi,.ck-page .ckc-card,.ck-page .ckc-go,.ck-sq,.ck-today,
+  .ck-hstat,.ck-link,.ck-copy,.ck-ico,.ck-kpi,.ck-sq,.ck-today,
   .ex-toolbar .ex-search,.ex-cat-dd,.ex-category){border-radius:0!important}
 :is(:root,:root[data-theme]) :is(.sp-grid,.sp .pm-grid,.sp .pm-phases,.cmp-list,.cmc-grid,.cmp-panel .pm-months,
-  .calw-stats,.pg-start-g,.pg-filt,.ck-page .ph-acts,.ck-links,.ck-kpis,.ck-page .ckc-grid){
+  .calw-stats,.pg-start-g,.pg-filt,.ck-page .ph-acts,.ck-links,.ck-kpis){
   gap:var(--tile-gap)}
 :is(:root,:root[data-theme]) .calw-stats{background:none;box-shadow:none;border:0;padding:0}
-:is(:root,:root[data-theme]) :is(.calw-stats>.cws,.cmp-list .cmp-row,.ck-hstat,.ck-link,.ck-kpi,.ck-page .ckc-card){
+:is(:root,:root[data-theme]) :is(.calw-stats>.cws,.cmp-list .cmp-row,.ck-hstat,.ck-link,.ck-kpi){
   background:var(--tile-bg);border:0;box-shadow:none}
 :is(:root,:root[data-theme]) :is(.cws-v,.ck-kpi-v,.pg-card-n,.cmc-dnum,.sp-wk-id b){
   font-family:var(--f-wide);font-weight:750}
@@ -13324,6 +13350,40 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 :is(:root,:root[data-theme]) .cmc-cell:not(.out){background:var(--tile-bg);border:0}
 :is(:root,:root[data-theme]) .cmc-cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
 
+/* Check-in · Günün Özeti: oyuncu listesi (`ckl-*`), satır başına bir sporcu */
+.ckl{container:ckl / inline-size;display:grid;gap:var(--tile-gap);margin-top:16px}
+.ckl-r{display:grid;grid-template-columns:36px minmax(120px,1.6fr) minmax(70px,.7fr) minmax(56px,.5fr) minmax(150px,1fr) 104px 32px;
+  gap:14px;align-items:center;min-height:52px;padding:7px 12px;background:var(--tile-bg);font-size:13px;font-variant-numeric:tabular-nums}
+.ckl-r:not(.hd):hover{background:var(--tile-bg-h)}
+.ckl-r.hd{min-height:0;padding-block:9px;background:var(--tile-bg-wk);color:var(--tile-lbl);font-size:11.5px;font-weight:600}
+:is(:root,:root[data-theme]) .ckl-av{display:grid;place-items:center;width:36px;height:36px;overflow:hidden;border-radius:0;background:var(--tile-line);color:var(--text2);font-size:12px;font-weight:700}
+:is(:root,:root[data-theme]) .ckl-av img{display:block;width:100%!important;height:100%!important;max-width:none;object-fit:cover;object-position:50% 30%;border-radius:0}
+.ckl-id{min-width:0}
+.ckl-id :is(b,span){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ckl-id b{font-size:14px;font-weight:600;color:var(--text)}
+.ckl-id span{margin-top:2px;font-size:12px;color:var(--muted)}
+.ckl-au{font-weight:600;color:var(--text)}
+.ckl-t{color:var(--muted)}
+.ckl-miss{color:var(--orange);font-weight:500}
+.ckl-w{display:flex;align-items:center;gap:10px}
+.ckl-w b{min-width:22px;font-weight:600;color:var(--text)}
+.ckl-w span{display:flex;gap:var(--tile-gap)}
+.ckl-w i{width:16px;height:10px;background:var(--tile-line)}
+:is(:root,:root[data-theme]) .ckl-r button{appearance:none;display:flex;align-items:center;justify-content:center;gap:7px;height:32px;margin:0;padding:0;border:0;border-radius:0;
+  background:transparent;color:var(--tile-lbl);font:500 12px/1 inherit;font-family:inherit;cursor:pointer}
+:is(:root,:root[data-theme]) .ckl-r button.has{background:var(--tile-line);color:var(--text);font-weight:600}
+:is(:root,:root[data-theme]) .ckl-r button:hover{background:var(--tile-lime);color:#101114}
+.ckl-r button:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+@container ckl (max-width:700px){
+  .ckl-r.hd{display:none}
+  .ckl-r{grid-template-columns:36px minmax(0,1fr) auto 32px;gap:8px 10px;padding:10px}
+  .ckl-r :is(.ckl-jr){grid-area:1/3;padding:0 10px}
+  .ckl-r .ckl-mn{grid-area:1/4}
+  .ckl-au{grid-area:2/2}
+  .ckl-t{display:none}
+  .ckl-w{grid-area:2/3/auto/span 2;justify-content:flex-end}
+}
+
 /* Hareket kategorileri */
 @font-face{font-family:'Archivo';font-weight:800;font-style:italic;font-display:swap;
   src:url('fonts/Archivo-ExtraBoldItalic.ttf') format('truetype')}
@@ -13345,14 +13405,13 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 .ex-library .ex-search:focus-within,.ex-library .ex-category:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
 .ex-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--tile-gap)}
 .ex-category{isolation:isolate;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:start;
-  justify-content:space-between;text-align:left;min-height:clamp(138px,10.7cqi,182px);gap:18px;
-  padding:clamp(15px,1.4cqi,24px);border:0;cursor:pointer;color:var(--text);font-family:inherit;
+  justify-content:space-between;text-align:left;min-height:84px;gap:12px;
+  padding:14px 16px;border:0;cursor:pointer;color:var(--text);font-family:inherit;
   background:var(--tile-bg);transform-origin:center}
 :is(:root,:root[data-theme]) .ex-library .ex-categories .ex-category b{
   font-family:Archivo,sans-serif!important;font-weight:800;font-style:italic!important;
-  font-size:clamp(19px,1.65cqi,27px);line-height:1.08;letter-spacing:-.025em;max-width:85%;text-wrap:balance}
-.ex-category span{display:flex;align-items:baseline;gap:7px;color:var(--tile-lbl);font-size:13px}
-.ex-category strong{color:var(--text);font:700 clamp(23px,2cqi,32px)/1 var(--f-wide);letter-spacing:-.04em}
+  font-size:clamp(17px,1.4cqi,21px);line-height:1.08;letter-spacing:-.025em;max-width:85%;text-wrap:balance}
+.ex-category span,.ex-category strong{color:var(--tile-lbl);font-size:12px;font-weight:400;line-height:1.2}
 .ex-open{position:absolute;right:16px;top:16px;color:var(--tile-lbl)}
 .ex-category:is(:hover,:focus-visible){z-index:2;background:var(--tile-lime);color:#0b0b0c;box-shadow:0 6px 22px #0005}
 .ex-category:is(:hover,:focus-visible) :is(b,span,strong,.ex-open){color:#0b0b0c}
@@ -13374,9 +13433,8 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
   .ex-lib-actions{width:100%;gap:var(--tile-gap)}
   .ex-lib-actions .ex-create{flex:1}
   .ex-library .ex-toolbar{margin-bottom:10px}
-  .ex-category{padding:12px;min-height:132px}
+  .ex-category{padding:12px;min-height:76px}
   :is(:root,:root[data-theme]) .ex-library .ex-categories .ex-category b{font-size:clamp(16px,4.8cqi,19px);max-width:86%;overflow-wrap:anywhere}
-  .ex-category span{flex-direction:column;gap:3px;font-size:11px}
   .ex-open{right:8px;top:12px;width:12px;height:12px}
 }
 @media(max-width:560px){
@@ -25802,8 +25860,8 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         return(<button key={o} role="tab" aria-selected={on} className={on?'on':''} onClick={()=>setMonthRef(m)}>
           {L(MN_TR[m.getMonth()],MN_EN[m.getMonth()])} {m.getFullYear()}</button>);})}
     </div>
-    {/* Ayın günleri birleşik, köşesiz kutucuklar: seanslı gün ilk seansının renginde dolu bir
-        kart, boş gün yalnız sağ altta büyük gün numarası. Üzerine gelince kutucuk öne çıkar. */}
+    {/* Ayın günleri birleşik, köşesiz kutucuklar. Zemin her günde aynı nötr ton; günün HER seansı
+        kendi satırında, rengi yalnız solundaki şeritte. Üçten fazlası "+n seans" olur. */}
     <div className="mt-dows">{DN.map((d,i)=><div key={d} className={i>=5?'wk':''}>{dnL(i)}</div>)}</div>
     <div className="mt-grid">
       {monthCells.map((c,i)=>{
@@ -25812,30 +25870,27 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         const au=ss.reduce((t,s)=>t+(Number(s.au)||(s.sRPE!==''&&s.sRPE!=null?Number(s.sRPE)*Number(s.duration||0):0)),0);
         const mAvg=teamMode?teamDayAvgAU(athletes,k):null;
         const s0=ss[0];
-        const col=s0?(sesCardColor(s0)||MT_TILE_DEF):null;
-        const sub=s0?(sesKindLine(s0)||sesGoalLine(s0)):'';
+        const shown=ss.length>3?ss.slice(0,2):ss;
         const auTxt=au>0?`${Math.round(au)} AU`:(mAvg&&mAvg.avg>0?`ø ${Math.round(mAvg.avg)} AU`:'');
         const tip=ss.length?ss.map(s=>`${s.time?s.time+' · ':''}${s.name||L('Seans','Session')}`).join('\n')+(auTxt?'\n'+auTxt:''):L('Planla','Plan');
         const cls=`mt-cell${c.out?' out':''}${isSel?' sel':''}${isToday?' today':''}${i%7>=5?' wk':''}${s0?' has':''}`;
-        return(<div key={k+'-'+i} className={cls} onClick={()=>pickMonth(k)} title={tip}
-          style={s0?{'--tc':col,'--ti':mtInk(col)}:undefined}
-          onContextMenu={canEdit&&s0?(e=>openColorMenu(e,k,s0)):undefined}>
-          {s0?<>
-            <div className="mt-top">
-              <span className="mt-when"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                {s0.time||L('Saat yok','No time')}{!isMatchSes(s0)&&Number(s0.duration)>0?` · ${Number(s0.duration)} ${L('dk','min')}`:''}</span>
-              <svg className="mt-arr" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
-            </div>
-            <div className="mt-ti">{s0.name||L('Seans','Session')}</div>
-            {sub&&<div className="mt-sub"><span>{sub}</span></div>}
-            <div className="mt-bot">
-              <span className="mt-more">{ss.length>1?L(`+${ss.length-1} diğer seans`,`+${ss.length-1} other ${ss.length>2?'sessions':'session'}`):auTxt}</span>
-              <span className="mt-d">{d.getDate()}</span>
-            </div>
-          </>:<div className="mt-bot">
+        return(<div key={k+'-'+i} className={cls} onClick={()=>pickMonth(k)} title={tip}>
+          {s0&&<div className={'mt-list n'+shown.length}>
+            {shown.map(s=>{
+              const sub=ss.length===1?(sesKindLine(s)||sesGoalLine(s)):'';
+              return(<div key={s.id} className="mt-ses" style={{'--tc':sesCardColor(s)||MT_TILE_DEF}}
+                onClick={e=>{e.stopPropagation();pickMonth(k);if(canEdit)openWin(k,s.id);}}
+                onContextMenu={canEdit?(e=>openColorMenu(e,k,s)):undefined}>
+                <span className="mt-when">{s.time||L('Saat yok','No time')}{!isMatchSes(s)&&Number(s.duration)>0?` · ${Number(s.duration)} ${L('dk','min')}`:''}</span>
+                <div className="mt-ti">{s.name||L('Seans','Session')}</div>
+                {sub&&<div className="mt-sub"><span>{sub}</span></div>}
+              </div>);})}
+            {ss.length>shown.length&&<div className="mt-rest">{L(`+${ss.length-shown.length} seans`,`+${ss.length-shown.length} sessions`)}</div>}
+          </div>}
+          <div className="mt-bot">
             <span className="mt-more">{auTxt}</span>
             <span className="mt-d">{d.getDate()}</span>
-          </div>}
+          </div>
         </div>);
       })}
     </div>
@@ -42323,6 +42378,7 @@ const POLAR_KINDS=[
   ['recharge',()=>'Nightly Recharge',()=>L('gece','nights')],
   ['exercises',()=>L('Antrenman','Training'),()=>L('kayıt','sessions')],
   ['activity',()=>L('Günlük aktivite','Daily activity'),()=>L('gün','days')],
+  ['hr',()=>L('Günlük nabız (RHR)','Daily heart rate (RHR)'),()=>L('gün','days')],
   ['cardioLoad',()=>L('Kardiyo yükü','Cardio load'),()=>L('gün','days')],
 ];
 function polarReportLines(rep){
@@ -62691,43 +62747,36 @@ function CheckinPanel({data,setData,team,sync}){
         </div>
       </div>
 
-      {/* Sporcu kartları: kim ne doldurdu, bir bakışta. Sağ üstteki ok, sporcunun o gün
-          (ve önceki günlerde) Antrenman Günlüğü'ne yazdıklarını açar. */}
-      {nA>0&&<div className="ckc-grid">
+      {/* Oyuncu listesi: kim ne doldurdu, satır satır karşılaştırılır. "Günlük" düğmesi sporcunun
+          o gün (ve önceki günlerde) Antrenman Günlüğü'ne yazdıklarını açar. */}
+      {nA>0&&<div className="ckl" role="table" aria-label={L('Oyuncu listesi','Player list')}>
+        <div className="ckl-r hd" role="row">
+          <span/>
+          {[L('Oyuncu','Player'),L('İçsel Yük','Internal Load'),L('Saat','Time'),'Wellness',L('Sporcu günlüğü','Diary')].map(h=>
+            <span key={h} role="columnheader">{h}</span>)}
+          <span/>
+        </div>
         {rows.map(({a,srpe,well})=>{
-          const last=hhmm(lastAt(srpe,well));
           const hasJ=!!(srpe&&srpeHasJournal(srpe));
           const r=well&&well.readiness!=null&&isFinite(Number(well.readiness))?Number(well.readiness):null;
           const lit=r!=null?Math.min(5,Math.max(0,Math.round(r))):0;
           const sub=[a.number?`#${a.number}`:'',posOf(a.position)].filter(Boolean).join(' · ');
           const ini=(a.name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
-          return<div key={a.id} className={'ckc'+(srpe||well?'':' none')}>
-            <div className="ckc-card">
-              <span className="ckc-av">{a.photo&&hasMedia(a.photo)?<img src={mediaSrc(a.photo)} alt="" loading="lazy"/>:ini}</span>
-              <div className="ckc-id">
-                <b>{a.name}</b>
-                <span>{sub||(last?L(`Son güncelleme ${last}`,`Last update ${last}`):L('Bugün form gelmedi','No form today'))}</span>
-              </div>
-              <div className="ckc-cols">
-                <div className="ckc-col">
-                  <span className="ckc-k">{L('İçsel Yük','Internal Load')}</span>
-                  <div className="ckc-pills">{srpe?<>
-                      <i>{srpe.totalLoad?`${srpe.totalLoad} AU`:L('Geldi','In')}</i>
-                      {hhmm(srpe.submittedAt)&&<i>{hhmm(srpe.submittedAt)}</i>}
-                    </>:<i className="miss">{L('Doldurmadı','Not submitted')}</i>}</div>
-                </div>
-                <div className="ckc-col">
-                  <span className="ckc-k">{r!=null&&<em style={{background:score5Color(r)}}/>}Wellness{r!=null?` ${fmtWell(r)}`:''}</span>
-                  {well?<div className="ckc-dots" title={r!=null?`Readiness ${fmtWell(r)} / 5`:''}
-                      aria-label={r!=null?`Readiness ${fmtWell(r)} / 5`:L('Wellness geldi','Wellness in')}>
-                      {[1,2,3,4,5].map(n=><i key={n} style={n<=lit?{background:SCORE5_COLORS[n-1]}:undefined}/>)}</div>
-                    :<div className="ckc-pills"><i className="miss">{L('Doldurmadı','Not submitted')}</i></div>}
-                </div>
-              </div>
-              <button type="button" className="ckc-more" aria-label={L('Seçenekler','Options')}
-                onClick={e=>openMenu(e,a)}><CkIcon n="dots" s={15}/></button>
-            </div>
-            <JournalArrow name={a.name} has={hasJ} onClick={()=>setJr(a.id)}/>
+          const miss=<span className="ckl-miss">{L('Doldurmadı','Not submitted')}</span>;
+          return<div key={a.id} className="ckl-r" role="row">
+            <span className="ckl-av">{a.photo&&hasMedia(a.photo)?<img src={mediaSrc(a.photo)} alt="" loading="lazy"/>:ini}</span>
+            <div className="ckl-id" role="cell"><b title={a.name}>{a.name}</b>{sub&&<span>{sub}</span>}</div>
+            <div className="ckl-au" role="cell">{srpe?(srpe.totalLoad?`${srpe.totalLoad} AU`:L('Geldi','In')):miss}</div>
+            <div className="ckl-t" role="cell">{hhmm(lastAt(srpe,well))||'—'}</div>
+            <div className="ckl-w" role="cell">{!well?miss:r==null?L('Geldi','In'):<>
+              <b>{fmtWell(r)}</b>
+              <span aria-hidden="true">{[1,2,3,4,5].map(n=><i key={n} style={n<=lit?{background:SCORE5_COLORS[n-1]}:undefined}/>)}</span></>}</div>
+            <button type="button" className={'ckl-jr'+(hasJ?' has':'')} onClick={()=>setJr(a.id)}
+              aria-label={L(`${a.name}: antrenman günlüğünü aç`,`${a.name}: open training journal`)}
+              title={hasJ?L('Antrenman günlüğü','Training journal'):L('Bu gün günlük yazmadı — öncekileri gör','No journal this day — see earlier entries')}>
+              {hasJ?L('Oku','Read'):L('Yazmadı','None')}</button>
+            <button type="button" className="ckl-mn" aria-label={L(`${a.name}: seçenekler`,`${a.name}: options`)}
+              onClick={e=>openMenu(e,a)}><CkIcon n="dots" s={15}/></button>
           </div>;
         })}
       </div>}

@@ -123,7 +123,7 @@ self.addEventListener('notificationclick', event => {
 
    1) Uyarı sayfası (alerts.html ve süsleri): ÖNCE AĞ, ağ yoksa kopya.
    2) Koç uygulaması (index.html, travel.html, simgeler, yazı tipleri, push-config,
-      pain-body): ÖNCE AĞ; kopya varsa ve ağ APP_TIMEOUT_MS içinde yanıt vermezse
+      pain-body): ÖNCE AĞ; kopya varsa ve ağ APP_TIMEOUT_MS (sayfada PAGE_TIMEOUT_MS) içinde yanıt vermezse
       kopya verilir (ağ isteği arkada sürüp kopyayı tazeliyor). Kopya yoksa ağ
       beklenir.
    3) Kütüphaneler (React, Chart.js, Firebase SDK, yazı tipi dosyaları — yalnızca
@@ -141,12 +141,13 @@ self.addEventListener('notificationclick', event => {
       açılışta aynı bozuk kopya veriliyordu). Bu yüzden sayfa, çizilemeyen her Storage
       görseli için `drop-media` yolluyor: kopya siliniyor ve görsel bir kez ağdan yeniden
       isteniyor. */
-const SHELL = 'coachos-alerts-v1';
-const APP = 'coachos-app-v1';
+const SHELL = 'coachos-alerts-v2';
+const APP = 'coachos-app-v2';
 const LIBS = 'coachos-libs-v1';
 const MEDIA = 'coachos-media-v1';
 const MEDIA_MAX = 150;
 const APP_TIMEOUT_MS = 5000;
+const PAGE_TIMEOUT_MS = 15000;   // sayfanın kendisi (index.html): eski sürüm göstermektense biraz daha bekle
 
 const SHELL_FILES = ['alerts.html', 'alerts.webmanifest', 'logo-wordmark.png',
                      'logo-mark.png', 'icon-192.png', 'icon-512.png'];
@@ -190,10 +191,24 @@ function keep(cache, req, res) {
   return res;
 }
 
+/* Sayfanın kendisi (kök adres ya da .html). İki ek kural, ikisi de "site önce eski sürümde
+   açılıyor, yenileyince düzeliyor" hatası için:
+     - Kopyanın anahtarı adresin SORGUSUZ hâli. Eskiden her `?…` ayrı kopya oluyor ve
+       `ignoreSearch` bunların EN ESKİSİNİ bulup veriyordu; o kopya hiç tazelenmiyordu.
+     - Ağ isteği `no-cache`: tarayıcı kapanan bir sekmeyi geri açarken sayfayı HTTP
+       önbelleğinden sunucuya sormadan veriyor. `no-cache` her seferinde sunucuya
+       sordurur (değişmediyse 304, yeniden indirme yok). */
+function isPage(url) {
+  const r = relPath(url);
+  return r !== null && (r === '' || r.endsWith('.html'));
+}
+
 async function networkFirst(event, req, cacheName, timeoutMs) {
   const cache = await caches.open(cacheName);
-  const net = fetch(req).then(res => keep(cache, req, res));
-  const hit = await cache.match(req, { ignoreSearch: true });
+  const url = new URL(req.url), page = isPage(url);
+  const key = page ? url.origin + url.pathname : req;
+  const net = (page ? fetch(req, { cache: 'no-cache' }) : fetch(req)).then(res => keep(cache, key, res));
+  const hit = await cache.match(key, { ignoreSearch: true });
   if (!hit) return net;                          // emniyet kemeri yok: ağın sonucu ne ise o
   if (!timeoutMs) return net.catch(() => hit);
   event.waitUntil(net.catch(() => {}));          // zaman aşımı kazansa da tazeleme bitsin
@@ -248,7 +263,7 @@ self.addEventListener('fetch', event => {
   if (isShell(url)) {
     event.respondWith(networkFirst(event, req, SHELL, 0));
   } else if (isApp(url)) {
-    event.respondWith(networkFirst(event, req, APP, APP_TIMEOUT_MS));
+    event.respondWith(networkFirst(event, req, APP, isPage(url) ? PAGE_TIMEOUT_MS : APP_TIMEOUT_MS));
   } else if (isLib(url)) {
     event.respondWith(libFirst(event, req));
   } else if (isMedia(url)) {

@@ -19,6 +19,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const babel = require('@babel/standalone');
 
 const ROOT = __dirname;
@@ -114,7 +115,17 @@ copyTree(ROOT, '');
 
 (async () => {
   for (const file of PAGES) {
-    const { out, before, compiled, minified } = await compilePage(file);
+    const page = await compilePage(file);
+    const { before, compiled, minified } = page;
+    let { out } = page;
+    /* Sürüm damgası (src/00-head.html'deki sürüm denetimi): sayfanın içeriğinin özeti. */
+    if (file === 'index.html') {
+      const tag = '<meta name="coachos-build" content="dev">';
+      if (!out.includes(tag)) throw new Error('index.html: coachos-build etiketi yok');
+      const v = crypto.createHash('sha256').update(out).digest('hex').slice(0, 16);
+      out = out.replace(tag, tag.replace('dev', v));
+      fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ v }));
+    }
     fs.writeFileSync(path.join(OUT, file), out);
     const kb = n => (n / 1024).toFixed(0) + ' KB';
     console.log(`  ok   ${file}  ${kb(before)} -> ${kb(out.length)}  (betik: derlenmiş ${kb(compiled)}, küçültülmüş ${kb(minified)})`);

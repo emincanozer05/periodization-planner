@@ -7,6 +7,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CoachOS — Periodization Planner</title>
 <meta name="theme-color" content="#0a0a0a">
+<!-- Sürüm denetimi. build.js bu değeri sayfanın özetiyle değiştirir ve aynısını version.json'a
+     yazar. Açılan sayfa sunucudakinden eskiyse (hangi önbellekten gelmiş olursa olsun) hemen,
+     sürüm başına BİR kez yenilenir; koç çalışmaya başladıysa ya da sekme uzun süredir açıksa
+     sayfa kendiliğinden yenilenmez, altta "Yenile" düğmesi çıkar. -->
+<meta name="coachos-build" content="dev">
+<script>
+(function(){
+  var me=document.querySelector('meta[name="coachos-build"]').content;
+  if(me==='dev'||!window.fetch)return;
+  var t0=Date.now(),last=0,touched=false,KEY='coachos_reloaded_for';
+  ['pointerdown','keydown'].forEach(function(t){addEventListener(t,function(){touched=true;},{once:true,capture:true});});
+  function bar(){
+    if(document.getElementById('new-ver')||!document.body)return;
+    var b=document.createElement('button');b.id='new-ver';b.type='button';
+    var en=false;try{en=localStorage.getItem('coachos_lang')==='en';}catch(e){}
+    b.textContent=en?'A new version is ready. Reload':'Yeni sürüm hazır. Yenile';
+    b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99999;padding:12px 18px;border:0;border-radius:0;background:#d4ff1a;color:#101114;font:600 14px system-ui;cursor:pointer';
+    b.onclick=function(){location.reload();};
+    document.body.appendChild(b);
+  }
+  function check(){
+    if(Date.now()-last<60000)return;last=Date.now();
+    fetch('version.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+      if(!j||!j.v||j.v===me)return;
+      var done=null;try{done=sessionStorage.getItem(KEY);}catch(e){done=j.v;}
+      if(done!==j.v&&!touched&&Date.now()-t0<10000){
+        try{sessionStorage.setItem(KEY,j.v);}catch(e){return bar();}
+        location.reload();
+      }else bar();
+    }).catch(function(){});
+  }
+  check();
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});
+})();
+</script>
 <!-- Yalnızca koyu tema (Studio): eskiden Ayarlar → Görünüm'de seçilmiş açık tema tercihi siliniyor. -->
 <script>(function(){try{localStorage.removeItem('coachos_theme');}catch(e){}document.documentElement.removeAttribute('data-theme');})();</script>
 <meta property="og:type" content="website">

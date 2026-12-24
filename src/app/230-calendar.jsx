@@ -943,8 +943,8 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         return(<button key={o} role="tab" aria-selected={on} className={on?'on':''} onClick={()=>setMonthRef(m)}>
           {L(MN_TR[m.getMonth()],MN_EN[m.getMonth()])} {m.getFullYear()}</button>);})}
     </div>
-    {/* Ayın günleri birleşik, köşesiz kutucuklar: seanslı gün ilk seansının renginde dolu bir
-        kart, boş gün yalnız sağ altta büyük gün numarası. Üzerine gelince kutucuk öne çıkar. */}
+    {/* Ayın günleri birleşik, köşesiz kutucuklar. Zemin her günde aynı nötr ton; günün HER seansı
+        kendi satırında, rengi yalnız solundaki şeritte. Üçten fazlası "+n seans" olur. */}
     <div className="mt-dows">{DN.map((d,i)=><div key={d} className={i>=5?'wk':''}>{dnL(i)}</div>)}</div>
     <div className="mt-grid">
       {monthCells.map((c,i)=>{
@@ -953,30 +953,27 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         const au=ss.reduce((t,s)=>t+(Number(s.au)||(s.sRPE!==''&&s.sRPE!=null?Number(s.sRPE)*Number(s.duration||0):0)),0);
         const mAvg=teamMode?teamDayAvgAU(athletes,k):null;
         const s0=ss[0];
-        const col=s0?(sesCardColor(s0)||MT_TILE_DEF):null;
-        const sub=s0?(sesKindLine(s0)||sesGoalLine(s0)):'';
+        const shown=ss.length>3?ss.slice(0,2):ss;
         const auTxt=au>0?`${Math.round(au)} AU`:(mAvg&&mAvg.avg>0?`ø ${Math.round(mAvg.avg)} AU`:'');
         const tip=ss.length?ss.map(s=>`${s.time?s.time+' · ':''}${s.name||L('Seans','Session')}`).join('\n')+(auTxt?'\n'+auTxt:''):L('Planla','Plan');
         const cls=`mt-cell${c.out?' out':''}${isSel?' sel':''}${isToday?' today':''}${i%7>=5?' wk':''}${s0?' has':''}`;
-        return(<div key={k+'-'+i} className={cls} onClick={()=>pickMonth(k)} title={tip}
-          style={s0?{'--tc':col,'--ti':mtInk(col)}:undefined}
-          onContextMenu={canEdit&&s0?(e=>openColorMenu(e,k,s0)):undefined}>
-          {s0?<>
-            <div className="mt-top">
-              <span className="mt-when"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                {s0.time||L('Saat yok','No time')}{!isMatchSes(s0)&&Number(s0.duration)>0?` · ${Number(s0.duration)} ${L('dk','min')}`:''}</span>
-              <svg className="mt-arr" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
-            </div>
-            <div className="mt-ti">{s0.name||L('Seans','Session')}</div>
-            {sub&&<div className="mt-sub"><span>{sub}</span></div>}
-            <div className="mt-bot">
-              <span className="mt-more">{ss.length>1?L(`+${ss.length-1} diğer seans`,`+${ss.length-1} other ${ss.length>2?'sessions':'session'}`):auTxt}</span>
-              <span className="mt-d">{d.getDate()}</span>
-            </div>
-          </>:<div className="mt-bot">
+        return(<div key={k+'-'+i} className={cls} onClick={()=>pickMonth(k)} title={tip}>
+          {s0&&<div className={'mt-list n'+shown.length}>
+            {shown.map(s=>{
+              const sub=ss.length===1?(sesKindLine(s)||sesGoalLine(s)):'';
+              return(<div key={s.id} className="mt-ses" style={{'--tc':sesCardColor(s)||MT_TILE_DEF}}
+                onClick={e=>{e.stopPropagation();pickMonth(k);if(canEdit)openWin(k,s.id);}}
+                onContextMenu={canEdit?(e=>openColorMenu(e,k,s)):undefined}>
+                <span className="mt-when">{s.time||L('Saat yok','No time')}{!isMatchSes(s)&&Number(s.duration)>0?` · ${Number(s.duration)} ${L('dk','min')}`:''}</span>
+                <div className="mt-ti">{s.name||L('Seans','Session')}</div>
+                {sub&&<div className="mt-sub"><span>{sub}</span></div>}
+              </div>);})}
+            {ss.length>shown.length&&<div className="mt-rest">{L(`+${ss.length-shown.length} seans`,`+${ss.length-shown.length} sessions`)}</div>}
+          </div>}
+          <div className="mt-bot">
             <span className="mt-more">{auTxt}</span>
             <span className="mt-d">{d.getDate()}</span>
-          </div>}
+          </div>
         </div>);
       })}
     </div>

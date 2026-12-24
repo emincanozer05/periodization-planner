@@ -199,7 +199,14 @@ async function syncContinuousHr(ctx) {
     const norm = N.hrDaily(raw);
     if (!norm.date || !norm.samples) continue;
     norms.push(norm);
-    docs.push(docFor(ctx, 'hr', raw, norm, norm.date));
+    /* Ham örnekler SAKLANMIYOR: saat bütün gün takılıyken günde ~20.000 örnek geliyor ve
+       doküman Firestore'un sınırlarına (1 MiB, 40.000 dizin girdisi) çarpıyordu. Tek bir
+       böyle gün bütün partiyi INVALID_ARGUMENT (kod 3) ile düşürüyor, sporcunun RHR'si
+       haftalarca hiç yazılmıyordu. Özet (hash) yine tam kayıttan. */
+    const doc = docFor(ctx, 'hr', raw, norm, norm.date);
+    doc.data.raw = Object.assign({}, raw);
+    delete doc.data.raw.heart_rate_samples;
+    docs.push(doc);
   }
   const w = await writeChanged(ctx.db, DATA_COL.hr, docs);
   const out = { status: 'ok', count: docs.length, written: w.written, missing: missingSummary(norms) };
@@ -428,6 +435,9 @@ async function syncLink(deps, { coachUid, athleteId, manual }) {
   }
 
   const kinds = Object.keys(report);
+  /* Rapor `merge` ile yazılıyor: başarılı adımda `code` açıkça silinmezse önceki senkronun
+     hata kodu ("ok" ama RATE_LIMITED) raporda kalıyordu. */
+  for (const k of kinds) if (report[k].code == null) report[k].code = null;
   const failed = kinds.filter(k => report[k].status === 'error');
   const deferred = kinds.filter(k => report[k].status === 'deferred');
   // Ertelenen adım varsa senkron TAMAM sayılmaz: "son senkron" ilerlemez, bir sonraki
