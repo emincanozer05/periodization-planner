@@ -113,14 +113,14 @@ function wltRows(team,weeks){
   rows.forEach(r=>{r.sug=base?Math.round(base*(wltOpt('load',r.steps.load).f||1)/10)*10:null;
     r.target=r.hand!=null?r.hand:r.sug;
     r.ratio=r.target?Math.round(r.au/r.target*100):null;});
-  spReview(rows);
+  spReview(rows,monoCtx(days,team.athletes,tk,monoMinPctOf(team.setup)));
   return{rows,ref,autoRef};
 }
 /* ---- Plan review ----------------------------------------------------------------
    What the load-planning literature asks of a weekly plan, read off the same rows. Each
    row gets: `chg` (% against the week before), `mono` (Foster, finished weeks only — an
    unfinished week's empty days would read as rest), `streak` (loading weeks since the last
-   light one) and `flags`. A finished week is judged by the load that was done, any other
+   light one) and `flags`. `mono` is the week's ACTUAL monotony from the engine (085). A finished week is judged by the load that was done, any other
    by its target. The limits are the app's own guard values, not cut-offs from a paper:
    SP_SPIKE — % above the hardest of the previous three weeks; SP_STREAK — loading weeks in a
    row; SP_TAPER — peaking weeks in a row (Bosquet 2007: about two). They are prompts for
@@ -136,10 +136,10 @@ const SP_RULES=[
     `Peaking has run past ${SP_TAPER} weeks. Low volume held for long can cost the capacity gained.`]},
   {id:'dense',l:['Yoğun maç haftası','Congested week'],d:['Haftada 2 ya da daha çok maç var ve yük Yüksek seçili. Maçlar yükün bir kısmını zaten veriyor.',
     'Two or more games in a week set to High. The games already supply part of the load.']},
-  {id:'mono',l:['Yüksek monotoni','High monotony'],d:['Günlük yükler birbirine çok yakın (monotoni 2\'nin üstünde). Ağır ve hafif günleri ayır.',
-    'The daily loads are too alike (monotony above 2). Separate hard and easy days.']},
+  {id:'mono',l:['Yüksek monotoni','High monotony'],d:['Haftanın gerçekleşen monotonisi takımın kendi 12 haftalık referansının üstünde. Günlük yük dağılımını incele.',
+    'The week\'s actual monotony is above the squad\'s own 12-week reference. Review how the daily load is spread.']},
 ];
-function spReview(rows){
+function spReview(rows,ctx){
   let streak=0,peak=0;
   const val=r=>(r.past?r.au:r.target)||0;
   rows.forEach((r,i)=>{
@@ -147,11 +147,11 @@ function spReview(rows){
     const top=Math.max(0,...rows.slice(Math.max(0,i-3),i).map(val));
     streak=r.period==='trans'||SP_LIGHT.includes(id)?0:streak+1;
     peak=id==='peaking'?peak+1:0;
-    const m=r.past?weekMono(r.dl.map(d=>({load:d.au}))):null;
+    const m=r.past&&ctx?monoWeek(ctx,'act',null,r.week):null;
     r.chg=v&&prev?Math.round((v/prev-1)*100):null;
-    r.streak=streak;r.mono=m&&m.total?m:null;
+    r.streak=streak;r.mono=m;
     r.flags=[v&&top&&Math.round((v/top-1)*100)>SP_SPIKE&&'spike',streak>SP_STREAK&&'streak',peak>SP_TAPER&&'taper',
-      id==='high'&&r.games.length>1&&'dense',m&&Math.round(m.monotony*100)>200&&'mono'].filter(Boolean);
+      id==='high'&&r.games.length>1&&'dense',m&&(m.cls.mono.key==='high'||m.cls.mono.key==='vhigh')&&'mono'].filter(Boolean);
   });
 }
 /* Mesocycle waves: load levels repeated over the weeks to come. A High week with two or more
@@ -373,8 +373,8 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
               <div className="sp-st">
                 <span title={w.past?L('Gerçekleşen yükün önceki haftaya göre değişimi','Change in actual load from the week before'):L('Hedefin önceki haftaya göre değişimi','Change in target from the week before')}>
                   {L('Değişim','Change')}<b>{w.chg==null?'—':spSigned(w.chg)}</b></span>
-                {w.past?<><span title={L('Günlük ortalama yük ÷ standart sapma','Mean daily load ÷ standard deviation')}>{L('Monotoni','Monotony')}<b>{w.mono?w.mono.monotony.toFixed(2):'—'}</b></span>
-                  <span title={L('Haftalık yük × monotoni','Weekly load × monotony')}>{L('Zorlanma','Strain')}<b>{w.mono?nfAU(w.mono.strain):'—'}</b></span></>
+                {w.past?<><span title={w.mono?`${monoSrcTxt('act')} · ${monoVerdict(w.mono).t} · ${L('Referans','Reference')} ${monoRange(w.mono.ref.mono)}`:''}>{L('Monotoni','Monotony')}<b>{monoF2(w.mono&&w.mono.monotony)}</b></span>
+                  <span title={L('Haftalık yük × monotoni','Weekly load × monotony')}>{L('Zorlanma','Strain')}<b>{monoF0(w.mono&&w.mono.strain)}</b></span></>
                 :<span title={L('Son düşük yüklü haftadan beri art arda yüklenme haftası','Loading weeks in a row since the last light one')}>{L('Art arda yüklenme','Loading streak')}<b>{w.streak?L(`${w.streak} hafta`,`${w.streak} wk`):'—'}</b></span>}
               </div>
               {w.flags.length>0&&<div className="sp-fl2">{w.flags.map(f=>{const x=SP_RULES.find(q=>q.id===f);return <span key={f} title={L(x.d[0],x.d[1])}>{L(x.l[0],x.l[1])}</span>;})}</div>}

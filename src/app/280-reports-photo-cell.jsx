@@ -4,7 +4,7 @@
 function ReportsBody({days,weeks,selected,setSelected,ownerName,onExportPDF}){
   const{year,month}=selected;const ms=`${year}-${pad(month)}-01`;const me=fmt(new Date(year,month,0));
   const mWeeks=useMemo(()=>{const o=[];let c=sow(parseD(ms));while(c<=parseD(me)){const s=fmt(c),e=fmt(addD(c,6));
-    o.push({wkStart:s,wkEnd:e,...weekMono(dailyLoads(days,s,e))});c=addD(c,7);}return o;},[days,ms,me]);
+    o.push({wkStart:s,wkEnd:e,...monoWeek(monoCtx(days),'plan',null,s)});c=addD(c,7);}return o;},[days,ms,me]);
   const pMix=useMemo(()=>{const t={};Object.values(days).forEach(d=>{if(!d?.date||d.date<ms||d.date>me)return;
     (d.sessions||[]).forEach(s=>{const dur=+s.duration||0;t[s.purpose]=(t[s.purpose]||0)+dur;});});
     const tot=Object.values(t).reduce((a,b)=>a+b,0);
@@ -20,7 +20,7 @@ function ReportsBody({days,weeks,selected,setSelected,ownerName,onExportPDF}){
     <div className="metrics">
       <div className={`metric ${acwrCls}`}><div className="ml">{L('ACWR (bugün)','ACWR (today)')}</div><div className="mv">{acwrVal.toFixed(2)}</div><div className="mh">{L('Güvenli 0.8-1.3 · Risk >1.5','Safe 0.8-1.3 · Risk >1.5')}</div></div>
       <div className="metric"><div className="ml">{L('Ay toplamı','Month total')}</div><div className="mv">{Math.round(mWeeks.reduce((a,b)=>a+b.total,0))}</div><div className="mh">{L('AU = sRPE × dk','AU = sRPE × min')}</div></div>
-      <div className="metric"><div className="ml">{L('Ortalama monotonluk','Mean monotony')}</div><div className="mv">{(mWeeks.filter(w=>w.monotony>0).reduce((a,b)=>a+b.monotony,0)/Math.max(1,mWeeks.filter(w=>w.monotony>0).length)).toFixed(2)}</div><div className="mh">{L('>2 = aşırı','>2 = excessive')}</div></div>
+      <div className="metric"><div className="ml">{L('Ortalama planlanan monotoni','Mean planned monotony')}</div><div className="mv">{(v=>monoF2(v.length?v.reduce((a,b)=>a+b,0)/v.length:null))(mWeeks.map(w=>w.monotony).filter(v=>v!=null))}</div><div className="mh">{L('geçerli haftaların ortalaması','mean of the valid weeks')}</div></div>
       <div className="metric"><div className="ml">{L('Kaydedilen seanslar','Sessions logged')}</div><div className="mv">{Object.values(days).filter(d=>d?.date>=ms&&d?.date<=me).reduce((a,d)=>a+(d.sessions||[]).length,0)}</div><div className="mh">{L(`${exLabel(MN[month-1])} ${year} içinde`,`in ${MN[month-1]} ${year}`)}</div></div>
     </div>
 
@@ -31,9 +31,9 @@ function ReportsBody({days,weeks,selected,setSelected,ownerName,onExportPDF}){
           {label:L('Günlük AU','Daily AU'),data:dailySRPE.map(d=>d.au),borderColor:'#f97316',tension:.25,borderWidth:2,yAxisID:'y1'}]}}
           options={{responsive:true,maintainAspectRatio:false,...CHART_DARK,scales:{x:CHART_DARK.scales.x,y:{...CHART_DARK.scales.y,position:'left',max:10,title:{display:true,text:'sRPE',color:'#94a3b8'}},y1:{position:'right',ticks:{color:'#94a3b8'},grid:{drawOnChartArea:false},beginAtZero:true,title:{display:true,text:'AU',color:'#94a3b8'}}},plugins:{legend:{position:'bottom',labels:CHART_DARK.plugins.legend.labels}}}}/>
       </div></div>
-      <div className="panel"><h2>{L('Haftalık Monotonluk','Weekly Monotony')}</h2><div className="chart-box sm">
-        <ChartC type="bar" chartData={{labels:mWeeks.map(w=>fd(w.wkStart).slice(0,5)),datasets:[{label:L('Monotonluk','Monotony'),data:mWeeks.map(w=>+w.monotony.toFixed(2)),
-          backgroundColor:mWeeks.map(w=>w.monotony>0?monoZoneOf(w.monotony).dot:'#2e333c')}]}}
+      <div className="panel"><h2>{L('Haftalık Monotoni · Planlanan','Weekly Monotony · Planned')}</h2><div className="chart-box sm">
+        <ChartC type="bar" chartData={{labels:mWeeks.map(w=>fd(w.wkStart).slice(0,5)),datasets:[{label:L('Monotoni','Monotony'),data:mWeeks.map(w=>w.monotony),
+          backgroundColor:mWeeks.map(w=>monoVerdict(w).dot)}]}}
           options={{responsive:true,maintainAspectRatio:false,...CHART_DARK,plugins:{legend:{display:false}}}}/>
       </div></div>
     </div>
@@ -47,9 +47,9 @@ function ReportsBody({days,weeks,selected,setSelected,ownerName,onExportPDF}){
       </div></div>
       <div className="panel"><h2>{L('Haftalık Detay','Weekly Detail')}</h2>
         <table><thead><tr><th>{L('Hafta','Week')}</th><th>{L('Toplam','Total')}</th><th>{L('Ort.','Mean')}</th><th>SD</th><th>{L('Mono','Mono')}</th><th>{L('Zorlanma','Strain')}</th><th>{L('İşaret','Flag')}</th></tr></thead><tbody>
-          {mWeeks.map(w=><tr key={w.wkStart}><td>{fd(w.wkStart).slice(0,5)}</td><td>{Math.round(w.total)}</td><td>{w.mean.toFixed(0)}</td><td>{w.sd.toFixed(1)}</td>
-            <td>{w.monotony.toFixed(2)}</td><td>{Math.round(w.strain)}</td>
-            <td>{w.monotony>0?<span className="pill" style={{color:monoZoneOf(w.monotony).c,borderColor:monoZoneOf(w.monotony).c+'55',background:monoZoneOf(w.monotony).c+'1f'}}>{exLabel(monoZoneOf(w.monotony).t)}</span>:'—'}</td></tr>)}</tbody></table>
+          {mWeeks.map(w=><tr key={w.wkStart}><td>{fd(w.wkStart).slice(0,5)}</td><td>{monoF0(w.total)}</td><td>{monoF0(w.mean)}</td><td>{monoF2(w.sd)}</td>
+            <td>{monoF2(w.monotony)}</td><td>{monoF0(w.strain)}</td>
+            <td style={{color:monoVerdict(w).c}}>{monoVerdict(w).t}</td></tr>)}</tbody></table>
       </div>
     </div>
   </div>);
@@ -58,9 +58,11 @@ function ReportsBody({days,weeks,selected,setSelected,ownerName,onExportPDF}){
 /* =========================================================
    YÜK RAPORU VERİSİ — haftalık ve aylık çıktının ortak kurucusu
    =========================================================
-   Her sayı ekrandakiyle aynı yoldan: sporcunun günlük yükü athDayLoad, haftalık monotoni
-   teamWeekMono (takımın 7 günlük yükü: ort. ÷ SS), ACWR teamLoadStats (sporcu başına, sonra
-   ortalama). Yük "sporcu başına ortalama AU" olarak verilir (o gün/hafta yük kaydı olan
+   Her sayı ekrandakiyle aynı yoldan: monotoni, zorlanma ve dinamik referans 085'in haftası
+   (monoWeek; biten hafta gerçekleşen, süren/gelecek hafta planlanan yükten, kaynağı yanında yazar),
+   sporcunun günlük yükü athDayLoad, ACWR teamLoadStats (sporcu başına, sonra ortalama).
+   Aylık monotoni yalnız ay içinde biten geçerli haftaların ortalamasıdır; ayın bütün günlerinin
+   monotonisi değildir. Yük "sporcu başına ortalama AU" olarak verilir (o gün/hafta yük kaydı olan
    sporcuların ortalaması); takım toplamı sporcu tablosunun alt satırında.
    Antrenman türü: sessionType (Kuvvet, Takım antrenmanı, Hız…). Antrenman odağı: seansın
    odak listesi (sesFocus) — çok odaklı bir seansın süresi odaklarına EŞİT bölünür; böylece
@@ -70,20 +72,24 @@ const RPT_TYPE_LBL={strength:['Kuvvet & Güç','Strength & Power'],practice:['Ta
   recovery:['Toparlanma','Recovery'],match:['Maç','Match'],endurance:['Kondisyon','Conditioning']};
 const RPT_TYPE_COL={strength:'#16a34a',practice:'#f97316',speed:'#9333ea',recovery:'#0d9488',match:'#dc2626',endurance:'#0891b2'};
 const RPT_PAL=['#1f7cc2','#16a34a','#9333ea','#f97316','#0891b2','#db2777','#ca8a04','#dc2626','#4f46e5','#65a30d','#0d9488','#78716c'];
-function buildLoadReport({team,kind,from,to,label,dayLoad,teamFirst,plannedByDay}){
+function buildLoadReport({team,kind,from,to,label,dayLoad,teamFirst}){
   const tk=fmt(today);
   const ref=to<=tk?to:(from<=tk?tk:to);
   const ath=(team.athletes||[]);
   const days=[];for(let c=parseD(from);fmt(c)<=to;c=addD(c,1))days.push(fmt(c));
+  const mctx=monoCtx(team.days,ath,tk,monoMinPctOf(team.setup));
   const weekStarts=[];for(let c=sow(parseD(from));fmt(c)<=to;c=addD(c,7))weekStarts.push(fmt(c));
   const mean=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((x,y)=>x+y,0)/v.length:null;};
   /* Henüz gelmemiş günler sayılmaz: ayın ortasında basılan aylık rapor, planlanmış ama
      yapılmamış seansları "yapılmış" gibi göstermesin (yük, gün, seans, dağılım, haftalar). */
   const done=days.filter(k=>k<=tk);
-  /* Günlük: yük kaydı olan sporcuların ortalaması; kayıt yoksa (geçmiş günde) takımın planı. */
-  const daily=days.map(k=>{const v=ath.map(a=>athDayLoad(a,k)).filter(x=>x>0);
+  /* Günlük yük: haftalık raporda haftanın kaynağından, aylıkta yalnız gerçekleşen kayıtlardan.
+     Kaydı olmayan günde planlanan yük gerçekleşenin yerine geçmez. */
+  const tm=kind==='week'?monoWeek(mctx,monoDefaultSrc(from,tk),null,from):null;
+  const actDay=k=>{const ws=fmt(sow(parseD(k)));return monoWeek(mctx,'act',null,ws).days[diffD(ws,k)];};
+  const daily=days.map((k,i)=>{const x=tm?tm.days[i]:actDay(k);
     const ses=(((team.days||{})[k]||{}).sessions||[]).map(s=>({name:s.name||'',type:sessionType(s),duration:Number(s.duration)||0}));
-    return{k,fut:k>tk,avg:v.length?v.reduce((x,y)=>x+y,0)/v.length:(k<=tk?(plannedByDay[k]||0):0),n:v.length,ses};});
+    return{k,fut:k>tk,avg:x.v!=null?x.v:x.known||0,n:x.n||0,ses};});
   /* Seanslar: tür ve odak dağılımı (dakika). */
   const typeM={},focM={};let nSes=0,mins=0;
   done.forEach(k=>(((team.days||{})[k]||{}).sessions||[]).forEach(s=>{const d=Number(s.duration)||0;nSes++;mins+=d;if(!d)return;
@@ -97,33 +103,35 @@ function buildLoadReport({team,kind,from,to,label,dayLoad,teamFirst,plannedByDay
   /* Haftalar: ay için ayın haftaları; hafta için o hafta ve önceki üç hafta (bağlam). */
   const wks=(kind==='week'?[-3,-2,-1,0].map(o=>fmt(addD(parseD(from),o*7))):weekStarts).map(ws=>{
     const we=fmt(addD(parseD(ws),6));const wr=we<=tk?we:(ws<=tk?tk:we);
-    const m=teamWeekMono(team.days,ath,ws);
+    const m=monoWeek(mctx,monoDefaultSrc(ws,tk),null,ws);
     const loads=ath.map(a=>athLoadSum(a,ws,we)).filter(x=>x>0);
-    return{ws,we,fut:ws>tk,load:loads.length?loads.reduce((x,y)=>x+y,0)/loads.length:m.total,mono:m.monotony,strain:m.strain,
+    return{ws,we,fut:ws>tk,m,src:m.src,load:m.src==='plan'||m.isComplete?m.total:mean(loads),mono:m.monotony,strain:m.strain,
       acwr:ws>tk?0:teamLoadStats(ath,dayLoad,wr,teamFirst).acwr};});
   /* Sporcular. */
   const cols=kind==='week'?days.map((k,i)=>({k,lab:DN[i]})):weekStarts.map(ws=>({k:ws,lab:fd(ws).slice(0,5)}));
   const rows=ath.map(a=>{
-    const v=kind==='week'?days.map(k=>athDayLoad(a,k)):weekStarts.map(ws=>athLoadSum(a,ws<from?from:ws,fmt(addD(parseD(ws),6))>to?to:fmt(addD(parseD(ws),6))));
-    const total=v.reduce((x,y)=>x+y,0);
-    const monos=weekStarts.map(ws=>weekMono(athWeekLoads(a,ws)).monotony).filter(x=>x>0);
+    const v=kind==='week'?monoWeek(mctx,'act',a,from).days.map(d=>d.v!=null?d.v:d.known||null)
+      :weekStarts.map(ws=>monoWeek(mctx,'act',a,ws).days.reduce((t,d)=>t+(d.dk<from||d.dk>to?0:d.v!=null?d.v:d.known||0),0));
+    const total=v.reduce((x,y)=>x+(y||0),0);
+    /* Sporcunun gerçekleşen haftası: haftalıkta kendi referansıyla, aylıkta geçerli haftaların ortalaması. */
+    const mw=weekStarts.map(ws=>monoWeek(mctx,'act',a,ws)).filter(w=>w.end<tk&&w.end>=from&&w.end<=to);
+    const monos=mw.map(w=>w.monotony).filter(x=>x!=null),m=kind==='week'?monoWeek(mctx,'act',a,from):null;
     const w=athLoadWindows(a,ref);
     const rpe=mean(days.map(k=>athDayRPE(a,k)));
     const rd=mean((a.wellness||[]).filter(x=>x.date>=from&&x.date<=to&&x.readiness!==''&&x.readiness!=null).map(x=>Number(x.readiness)));
-    return{name:a.name||'—',pos:posOf(a.position)||'',v,total,acwr:w.ch>0?athACWR(a,ref):null,mono:mean(monos),rpe,rd};
+    return{name:a.name||'—',pos:posOf(a.position)||'',v,total,acwr:w.ch>0?athACWR(a,ref):null,mono:mean(monos),m,monoN:monos.length,rpe,rd};
   }).sort((x,y)=>y.total-x.total);
   const active=rows.filter(r=>r.total>0);
-  const tm=kind==='week'?teamWeekMono(team.days,ath,from):null;
-  const past=wks.filter(w=>!w.fut&&(kind==='week'||w.we>=from));
-  const monoAvg=kind==='week'?tm.monotony:mean(past.map(w=>w.mono).filter(x=>x>0));
-  const strainAvg=kind==='week'?tm.strain:mean(past.map(w=>w.strain).filter(x=>x>0));
+  const past=wks.filter(w=>w.src==='act'&&w.we>=from&&w.we<=to&&w.m.monotony!=null);
+  const monoAvg=kind==='week'?tm.monotony:mean(past.map(w=>w.mono));
+  const strainAvg=kind==='week'?tm.strain:mean(past.map(w=>w.strain));
   const acwr=teamLoadStats(ath,dayLoad,ref,teamFirst).acwr;
   const wl=ath.flatMap(a=>(a.wellness||[]).filter(x=>x.date>=from&&x.date<=to));
   const rdAll=mean(wl.map(x=>x.readiness===''||x.readiness==null?null:Number(x.readiness)));
   return{kind,label,teamName:(team.setup&&team.setup.teamName)||'',from,to,ref,
     partial:done.length<days.length,
-    kpi:{load:mean(active.map(r=>r.total))||0,nAth:active.length,trainDays:daily.filter(d=>d.avg>0).length,nDays:done.length,
-      nSes,mins,mono:monoAvg||0,strain:strainAvg||0,acwr,rd:rdAll,rpe:mean(rows.map(r=>r.rpe))},
+    kpi:{load:tm&&(tm.src==='plan'||tm.isComplete)?tm.total:mean(active.map(r=>r.total))||0,loadSrc:tm?tm.src:'act',nAth:tm&&tm.isComplete&&tm.src==='act'?tm.included:active.length,trainDays:daily.filter(d=>!d.fut&&(d.avg>0||d.ses.length)).length,nDays:done.length,
+      nSes,mins,mono:monoAvg,strain:strainAvg,m:tm,monoN:past.length,monoOf:wks.filter(w=>w.we>=from&&w.we<=to&&w.we<tk).length,acwr,rd:rdAll,rpe:mean(rows.map(r=>r.rpe))},
     daily,weeks:wks,types,focus,cols,rows,colTot:cols.map((_,i)=>rows.reduce((x,r)=>x+(r.v[i]||0),0))};
 }
 
@@ -134,13 +142,8 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
   const{year,month}=selected;
   const ms=`${year}-${pad(month)}-01`;
   const me=fmt(new Date(year,month,0));
-  // Planned team load (AU) by date = sum of that day's team-plan session AU (the
-  // value shown in the calendar). Used as a fallback so a day that is planned but
-  // has no athlete sRPE log still registers its load in the trend & reports.
-  const plannedByDay=useMemo(()=>plannedDayLoadMap(team.days),[team.days]);
-  // Team daily load (AU) by date — the shared map the calendar's monotony chip also
-  // reads, so the two screens agree by construction. Drives the trend chart, monotony
-  // & strain here.
+  // Team daily load (AU) by date for the trend chart and ACWR. Monotony and strain do not read
+  // this map: it mixes planned and logged load, they keep the two apart (085).
   const teamDaily=useMemo(()=>teamDailyLoadMap(team.days,team.athletes),[team.days,team.athletes]);
   const dayLoad=d=>Math.round(teamDaily[d]||0);
   // Load Monitoring uses the same calendar-matching session-AU sum everywhere (trend, ACWR, monotony).
@@ -160,10 +163,10 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
   const lmRef=lmEnd<=fmt(today)?lmEnd:fmt(today);
   // Acute (7d) / chronic (28d) / ACWR averaged per athlete, like the monotony below.
   const lmLoad=teamLoadStats(team.athletes,dayAvg,lmRef,teamFirst);
-  // Monotony / SD / strain come from the selected Mon–Sun week via the shared helper, so
-  // this card and the calendar's chip report the identical number for the same week.
-  const mWk=teamWeekMono(team.days,team.athletes,lmWeek);
-  const lmMonoZone=monoZoneOf(mWk.monotony);   // monotony sits in a small tile under the ACWR
+  // Monotony and strain of the selected Mon–Sun week: the engine's own week (085), on the same
+  // source the calendar opens that week with, so the two screens show the identical number.
+  const mWk=monoWeek(monoCtx(team.days,team.athletes),monoDefaultSrc(lmWeek),null,lmWeek);
+  const lmMonoZone=monoVerdict(mWk);   // monotony sits in a small tile under the ACWR
   const lmAcwrZ=acwrZoneOf(lmLoad.acwr,lmLoad.acwr>0);
   const[lmWin,setLmWin]=useState(7);
   // Per-day daily load + rolling acute(7d)/chronic(28d) means, over the trend window.
@@ -188,7 +191,7 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
   const monthLabel=MN[month-1]+' '+year;
   /* Haftalık ve aylık rapor aynı kurucudan (buildLoadReport): ekrandaki kartla, takvimle ve
      panoyla aynı hesaplar (sporcu başına monotoni ve ACWR, sonra ortalama). */
-  const rptBase={team,dayLoad,teamFirst,plannedByDay};
+  const rptBase={team,dayLoad,teamFirst};
   const printMonthly=()=>printLoadReport(buildLoadReport({...rptBase,kind:'month',from:ms,to:me,label:monthLabel}));
   // Haftalık rapor: Yük Takibi'nde seçili hafta (Haftalık Görünüm'ün hafta seçicisi).
   const printWeekly=()=>{const wkS=lmWeek,wkE=fmt(addD(parseD(wkS),6));
@@ -234,7 +237,7 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
     <div className="lm-head" style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',flexWrap:'wrap',gap:12,marginBottom:16}}>
       <div>
         <div className="lm-title">{L('Haftalık Görünüm','Week View')}</div>
-        <div className="lm-sub">{L('Akut:kronik iş yükü, antrenman monotonluğu ve wellness trendleri','Acute:chronic workload, training monotony & wellness trends')}</div>
+        <div className="lm-sub">{L('Akut:kronik iş yükü, antrenman monotonisi ve wellness trendleri','Acute:chronic workload, training monotony & wellness trends')}</div>
       </div>
       <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
         <div className="lm-wksel">
@@ -264,8 +267,8 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
         <div className="lm-mini">
           <div className="m"><div className="mc"><div className="k">{L('Akut · 7g','Acute · 7d')}</div><div className="v" style={{color:'#3b6ef5'}}>{Math.round(lmLoad.acute).toLocaleString('en-US').replace(/,/g,'.')}</div></div></div>
           <div className="m"><div className="mc"><div className="k">{L('Kronik · 28g','Chronic · 28d')}</div><div className="v">{Math.round(lmLoad.chronic).toLocaleString('en-US').replace(/,/g,'.')}</div></div></div>
-          <div className="m" title={L(`Foster · takımın 7 günlük yükü (ort. ÷ SS) · ${exLabel(lmMonoZone.t||'')}`,`Foster · the team's 7 daily loads (mean ÷ SD) · ${lmMonoZone.t||''}`)}><div className="mc"><div className="k">{L('Monotoni','Monotony')}</div><div className="v" style={{color:lmMonoZone.c}}>{mWk.monotony?mWk.monotony.toFixed(2):'—'}</div></div></div>
-          <div className="m"><div className="mc"><div className="k">{L('Zorlanma','Strain')}</div><div className="v">{Math.round(mWk.strain).toLocaleString('en-US').replace(/,/g,'.')}</div></div></div>
+          <div className="m" title={`${monoSrcTxt(mWk.src)} · ${lmMonoZone.t} · ${L('Referans','Reference')} ${monoRange(mWk.ref.mono)}`}><div className="mc"><div className="k">{L('Monotoni','Monotony')} · {monoSrcTxt(mWk.src)}</div><div className="v" style={{color:lmMonoZone.c}}>{monoF2(mWk.monotony)}</div></div></div>
+          <div className="m" title={`${monoSrcTxt(mWk.src)} · ${monoVerdict(mWk,'strain').t}`}><div className="mc"><div className="k">{L('Zorlanma','Strain')} · {monoSrcTxt(mWk.src)}</div><div className="v">{monoF0(mWk.strain)}</div></div></div>
         </div>
       </div>
       <div className="lm-trend-card">
@@ -307,7 +310,7 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
     <PlyoLoadPanel key={team.id} athletes={team.athletes} team={team} setup={team.setup}
       updAth={updateTeam?(id,f)=>updateTeam(team.id,t=>({athletes:(t.athletes||[]).map(a=>a.id===id?{...a,...f(a)}:a)})):null}/>
 
-    <MonotonyPanel team={team} refWeek={lmWeek}/>
+    <MonotonyPanel key={team.id} team={team} refWeek={lmWeek} updateTeam={updateTeam}/>
 
     {/* Training Purpose Distribution is not on this screen any more. Minutes by purpose
         say what was PLANNED, not what the squad carried, and read beside monotony and
@@ -318,150 +321,242 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
 }
 
 /* =========================================================
-   HAFTALIK MONOTONLUK — seçilebilir haftalar
+   HAFTALIK MONOTONİ — takım ve sporcular, kendi geçmişlerine göre
    =========================================================
-   Üstte on haftalık şerit: her hafta bir kutu (tarih, takımın monotonluğu, bant rengi);
-   tıklanan hafta seçilir, ‹ › şeridi dört hafta kaydırır. Grafik aynı on haftayı Foster
-   bantlarının üstünde gösterir (seçili hafta tam renk, öbürleri soluk; çubuğa tıklamak da
-   seçer). Sağdaki kart seçili haftanın özeti: monotonluk ve bandı, geçen haftaya göre fark,
-   ölçek, toplam / günlük ortalama / SS / zorlanma. Altta haftanın NEDENİ: Pzt–Paz takımın
-   günlük ortalama yükü, ortalama çizgisi ve ±SS bandıyla (çubuklar birbirine ne kadar
-   benzerse monotonluk o kadar yüksek) ve sporcu sporcu monotonluk, yükseğinden düşüğüne.
-   Hesap kartla ve takvimle aynı: teamWeekMono (takımın 7 günlük yükü: ort. ÷ SS). */
-function MonotonyPanel({team,refWeek}){
-  const curWk=fmt(sow(today));
-  const start=refWeek&&refWeek<=curWk?refWeek:curWk;
-  const[endWk,setEndWk]=useState(start);
+   Hesap 085'ten: aynı hafta ve aynı kaynak için takvimdeki, profildeki ve rapordaki sayının aynısı.
+   Üstte hafta şeridi (tıklanan hafta seçilir, ‹ › dört hafta kaydırır). Grafikte her haftanın
+   referans bandı yalnız O HAFTADAN ÖNCEKİ 12 haftadan çizilir. Sağdaki kart seçili haftanın dört
+   ölçüsü; karta tıklayınca ayrıntı açılır. Altta haftanın nedeni: günlük yük dağılımı ve sporcu
+   tablosu. Eksik günler tabloda görünür kalır ve koç oradan tek tek doğrulayabilir. */
+const MN_VIEWS=[4,8,12,24,'season'];
+const MN_SORTS=[['mono',()=>L('Monotoni','Monotony')],['load',()=>L('Haftalık yük','Weekly load')],['strain',()=>L('Zorlanma','Strain')],['z',()=>L('Z-skoru','Z-score')],['full',()=>L('Veri tamlığı','Data completeness')]];
+function MonotonyPanel({team,refWeek,updateTeam}){
+  const tk=fmt(today),curWk=fmt(sow(today)),maxWk=fmt(addD(parseD(curWk),56));
+  const start=refWeek?(refWeek>maxWk?maxWk:refWeek):curWk;
+  const[endWk,setEndWk]=useState(start>curWk?start:curWk);
   const[sel,setSel]=useState(start);
-  useEffect(()=>{if(refWeek&&refWeek<=curWk){setSel(refWeek);
-    setEndWk(e=>refWeek>e||refWeek<fmt(addD(parseD(e),-63))?refWeek:e);}},[refWeek]);
-  const NW=10;
+  const[view,setView]=useState(12);
+  const[srcPick,setSrcPick]=useState(null);
+  const[sort,setSort]=useState('mono');
+  const[openDt,setOpenDt]=useState(false);
+  const[openAth,setOpenAth]=useState(null);
+  const NW=useMemo(()=>{if(view!=='season')return view;
+    const mw=macroWindow(team.setup);if(!mw)return 24;
+    return Math.max(4,Math.min(60,Math.round((parseD(endWk)-sow(parseD(mw.from)))/6048e5)+1));},[view,team.setup,endWk]);
+  useEffect(()=>{if(refWeek&&refWeek<=maxWk){setSel(refWeek);
+    setEndWk(e=>refWeek>e||refWeek<fmt(addD(parseD(e),-7*(NW-1)))?refWeek:e);}},[refWeek]);
+  const src=srcPick||(sel>curWk?'plan':'act');
+  const ctx=monoCtx(team.days,team.athletes,tk,monoMinPctOf(team.setup));
   const weeks=useMemo(()=>Array.from({length:NW},(_,i)=>{const ws=fmt(addD(parseD(endWk),-(NW-1-i)*7));
-    return{ws,we:fmt(addD(parseD(ws),6)),fut:ws>curWk,...teamWeekMono(team.days,team.athletes,ws)};}),[team.days,team.athletes,endWk]);
+    return{ws,we:fmt(addD(parseD(ws),6)),...monoWeek(ctx,src,null,ws)};}),[ctx,src,endWk,NW]);
   const wRef=useRef(weeks);wRef.current=weeks;
-  const selW=useMemo(()=>({ws:sel,...teamWeekMono(team.days,team.athletes,sel)}),[team.days,team.athletes,sel]);
-  const prevW=useMemo(()=>teamWeekMono(team.days,team.athletes,fmt(addD(parseD(sel),-7))),[team.days,team.athletes,sel]);
-  const per=useMemo(()=>(team.athletes||[]).map(a=>{const l=athWeekLoads(a,sel);
-    return{a,loads:l.map(x=>x.load),...weekMono(l)};}).filter(r=>r.total>0)
-    .sort((x,y)=>(y.monotony-x.monotony)||(y.total-x.total)),[team.athletes,sel]);
-  /* Takımın günlük ortalaması: o hafta yük kaydı olan sporcuların günlük yükünün ortalaması
-     (kayıt yoksa takımın planlanan yükü). */
-  const daily=useMemo(()=>{if(per.length)return Array.from({length:7},(_,i)=>per.reduce((s,r)=>s+r.loads[i],0)/per.length);
-    const m=plannedDayLoadMap(team.days);return Array.from({length:7},(_,i)=>m[fmt(addD(parseD(sel),i))]||0);},[per,team.days,sel]);
-  const dMean=daily.reduce((a,b)=>a+b,0)/7;
-  const dSd=Math.sqrt(daily.reduce((s,v)=>s+(v-dMean)**2,0)/7);
-  const mv=weeks.filter(w=>w.monotony>0);
-  const avgMono=mv.length?mv.reduce((s,w)=>s+w.monotony,0)/mv.length:0;
-  const z=monoZoneOf(selW.monotony);
-  const delta=selW.monotony&&prevW.monotony?selW.monotony-prevW.monotony:null;
+  const stripRef=useRef(null);
+  useEffect(()=>{const el=stripRef.current&&stripRef.current.querySelector('.on');
+    if(el&&stripRef.current.scrollWidth>stripRef.current.clientWidth)stripRef.current.scrollLeft=el.offsetLeft-stripRef.current.clientWidth/2;},[sel,NW,endWk]);
+  const ev=monoWeek(ctx,src,null,sel),other=monoWeek(ctx,src==='plan'?'act':'plan',null,sel);
+  const pl=src==='plan'?ev:other,ac=src==='act'?ev:other,roll=monoRolling(ctx,null,fmt(addD(parseD(sel),6)));
+  const rows=useMemo(()=>(team.athletes||[]).map(a=>{const e=monoWeek(ctx,src,a,sel);
+    return{a,e,out:src==='act'&&!monoEligible(a,e.start,e.end)};}),[ctx,src,sel]);
+  const sorted=useMemo(()=>{const key=r=>sort==='load'?(r.e.validDays?r.e.total:null):sort==='strain'?r.e.strain:sort==='z'?r.e.cls.mono.z:sort==='full'?r.e.completeness:r.e.monotony;
+    return[...rows].sort((x,y)=>{const p=key(x),q=key(y);if(p==null||q==null)return(p==null)-(q==null)||String(x.a.name||'').localeCompare(String(y.a.name||''));return q-p;});},[rows,sort]);
+  const monos=rows.map(r=>r.e.monotony).filter(v=>v!=null).sort((x,y)=>x-y);
+  const med=monos.length?(monos.length%2?monos[(monos.length-1)/2]:(monos[monos.length/2-1]+monos[monos.length/2])/2):null;
+  const above=rows.filter(r=>['high','vhigh'].includes(r.e.cls.mono.key)).length;
+  const isMiss=d=>src==='act'?d.dk<tk&&d.v==null:d.v==null;
+  const missing=rows.filter(r=>!r.out&&r.e.days.some(isMiss)).length;
+  const z=monoVerdict(ev),zS=monoVerdict(ev,'strain'),zL=monoVerdict(ev,'load');
+  const combos=monoCombos(ev,monoReadinessChange(team.athletes,ev.end));
   const fwd=k=>{const d=parseD(k);return`${d.getDate()} ${MN[d.getMonth()]}`;};
   const rng=ws=>{const a=parseD(ws),b=addD(a,6);return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${MN[b.getMonth()]}`:`${a.getDate()} ${MN[a.getMonth()]} – ${b.getDate()} ${MN[b.getMonth()]}`;};
-  const shift=n=>{const e=fmt(addD(parseD(endWk),n*7));setEndWk(e>curWk?curWk:e);};
-  const n0=v=>Math.round(v||0).toLocaleString('en-US').replace(/,/g,'.');
-  const maxL=Math.max(1,...per.flatMap(r=>r.loads));
-  const pick=ws=>{if(ws<=curWk)setSel(ws);};
+  const dayL=dk=>`${DN[(parseD(dk).getDay()+6)%7]} ${fwd(dk)}`;
+  const shift=n=>{const e=fmt(addD(parseD(endWk),n*7));setEndWk(e>maxWk?maxWk:e);};
+  const maxL=Math.max(1,...rows.flatMap(r=>r.e.days.map(d=>d.v||0)));
+  const pick=ws=>{setSel(ws);setOpenAth(null);};
   const selIx=weeks.findIndex(w=>w.ws===sel);
+  const canW=typeof updateTeam==='function';
+  const setAthDay=(id,dk,st)=>updateTeam(team.id,t=>({athletes:(t.athletes||[]).map(a=>a.id===id?{...a,days:setDayStatus(a.days,dk,st)}:a)}));
+  const setTeamDay=(dk,st)=>updateTeam(team.id,t=>({days:setDayStatus(t.days,dk,st)}));
+  /* Takımın o hafta hiçbir şey yazmadığı ve doğrulamadığı geçmiş günler. */
+  const blank=src==='act'?Array.from({length:7},(_,i)=>fmt(addD(parseD(sel),i))).filter(dk=>dk<tk&&!(((team.days||{})[dk]||{}).sessions||[]).length&&!dayStatusOf((team.days||{})[dk])
+    &&rows.some(r=>!r.out&&r.e.days.some(d=>d.dk===dk&&d.v==null))):[];
+  const cell=(k,v,sub,c)=><div><span>{k}</span><b style={c?{color:c}:null}>{v}</b><em>{sub}</em></div>;
+  const metricRow=(k,name,v,f,rf)=>{const r=ev.ref[k],c=ev.cls[k],q=monoVerdict(ev,k);
+    return<tr key={k}><td>{name}</td><td><b style={{color:q.c}}>{f(v)}</b></td><td>{f(r.mean)}</td><td>{f(r.sd)}</td><td>{rf(r)}</td><td>{monoZTxt(c.z)}</td>
+      <td>{r.n}/{MONO_CFG.refWeeks}</td><td>{monoChgTxt(ev.chg[k])||'—'}</td></tr>;};
+  const chg=ev.monotony!=null&&ev.prev.monotony!=null?ev.monotony-ev.prev.monotony:null;
   return(<div className="panel mn">
     <div className="mn-head">
       <div>
-        <div className="mn-title">{L('Haftalık Monotonluk','Weekly Monotony')}<span className="mn-sub">{L('Foster monotonluğu ve zorlanma · bir haftayı seç','Foster monotony & strain · pick a week')}</span></div>
-        <div className="mn-help" title={L('Monotonluk = takımın haftadaki 7 günlük yükünün ortalaması ÷ standart sapması (dinlenme günleri 0). Zorlanma = haftalık toplam × monotonluk.','Monotony = the mean of the team\'s 7 daily loads ÷ their SD (rest days 0). Strain = weekly total × monotony.')}>
-          {L('Ort. ÷ SS · <1.0 düşük · 1.0–1.5 normal · 1.5–2.0 izle · >2.0 yüksek','Mean ÷ SD · <1.0 low · 1.0–1.5 normal · 1.5–2.0 watch · >2.0 high')}</div>
+        <div className="mn-title">{L('Haftalık Monotoni','Weekly Monotony')}<span className="mn-sub">{L('Foster monotonisi ve zorlanma · bir haftayı seç','Foster monotony & strain · pick a week')}</span></div>
+        <div className="mn-help" title={MONO_METHOD()}>{L(`Ort. ÷ SS · önceki ${MONO_CFG.refWeeks} haftanın kendi referansına göre`,`Mean ÷ SD · read against the previous ${MONO_CFG.refWeeks} weeks' own reference`)}</div>
       </div>
-      <div className="mn-nav">
-        <button onClick={()=>shift(-4)} title={L('Önceki haftalar','Earlier weeks')}>‹</button>
-        <span>{fwd(weeks[0].ws)} – {fwd(weeks[NW-1].we)}</span>
-        <button onClick={()=>shift(4)} disabled={endWk>=curWk} title={L('Sonraki haftalar','Later weeks')}>›</button>
-        <button className="now" onClick={()=>{setEndWk(curWk);setSel(curWk);}}>{L('Bu hafta','This week')}</button>
+      <div className="mn-ctl">
+        <MonoSrcToggle src={src} onPick={setSrcPick}/>
+        <div className="lb-seg" role="group" aria-label={L('Görünen hafta sayısı','Weeks shown')}>
+          {MN_VIEWS.map(v=><button key={v} type="button" className={view===v?'on':''} aria-pressed={view===v} onClick={()=>setView(v)}>{v==='season'?L('Sezon','Season'):L(`${v} hf`,`${v} wk`)}</button>)}
+        </div>
+        <div className="mn-nav">
+          <button onClick={()=>shift(-4)} title={L('Önceki haftalar','Earlier weeks')}>‹</button>
+          <span>{fwd(weeks[0].ws)} – {fwd(weeks[NW-1].we)}</span>
+          <button onClick={()=>shift(4)} disabled={endWk>=maxWk} title={L('Sonraki haftalar','Later weeks')}>›</button>
+          <button className="now" onClick={()=>{setEndWk(curWk);pick(curWk);}}>{L('Bu hafta','This week')}</button>
+        </div>
       </div>
     </div>
 
-    <div className="mn-strip" role="tablist">
-      {weeks.map(w=>{const wz=monoZoneOf(w.monotony);
-        return<button key={w.ws} role="tab" aria-selected={w.ws===sel} disabled={w.fut}
-          className={'mn-wk'+(w.ws===sel?' on':'')+(w.monotony>0?'':' none')} style={{'--wz':wz.dot}} onClick={()=>pick(w.ws)}>
+    <div className="mn-strip" role="tablist" ref={stripRef}>
+      {weeks.map(w=>{const wz=monoVerdict(w);
+        return<button key={w.ws} role="tab" aria-selected={w.ws===sel} title={`${rng(w.ws)} · ${monoSrcTxt(src)} · ${wz.t}`}
+          className={'mn-wk'+(w.ws===sel?' on':'')+(w.monotony!=null?'':' none')} style={{'--wz':wz.dot}} onClick={()=>pick(w.ws)}>
           <span className="d">{fwd(w.ws)}</span>
-          <b>{w.monotony>0?w.monotony.toFixed(2):'—'}</b>
-          <span className="bar"><i style={{width:`${Math.min(100,(w.monotony||0)/3*100)}%`}}/></span>
+          <b>{monoF2(w.monotony)}</b>
         </button>;})}
     </div>
 
     <div className="mn-grid">
       <div className="mn-chart">
-        <div className="mn-k">{L('Son 10 hafta','Last 10 weeks')}{avgMono>0&&<em>{L('ort.','avg')} {avgMono.toFixed(2)}</em>}</div>
+        <div className="mn-k">{monoSrcTxt(src)} · {view==='season'?L('sezon','season'):L(`${NW} hafta`,`${NW} weeks`)}<em>{L('bant: her haftanın yalnız kendinden önceki 12 haftalık referansı (ort. ± SS)','band: each week\'s own reference from the 12 weeks before it (mean ± SD)')}</em></div>
         <div className="chart-box" style={{height:250}}>
-          <ChartC type="bar" plugins={[monoZones]}
+          <ChartC type="bar"
             chartData={{labels:weeks.map(w=>fd(w.ws).slice(0,5)),datasets:[
-              {label:L('Monotonluk','Monotony'),data:weeks.map(w=>+(w.monotony||0).toFixed(2)),order:3,
-                backgroundColor:weeks.map((w,i)=>w.monotony>0?monoZoneOf(w.monotony).dot+(i===selIx?'':'59'):'rgba(46,51,60,.5)'),
+              {label:L('Monotoni','Monotony'),data:weeks.map(w=>w.monotony),order:3,
+                backgroundColor:weeks.map((w,i)=>monoVerdict(w).dot+(i===selIx?'':'8c')),
                 borderColor:weeks.map((w,i)=>i===selIx?'#ffffff':'transparent'),borderWidth:weeks.map((w,i)=>i===selIx?1.5:0),
-                borderRadius:5,borderSkipped:false,maxBarThickness:34,
-                datalabels:{display:ctx=>ctx.dataset.data[ctx.dataIndex]>0,anchor:'end',align:'end',offset:2,
-                  color:ctx=>ctx.dataIndex===selIx?monoZoneOf(ctx.dataset.data[ctx.dataIndex]).c:'#8a8f98',
-                  font:ctx=>({weight:ctx.dataIndex===selIx?'bold':'normal',size:10.5}),formatter:v=>v>0?v.toFixed(2):''}},
-              {type:'line',label:L('Risk eşiği (2.0)','Risk threshold (2.0)'),data:weeks.map(()=>2),order:1,
-                borderColor:'rgba(244,63,94,.7)',borderWidth:1.5,borderDash:[5,4],pointRadius:0,pointHitRadius:0,fill:false,datalabels:{display:false}},
-              ...(avgMono?[{type:'line',label:L('10 hafta ortalaması','10-week average'),data:weeks.map(()=>+avgMono.toFixed(2)),order:2,
-                borderColor:'rgba(205,211,220,.55)',borderWidth:1.5,borderDash:[2,3],pointRadius:0,pointHitRadius:0,fill:false,datalabels:{display:false}}]:[])]}}
+                borderRadius:0,borderSkipped:false,maxBarThickness:34,
+                datalabels:{display:ctx=>NW<=12&&ctx.dataset.data[ctx.dataIndex]!=null,anchor:'end',align:'end',offset:2,
+                  color:ctx=>ctx.dataIndex===selIx?'#f3f4f6':'#8a8f98',
+                  font:ctx=>({weight:ctx.dataIndex===selIx?'bold':'normal',size:10.5}),formatter:v=>v==null?'':monoF2(v)}},
+              {type:'line',label:L('Üst sınır (ort. + SS)','Upper limit (mean + SD)'),data:weeks.map(w=>w.ref.mono.hi),order:1,stepped:'middle',spanGaps:false,
+                borderColor:'rgba(45,212,167,.55)',borderWidth:1.2,pointRadius:0,pointHitRadius:0,fill:'+1',backgroundColor:'rgba(45,212,167,.12)',datalabels:{display:false}},
+              {type:'line',label:L('Alt sınır (ort. − SS)','Lower limit (mean − SD)'),data:weeks.map(w=>w.ref.mono.lo==null?null:Math.max(0,w.ref.mono.lo)),order:1,stepped:'middle',spanGaps:false,
+                borderColor:'rgba(45,212,167,.55)',borderWidth:1.2,pointRadius:0,pointHitRadius:0,fill:false,datalabels:{display:false}},
+              {type:'line',label:L('Referans ortalaması','Reference mean'),data:weeks.map(w=>w.ref.mono.mean),order:2,stepped:'middle',spanGaps:false,
+                borderColor:'rgba(205,211,220,.6)',borderWidth:1.5,borderDash:[2,3],pointRadius:0,pointHitRadius:0,fill:false,datalabels:{display:false}}]}}
             options={{responsive:true,maintainAspectRatio:false,layout:{padding:{top:22}},...CHART_DARK,
-              onClick:(_,els)=>{const e=els&&els[0];const w=e&&wRef.current[e.index];if(w)pick(w.ws);},
-              onHover:(ev,els)=>{const t=ev&&ev.native&&ev.native.target;if(t)t.style.cursor=els&&els.length?'pointer':'default';},
-              scales:{x:{...CHART_DARK.scales.x,grid:{display:false}},
-                y:{...CHART_DARK.scales.y,beginAtZero:true,suggestedMax:Math.max(2.4,...weeks.map(w=>(w.monotony||0)+.4)),
-                  grid:{color:'rgba(255,255,255,.05)'},ticks:{...(CHART_DARK.scales.y.ticks||{}),stepSize:.5,callback:v=>Number(v).toFixed(1)}}},
+              onClick:(_,els,ch)=>{const e=els&&els[0];const w=e&&wRef.current[e.index];if(w)pick(w.ws);},
+              onHover:(evt,els)=>{const t=evt&&evt.native&&evt.native.target;if(t)t.style.cursor=els&&els.length?'pointer':'default';},
+              interaction:{mode:'index',intersect:false},
+              scales:{x:{...CHART_DARK.scales.x,grid:{display:false},ticks:{...(CHART_DARK.scales.x.ticks||{}),autoSkip:true,maxTicksLimit:14,maxRotation:0}},
+                y:{...CHART_DARK.scales.y,beginAtZero:true,suggestedMax:Math.max(1,...weeks.map(w=>Math.max(w.monotony||0,w.ref.mono.hi||0)*1.15)),
+                  grid:{color:'rgba(255,255,255,.05)'},ticks:{...(CHART_DARK.scales.y.ticks||{}),maxTicksLimit:6,callback:v=>monoFmt(v,1)}}},
               plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#94a3b8',font:{size:10},usePointStyle:true,pointStyle:'line',boxWidth:18,filter:i=>i.datasetIndex>0}},
-                tooltip:{callbacks:{title:it=>{const w=wRef.current[it[0].dataIndex];return w?rng(w.ws):'';},
-                  label:i=>i.dataset.type==='line'?`${i.dataset.label}: ${Number(i.parsed.y).toFixed(2)}`:L('Monotonluk: ','Monotony: ')+i.parsed.y.toFixed(2),
-                  afterBody:it=>{const w=wRef.current[it[0].dataIndex];if(!w||!w.monotony)return'';
-                    return[L('Bant: ','Band: ')+exLabel(monoZoneOf(w.monotony).t),L('Zorlanma: ','Strain: ')+n0(w.strain)];}}}}}}/>
+                tooltip:{filter:i=>i.datasetIndex===0,callbacks:{title:it=>{const w=it[0]&&wRef.current[it[0].dataIndex];return w?rng(w.ws):'';},
+                  label:i=>`${L('Monotoni','Monotony')}: ${monoF2(i.raw)}`,
+                  afterBody:it=>{const w=it[0]&&wRef.current[it[0].dataIndex];if(!w)return'';
+                    return[monoVerdict(w).t,`${L('Referans','Reference')}: ${monoRange(w.ref.mono)} (${w.ref.mono.n}/${MONO_CFG.refWeeks})`,`Z: ${monoZTxt(w.cls.mono.z)}`,`${L('Zorlanma','Strain')}: ${monoF0(w.strain)}`,
+                      ...(src==='act'?[`${L('Veri tamlığı','Completeness')}: ${monoPct1(w.completeness)}`]:[])];}}}}}}/>
         </div>
       </div>
 
       <div className="mn-card" style={{'--wz':z.dot}}>
-        <div className="mn-card-h"><span>{rng(sel)}</span>
-          <span className="mn-zone"><i/>{exLabel(z.t).toUpperCase()}</span></div>
-        <div className="mn-big" style={{color:z.c}}>{selW.monotony?selW.monotony.toFixed(2):'—'}</div>
-        <div className="mn-delta">{delta==null?L('önceki haftayla karşılaştırma yok','no previous week to compare')
-          :<><b style={{color:delta>0.05?'#f59e0b':delta<-0.05?'#2dd4a7':'var(--dim)'}}>{delta>0?'▲ +':delta<0?'▼ −':'– '}{Math.abs(delta).toFixed(2)}</b> {L('geçen haftaya göre','vs last week')}</>}</div>
-        <MonoBar value={selW.monotony}/>
+        <button type="button" className="mn-card-b" aria-expanded={openDt} onClick={()=>setOpenDt(o=>!o)} title={L('Ayrıntıyı aç / kapat','Open / close the details')}>
+          <span className="mn-card-h"><span>{L('Monotoni','Monotony')} · {monoSrcTxt(src)}</span><span>{rng(sel)}</span></span>
+          <span className={'mn-big'+(ev.monotony==null?' none':'')} style={{color:z.c}}>{monoF2(ev.monotony)}</span>
+          <span className="mn-zone"><i/>{z.t}</span>
+          <span className="mn-delta">{L('Referans','Reference')} {monoRange(ev.ref.mono)} · {ev.ref.mono.n}/{MONO_CFG.refWeeks} {L('hafta','weeks')}<br/>
+            {chg==null?L('Önceki haftayla karşılaştırma yok','No previous week to compare'):<>{monoChgTxt(ev.chg.mono)} {L('önceki haftaya göre','vs previous week')} ({monoF2(ev.prev.monotony)})</>}</span>
+        </button>
+        {ev.monotony!=null&&<MonoBar value={ev.monotony} refr={ev.ref.mono}/>}
+        {ac.status==='ongoing'&&<div className="mn-now">
+          <span>{L('Planlanan monotoni','Planned monotony')}<b>{monoF2(pl.monotony)}</b></span>
+          <span>{L('Gerçekleşen','Actual')}<b>{monoStatusText('ongoing')}</b></span>
+          <span>{L('Son 7 gün','Last 7 days')}<b>{monoF2(roll.monotony)}</b></span></div>}
         <div className="mn-stats">
-          <div><span>{L('Haftalık yük','Weekly load')}</span><b>{n0(selW.total)}</b><em>{L('AU / sporcu','AU / athlete')}</em></div>
-          <div><span>{L('Günlük ort.','Daily mean')}</span><b>{n0(selW.mean)}</b><em>AU</em></div>
-          <div><span>{L('Standart sapma','Std. dev.')}</span><b>{n0(selW.sd)}</b><em>AU</em></div>
-          <div><span>{L('Zorlanma','Strain')}</span><b>{n0(selW.strain)}</b><em>{L('toplam × mono','total × mono')}</em></div>
+          {cell(L('Haftalık Yük','Weekly Load'),ev.validDays?monoF0(ev.total):'—',ev.isComplete?`AU · ${zL.t}`:ev.validDays?L('AU · yalnız bilinen günler','AU · known days only'):'AU',ev.isComplete?zL.c:null)}
+          {cell(L('Zorlanma','Strain'),monoF0(ev.strain),ev.strain==null?monoStatusText(ev.status):`AU · ${zS.t}`,ev.strain!=null?zS.c:null)}
+          {cell(L('Veri Tamlığı','Data Completeness'),monoPct1(ac.completeness),ac.eligible?L(`${ac.included}/${ac.eligible} sporcu · en az ${monoPct1(ctx.minPct)}`,`${ac.included}/${ac.eligible} athletes · min ${monoPct1(ctx.minPct)}`):L('beklenen sporcu yok','no eligible athletes'))}
+          {cell(L('Son 7 Gün','Last 7 Days'),monoF2(roll.monotony),roll.monotony==null?monoStatusText(roll.status):monoVerdict(roll).t,roll.monotony!=null?monoVerdict(roll).c:null)}
         </div>
-        <div className="mn-n">{selW.n?L(`takımın günlük yükü · ${selW.n} sporcu kaydı`,`team daily load · ${selW.n} athlete logs`):L('sporcu kaydı yok · takım planı','no athlete logs · team plan')}</div>
+        {combos.length>0&&<div className="mn-combo">{combos.map(k=><p key={k}>{monoComboText(k)}</p>)}</div>}
       </div>
     </div>
 
+    {openDt&&<div className="mn-dt">
+      <div className="mn-dt-g">
+        {cell(L('Planlanan monotoni','Planned monotony'),monoF2(pl.monotony),pl.monotony==null?monoStatusText(pl.status):monoRefTxt(pl.ref.mono))}
+        {cell(L('Gerçekleşen monotoni','Actual monotony'),monoF2(ac.monotony),ac.monotony==null?monoStatusText(ac.status):monoRefTxt(ac.ref.mono))}
+        {cell(L('Kayan 7 günlük monotoni','Rolling 7-day monotony'),monoF2(roll.monotony),`${fwd(roll.start)} – ${fwd(roll.end)} · ${monoRefTxt(roll.ref.mono)}`)}
+        {cell(L('Önceki hafta','Previous week'),monoF2(ev.prev.monotony),ev.prev.monotony==null?monoStatusText(ev.prev.status):monoSrcTxt(src))}
+        {cell(L('Günlük ortalama yük','Daily mean load'),monoF0(ev.mean),L('AU · bu haftanın 7 günü','AU · this week\'s 7 days'))}
+        {cell(L('Günlük yük SS\'si','Daily load SD'),monoF2(ev.sd),L('AU · bu haftanın günleri arasında','AU · between this week\'s days'))}
+        {cell(L('Hesaba giren sporcu','Athletes included'),src==='act'?`${ac.included}/${ac.eligible}`:'—',src==='act'?L('7 günü de bilinenler','all 7 days known'):L('takım planı','team plan'))}
+        <div><span>{L('Veri tamlığı','Data completeness')}</span><b>{monoPct1(ac.completeness)}</b><em>{L('en az','at least')}{' '}
+          {canW?<select value={ctx.minPct} aria-label={L('En az veri tamlığı','Minimum data completeness')} onChange={e=>{const v=Number(e.target.value);updateTeam(team.id,t=>({setup:{...t.setup,monoMinPct:v}}));}}>
+            {[...new Set([50,60,70,75,80,85,90,95,100,ctx.minPct])].sort((x,y)=>x-y).map(v=><option key={v} value={v}>{monoFmt(v,0)}%</option>)}</select>:monoPct1(ctx.minPct)}</em></div>
+      </div>
+      <div className="mn-scroll"><table className="lb-tbl mn-ref"><thead><tr><th>{L('Ölçü','Metric')} · {monoSrcTxt(src)}</th><th>{L('Bu hafta','This week')}</th><th>{L('Tarihsel ortalama','Historical mean')}</th>
+        <th title={L('Haftalar arasındaki standart sapma; bu haftanın günlük yük SS\'si değildir','Standard deviation between weeks; not this week\'s daily-load SD')}>{L('Tarihsel SS','Historical SD')}</th><th>{L('Dinamik referans aralığı','Dynamic reference range')}</th><th>Z</th><th>{L('Geçerli hafta','Valid weeks')}</th><th>{L('Önceki haftaya göre','vs previous week')}</th></tr></thead>
+        <tbody>{metricRow('load',L('Haftalık yük (AU)','Weekly load (AU)'),ev.isComplete?ev.total:null,monoF0,monoRange0)}
+          {metricRow('mono',L('Monotoni','Monotony'),ev.monotony,monoF2,monoRange)}
+          {metricRow('strain',L('Zorlanma (AU)','Strain (AU)'),ev.strain,monoF0,monoRange0)}</tbody></table></div>
+      <div className="mn-n">{MONO_METHOD().split('\n').map((t,i)=><p key={i}>{t}</p>)}</div>
+    </div>}
+
     <div className="mn-detail">
       <div className="mn-days">
-        <div className="mn-k">{L('Günlük yük dağılımı','Daily load spread')}<em>{L('sporcu başına ort. AU · çubuklar birbirine ne kadar benzerse monotonluk o kadar yüksek','avg AU per athlete · the more alike the bars, the higher the monotony')}</em></div>
+        <div className="mn-k">{L('Günlük yük dağılımı','Daily load spread')} · {monoSrcTxt(src)}<em>{src==='plan'?L('takım planı, AU','team plan, AU'):ev.isComplete?L(`aynı ${ev.included} sporcunun ortalaması, AU`,`mean of the same ${ev.included} athletes, AU`):L('kaydı olan sporcuların ortalaması, AU · geçici','mean of athletes with a record, AU · provisional')}</em></div>
         <div className="chart-box" style={{height:210}}>
           <ChartC type="bar" chartData={{labels:DN,datasets:[
-            {label:L('Günlük yük','Daily load'),data:daily.map(v=>Math.round(v)),backgroundColor:daily.map(v=>v>0?z.dot+'bf':'rgba(46,51,60,.6)'),borderRadius:5,borderSkipped:false,maxBarThickness:40,order:3,
-              datalabels:{display:ctx=>ctx.dataset.data[ctx.dataIndex]>0,anchor:'end',align:'end',offset:1,color:'#cdd3dc',font:{size:10},formatter:v=>v>0?v:''}},
-            {type:'line',label:L('Ortalama','Mean'),data:daily.map(()=>Math.round(dMean)),borderColor:'rgba(205,211,220,.8)',borderWidth:1.5,pointRadius:0,fill:false,order:1,datalabels:{display:false}},
-            {type:'line',label:'+1 SS',data:daily.map(()=>Math.round(dMean+dSd)),borderColor:'rgba(205,211,220,.35)',borderWidth:1,borderDash:[3,3],pointRadius:0,fill:false,order:2,datalabels:{display:false}},
-            {type:'line',label:'−1 SS',data:daily.map(()=>Math.max(0,Math.round(dMean-dSd))),borderColor:'rgba(205,211,220,.35)',borderWidth:1,borderDash:[3,3],pointRadius:0,fill:'-1',backgroundColor:'rgba(205,211,220,.06)',order:2,datalabels:{display:false}}]}}
+            {label:L('Günlük yük','Daily load'),data:ev.days.map(d=>d.v==null?null:Math.round(d.v)),backgroundColor:z.dot+'bf',borderRadius:0,borderSkipped:false,maxBarThickness:40,order:3,
+              datalabels:{display:ctx=>ctx.dataset.data[ctx.dataIndex]>0,anchor:'end',align:'end',offset:1,color:'#cdd3dc',font:{size:10},formatter:v=>v>0?monoF0(v):''}},
+            ...(ev.mean!=null?[{type:'line',label:L('Ortalama','Mean'),data:ev.days.map(()=>ev.mean),borderColor:'rgba(205,211,220,.8)',borderWidth:1.5,pointRadius:0,fill:false,order:1,datalabels:{display:false}},
+            {type:'line',label:L('+1 SS','+1 SD'),data:ev.days.map(()=>ev.mean+ev.sd),borderColor:'rgba(205,211,220,.35)',borderWidth:1,borderDash:[3,3],pointRadius:0,fill:false,order:2,datalabels:{display:false}},
+            {type:'line',label:L('−1 SS','−1 SD'),data:ev.days.map(()=>Math.max(0,ev.mean-ev.sd)),borderColor:'rgba(205,211,220,.35)',borderWidth:1,borderDash:[3,3],pointRadius:0,fill:'-1',backgroundColor:'rgba(205,211,220,.06)',order:2,datalabels:{display:false}}]:[])]}}
             options={{responsive:true,maintainAspectRatio:false,layout:{padding:{top:16}},...CHART_DARK,
               scales:{x:{...CHART_DARK.scales.x,grid:{display:false}},y:{...CHART_DARK.scales.y,beginAtZero:true,grid:{color:'rgba(255,255,255,.05)'}}},
               plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#94a3b8',font:{size:10},usePointStyle:true,pointStyle:'line',boxWidth:16,filter:i=>i.datasetIndex===1||i.datasetIndex===2}},
-                tooltip:{filter:i=>i.datasetIndex===0,callbacks:{title:it=>{const d=addD(parseD(sel),it[0].dataIndex);return`${DN[it[0].dataIndex]} · ${fd(fmt(d))}`;},
-                  label:i=>`${L('Yük','Load')}: ${n0(i.parsed.y)} AU`}}}}}/>
+                tooltip:{filter:i=>i.datasetIndex===0,callbacks:{title:it=>it[0]?`${DN[it[0].dataIndex]} · ${fd(ev.days[it[0].dataIndex].dk)}`:'',
+                  label:i=>`${L('Yük','Load')}: ${monoF0(ev.days[i.dataIndex].v)} AU`+(src==='act'?` · ${ev.days[i.dataIndex].n} ${L('sporcu','athletes')}`:'')}}}}}/>
         </div>
       </div>
-      <div className="mn-aths">
-        <div className="mn-k">{L('Sporcu monotonluğu','Athlete monotony')}<em>{L(`${per.length} sporcu · yüksekten düşüğe`,`${per.length} athletes · high to low`)}</em></div>
-        {per.length===0?<div className="empty-st">{L('Bu hafta sporcu yük kaydı yok','No athlete load logged this week')}</div>
-        :<div className="mn-list">{per.map(r=>{const az=monoZoneOf(r.monotony);
-          return<div key={r.a.id||r.a.name} className="mn-row">
-            <span className="nm">{r.a.name||'—'}</span>
-            <span className="sp" title={DN.map((d,i)=>`${d} ${n0(r.loads[i])}`).join(' · ')}>{r.loads.map((v,i)=><i key={i} style={{height:`${v>0?Math.max(8,v/maxL*100):0}%`,background:v>0?az.dot:'transparent'}}/>)}</span>
-            <span className="mv" style={{color:az.c}}>{r.monotony?r.monotony.toFixed(2):'—'}</span>
-            <span className="st">{n0(r.strain)}</span>
-          </div>;})}</div>}
+      <div className="mn-sum">
+        {cell(L('Takım monotonisi','Team monotony'),monoF2(ev.monotony),L('günlük takım ortalamalarından','from the daily team means'),ev.monotony!=null?z.c:null)}
+        {cell(L('Bireysel monotoni medyanı','Median individual monotony'),monoF2(med),L(`${monos.length} sporcu`,`${monos.length} athletes`))}
+        {cell(L('Kendi referansının üstünde','Above own reference'),above,L('sporcu · Z ≥ 1','athletes · Z ≥ 1'))}
+        {cell(L('Eksik verisi olan','With missing data'),missing,src==='act'?L('sporcu · bu haftanın geçen günleri','athletes · elapsed days this week'):L('sporcu · planlanan yükü eksik','athletes · planned load missing'))}
       </div>
+    </div>
+
+    {canW&&blank.length>0&&<div className="mn-blank"><span>{L('Takım takviminde seans olmayan ve doğrulanmayan günler eksik veri sayılır:','Days with no team session count as missing data until confirmed:')}</span>
+      {blank.map(dk=><button key={dk} type="button" className="calw-cf" onClick={()=>setTeamDay(dk,'rest')}>{dayL(dk)} · {L('Dinlenme günü olarak doğrula','Confirm as a rest day')}</button>)}</div>}
+
+    <div className="mn-aths">
+      <div className="mn-k">{L('Sporcu monotonisi','Athlete monotony')} · {monoSrcTxt(src)}<em>{L('her sporcu kendi geçmişine göre değerlendirilir','each athlete is read against their own history')}</em>
+        <label className="mn-sort">{L('Sırala','Sort by')} <select value={sort} onChange={e=>setSort(e.target.value)}>{MN_SORTS.map(([k,n])=><option key={k} value={k}>{n()}</option>)}</select></label></div>
+      {rows.length===0?<div className="empty-st">{L('Kadroda sporcu yok','No athletes on the roster')}</div>
+      :<div className="mn-scroll"><table className="lb-tbl mn-tbl"><thead><tr><th>{L('Sporcu','Athlete')}</th>{DN.map((d,i)=><th key={i} className="r">{d}</th>)}
+        <th className="r">{L('Haftalık yük','Weekly load')}</th><th className="r">{L('Monotoni','Monotony')}</th><th className="r">{L('Zorlanma','Strain')}</th><th>{L('Durum','Status')}</th></tr></thead>
+        <tbody>{sorted.map(({a,e,out})=>{const q=monoVerdict(e),on=openAth===a.id;
+          const toggle=()=>setOpenAth(on?null:a.id);
+          return<React.Fragment key={a.id||a.name}>
+            <tr className={'mn-tr'+(on?' on':'')+(out?' out':'')} tabIndex={0} role="button" aria-expanded={on} onClick={toggle} onKeyDown={k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();toggle();}}}>
+              <td className="nm">{a.name||'—'}</td>
+              {e.days.map((d,i)=><td key={i} className={'r dy'+(d.v==null?' no':d.v===0?' zero':'')} title={`${DN[i]} · ${monoDayText(d.st)}`}>
+                {d.v==null?(isMiss(d)?L('eksik','miss.'):'·'):<><i style={{width:`calc((100% - 20px)*${(d.v/maxL).toFixed(3)})`}}/>{monoF0(d.v)}</>}</td>)}
+              <td className="r">{e.validDays?monoF0(e.total):'—'}{!e.isComplete&&e.validDays>0&&<sup title={L('Yalnız bilinen günler','Known days only')}>*</sup>}</td>
+              <td className="r"><b style={{color:e.monotony==null?'var(--dim)':q.c}}>{monoF2(e.monotony)}</b></td>
+              <td className="r">{monoF0(e.strain)}</td>
+              <td><span className="mn-st" style={{'--wz':q.dot}}><i/>{out?L('Hesap dışı','Not counted'):q.t}</span></td>
+            </tr>
+            {on&&<tr className="mn-tr-d"><td colSpan={12}>
+              <div className="mn-dt-g six">
+                {cell(L('Haftalık Monotoni','Weekly Monotony'),monoF2(e.monotony),e.monotony==null?monoStatusText(e.status):monoSrcTxt(src),e.monotony!=null?q.c:null)}
+                {cell(L('Kişisel Ortalama','Personal Mean'),monoF2(e.ref.mono.mean),`${L('haftalar arası SS','SD between weeks')} ${monoF2(e.ref.mono.sd)}`)}
+                {cell(L('Kişisel Referans','Personal Reference'),monoRange(e.ref.mono),L('ort. ± SS','mean ± SD'))}
+                {cell(L('Z-Skoru','Z-Score'),monoZTxt(e.cls.mono.z),L('kendi geçmişinden uzaklık','distance from own history'))}
+                {cell(L('Durum','Status'),q.t,`${L('önceki hafta','previous week')} ${monoF2(e.prev.monotony)}`,q.c)}
+                {cell(L('Referans','Reference'),`${e.ref.mono.n}/${MONO_CFG.refWeeks}`,L('geçerli hafta','valid weeks'))}
+              </div>
+              {monoCombos(e,monoReadinessChange([a],e.end)).map(k=><p key={k} className="mn-combo">{monoComboText(k)}</p>)}
+              {src==='act'&&e.days.some(d=>d.dk<tk&&(d.v==null||dayStatusOf((a.days||{})[d.dk])))&&<div className="mn-fix">
+                {e.days.filter(d=>d.dk<tk&&(d.v==null||dayStatusOf((a.days||{})[d.dk]))).map(d=>{const own=dayStatusOf((a.days||{})[d.dk]);
+                  const has=((((a.days||{})[d.dk]||{}).sessions)||[]).length>0||(((team.days||{})[d.dk]||{}).sessions||[]).some(s=>teamSessionCovers(s,a.id));
+                  return<div key={d.dk}><b>{dayL(d.dk)}</b><span>{monoDayText(d.st)}</span>
+                    {canW&&(own?<button type="button" className="calw-cf" onClick={()=>setAthDay(a.id,d.dk,'')}>{L('Geri al','Undo')}</button>
+                      :<>{!has&&<button type="button" className="calw-cf" onClick={()=>setAthDay(a.id,d.dk,'rest')}>{L('Dinlendi','Rested')}</button>}
+                        <button type="button" className="calw-cf" onClick={()=>setAthDay(a.id,d.dk,'absent')}>{L('Katılmadı','Did not take part')}</button></>)}</div>;})}</div>}
+            </td></tr>}
+          </React.Fragment>;})}</tbody></table></div>}
     </div>
   </div>);
 }

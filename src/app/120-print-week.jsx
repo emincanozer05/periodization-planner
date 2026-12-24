@@ -45,9 +45,17 @@ const shareSesName=s=>{
   if(!opp||name.toLocaleLowerCase('tr').includes(opp.toLocaleLowerCase('tr')))return name;
   return `${name} – ${opp}`;
 };
-function weekShareText(title,weekStart,days,athletes){
+/* Çıktının haftası: takvimdeki kartlarla aynı hesap (085) ve aynı kaynak. `opts`: {src, who, teamDays};
+   src verilmezse biten hafta gerçekleşen, süren ve gelecek hafta planlanan yükten. Sporcu kaydı
+   olmayan takvimde yalnız plan vardır. */
+function weekMonoEv(weekStart,days,athletes,opts){
+  const who=(opts&&opts.who)||null,as=Array.isArray(athletes)&&athletes.length?athletes:null;
+  const src=!who&&!as?'plan':(opts&&opts.src)||monoDefaultSrc(weekStart);
+  return monoWeek(monoCtx(who?opts.teamDays:days,as),src,who,weekStart);
+}
+function weekShareText(title,weekStart,days,athletes,opts){
   const dates=Array.from({length:7},(_,i)=>fmt(addD(parseD(weekStart),i)));
-  const teamDaily=teamDailyLoadMap(days,athletes);
+  const wk=weekMonoEv(weekStart,days,athletes,opts);
   const out=[];
   const range=`${fd(dates[0])} – ${fd(dates[6])}`;
   out.push(`${title||''} · ${range}`.trim());
@@ -55,11 +63,11 @@ function weekShareText(title,weekStart,days,athletes){
   let nSes=0;
   dates.forEach((d,i)=>{
     const ses=(days[d]&&days[d].sessions)||[];
-    const au=Math.round(Number(teamDaily[d])||0);
+    const au=wk.days[i].v||wk.days[i].known||0;
     const head=`${dnL(i)} ${fd(d).slice(0,5)}`;
-    if(!ses.length){out.push(`${head} — ${L('dinlenme','rest')}`);return;}
+    if(!ses.length){out.push(`${head} — ${wk.src==='plan'||wk.days[i].st==='rest'||dayStatusOf(days[d])==='rest'?L('dinlenme','rest'):L('planlı seans yok','no session planned')}`);return;}
     nSes+=ses.length;
-    out.push(`${head}${au>0?` · ${au} AU`:''}`);
+    out.push(`${head}${au>0?` · ${monoF0(au)} AU`:''}`);
     ses.forEach(x=>{
       const blocks=[...new Set((x.blocks||[]).map(b=>blkSesName(x,b)).filter(Boolean))]
         .filter(n=>n!==(x.name||''));
@@ -68,11 +76,9 @@ function weekShareText(title,weekStart,days,athletes){
         +(blocks.length?` — ${blocks.join(', ')}`:''));
     });
   });
-  const wk=teamWeekMono(days,athletes,weekStart);
-  const total=dates.reduce((a,d)=>a+(Number(teamDaily[d])||0),0);
   out.push('');
-  out.push(`${L('Toplam','Total')}: ${nSes} ${L('antrenman','sessions')} · ${Math.round(total)} AU`
-    +(wk&&wk.monotony?` · ${L('monotonluk','monotony')} ${wk.monotony.toFixed(2)}`:''));
+  out.push(`${L('Toplam','Total')}: ${nSes} ${L('antrenman','sessions')} · ${monoF0(wk.total)} AU (${monoSrcTxt(wk.src).toLocaleLowerCase(monoLoc())})`
+    +(wk.monotony!=null?` · ${L('monotoni','monotony')} ${monoF2(wk.monotony)}`:''));
   return out.join('\n');
 }
 /* The weekly sheet as a document, apart from the window it is printed in. The printout
@@ -121,27 +127,16 @@ table{border-spacing:var(--tile-gap)}
 .lt-none{background:var(--t-bg);border:0}`;
 function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
   const dates=Array.from({length:7},(_,i)=>fmt(addD(parseD(weekStart),i)));
-  /* Per-day AU loads (Mon..Sun) — through teamDailyLoadMap, the same helper the
-     calendar and Load Monitoring read. A day whose sessions carry no session-level
-     sRPE (typical when several blocks share a day and the athletes log their own
-     RPE instead) used to print "Toplam: 0 AU"; the helper falls back to the
-     athletes' logged load for exactly those days. */
-  const teamDaily=teamDailyLoadMap(days,athletes);
-  const dayLoads=dates.map(d=>Number(teamDaily[d])||0);
-  const totalLoad=dayLoads.reduce((a,b)=>a+b,0);
+  /* Günlük yükler, toplam, monotoni ve zorlanma tek yerden: takvimin gösterdiği hafta (weekMonoEv).
+     Kaynak (planlanan / gerçekleşen) çıktının üstünde yazar; iki kaynak birbirine karışmaz. */
+  const wkMono=weekMonoEv(weekStart,days,athletes,opts);
+  const srcTx=monoSrcTxt(wkMono.src);
   const totalSessions=dates.reduce((a,d)=>a+(days[d]?.sessions||[]).length,0);
-  // Daily team load = SUM of that day's session AU boxes — exactly what the calendar shows and
-  // the on-screen Training Load tab now uses (e.g. 420 + 455 = 875), not a per-athlete average.
-  const rDay=dayLoads.map(v=>Math.round(v||0));
-  const rTotal=rDay.reduce((a,b)=>a+b,0);
-  /* Foster monotony — from teamWeekMono, the same helper the calendar's chip and the
-     Load Monitoring card read, so all three report one number for a week: the mean of
-     the team's seven daily loads (the bars below) ÷ their SD, so the printed
-     "Mean / SD" divides out to the printed monotony and matches the chart. */
-  const wkMono=teamWeekMono(days,athletes,weekStart);
+  const rDay=wkMono.days.map(d=>d.v!=null?d.v:d.known||0);
+  const rTotal=wkMono.total||0;
   const meanLoad=wkMono.mean,sd=wkMono.sd,monotony=wkMono.monotony,strain=wkMono.strain;
-  // The bar chart plots the TEAM's daily totals, so its mean line stays a team mean.
-  const chartMean=rTotal/7;
+  // Ortalama çizgisi yalnız yedi günü de bilinen haftada çizilir.
+  const chartMean=meanLoad||0;
   const maxLoad=Math.max(...rDay,1);
   // Build SVG bar chart
   /* The chart reads like a chart rather than seven floating blocks: a left gutter with a
@@ -162,44 +157,38 @@ function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
   const bars=rDay.map((load,i)=>{
     const h=Math.max(yOf(0)-yOf(load),0);
     const x=cGut+i*(cBarW+cGap);const y=yOf(load);
-    return`<rect x="${x}" y="${y}" width="${cBarW}" height="${h||0}" fill="#2a2b2f"/><text x="${x+cBarW/2}" y="${y-6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0a0b0d">${Math.round(load)}</text><text x="${x+cBarW/2}" y="${cH-4}" text-anchor="middle" font-size="10" font-weight="600" fill="#5c626c" font-family="'Google Sans',Arial,sans-serif">${dnL(i)}</text>`;
+    return`<rect x="${x}" y="${y}" width="${cBarW}" height="${h||0}" fill="#2a2b2f"/><text x="${x+cBarW/2}" y="${y-6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0a0b0d">${wkMono.days[i].v==null&&!load?'—':Math.round(load)}</text><text x="${x+cBarW/2}" y="${cH-4}" text-anchor="middle" font-size="10" font-weight="600" fill="#5c626c" font-family="'Google Sans',Arial,sans-serif">${dnL(i)}</text>`;
   }).join('');
   const meanY=chartMean>0?yOf(chartMean):0;
   const meanTx=`${L('Ort.','Mean')} ${Math.round(chartMean)} AU`;
   const meanW=meanTx.length*5.6+14;
   const meanLine=chartMean>0?`<line x1="${cGut}" y1="${meanY}" x2="${cTotalW}" y2="${meanY}" stroke="#334155" stroke-width="1.4" stroke-dasharray="6,4" opacity="0.8"/><rect x="${cTotalW-meanW}" y="${meanY-9.5}" width="${meanW}" height="17" fill="#f1f1f3"/><text x="${cTotalW-meanW/2}" y="${meanY+2.5}" text-anchor="middle" font-size="9" fill="#3b4252" font-weight="700" font-family="'Google Sans',Arial,sans-serif">${meanTx}</text>`:'';
   const chartSvg=`<svg viewBox="0 0 ${cTotalW} ${cH}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;max-height:190px">${grid}${bars}${meanLine}</svg>`;
-  // Monotony flag
-  const mF=!monotony?{c:'#8b9099',t:'—'}:monotony>2?{c:'#ff6b5b',t:L('YÜKSEK','HIGH')}:monotony>=1.5?{c:'#f59e0b',t:L('İZLE','WATCH')}:monotony>=1?{c:'#1f7cc2',t:L('NORMAL','NORMAL')}:{c:'#5b8cff',t:L('DÜŞÜK','LOW')};
-  const monoSay=!monotony?L('Bu hafta için yük verisi yok.','No load recorded for this week.')
-    :monotony>2?L('Günler birbirine fazla benziyor — aşırı yüklenme riski.','The days look too alike — overtraining risk.')
-    :monotony>=1.5?L('Varyasyon daralıyor — haftayı yakından izle.','Variation is narrowing — watch the week closely.')
-    :L('Antrenman yükü bu hafta sağlıklı varyasyon gösteriyor.','Training load shows healthy variation this week.');
+  // Dinamik sınıf: takımın ya da sporcunun kendi geçmişine göre (085)
+  const mV=monoVerdict(wkMono),mF={c:mV.p,t:mV.t},mR=wkMono.ref.mono;
+  const monoSay=`${L('Referans','Reference')}: <strong>${monoRange(mR)}</strong> · ${mR.n}/${MONO_CFG.refWeeks} ${L('hafta','weeks')}<br>Z: <strong>${monoZTxt(wkMono.cls.mono.z)}</strong>${wkMono.src==='act'&&wkMono.eligible!=null?` · ${L('Veri tamlığı','Completeness')}: <strong>${monoPct1(wkMono.completeness)}</strong> (${wkMono.included}/${wkMono.eligible})`:''}`;
   const monotonyBlock=rTotal>0?`<div class="mono-row">
     <div class="mono-chart">
-      <div class="mono-h">${L('Haftalık Yük Dağılımı','Weekly Load Distribution')} <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--dim)">· ${L('gerçekleşen yük','realized load')} (AU)</span></div>
+      <div class="mono-h">${L('Haftalık Yük Dağılımı','Weekly Load Distribution')} <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--dim)">· ${srcTx} (AU)</span></div>
       ${chartSvg}
     </div>
     <div class="mono-side">
       <div class="mono-stats">
-        <div class="stat"><div class="stat-l">${L('Toplam Yük','Total Load')}</div><div class="stat-v">${Math.round(rTotal)}<span class="stat-u">AU</span></div></div>
-        <div class="stat"><div class="stat-l">${L('Ort./sporcu','Mean/ath.')}</div><div class="stat-v">${Math.round(meanLoad)}<span class="stat-u">AU</span></div></div>
-        <div class="stat"><div class="stat-l">${L('SS/sporcu','SD/ath.')}</div><div class="stat-v">${sd.toFixed(1)}</div></div>
+        <div class="stat"><div class="stat-l">${L('Toplam Yük','Total Load')}</div><div class="stat-v">${monoF0(rTotal)}<span class="stat-u">AU</span></div></div>
+        <div class="stat"><div class="stat-l">${L('Günlük Ort.','Daily Mean')}</div><div class="stat-v">${monoF0(meanLoad)}<span class="stat-u">AU</span></div></div>
+        <div class="stat"><div class="stat-l">${L('Günlük SS','Daily SD')}</div><div class="stat-v">${monoF2(sd)}</div></div>
       </div>
       <div class="mono-big" style="border-color:${mF.c}55;background:${mF.c}12">
         <div class="mono-big-in">
-          <div class="mono-big-l">${L('MONOTONİ','MONOTONY')}</div>
-          <div class="mono-big-v" style="color:${mF.c}">${monotony.toFixed(2)}</div>
+          <div class="mono-big-l">${L('MONOTONİ','MONOTONY')} · ${srcTx.toLocaleUpperCase(monoLoc())}</div>
+          <div class="mono-big-v" style="color:${mF.c}">${monoF2(monotony)}</div>
           <span class="mono-big-t" style="background:${mF.c}">${mF.t}</span>
         </div>
-        <div class="mono-big-s">${monoSay}<br><span>${L('Zorlanma','Strain')}: <strong>${Math.round(strain)}</strong></span></div>
+        <div class="mono-big-s">${monoSay}<br><span>${L('Zorlanma','Strain')}: <strong>${monoF0(strain)}</strong></span></div>
       </div>
       <div class="mono-help">
         <div class="mono-help-h">${L('Foster Monotonisi = Ortalama / SS','Foster Monotony = Mean / SD')}</div>
-        <div class="mono-help-line"><span class="dot" style="background:#10b981"></span><strong>&lt; 1.5</strong> — ${L('Sağlıklı varyasyon','Healthy variation')}</div>
-        <div class="mono-help-line"><span class="dot" style="background:#f59e0b"></span><strong>1.5–2.0</strong> — ${L('Yakın takip','Monitor closely')}</div>
-        <div class="mono-help-line"><span class="dot" style="background:#ef4444"></span><strong>&gt; 2.0</strong> — ${L('Aşırı (aşırı yüklenme riski)','Excessive (overtraining risk)')}</div>
-        <div class="mono-help-line tr-note">${L('Her sporcunun kendi haftası hesaplanıp takım geneline ortalanır — takvimde görünen değerin aynısı.','Each athlete\'s own week, averaged across the squad — the same value the calendar shows.')}</div>
+        <div class="mono-help-line tr-note" style="border-top:0;padding-top:0;margin-top:0">${MONO_METHOD().split('\n')[1]}</div>
       </div>
     </div>
   </div>`:'';
@@ -245,14 +234,14 @@ function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
     c._=(c._||0)+1;return{tag:c._+'.',ss:''};});};
   const renderEx=(e,lab)=>`<div class="ex"><span class="ex-no${lab.ss?' ss':''}">${lab.tag}</span><span class="exn">${e.name||''}</span>${(e.sets||e.reps)?`<span class="exr">${e.sets||''}×${e.reps||''}</span>`:''}${e.rpe?`<span class="exl">RPE ${e.rpe}</span>`:''}${e.load?`<span class="exl">@${e.load}</span>`:''}${e.duration?`<span class="exd">${e.duration}</span>`:''}${e.tempo?`<span class="ext">t:${e.tempo}</span>`:''}${e.rest?`<span class="exrr">r:${e.rest}</span>`:''}${exDesc(e)?`<div class="exdesc">${exDesc(e)}</div>`:''}</div>`;
   const renderDay=(date,i)=>{const day=days[date];const ss=day?.sessions||[];const isWeekend=i>=5;
-    const dayLoad=rDay[i];   // realized team load for the day (matches chart + monotony)
+    const dayLoad=rDay[i];   // grafikle ve monotoniyle aynı kaynak
     return`<td class="day-cell${isWeekend?' weekend':''}">
       <div class="day-head">
         <div class="day-name">${dnL(i)}</div>
         <div class="day-date">${fd(date).slice(0,5)}</div>
       </div>
       ${ss.length===0?`<div class="rest-box">
-          <div class="rest-tag">${L('DİNLENME','REST')}</div>
+          <div class="rest-tag">${wkMono.src==='plan'||wkMono.days[i].st==='rest'||dayStatusOf(day)==='rest'?L('DİNLENME','REST'):L('SEANS YOK','NO SESSION')}</div>
         </div>`:
         /* Only what, when and how long — no RPE (target or logged sRPE) and no goal line. */
         ss.map(s=>{const c=colorOf(s);
@@ -260,7 +249,7 @@ function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
           <div class="sess-h"><span class="sess-name">${escHTML(shareSesName(s))}</span></div>
           <div class="sess-meta"><span class="sess-time">${s.time}</span><span class="sess-sep"></span><span class="sess-dur">${Number(s.duration)||0} ${L('dk','min')}</span></div>
         </div>`;}).join('')}
-      ${ss.length>0?`<div class="day-total"><u>${L('Toplam Yük','Total Load')}</u><b>${Math.round(dayLoad)} AU</b></div>`:''}
+      ${ss.length>0?`<div class="day-total"><u>${wkMono.src==='plan'?L('Planlanan Yük','Planned Load'):L('Gerçekleşen Yük','Actual Load')}</u><b>${wkMono.days[i].v==null&&!dayLoad?'—':monoF0(dayLoad)+' AU'}</b></div>`:''}
       ${day?.dailyNotes?`<div class="day-notes"><em>${day.dailyNotes}</em></div>`:''}
     </td>`;};
   /* The club signs the sheet: a plan that leaves the app on WhatsApp is read next to
@@ -379,7 +368,7 @@ ${RPT_TILE_CAL_CSS}
   </div>
   <div class="hdr-r">
     <div class="hstat"><span class="hstat-l">${L('Seans','Sessions')}</span><span class="hstat-v">${totalSessions}</span></div>
-    <div class="hstat"><span class="hstat-l">${L('Toplam Yük','Total Load')}</span><span class="hstat-v">${Math.round(rTotal)} AU</span></div>
+    <div class="hstat"><span class="hstat-l">${L('Toplam Yük','Total Load')} · ${srcTx}</span><span class="hstat-v">${monoF0(rTotal)} AU</span></div>
     ${club?`<span class="hdr-div"></span><div class="hdr-club">${crest?`<img src="${crest}" alt="">`:''}<span>${club}</span></div>`
       :(crest?`<span class="hdr-div"></span><div class="hdr-club"><img src="${crest}" alt=""></div>`:'')}
   </div>
@@ -390,9 +379,9 @@ ${monotonyBlock}
 </body></html>`;
   return html;
 }
-function printWeekA4Land(title,weekStart,days,athletes){
+function printWeekA4Land(title,weekStart,days,athletes,opts){
   const w=window.open('','_blank','width=1300,height=900');if(!w)return;
-  w.document.write(buildWeekHTMLDoc(title,weekStart,days,athletes));w.document.close();
+  w.document.write(buildWeekHTMLDoc(title,weekStart,days,athletes,opts));w.document.close();
   printWhenImagesReady(w,{before:fitWeekToPage});
 }
 

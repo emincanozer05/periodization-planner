@@ -263,7 +263,7 @@ function diBundle(ath,setup,ref,opts){
   const tests=[...(ath.tests||[])].filter(t=>t.date&&t.date<=ref).sort((a,b)=>a.date.localeCompare(b.date));
   const lastTest=tests[tests.length-1]||null;
   const pg=posGroupOf(ath.position);
-  const load=diInternalLoad(ath,ref);
+  const load=diInternalLoad(ath,ref,o.teamDays);
   const readiness=diReadiness(ath,ref,{load});
   const b={
     date:ref,

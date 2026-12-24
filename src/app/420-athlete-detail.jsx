@@ -277,8 +277,8 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
   const apEntries=(ath.srpeLog||[]).length;
   const apCheckins=(ath.wellness||[]).length;
   const apAge=ath.dateOfBirth?(()=>{const b=parseD(ath.dateOfBirth);const t=new Date();let y=t.getFullYear()-b.getFullYear();if(t<new Date(t.getFullYear(),b.getMonth(),b.getDate()))y--;return y;})():null;
-  // Same 7-day monotony the risk alerts read, at the same reference date as ACWR.
-  const apMono=weekMono(athTrend(ath,apRef,7).map(v=>({load:v}))).monotony;
+  // Same rolling 7-day monotony the alerts read: the last seven completed days, the athlete's own reference.
+  const apMono=monoRolling(monoCtx(teamDays,athletes),ath),apMz=monoVerdict(apMono);
   const apRcls=apRd==null?'na':apRd>=4?'':apRd>=3?'warn':'bad';
   /* Five tabs. Wellness lives in the sidebar's own Wellness screen. Load has no tab of its own: the athlete's load is read where it is made —
      on their calendar, day by day, with the week's totals and monotony above it. */
@@ -313,7 +313,7 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
         <div className="ap-stat"><div className="k">{L('Yaş','Age')}</div><div className="v">{apAge!=null?apAge:'—'}</div></div>
         <div className="ap-stat"><div className="k">Readiness</div><div className="v" style={{color:readyColor(apRd)}}>{apRd!=null?<CountUp value={apRd} decimals={1}/>:'—'}<small>/5</small></div></div>
         <div className="ap-stat"><div className="k">ACWR</div><div className="v" style={{color:acwrZoneOf(apAcwr).c}}>{apAcwr?<CountUp value={apAcwr} decimals={2}/>:'—'}</div></div>
-        <div className="ap-stat"><div className="k">{L('Monotoni','Monotony')}</div><div className="v" style={{color:monoZoneOf(apMono).c}}>{apMono?<CountUp value={apMono} decimals={2}/>:'—'}</div></div>
+        <div className="ap-stat" title={`${L('Son tamamlanan 7 gün','Last 7 completed days')} · ${monoSrcTxt('act')} · ${apMz.t} · ${L('Kişisel referans','Personal reference')} ${monoRange(apMono.ref.mono)} (${apMono.ref.mono.n}/${MONO_CFG.refWeeks})`}><div className="k">{L('Monotoni · 7 gün','Monotony · 7 days')}</div><div className="v" style={{color:apMz.c}}>{monoF2(apMono.monotony)}</div></div>
       </div>
       {/* The athlete on paper, for the people the coach reports to: profile, the head
           coach's observations, the athletic profile and the injury record, A4 portrait. */}
@@ -332,11 +332,11 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
     {tab==='body'&&<AthBody ath={ath} updAth={updAth} setup={setup}/>}
     {tab==='calendar'&&<><CalendarView days={ath.days||{}} selected={athSel} setSelected={setAthSel}
       goDayView={()=>{}} weeks={weeks}
-      saveDays={saveAthDays} saveIndiv={saveIndiv} setup={setup} labelOwner={ath.name} exercises={exercises} ownerAth={ath}/>
+      saveDays={saveAthDays} saveIndiv={saveIndiv} setup={setup} labelOwner={ath.name} exercises={exercises} ownerAth={ath} teamDays={teamDays}/>
     <MuscleLoadDistribution days={ath.days||{}} refDate={athSel.date}
       footer={<button type="button" className="btn sm white" onClick={()=>setRpeOpen(true)}>RPE Scores</button>}/>
     <PlyoLoadPanel key={ath.id} ath={ath} team={team} setup={setup} updAth={updAth}/>
-    {rpeOpen&&<AthRpeScores ath={ath} updAth={updAth} onClose={()=>setRpeOpen(false)}/>}</>}
+    {rpeOpen&&<AthRpeScores ath={ath} updAth={updAth} teamDays={teamDays} onClose={()=>setRpeOpen(false)}/>}</>}
   </div>);
 }
 
@@ -349,7 +349,23 @@ function AthleteDetail({ath,onBack,updAth,setup,teamDays,weeks,exercises,ai,cust
    moves the whole entry (a check-in's scores were given for one day), and a check-in is matched
    back by its `srcId`, not its date, so a sync does not undo the move. */
 const RPE_SLOT_LAB={tp:['Top Antrenmanı','Ball Practice'],sc:['S&C','S&C'],game:['Maç','Match']};
-function AthRpeScores({ath,updAth,onClose}){
+/* Yük bilgisi olmayan geçmiş günler (son 14 gün): koç tek tek doğrular; hiçbiri kendiliğinden
+   dinlenme sayılmaz. Durum sporcunun kendi takvim gününe yazılır (085, dayStatus). */
+function AthDayConfirm({ath,updAth,teamDays}){
+  const tk=fmt(today);
+  const rows=Array.from({length:14},(_,i)=>fmt(addD(parseD(tk),-1-i))).map(dk=>({dk,own:dayStatusOf((ath.days||{})[dk]),...monoActualDay(teamDays,ath,dk,tk)})).filter(d=>d.v==null||d.own);
+  if(!rows.length)return null;
+  const set=(dk,st)=>updAth(ath.id,a=>({days:setDayStatus(a.days,dk,st)}));
+  return(<div className="mn-fix rpes-days">
+    <div className="rpes-sub">{L('Yükü bilinmeyen günler · son 14 gün','Days with no known load · last 14 days')}</div>
+    {rows.map(d=>{const has=(((ath.days||{})[d.dk]||{}).sessions||[]).length>0||(((teamDays||{})[d.dk]||{}).sessions||[]).some(s=>teamSessionCovers(s,ath.id));
+      return<div key={d.dk}><b>{DN[(parseD(d.dk).getDay()+6)%7]} {fd(d.dk).slice(0,5)}</b><span>{monoDayText(d.st)}</span>
+        {d.own?<button type="button" className="calw-cf" onClick={()=>set(d.dk,'')}>{L('Geri al','Undo')}</button>
+          :<>{!has&&<button type="button" className="calw-cf" onClick={()=>set(d.dk,'rest')}>{L('Dinlenme günü olarak doğrula','Confirm as a rest day')}</button>}
+            <button type="button" className="calw-cf" onClick={()=>set(d.dk,'absent')}>{L('Katılmadı','Did not take part')}</button></>}</div>;})}
+  </div>);
+}
+function AthRpeScores({ath,updAth,onClose,teamDays}){
   const log=ath.srpeLog||[];
   const has=v=>v!==''&&v!=null&&!isNaN(Number(v));
   const rows=[];
@@ -409,6 +425,7 @@ function AthRpeScores({ath,updAth,onClose}){
           <input type="number" min="0" placeholder={L('dk','min')} value={nd.dur} onChange={e=>setNd(x=>({...x,dur:e.target.value}))}/>
           <button type="button" className="btn sm" onClick={add}>＋ {L('Ekle','Add')}</button>
         </div>
+        <AthDayConfirm ath={ath} updAth={updAth} teamDays={teamDays}/>
         {rows.length===0
           ?<div className="empty-st">{L('Bu sporcunun henüz RPE puanı yok.','This athlete has no RPE scores yet.')}</div>
           :<table className="rpes-t">
@@ -507,7 +524,7 @@ function AthInjuries({ath,updAth,setup,teamDays}){
     </div>
     <InjMissStats m={missAll} title={L('Kaçırılan Antrenman ve Müsabakalar','Missed Training and Competitions')}/>
     {list.length===0&&<div className="empty-st">{L('Kayıtlı sakatlık yok','No injuries recorded')}</div>}
-    <InjurySurveillance athletes={oneAth} setup={setup} compact title={L('Bu sporcunun sürveyansı','Athlete surveillance')}/>
+    <InjurySurveillance athletes={oneAth} setup={setup} teamDays={teamDays} compact title={L('Bu sporcunun sürveyansı','Athlete surveillance')}/>
     <div className="inj-list">{order.map(({inj,idx})=>{
       const ui=(k,v)=>{const a=[...ath.injuries];a[idx]={...a[idx],[k]:v};updAth(ath.id,{injuries:a});};
       const miss=injMissed(inj,ath.id,teamDays);

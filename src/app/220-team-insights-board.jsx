@@ -215,6 +215,7 @@ function TeamInsights({days,athletes,refDate,setup}){
      Nothing here is a new measurement: every alert restates something already on
      the board, in the words of the decision it asks for. Written worst-first so
      the top of the list is the thing to deal with today. */
+  const monoEv=monoWeek(monoCtx(days,athletes,fmt(today),monoMinPctOf(setup)),monoDefaultSrc(wsK),null,wsK);
   const alerts=useMemo(()=>{
     const out=[];
     const add=(sev,kind,where,text)=>out.push({sev,kind,where,text,id:`${kind}|${where}`});
@@ -260,10 +261,9 @@ function TeamInsights({days,athletes,refDate,setup}){
       L(`${flagged.map(f=>f.a.name||'—').slice(0,4).join(', ')}${flagged.length>4?` +${flagged.length-4}`:''} — işaretli sporcular listesine bak.`,
         `${flagged.map(f=>f.a.name||'—').slice(0,4).join(', ')}${flagged.length>4?` +${flagged.length-4}`:''} — see the flag list.`));
     // Monotony: the same figure Load Monitoring reports for the week.
-    const mono=teamWeekMono(days,roster,wsK).monotony;
-    if(mono>2)add(mono>2.5?2:1,L('Antrenman monotonisi','Training monotony'),periodLabel,
-      L(`Haftalık monotoni ${mono.toFixed(2)} — haftanın günleri birbirine fazla benziyor; gerçekten hafif bir gün ekle.`,
-        `Weekly monotony ${mono.toFixed(2)} — the week's days look too alike; add a genuinely easy day.`));
+    const mk=monoEv.cls.mono.key;
+    if(mk==='high'||mk==='vhigh')add(mk==='vhigh'?2:1,`${L('Antrenman monotonisi','Training monotony')} · ${mk==='vhigh'?L('Öncelikli inceleme','Priority review'):L('İncele','Review')}`,periodLabel,
+      [`${monoSrcTxt(monoEv.src)}: ${monoF2(monoEv.monotony)} · ${L('Referans','Reference')} ${monoRange(monoEv.ref.mono)} · Z ${monoZTxt(monoEv.cls.mono.z)}.`,...monoCombos(monoEv,monoReadinessChange(athletes,monoEv.end)).map(monoComboText)].join(' '));
     // The week as a whole against the one before it.
     if(trend.change!=null&&Math.abs(trend.change)>=20)
       add(trend.change>0?2:1,L('Haftalar arası değişim','Week-to-week jump'),
@@ -271,7 +271,7 @@ function TeamInsights({days,athletes,refDate,setup}){
         L(`Takım ortalama yükü geçen haftaya göre %${Math.abs(trend.change)} ${trend.change>0?'arttı':'azaldı'} (${tibNum(trend.cols[2].v)} → ${tibNum(trend.cols[3].v)} AU).`,
           `Squad mean load ${trend.change>0?'up':'down'} ${Math.abs(trend.change)}% on last week (${tibNum(trend.cols[2].v)} → ${tibNum(trend.cols[3].v)} AU).`));
     return out.sort((a,b)=>b.sev-a.sev);
-  },[pva,recovery,srpe,flagged,trend,days,roster,wsK,periodLabel,lang]);
+  },[pva,recovery,srpe,flagged,trend,days,roster,monoEv,wsK,periodLabel,lang]);
 
   const initials=n=>(n||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
   const hasWeek=sesDist.total>0||pva.live.length>0;
@@ -283,7 +283,7 @@ function TeamInsights({days,athletes,refDate,setup}){
     teamName:(setup&&setup.teamName)||L('Takım','Team'),logo:setup&&setup.logo,
     periodLabel,alerts,sesDist,weekPain,painTally,pva,trend,srpe,roster:roster.length,
     sesMin:sesDist.rows.reduce((t,r)=>t+(r.min||0),0),
-    mono:teamWeekMono(days,roster,wsK).monotony,
+    mono:monoEv,
   });
   let ci=0;const card=()=>({'--i':ci++});   // one stagger step per card, in render order
 

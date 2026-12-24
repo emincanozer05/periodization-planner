@@ -219,7 +219,7 @@ function asPhaseAt(team,dk){
 /* ---- Yük istatistikleri, bir güne göre ----------------------------------------
    acute = o gün dahil son 7 günün toplamı; chronic = son 28 günün haftalık ortalaması
    (toplam ÷ 4); ACWR yalnızca takvimde en az 21 günlük geçmiş varken. Monotoni o günün
-   haftasının (Pzt–Paz) yüklerinden, en az 4 yüklü gün varken (weekMono, 080). `typical`
+   haftasının PLANLANAN monotonisi (085; takvimdekiyle aynı), en az 4 yüklü gün varken. `typical`
    önceki 28 günün yüklü günlerinin ortancası: "olağan bir gün" bu. */
 function asLoadStats(days,dk,loader){
   const f=loader||asLoader(days);
@@ -231,10 +231,10 @@ function asLoadStats(days,dk,loader){
   const ws=fmt(sow(parseD(dk)));
   const week=[];for(let i=0;i<7;i++){const k=asShift(ws,i);week.push({date:k,load:f(k)});}
   const busy=week.filter(x=>x.load>0).length;
-  const mono=busy>=4?weekMono(week).monotony:null;
+  const mEv=monoWeek(monoCtx(days,null),'plan',null,ws),mono=busy>=4?mEv.monotony:null;
   const prior=[];for(let i=-28;i<=-1;i++){const v=f(asShift(dk,i));if(v>0)prior.push(v);}
   const typical=prior.length>=4?asMedian(prior):null;
-  return{day:f(dk),acute,prev7,change:prev7>0?(acute-prev7)/prev7:null,chronic:c28/4,acwr,mono,week,typical,span};
+  return{day:f(dk),acute,prev7,change:prev7>0?(acute-prev7)/prev7:null,chronic:c28/4,acwr,mono,monoCls:mono==null?{key:'none',z:null}:mEv.cls.mono,monoRef:mEv.ref.mono,week,typical,span};
 }
 
 /* ---- Sporcuların bugünkü durumu ------------------------------------------------ */
@@ -477,8 +477,8 @@ function asEvaluateDay(team,dk,opts){
     L('Takvimde en az 3 haftalık yük geçmişi olunca hesaplanır.','It is calculated once the calendar holds at least 3 weeks of load.'));
 
   /* 4) Haftanın monotonisi */
-  if(loads.mono!=null&&loads.mono>2)add('watch','mono',L(`Hafta tekdüze (monotoni ${asR2(loads.mono)})`,`A monotonous week (monotony ${asR2(loads.mono)})`),
-    L('Günlerin yükü birbirine çok yakın. Zor ve hafif günleri belirgin ayır.','Daily loads are too similar. Separate hard and easy days clearly.'));
+  if(loads.monoCls.key==='high'||loads.monoCls.key==='vhigh')add('watch','mono',L(`Planlanan monotoni alışılmışın üstünde (${monoF2(loads.mono)})`,`Planned monotony is above the usual level (${monoF2(loads.mono)})`),
+    L(`Takımın kendi referansı ${monoRange(loads.monoRef)}. Günlük yük dağılımını incele.`,`The squad's own reference is ${monoRange(loads.monoRef)}. Review how the daily load is spread.`));
 
   /* 5) Üst üste zor günler */
   const hPrev=asDayHardness(days,asShift(dk,-1)),hNext=asDayHardness(days,asShift(dk,1)),hPrev2=asDayHardness(days,asShift(dk,-2));
@@ -639,7 +639,7 @@ function asDailyReport(team,dk){
   const todayS=asDaySessions(days,dk).map(asSesBrief);
   const tomorrowS=asDaySessions(days,asShift(dk,1)).map(asSesBrief);
   const squad=asSquadState(athletes,dk);
-  let risks=[];try{risks=getAthleteRisks({athletes},dk)||[];}catch(e){risks=[];}
+  let risks=[];try{risks=getAthleteRisks({athletes,days},dk)||[];}catch(e){risks=[];}
   const fit=asEvaluateDay(team,dk,{todayKey:dk});
   const fitTomorrow=asEvaluateDay(team,asShift(dk,1),{todayKey:dk});
 
@@ -652,11 +652,17 @@ function asDailyReport(team,dk){
     ev.checks.filter(c=>c.id==='inj-conflict'||c.id==='pain-conflict'||c.id==='play-split'&&c.level==='watch'||c.id==='test-md'||c.id==='test-pre').forEach(c=>
       add(c.level==='high'?'high':'watch',c.id+'-'+when,`${when==='t'?L('Bugün','Today'):L('Yarın','Tomorrow')}: ${c.title}`,{athletes:c.athletes,items:c.items,goEval:ev.date}));};
   lift(fit,'t');lift(fitTomorrow,'n');
-  const hiRisk=risks.filter(r=>r.severity==='high');
-  if(hiRisk.length)add('high','risk',L(`${hiRisk.length} sporcuda yüksek yük uyarısı (ACWR / monotoni)`,`${hiRisk.length} athlete(s) with a high load warning (ACWR / monotony)`),{athletes:hiRisk.map(r=>r.athleteId)});
+  const hiRisk=risks.filter(r=>r.severity==='high'&&r.metric!=='mono');
+  if(hiRisk.length)add('high','risk',L(`${hiRisk.length} sporcuda yüksek yük uyarısı (ACWR)`,`${hiRisk.length} athlete(s) with a high load warning (ACWR)`),{athletes:hiRisk.map(r=>r.athleteId)});
   if(squad.pain.length)add('watch','pain',L(`${squad.pain.length} sporcu orta/şiddetli ağrı bildirdi`,`${squad.pain.length} athlete(s) reported moderate/severe pain`),{athletes:squad.pain.map(x=>x.id)});
   if(squad.low.length)add('watch','low',L(`${squad.low.length} sporcunun hazır oluşu düşük (≤2/5)`,`${squad.low.length} athlete(s) with low readiness (≤2/5)`),{athletes:squad.low.map(x=>x.id)});
-  const midRisk=risks.filter(r=>r.severity!=='high');
+  /* Monotoni sporcunun kendi geçmişine göre okunur: Z ≥ 1 İncele, Z ≥ 2 Öncelikli inceleme.
+     Yeterli referansı olmayan sporcu için uyarı çıkmaz. */
+  [['priority',L('Öncelikli inceleme','Priority review')],['review',L('İncele','Review')]].forEach(([act,lab])=>{
+    const l=risks.filter(r=>r.mono&&r.mono.action===act);if(!l.length)return;
+    const cx=[...new Set(l.flatMap(r=>r.mono.combos))].map(monoComboText);
+    add('watch','mono-'+act,`${lab}: ${L(`${l.length} sporcunun monotonisi kendi referansının üstünde`,`${l.length} athlete(s) with monotony above their own reference`)}${cx.length?`. ${cx.join(' ')}`:''}`,{athletes:l.map(r=>r.athleteId)});});
+  const midRisk=risks.filter(r=>r.severity!=='high'&&r.metric!=='mono');
   if(midRisk.length)add('watch','risk2',L(`${midRisk.length} sporcuda yük takibi önerisi`,`${midRisk.length} athlete(s) to watch on load`),{athletes:midRisk.map(r=>r.athleteId)});
   if(fit.status==='ok'&&fit.checks.some(c=>c.level==='high'))add('high','fit',L(`Bugünün programı gözden geçirilmeli (uygunluk ${fit.score})`,`Today's program needs a review (fit ${fit.score})`),{goEval:dk});
   else if(fit.status==='ok'&&fit.score<80)add('watch','fit',L(`Bugünün programı dikkatle uygun (uygunluk ${fit.score})`,`Today's program fits with care (fit ${fit.score})`),{goEval:dk});
@@ -951,7 +957,7 @@ TIME
 READING THE NUMBERS
 - Readiness 1–5, higher is better (mean of sleep, fatigue and muscle soreness); ≤2 is low.
 - ACWR: 0.8–1.3 safe; 1.3–1.5 caution; >1.5 sudden spike; <0.8 low load (warn about lost capacity). Early in the season or after a long break ACWR can mislead: say so.
-- Monotony >2: days are too alike; separate hard and easy days. Strain = weekly load × monotony.
+- Monotony is judged only against the squad's or athlete's own 12-week history, never a fixed threshold: comment on it only when a finding or load alert flags it, and never call it an injury or overtraining risk. week_monotony is the PLANNED week. Strain = weekly load × monotony.
 - Typical day = median of loaded days over the last 28 days. Day load above 1.3× typical is caution, above 1.6× is high.
 - Hard day: RPE ≥7, a match or a maximal test day. Weekly load change of +10–30% is the safe band; above +50% is a spike.
 MATCH-WEEK STRUCTURE
@@ -972,7 +978,7 @@ INDIVIDUAL PROGRAMS
 YOUTH
 - Do not apply adult load norms directly to under-18 athletes; when age or maturity (PHV) is in the facts, take it into account and keep jump/landing volume in check during growth.
 WHEN TO WARN
-- ACWR >1.5, monotony >2, readiness ≤2, new or rising pain, rising load for an athlete with an injury record, programmed work that loads a painful or injured area, a maximal test or heavy strength too close to a match, three hard days in a row, no rest day in the week, a weekly jump above 50%, rising load in a taper week.
+- ACWR >1.5, monotony flagged above its own reference, readiness ≤2, new or rising pain, rising load for an athlete with an injury record, programmed work that loads a painful or injured area, a maximal test or heavy strength too close to a match, three hard days in a row, no rest day in the week, a weekly jump above 50%, rising load in a taper week.
 - Most urgent first: athlete code, reason and number, then one or two concrete options.
 STYLE
 - Result first, then the reason.
@@ -1429,7 +1435,7 @@ function AsEval({team,user,ai,dateKey,setDate,openDay,todayKey}){
           <div className={`as-stat${st.maxRun>=3||st.hard>=4?' as-t-watch':''}`}><span>{L('Zor gün','Hard days')}</span><b>{st.hard}</b>
             <em>{L(`${st.strength} kuvvet seansı`,`${st.strength} strength`)}</em></div>
           <div className={`as-stat as-t-${asAcwrTone(wk.loads.acwr)}`}><span>ACWR</span><b>{wk.loads.acwr==null?'—':asR2(wk.loads.acwr).toFixed(2)}</b>
-            <em>{wk.loads.mono!=null?L(`monotoni ${asR2(wk.loads.mono)}`,`monotony ${asR2(wk.loads.mono)}`):L('hafta sonu','end of week')}</em></div>
+            <em>{wk.loads.mono!=null?L(`plan. monotoni ${monoF2(wk.loads.mono)}`,`planned monotony ${monoF2(wk.loads.mono)}`):L('hafta sonu','end of week')}</em></div>
         </div>
       </section>
 

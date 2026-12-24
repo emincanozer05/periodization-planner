@@ -24,7 +24,7 @@ const WANT = ['mergeCheckins', 'liftMerge', 'checkinSrcId', 'NORM',
   'smEnc', 'smDec', 'smLogEntryOk', 'smByOrder', 'smMonth', 'smOrder', 'smLogKeys', 'smCanon', 'smIsObj', 'SM_GAP',
   /* Claude Duet bağlantısı (functions/mcp): belgelerden veriyi kurmak ve Yük Panosu'nun hesabı uygulamanınkiyle aynı olsun. */
   'smFromDocs', 'SM_WS_COLS', 'SM_ATH_SUBS', 'SM_ATH_LOGS', 'smIsDel',
-  'athDayLoad', 'athLoadSum', 'athTrend', 'athLoadWindows', 'athACWR', 'weekMono', 'acwrZoneOf', 'getAthleteRisks', 'athWellnessVal',
+  'athDayLoad', 'athLoadSum', 'athTrend', 'athLoadWindows', 'athACWR', 'weekMono', 'monoCtx', 'monoRolling', 'acwrZoneOf', 'getAthleteRisks', 'athWellnessVal',
   'wellReadiness', 'wellFatigue', 'painEntries'];
 
 function build() {

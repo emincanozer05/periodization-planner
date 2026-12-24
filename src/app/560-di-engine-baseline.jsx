@@ -152,7 +152,7 @@ function diWellnessSignals(ath,ref){
    are sums and means over what the athlete actually reported. Heart rate is
    deliberately absent: it belongs in this same structure when the straps exist
    (§37), and nothing in V1 is built around hardware the coach does not have. */
-function diInternalLoad(ath,ref){
+function diInternalLoad(ath,ref,teamDays){
   const d=k=>fmt(addD(parseD(ref),k));
   const rpeMean=(from,to)=>{
     const v=[];let c=parseD(from);const e=parseD(to);
@@ -173,8 +173,8 @@ function diInternalLoad(ath,ref){
   const load=(a,b)=>athLoadSum(ath,d(a),d(b));
   const srpe7=load(-6,0),srpePrev7=load(-13,-7);
   const acwr=athACWR(ath,ref);
-  const daily=[];for(let i=6;i>=0;i--)daily.push({load:athDayLoad(ath,d(-i))});
-  const mono=weekMono(daily);
+  /* The last seven completed days against the athlete's own history; null while a day is unknown. */
+  const mono=monoRolling(monoCtx(teamDays,null),ath,ref);
   const rpe7=rpeMean(d(-6),ref),rpePrev7=rpeMean(d(-13),d(-7));
   let hard=0;for(let i=0;i<7;i++){const r=athDayRPE(ath,d(-i));if(r!=null&&r>=8.5)hard++;}
   return{last,
@@ -186,7 +186,8 @@ function diInternalLoad(ath,ref){
     trend:(rpe7==null||rpePrev7==null)?null:(rpe7-rpePrev7>=0.5?'rising':(rpePrev7-rpe7>=0.5?'falling':'steady')),
     load_change_pct:srpePrev7>0?Math.round((srpe7/srpePrev7-1)*100):null,
     acwr:acwr?+acwr.toFixed(2):null,acwr_zone:acwr?acwrZoneOf(acwr).t:null,
-    monotony:mono.monotony?+mono.monotony.toFixed(2):null,
+    monotony:mono.monotony!=null?+mono.monotony.toFixed(2):null,
+    monotony_own_z:mono.cls.mono.z!=null&&!mono.cls.mono.prelim?+mono.cls.mono.z.toFixed(2):null,
     hard_days_7:hard};
 }
 

@@ -352,7 +352,7 @@ function IndivAthleteCalendar({ath,team,setup,weeks,exercises,saveDays,saveIndiv
      it survives the calendar being hidden and shown again. */
   return<>{showCal&&<CalendarView days={ath.days||{}} selected={sel} setSelected={setSel} goDayView={()=>{}}
     weeks={weeks||[]} saveDays={saveDays} saveIndiv={saveIndiv} setup={setup} labelOwner={ath.name} exercises={exercises} inline
-    coachAthlete={ath} ownerAth={ath} sesTip/>}
+    coachAthlete={ath} ownerAth={ath} teamDays={(team&&team.days)||null} sesTip/>}
     {showLoad&&<MuscleLoadDistribution days={ath.days||{}} refDate={sel.date}/>}</>;
 }
 

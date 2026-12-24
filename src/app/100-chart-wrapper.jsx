@@ -147,27 +147,6 @@ function glassBar(r,g,b,boost=0){
   const a=Math.min(1,.34+boost);
   return`rgba(${r},${g},${b},${a})`;
 }
-/* THE FOSTER BANDS, DRAWN RATHER THAN DESCRIBED. Monotony is read against four fixed
-   zones — under 1.0 varied, 1.0–1.5 normal, 1.5–2.0 rising, over 2.0 high — and a bar
-   chart with no bands makes the coach carry those numbers in their head and compare them
-   to a y-axis tick. Painted behind the bars, a week's zone is the colour it stands in.
-   Scoped: pass `plugins={[monoZones]}` to the chart that wants it. */
-const monoZones={
-  id:'monoZones',
-  beforeDatasetsDraw(chart){
-    const a=chart.chartArea,y=chart.scales&&chart.scales.y;
-    if(!a||!y)return;
-    const bands=[[0,1,'rgba(59,130,246,.11)'],[1,1.5,'rgba(45,212,167,.11)'],
-      [1.5,2,'rgba(245,158,11,.11)'],[2,1e6,'rgba(244,63,94,.13)']];
-    const ctx=chart.ctx;ctx.save();
-    bands.forEach(([lo,hi,col])=>{
-      const top=y.getPixelForValue(Math.min(hi,y.max)),bot=y.getPixelForValue(Math.max(lo,y.min));
-      if(!(bot>top))return;
-      ctx.fillStyle=col;ctx.fillRect(a.left,top,a.right-a.left,bot-top);
-    });
-    ctx.restore();
-  }
-};
 /* Eskiden çubukların arkasında neon bir hale çiziyordu; düz tasarımda hale yok.
    Scoped: pass `plugins={[barGlow]}` to the chart that wants it. */
 const barGlow={
@@ -318,18 +297,19 @@ function printLoadReport(R){
   const f1=v=>v==null?'—':Number(v).toFixed(1);
   const acC=v=>!v?'#8b9099':v>1.5?'#dc2626':(v>=0.8&&v<=1.3)?'#16a34a':'#d97706';
   const acT=v=>!v?L('Veri yok','No data'):v>1.5?L('Yüksek risk','High risk'):(v>=0.8&&v<=1.3)?'Optimal':v<0.8?L('Düşük yük','Low load'):L('Dikkat','Caution');
-  const moC=v=>!v?'#8b9099':v>2?'#dc2626':v>=1.5?'#d97706':v>=1?'#16a34a':'#2563eb';
-  const moT=v=>!v?'—':v>2?L('Yüksek','High'):v>=1.5?L('İzle','Watch'):v>=1?'Normal':L('Düşük','Low');
+  const pd=m=>m?monoVerdict(m):{t:'',p:'#0b0c0e'};
   const rdC=v=>v==null?'#8b9099':v>=4?'#16a34a':v>=3?'#d97706':'#dc2626';
   const K=R.kpi,wk=R.kind==='week';
   const title=wk?L('Haftalık Yük Raporu','Weekly Load Report'):L('Aylık Yük Raporu','Monthly Load Report');
   const tile=(k,v,sub,c)=>`<div class="kp"${c?` style="--kc:${c}"`:''}><div class="kk">${k}</div><div class="kv">${v}</div><div class="ks">${sub}</div></div>`;
   const kpis=[
-    tile(L('Yük / sporcu','Load / athlete'),nf(K.load),L(`AU · ${K.nAth} sporcu`,`AU · ${K.nAth} athletes`)),
+    tile(L('Yük / sporcu','Load / athlete'),nf(K.load),`AU · ${monoSrcTxt(K.loadSrc)}`+(K.loadSrc==='act'?` · ${L(`${K.nAth} sporcu`,`${K.nAth} athletes`)}`:'')),
     tile(L('Antrenman','Training'),`${K.trainDays}<small>/${K.nDays} ${L('gün','d')}</small>`,L(`${K.nSes} seans · ${nf(K.mins)} dk`,`${K.nSes} sessions · ${nf(K.mins)} min`)),
     tile('ACWR',f2(K.acwr),acT(K.acwr)+' · 0.8–1.3',acC(K.acwr)),
-    tile(wk?L('Monotoni','Monotony'):L('Ort. monotoni','Avg monotony'),f2(K.mono),moT(K.mono)+' · '+L('ort. ÷ SS','mean ÷ SD'),moC(K.mono)),
-    tile(wk?L('Zorlanma','Strain'):L('Ort. zorlanma','Avg strain'),nf(K.strain),L('haftalık yük × monotoni','weekly load × monotony')),
+    wk?tile(`${L('Monotoni','Monotony')} · ${monoSrcTxt(K.m.src)}`,monoF2(K.mono),K.mono==null?pd(K.m).t:`${pd(K.m).t} · ${monoRange(K.m.ref.mono)}`,pd(K.m).p)
+      :tile(L('Ort. haftalık monotoni','Avg weekly monotony'),monoF2(K.mono),L(`${K.monoN}/${K.monoOf} geçerli hafta`,`${K.monoN}/${K.monoOf} valid weeks`)),
+    wk?tile(`${L('Zorlanma','Strain')} · ${monoSrcTxt(K.m.src)}`,monoF0(K.strain),`${L('veri tamlığı','completeness')} ${monoPct1(K.m.completeness)}`)
+      :tile(L('Ort. haftalık zorlanma','Avg weekly strain'),monoF0(K.strain),L('geçerli haftaların ortalaması','mean of the valid weeks')),
     tile(L('Ort. sRPE','Avg sRPE'),f1(K.rpe),L('seans zorluğu (0–10)','session effort (0–10)')),
     tile(L('Hazır oluş','Readiness'),K.rd==null?'—':f1(K.rd)+'<small>/5</small>',L('wellness ortalaması','wellness average'),rdC(K.rd)),
   ].join('');
@@ -340,14 +320,14 @@ function printLoadReport(R){
     const chips=wk?d.ses.slice(0,3).map(s=>`<div class="ch" style="--sc:${RPT_TYPE_COL[s.type]||'#78716c'}"><b>${esc(s.name)}</b>${s.duration?`<span>${s.duration} ${L('dk','min')}</span>`:''}</div>`).join(''):'';
     return`<div class="bc${we&&many?' we':''}${d.fut?' fut':''}">${wk?`<div class="chs">${chips}</div>`:''}<div class="bg"><div class="bv">${d.avg?nf(d.avg):''}</div><div class="br" style="height:${Math.max(d.avg?2:0,h)}%"></div></div>
       <div class="bl">${wk?`<b>${DN[i]}</b>${fd(d.k).slice(0,5)}`:dt.getDate()}</div></div>`;}).join('');
-  const dailySec=`<div class="sec"><div class="sh"><span class="st">${L('Günlük yük','Daily load')}</span><span class="ss">${L('sporcu başına ort. AU','avg AU per athlete')}</span></div>
+  const dailySec=`<div class="sec"><div class="sh"><span class="st">${L('Günlük yük','Daily load')}</span><span class="ss">${wk?monoSrcTxt(K.m.src):monoSrcTxt('act')} · ${L('sporcu başına ort. AU','avg AU per athlete')}</span></div>
     <div class="chart${wk?' wk':''}">${bars}</div></div>`;
   /* Haftalar. */
-  const wRows=R.weeks.map(x=>`<tr${wk&&x.ws===R.from?' class="cur"':''}><td class="l">${fd(x.ws).slice(0,5)} – ${fd(x.we).slice(0,5)}</td>
-    <td>${x.fut?'—':nf(x.load)}</td><td><b style="color:${acC(x.acwr)}">${x.fut?'—':f2(x.acwr)}</b></td>
-    <td><b style="color:${moC(x.mono)}">${x.fut?'—':f2(x.mono)}</b><i class="tg" style="--tc:${moC(x.mono)}">${x.fut?'':moT(x.mono)}</i></td><td>${x.fut||!x.strain?'—':nf(x.strain)}</td></tr>`).join('');
+  const wRows=R.weeks.map(x=>`<tr${wk&&x.ws===R.from?' class="cur"':''}><td class="l">${fd(x.ws).slice(0,5)} – ${fd(x.we).slice(0,5)}<em class="sr">${monoSrcTxt(x.src)}</em></td>
+    <td>${x.load==null?'—':nf(x.load)}</td><td><b style="color:${acC(x.acwr)}">${x.fut?'—':f2(x.acwr)}</b></td>
+    <td><b style="color:${pd(x.m).p}">${monoF2(x.mono)}</b><i class="tg" style="--tc:${pd(x.m).p}">${pd(x.m).t}</i></td><td>${monoRange(x.m.ref.mono)}</td><td>${monoF0(x.strain)}</td><td>${x.src==='act'?monoPct1(x.m.completeness):'—'}</td></tr>`).join('');
   const weeksSec=`<div class="sec"><div class="sh"><span class="st">${wk?L('Son 4 hafta','Last 4 weeks'):L('Haftalar','Weeks')}</span><span class="ss">ACWR · ${L('monotoni','monotony')} · ${L('zorlanma','strain')}</span></div>
-    <table class="tw"><thead><tr><th class="l">${L('Hafta','Week')}</th><th>${L('Yük/sporcu','Load/ath.')}</th><th>ACWR</th><th>${L('Monotoni','Monotony')}</th><th>${L('Zorlanma','Strain')}</th></tr></thead><tbody>${wRows}</tbody></table></div>`;
+    <table class="tw"><thead><tr><th class="l">${L('Hafta','Week')}</th><th>${L('Yük/sporcu','Load/ath.')}</th><th>ACWR</th><th>${L('Monotoni','Monotony')}</th><th>${L('Referans','Reference')}</th><th>${L('Zorlanma','Strain')}</th><th>${L('Tamlık','Complete')}</th></tr></thead><tbody>${wRows}</tbody></table></div>`;
   /* Dağılımlar. */
   const distSec=(t,sub,list)=>{const tot=list.reduce((x,y)=>x+y.min,0);
     const stack=list.map(x=>x.min>0?`<i style="flex-grow:${x.min};background:${x.color}"></i>`:'').join('');
@@ -360,15 +340,15 @@ function printLoadReport(R){
   const typeSec=distSec(L('Antrenman türü dağılımı','Training type split'),L('seans türüne göre','by session type'),R.types);
   const focSec=distSec(L('Antrenman odağı dağılımı','Training focus split'),L('çok odaklı seansın süresi odaklarına bölünür','a multi-focus session is split across its foci'),R.focus);
   /* Sporcu tablosu. */
-  const mx=Math.max(1,...R.rows.flatMap(r=>r.v));
+  const mx=Math.max(1,...R.rows.flatMap(r=>r.v.map(v=>v||0)));
   const aRows=R.rows.map((r,i)=>`<tr${r.total?'':' class="off"'}><td class="n">${i+1}</td><td class="l"><b>${esc(r.name)}</b>${r.pos?`<em>${esc(r.pos)}</em>`:''}</td>
-    ${r.v.map(v=>`<td class="c"${v?` style="background:rgba(31,124,194,${(0.06+v/mx*0.34).toFixed(2)})"`:''}>${v?nf(v):'<span class="z">·</span>'}</td>`).join('')}
+    ${r.v.map(v=>`<td class="c"${v?` style="background:rgba(31,124,194,${(0.06+v/mx*0.34).toFixed(2)})"`:''}>${v?nf(v):`<span class="z">${v==null?'—':'·'}</span>`}</td>`).join('')}
     <td class="t">${nf(r.total)}</td><td>${f1(r.rpe)}</td><td><b style="color:${rdC(r.rd)}">${r.rd==null?'—':f1(r.rd)}</b></td>
-    <td><b style="color:${moC(r.mono)}">${f2(r.mono)}</b></td><td><b style="color:${acC(r.acwr)}">${r.acwr==null?'—':f2(r.acwr)}</b></td></tr>`).join('');
+    <td><b style="color:${pd(r.m).p}">${monoF2(r.mono)}</b></td><td><b style="color:${acC(r.acwr)}">${r.acwr==null?'—':f2(r.acwr)}</b></td></tr>`).join('');
   const mean=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null;};
   const act=R.rows.filter(r=>r.total>0);
   const aFoot=`<tr class="ft"><td></td><td class="l">${L('TAKIM','TEAM')}<em>${L('toplam · ortalama','total · mean')}</em></td>${R.colTot.map(v=>`<td class="c">${v?nf(v):'·'}</td>`).join('')}
-    <td class="t">${nf(R.colTot.reduce((x,y)=>x+y,0))}</td><td>${f1(mean(act.map(r=>r.rpe)))}</td><td>${f1(mean(R.rows.map(r=>r.rd)))}</td><td>${f2(mean(act.map(r=>r.mono)))}</td><td>${f2(R.kpi.acwr)}</td></tr>`;
+    <td class="t">${nf(R.colTot.reduce((x,y)=>x+y,0))}</td><td>${f1(mean(act.map(r=>r.rpe)))}</td><td>${f1(mean(R.rows.map(r=>r.rd)))}</td><td>${wk?(K.m.src==='act'?monoF2(K.mono):'—'):''}</td><td>${f2(R.kpi.acwr)}</td></tr>`;
   const athSec=`<div class="sec ath"><div class="sh"><span class="st">${L('Sporcular','Athletes')}</span><span class="ss">${wk?L('günlük yük (AU)','daily load (AU)'):L('haftalık yük (AU)','weekly load (AU)')} · ${L('toplam yüke göre sıralı','sorted by total load')}</span></div>
     <table class="ta"><thead><tr><th class="n">#</th><th class="l">${L('Sporcu','Athlete')}</th>${R.cols.map(c=>`<th class="c">${c.lab}</th>`).join('')}
       <th class="t">${L('Toplam','Total')}</th><th>sRPE</th><th>${L('Hazır','Ready')}</th><th>${L('Mono','Mono')}</th><th>ACWR</th></tr></thead>
@@ -424,6 +404,7 @@ th.l,td.l{text-align:left;padding-left:10px}
 tbody tr:nth-child(even) td{background:#fafbfc}
 .tw tr.cur td{background:#eaf3fb!important;font-weight:700}
 .tg{display:inline-block;font-style:normal;font-size:7px;font-weight:700;color:var(--tc);margin-left:5px;letter-spacing:.04em;text-transform:uppercase}
+.tw .sr{display:block;font-style:normal;font-size:7px;color:var(--dim)}
 .stk{display:flex;height:10px;margin:9px 11px 4px;gap:1px}
 .stk i{display:block}
 .sw{display:inline-block;width:8px;height:8px;margin-right:6px;vertical-align:middle}
@@ -454,7 +435,7 @@ tbody tr:nth-child(even) td{background:#fafbfc}
 <div class="kpis">${kpis}</div>
 <div class="g2">${dailySec}${weeksSec}</div>
 <div class="g2b">${typeSec}${focSec}</div>
-<div class="nt">${L('<b>AU</b> = sRPE × dakika. <b>ACWR</b> = son 7 günün yükü ÷ son 28 günün haftalık ortalaması (güvenli 0.8–1.3, &gt;1.5 yüksek risk). <b>Monotoni</b> = haftalık günlük yük ortalaması ÷ standart sapması (&lt;1.0 düşük · 1.0–1.5 normal · 1.5–2.0 izle · &gt;2.0 yüksek). <b>Zorlanma</b> = haftalık yük × monotoni. Monotoni ve ACWR önce her sporcu için, sonra kadro ortalaması olarak hesaplanır — Yük Takibi ekranıyla aynı.','<b>AU</b> = sRPE × minutes. <b>ACWR</b> = last 7 days\' load ÷ the 28-day weekly average (safe 0.8–1.3, &gt;1.5 high risk). <b>Monotony</b> = weekly mean daily load ÷ its SD (&lt;1.0 low · 1.0–1.5 normal · 1.5–2.0 watch · &gt;2.0 high). <b>Strain</b> = weekly load × monotony. Monotony and ACWR are computed per athlete first, then averaged — the same as the Load Monitoring screen.')}</div>
+<div class="nt">${L('<b>AU</b> = sRPE × dakika. <b>ACWR</b> = son 7 günün yükü ÷ son 28 günün haftalık ortalaması (güvenli 0.8–1.3, &gt;1.5 yüksek risk). <b>Monotoni</b> = 7 günlük yükün ortalaması ÷ günlük yüklerin standart sapması. <b>Zorlanma</b> = haftalık toplam yük × monotoni. Takım monotonisi haftanın yedi günü de bilinen sporcuların günlük ortalamasından hesaplanır; sporcu monotonilerinin ortalaması değildir. <b>Referans</b> = takımın ya da sporcunun önceki 12 tamamlanmış haftasının ortalaması ± standart sapması (en az 8 geçerli hafta). Bu sınırlar ayarlanabilir istatistik tercihleridir, doğrulanmış bir sakatlık eşiği değildir. ACWR önce her sporcu için, sonra kadro ortalaması olarak hesaplanır.','<b>AU</b> = sRPE × minutes. <b>ACWR</b> = last 7 days\' load ÷ the 28-day weekly average (safe 0.8–1.3, &gt;1.5 high risk). <b>Monotony</b> = mean of the 7 daily loads ÷ their SD. <b>Strain</b> = weekly total load × monotony. Team monotony comes from the daily mean of the athletes with all seven days known; it is not the average of the athletes\' monotonies. <b>Reference</b> = the squad\'s or athlete\'s own mean ± SD over the previous 12 completed weeks (at least 8 valid). These limits are adjustable statistical preferences, not validated injury thresholds. ACWR is computed per athlete first, then averaged.')}</div>
 ${athSec}
 <div class="fo"><span>CoachOS · ${esc(R.teamName)}</span><span>${esc(R.label)}</span></div>
 </body></html>`);

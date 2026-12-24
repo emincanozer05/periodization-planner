@@ -70,7 +70,7 @@ function isxRecurrent(inj,all){
   return all.some(o=>o!==inj&&isxLoc(o)===loc&&o.actualReturn&&o.actualReturn<=inj.date&&diffD(o.actualReturn,inj.date)<=365);
 }
 /* Sakatlıktan önceki yük: önceki 4 haftanın haftalık AU'su + önceki gün ACWR + 7 günlük monotoni. */
-function isxPreLoad(ath,inj){
+function isxPreLoad(ath,inj,teamDays){
   const d=inj.date||inj.sidelinedDate;if(!d)return null;
   const ref=fmt(addD(parseD(d),-1));
   const weeks=[0,1,2,3].map(w=>{
@@ -79,11 +79,11 @@ function isxPreLoad(ath,inj){
   }).reverse();
   if(!weeks.some(v=>v>0))return null;
   const acwr=athACWR(ath,ref);
-  const mono=weekMono(athTrend(ath,ref,7).map(v=>({load:v}))).monotony;
-  return{weeks,acwr:acwr||null,mono:mono||null};
+  const mono=monoWin(monoCtx(teamDays,null),'act',ath,ref).monotony;   // eksik günlü pencerede hesaplanmaz
+  return{weeks,acwr:acwr||null,mono};
 }
 /* Çekirdek: kadro + pencere → satırlar ve toplamlar. Saf işlev (test edilir). */
-function isxAnalyse(athletes,from,to){
+function isxAnalyse(athletes,from,to,teamDays){
   const inWin=i=>{const d=i.date||i.sidelinedDate;return d&&d>=from&&d<=to;};
   const rows=[];let tTrain=0,tMatch=0;
   const byLoc={},bySev={},byTissue={},byCtx={train:0,match:0};
@@ -106,7 +106,7 @@ function isxAnalyse(athletes,from,to){
       const ts=i.tissueType||'—';byTissue[ts]=(byTissue[ts]||0)+1;
       if(isxIsMatch(i))byCtx.match++;else byCtx.train++;
       const rec=isxRecurrent(i,all);if(rec)nRec++;
-      events.push({ath:a,inj:i,days,sev,recurrent:rec,pre:isxPreLoad(a,i)});
+      events.push({ath:a,inj:i,days,sev,recurrent:rec,pre:isxPreLoad(a,i,teamDays)});
     });
     rows.push({ath:a,n:tl.length,med:mine.length-tl.length,days:dl,trainH:ex.train/60,matchH:ex.match/60});
   });
@@ -142,11 +142,11 @@ function isxCsv(res){
 }
 
 /* Takım görünümü: Yük Takibi'nin altında. `athletes` verilirse yalnızca onlar (tek sporcu). */
-function InjurySurveillance({athletes,setup,title,compact}){
+function InjurySurveillance({athletes,setup,title,compact,teamDays}){
   const[range,setRange]=useState('season');
   const[open,setOpen]=useState(null);
   const{from,to}=useMemo(()=>isxRange(range,setup),[range,setup]);
-  const res=useMemo(()=>isxAnalyse(athletes,from,to),[athletes,from,to]);
+  const res=useMemo(()=>isxAnalyse(athletes,from,to,teamDays),[athletes,from,to,teamDays]);
   const small=res.nTL<5;
   const f1=v=>v==null?'—':v;
   const stat=(k,v,u,hint)=><div className="ath-stat" title={hint||''}><div className="k">{k}</div><div className="v">{v}{u&&<span className="u">{u}</span>}</div></div>;
@@ -210,7 +210,7 @@ function InjurySurveillance({athletes,setup,title,compact}){
               </tr>
               {open===k&&<tr className="isx-d"><td colSpan={8}>
                 <div className="help">
-                  {p?L(`Sakatlıktan önceki gün ACWR ${p.acwr?p.acwr.toFixed(2):'—'}, 7 günlük monotoni ${p.mono?p.mono.toFixed(2):'—'}. Haftalık yük (en eski → en yeni): ${p.weeks.join(' → ')} AU.`,`ACWR the day before: ${p.acwr?p.acwr.toFixed(2):'—'}, 7-day monotony ${p.mono?p.mono.toFixed(2):'—'}. Weekly load (oldest → newest): ${p.weeks.join(' → ')} AU.`):L('Sakatlık öncesi yük kaydı yok.','No load record before this injury.')}
+                  {p?L(`Sakatlıktan önceki gün ACWR ${p.acwr?p.acwr.toFixed(2):'—'}, 7 günlük monotoni ${monoF2(p.mono)}. Haftalık yük (en eski → en yeni): ${p.weeks.join(' → ')} AU.`,`ACWR the day before: ${p.acwr?p.acwr.toFixed(2):'—'}, 7-day monotony ${monoF2(p.mono)}. Weekly load (oldest → newest): ${p.weeks.join(' → ')} AU.`):L('Sakatlık öncesi yük kaydı yok.','No load record before this injury.')}
                   {e.inj.mechanism&&<> {L('Mekanizma','Mechanism')}: {e.inj.mechanism}.</>}
                   {' '}{L('Bu bilgi betimleyicidir; yük ile sakatlık arasında neden-sonuç iddia edilmez.','This is descriptive; no cause-and-effect between load and injury is implied.')}
                 </div>

@@ -81,10 +81,10 @@ async function readDrawable(src,render){
   }
   return '';
 }
-async function buildWeekImageBlob(title,weekStart,days,athletes,scale=2){
+async function buildWeekImageBlob(title,weekStart,days,athletes,scale=2,opts){
   await needLibs('html2canvas');
   const logo=await drawableCrest();
-  const html=buildWeekHTMLDoc(title,weekStart,days,athletes,{logo});
+  const html=buildWeekHTMLDoc(title,weekStart,days,athletes,{...(opts||{}),logo});
   const W=1123;   // 297mm at 96dpi — A4 landscape
   const iframe=document.createElement('iframe');
   iframe.style.cssText=`position:fixed;left:-9999px;top:0;width:${W}px;height:1px;border:none;visibility:hidden`;

@@ -36,6 +36,8 @@
   "app/060-session-load-clipboard.jsx",
   "app/070-team-data-migration.jsx",
   "app/080-periods-weeks-load-monotony.jsx",
+  "app/085-monotony-engine.jsx",
+  "app/086-monotony-text.jsx",
   "app/090-rhr-team-sync-picker.jsx",
   "app/100-chart-wrapper.jsx",
   "app/110-print-session-html.jsx",

@@ -244,7 +244,7 @@ function migrateTeamAthlete(a,tid,days,clean){
     for(const d of Object.keys(a.days||{})){
       const day=a.days[d];if(!day?.sessions)continue;
       const filtered=day.sessions.filter(s=>!s.notionId||!String(s.notionId).startsWith('notion-'));
-      if(filtered.length===0&&!day.dailyNotes)delete a.days[d];
+      if(filtered.length===0&&!dayHasNote(day))delete a.days[d];
       else if(filtered.length!==day.sessions.length)a.days[d]={...day,sessions:filtered};
     }
   }
@@ -265,7 +265,7 @@ function migrateTeamAthlete(a,tid,days,clean){
         const kept=day.sessions.filter(s=>!(s.indiv&&String(s.indiv.srcKey||'').startsWith('tpl:')
           &&!s.sourceId&&!indivHandEdited(s)));
         if(kept.length===day.sessions.length)continue;
-        if(kept.length===0&&!day.dailyNotes)delete a.days[k];
+        if(kept.length===0&&!dayHasNote(day))delete a.days[k];
         else a.days[k]={...day,sessions:kept};
       }
     }
@@ -292,7 +292,7 @@ function migrateTeamAthlete(a,tid,days,clean){
       const teamSes=new Map(((((days||{})[k])||{}).sessions||[]).map(s=>[s.id,s]));
       const kept=day.sessions.filter(s=>!s.sourceId||teamSessionCovers(teamSes.get(s.sourceId),a.id));
       if(kept.length===day.sessions.length)continue;
-      if(kept.length===0&&!day.dailyNotes)delete a.days[k];
+      if(kept.length===0&&!dayHasNote(day))delete a.days[k];
       else a.days[k]={...day,sessions:kept};
     }
   }

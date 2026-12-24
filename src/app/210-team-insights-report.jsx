@@ -265,7 +265,7 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10px
   ${kpi(tibNum(R.srpe.mean),'AU',L('Takım ortalaması','Squad mean'),L('sporcu başına 7 gün','per athlete, 7 days'))}
   ${kpi(R.sesDist.total,L('antrenman','sessions'),L('Planlanan antrenman','Sessions planned'),`${tibNum(R.sesMin)} ${L('dakika toplam','minutes total')}`)}
   ${kpi(tibPct(R.pva.d),'',L('Plan / gerçekleşen','Planned vs actual'),`${tibNum(R.pva.pT)} → ${tibNum(R.pva.aT)} AU`)}
-  ${kpi(R.mono!=null?R.mono.toFixed(2):'—','',L('Haftalık monotoni','Weekly monotony'),R.mono>2?L('yüksek — hafif gün ekle','high — add an easy day'):L('kendi bandında','inside its band'))}
+  ${kpi(monoF2(R.mono.monotony),'',`${L('Haftalık monotoni','Weekly monotony')} · ${monoSrcTxt(R.mono.src)}`,`${monoVerdict(R.mono).t}${R.mono.monotony!=null?' · '+monoRange(R.mono.ref.mono):''}`)}
 </div>
 <div class="cols">
   <div>

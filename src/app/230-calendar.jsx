@@ -18,8 +18,8 @@ const SESS_COLORS=['#67e8f9','#fcd34d','#86efac','#f9a8d4'];
    physio's. One tap opens WhatsApp on that person's own conversation. Everyone else —
    a parents' group, a club address — is one row further down, where the generic
    buttons are. */
-function ShareWeekModal({title,weekStart,days,athletes,staff,onClose}){
-  const base=useMemo(()=>weekShareText(title,weekStart,days,athletes),[title,weekStart,days,athletes]);
+function ShareWeekModal({title,weekStart,days,athletes,staff,onClose,src,who,teamDays}){
+  const base=useMemo(()=>weekShareText(title,weekStart,days,athletes,{src,who,teamDays}),[title,weekStart,days,athletes,src,who,teamDays]);
   const[text,setText]=useState(base);
   const[imgCopied,setImgCopied]=useState(false);
   /* The sheet itself, rendered once when the panel opens and held for every button that
@@ -30,14 +30,14 @@ function ShareWeekModal({title,weekStart,days,athletes,staff,onClose}){
   useEffect(()=>{
     let dead=false,url='';
     setImg({state:'loading',url:'',blob:null});
-    buildWeekImageBlob(title,weekStart,days,athletes,2).then(blob=>{
+    buildWeekImageBlob(title,weekStart,days,athletes,2,{src,who,teamDays}).then(blob=>{
       if(dead||!blob){return;}
       url=URL.createObjectURL(blob);
       setImg({state:'ok',url,blob});
     }).catch(e=>{if(!dead)setImg({state:'err',url:'',blob:null,msg:e&&e.message});});
     return()=>{dead=true;if(url)URL.revokeObjectURL(url);};
     // eslint-disable-next-line
-  },[title,weekStart,days,athletes]);
+  },[title,weekStart,days,athletes,src,who,teamDays]);
   const list=(Array.isArray(staff)?staff:[]).map(normStaff);
   const range=`${fd(weekStart)} – ${fd(fmt(addD(parseD(weekStart),6)))}`;
   const subject=L(`${title} · Haftalık plan ${range}`,`${title} · Weekly plan ${range}`);
@@ -166,8 +166,8 @@ function sesTipLines(s){
    as one bar split by kind, and RPE / monotony as a banded scale with this week's value
    as a marker (monotony also brackets its target above the scale). */
 /* A banded scale: `bands` [{from,to,c,tr,en}], `tgt` [from,to,label], `ticks` values. */
-function CwsScale({v,max,bands,tgt,ticks,fmtT}){
-  const pct=x=>`${Math.min(100,Math.max(0,x/max*100))}%`;
+function CwsScale({v,max,bands,tgt,ticks,fmtT,min=0,mid,noLg}){
+  const pct=x=>`${Math.min(100,Math.max(0,(x-min)/(max-min)*100))}%`;
   const has=v!=null&&v>0;
   const last=bands.length-1;
   return(<div className="cwm" aria-hidden="true">
@@ -177,20 +177,18 @@ function CwsScale({v,max,bands,tgt,ticks,fmtT}){
         style={{left:pct(b.from),width:`calc(${pct(b.to)} - ${pct(b.from)})`,background:b.c}}/>)}
       {has&&<b className="cwm-mk" style={{left:pct(v)}}/>}
     </div>
-    <div className="cwm-tk">{ticks.map((t,i)=><span key={t} className={i===0?'f':i===ticks.length-1?'l':''} style={{left:pct(t)}}>{fmtT?fmtT(t,i):t}</span>)}</div>
-    <div className="cwm-lg">{bands.map((b,i)=><span key={i}><i style={{background:b.c}}/>{L(b.tr,b.en)}</span>)}</div>
+    <div className="cwm-tk">{ticks.map((t,i)=><span key={t} className={mid?'':i===0?'f':i===ticks.length-1?'l':''} style={{left:pct(t)}}>{fmtT?fmtT(t,i):t}</span>)}</div>
+    {!noLg&&<div className="cwm-lg">{bands.map((b,i)=><span key={i}><i style={{background:b.c}}/>{L(b.tr,b.en)}</span>)}</div>}
   </div>);
 }
-const CWS_MONO_MAX=2.5;
-const CWS_MONO_BANDS=[
-  {from:0,to:1,c:'#3b82f6',tr:'Düşük',en:'Low'},
-  {from:1,to:1.5,c:'#2dd4a7',tr:'Normal',en:'Normal'},
-  {from:1.5,to:2,c:'#f59e0b',tr:'İzle',en:'Watch'},
-  {from:2,to:CWS_MONO_MAX,c:'#f43f5e',tr:'Yüksek',en:'High'},
-];
-const CwsMonoScale=({v})=><CwsScale v={v} max={CWS_MONO_MAX} bands={CWS_MONO_BANDS}
-  tgt={[0,1.5,L('hedef < 1.50','target < 1.50')]} ticks={[0,1,1.5,2,2.5]}
-  fmtT={(t,i)=>i===0?'0':i===4?'2.5+':t.toFixed(1)}/>;
+/* Monotony on its own reference: the bands are the squad's (or the athlete's) mean ± 1 and ± 2 SD
+   over the previous 12 weeks (086 → monoScale), so they move with the history. Without enough
+   of it the bar stays neutral and only shows where the number sits. */
+function CwsMonoScale({v,refr}){
+  const sc=monoScale(v,refr);
+  return<CwsScale v={v} min={sc.min} max={sc.max} bands={sc.bands} ticks={sc.ticks} mid={sc.live} noLg={!sc.live}
+    fmtT={t=>t===0?'0':monoFmt(t,sc.live?2:1)}/>;
+}
 /* Same bands and colours as the card's own Low / Normal / High pill (rpeBand). */
 const CWS_RPE_BANDS=[
   {from:0,to:5,c:'#3b82f6',tr:'Düşük',en:'Low'},
@@ -230,16 +228,16 @@ function CwsSesMix({mix}){
     {rows.length>0&&<div className="cwx-lg">{rows.map(r=><span key={r.k||'o'}><i style={{background:r.c}}/>{L(r.tr,r.en)}<b>{r.n}</b></span>)}</div>}
   </div>);
 }
-/* Strain as what it is made of — the week's total load times its monotony — so the
-   number can be checked against the two cards either side of it. */
+/* Strain as what it is made of — the week's total load times its monotony. Both are shown
+   rounded; the strain above is their full-precision product. */
 function CwsStrainParts({load,mono}){
   return(<div className="cwf" aria-hidden="true">
-    <div className="cwf-t"><em>{L('Toplam Yük','Total Load')}</em><b>{load}<small>AU</small></b></div>
+    <div className="cwf-t"><em>{L('Toplam Yük','Total Load')}</em><b>{monoF0(load)}<small>AU</small></b></div>
     <span className="cwf-op">×</span>
-    <div className="cwf-t"><em>{L('Monotonluk','Monotony')}</em><b>{mono!=null?mono.toFixed(2):'—'}</b></div>
+    <div className="cwf-t"><em>{L('Monotoni','Monotony')}</em><b>{monoF2(mono)}</b></div>
   </div>);
 }
-function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,saveIndiv,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth,headLeft}){
+function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,saveIndiv,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth,headLeft,teamDays}){
   const ref=parseD(selected.date);
   const weekStart=sow(ref);
   const weekEnd=addD(weekStart,6);
@@ -311,10 +309,6 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   /* One athlete's own calendar: the week's numbers and every day's RPE are that
      athlete's — their logged load, their ratings, their check-ins — not a squad's. */
   const athMode=!teamMode&&!!ownerAth;
-  /* Daily team load per date, straight from the shared helper Load Monitoring's
-     Team Load Trend reads — so the "Daily" figure under a week column is the same
-     number that day's bar shows in the trend chart, by construction. */
-  const teamDaily=useMemo(()=>teamDailyLoadMap(days,teamMode?athletes:null),[days,athletes,teamMode]);
   /* One place to mirror a day's team sessions onto the athletes who carry them. The
      roster is written back only when the mirror actually moved — an edit that leaves every
      athlete's copy identical must not push a new roster through the app and the cloud. */
@@ -598,7 +592,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
       if(own&&saveIndiv)saveIndiv(iv=>moveIndivStore(iv,fromDate,toDate,own.oldKey,own.newKey,ownerAth.id));
     }
   };
-  const printWeek=()=>{try{printWeekA4Land(labelOwner||setup?.teamName||'',fmt(weekStart),days,teamMode?athletes:undefined);}catch(e){alert('Print error: '+e.message);}};
+  const printWeek=()=>{try{printWeekA4Land(labelOwner||setup?.teamName||'',fmt(weekStart),days,teamMode?athletes:undefined,{src:wkSrc,who:mWho,teamDays});}catch(e){alert('Print error: '+e.message);}};
   const printMonth=()=>{try{printMonthA4Land(labelOwner||setup?.teamName||'',yr,mo,days);}catch(e){alert('Print error: '+e.message);}};
   // Duplicate / delete a session directly from a calendar card
   const dupSession=(dateK,sid)=>{if(canEdit)moveOrCopy(dateK,sid,dateK,true);};
@@ -632,31 +626,30 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     if(x.includes('neuromuscular'))return'neuro';
     if(x.includes('cognitive'))return'cog';return'';};
   const ltColor=cls=>cls==='mech'?'var(--accent)':cls==='metab'?'var(--peak-t)':cls==='neuro'?'var(--med-t)':cls==='cog'?'var(--high-t)':'var(--dim)';
-  // ---- Week monotony (Foster) for the week on screen. Same helper the Load Monitoring
-  // card uses, so the two screens can never show different numbers for the same week. ----
-  /* On an athlete's calendar it is THEIR week: Foster's monotony of their own seven daily
-     loads (rest days counted as zero) — mean ÷ SD — the number the squad figure averages. */
-  const weekMonoV=useMemo(()=>athMode?weekMono(athWeekLoads(ownerAth,fmt(weekStart))).monotony
-    :teamWeekMono(days,athletes,fmt(weekStart)).monotony,[days,athletes,weekStart,athMode,ownerAth]);
-  const weekMonoZ=monoZoneOf(weekMonoV);
-  /* Last week's monotony, for the strain card's change against it. */
-  const prevMonoV=useMemo(()=>{const pk=fmt(addD(weekStart,-7));
-    return athMode?weekMono(athWeekLoads(ownerAth,pk)).monotony:teamWeekMono(days,athletes,pk).monotony;},
-    [days,athletes,weekStart,athMode,ownerAth]);
+  /* ---- The week's load, strain and monotony (085) ----------------------------------
+     Planned load and actual load are two different weeks and are never mixed: `src` says which
+     one the cards, the bars and the figure under each column are showing. A finished week opens
+     on what was done, a running or coming one on the plan. The choice changes the view only —
+     sessions, drag & drop and editing do not know about it. */
+  const hasAct=teamMode||athMode;
+  const[srcPick,setSrcPick]=useState(null);           // {wk,src}: the coach's pick, for that week
+  const wkSrc=!hasAct?'plan':srcPick&&srcPick.wk===wkKey?srcPick.src:monoDefaultSrc(wkKey);
+  const mCtx=monoCtx(athMode?teamDays:days,teamMode?athletes:null);
+  const mWho=athMode?ownerAth:null;
+  const mEv=useMemo(()=>monoWeek(mCtx,wkSrc,mWho,wkKey),[mCtx,wkSrc,athMode?ownerAth:days,wkKey]);
+  const mAct=useMemo(()=>hasAct?monoWeek(mCtx,'act',mWho,wkKey):null,[mCtx,hasAct,athMode?ownerAth:days,wkKey]);
+  const mRoll=useMemo(()=>hasAct&&mAct&&mAct.status==='ongoing'?monoRolling(mCtx,mWho):null,[mCtx,mAct]);
+  const mZone=monoVerdict(mEv);
+  const setDaySt=(dk,st)=>{if(canEdit)saveDays(setDayStatus(days,dk,st));};
   /* ---- What the week ADDS UP TO, read once at the top of it -------------------
      Seven columns say what happens on each day; none of them says what the week is.
-     These five do, and every one of them is read off the same numbers the columns and
-     Load Monitoring already draw, so no card here can disagree with the grid under it. */
+     Load, strain and monotony come from `mEv` above; sessions and RPE are counted here. */
   const weekSum=useMemo(()=>{
-    const at=d=>athMode?athDayLoad(ownerAth,fmt(d)):Math.round(teamDaily[fmt(d)]||0);
-    let load=0,prev=0;
-    for(let i=0;i<7;i++){load+=at(addD(weekStart,i));prev+=at(addD(weekStart,i-7));}
     // How many sessions, of which kind (the card colour's kind), how long and on how many days.
     let sessions=0,mins=0,activeDays=0;const mix={};
-    const rpes=[];const daily=[];
+    const rpes=[];
     for(let i=0;i<7;i++){
       const k=fmt(addD(weekStart,i));
-      daily.push(at(addD(weekStart,i)));
       const list=(days[k]||{}).sessions||[];
       if(list.length)activeDays++;
       list.forEach(ss=>{
@@ -668,17 +661,8 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
       if(r!=null)rpes.push(r);
     }
     const rpe=rpes.length?rpes.reduce((a,b)=>a+b,0)/rpes.length:null;
-    return{load,prev,
-      delta:prev>0?Math.round((load-prev)/prev*100):null,
-      sessions,mix,mins,activeDays,rpe,daily};
-  },[days,athletes,teamDaily,weekStart,teamMode,athMode,ownerAth]);
-  /* Foster's weekly strain = the week's total load × its monotony, taken from the two
-     numbers exactly as the Total Load and Monotony cards print them (monotony to two
-     decimals), so 2817 AU × 1.08 on screen is 3042 here and nothing else. */
-  const mono2=v=>v?Math.round(v*100)/100:0;
-  const weekStrain=weekMonoV?Math.round(weekSum.load*mono2(weekMonoV)):null;
-  const prevStrain=prevMonoV?Math.round(weekSum.prev*mono2(prevMonoV)):null;
-  const strainDelta=weekStrain!=null&&prevStrain>0?Math.round((weekStrain-prevStrain)/prevStrain*100):null;
+    return{sessions,mix,mins,activeDays,rpe};
+  },[days,athletes,weekStart,teamMode,athMode,ownerAth]);
   const durTxt=m=>{const h=Math.floor(m/60),r=m%60;
     return h?(r?L(`${h} sa ${r} dk`,`${h} h ${r} min`):L(`${h} sa`,`${h} h`)):L(`${r} dk`,`${r} min`);};
   /* The planned band is 5-7: under it the week is too easy to adapt to, over it the squad
@@ -728,39 +712,52 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
       </div>
     </div>
   </div>}
-  {shareOpen&&<ShareWeekModal onClose={()=>setShareOpen(false)}
+  {shareOpen&&<ShareWeekModal src={wkSrc} who={mWho} teamDays={teamDays} onClose={()=>setShareOpen(false)}
     title={labelOwner||setup?.teamName||''} weekStart={fmt(weekStart)} days={days}
     athletes={teamMode?athletes:undefined} staff={staff}/>}
   <div className="panel">
     {!inlineOpen&&(calMode==='week'?<>
     {/* The week in five numbers, before the seven columns that make them up. */}
+    <div className="calw-srcbar">
+      <span className="k">{L('Yük kaynağı','Load source')}</span>
+      {hasAct?<MonoSrcToggle src={wkSrc} onPick={src=>setSrcPick({wk:wkKey,src})}/>:<b>{monoSrcTxt('plan')}</b>}
+      <span className="n">{wkSrc==='plan'
+        ?(mEv.unknown.length?L(`Planlanan yükü girilmemiş: ${mEv.unknown.map(u=>`${DN[(parseD(u.dk).getDay()+6)%7]} ${u.names.join(', ')}`).join(' · ')}`,`No planned load entered: ${mEv.unknown.map(u=>`${DN[(parseD(u.dk).getDay()+6)%7]} ${u.names.join(', ')}`).join(' · ')}`)
+          :mEv.est?L('Hedef RPE × süre · hedefi seçilmemiş seanslarda varsayılan RPE 7','Target RPE × minutes · RPE 7 where no target was chosen'):L('Hedef RPE × süre','Target RPE × minutes'))
+        :mEv.status==='pending'?monoStatusText('pending')
+        :[mEv.status==='ongoing'?monoStatusText('ongoing'):'',mEv.completeness==null?'':L(`Veri tamlığı ${monoPct1(mEv.completeness)}`,`Data completeness ${monoPct1(mEv.completeness)}`),
+          teamMode?L(`${mEv.included}/${mEv.eligible} sporcu`,`${mEv.included}/${mEv.eligible} athletes`):L(`${mEv.validDays}/7 gün`,`${mEv.validDays}/7 days`)].filter(Boolean).join(' · ')}</span>
+    </div>
     <div className="calw-stats">
-      <div className="cws">
+      <div className="cws" title={L('Haftanın yedi günlük yükünün toplamı. Günlük yükler ekranda yuvarlanır, hesap tam değerlerle yapılır.','The sum of the week\'s seven daily loads. Daily loads are rounded on screen; the calculation uses the full values.')}>
         <span className="cws-ic blue"><TIc k="chart" size={19}/></span>
         <div className="cws-tx">
-          <div className="cws-k">{L('Toplam Yük','Total Load')}</div>
-          <div className="cws-v">{weekSum.load}<small>AU</small>
-            {weekSum.delta!=null&&<em className={weekSum.delta>=0?'up':'down'}
-              title={athMode?L('Sporcunun önceki haftadaki toplam yüküne göre değişim','Change against the athlete\'s total load the week before')
-                :L('Önceki haftanın toplam takım yüküne göre değişim','Change against the previous week\'s total team load')}>
-              {weekSum.delta>=0?'↑':'↓'} %{Math.abs(weekSum.delta)}</em>}
+          <div className="cws-k">{L('Toplam Yük','Total Load')} · {monoSrcTxt(wkSrc)}</div>
+          <div className="cws-v">{mEv.validDays?monoF0(mEv.total):'—'}{mEv.validDays>0&&<small>AU</small>}
+            {mEv.chg.load!=null&&<em className={mEv.chg.load>=0?'up':'down'}
+              title={L('Önceki haftanın aynı kaynaktaki toplam yüküne göre değişim','Change against the previous week\'s total from the same source')}>
+              {monoChgTxt(mEv.chg.load)}</em>}
           </div>
-          <CwsDayBars vals={weekSum.daily} tip={(v,i)=>`${DN[i]} · ${v} AU`}/>
-          <div className="cws-s">{weekSum.prev>0?L(`Önceki hafta ${weekSum.prev} AU`,`Previous week ${weekSum.prev} AU`):L('Önceki haftada yük yok','No load the previous week')}</div>
+          <CwsDayBars vals={mEv.days.map(d=>d.v||0)} tip={(v,i)=>`${DN[i]} · ${mEv.days[i].v==null?monoDayText(mEv.days[i].st):monoF0(v)+' AU'}`}/>
+          <div className="cws-s">{!mEv.isComplete&&mEv.validDays>0?L('Yalnız yükü bilinen günler · ','Days with a known load only · '):''}
+            {wkSrc==='plan'&&mAct&&mAct.status==='ongoing'?L(`Şu ana kadar gerçekleşen ${mAct.validDays?monoF0(mAct.total)+' AU':'—'}`,`Actual so far ${mAct.validDays?monoF0(mAct.total)+' AU':'—'}`)
+              :mEv.prev.isComplete&&mEv.prev.total>0?L(`Önceki hafta ${monoF0(mEv.prev.total)} AU`,`Previous week ${monoF0(mEv.prev.total)} AU`):L('Önceki hafta karşılaştırılamıyor','No comparable previous week')}</div>
         </div>
       </div>
-      <div className="cws" title={L('Haftalık strain (Foster) = haftalık toplam yük × monotonluk. Yük ile birlikte yükün ne kadar tekdüze dağıldığını da tartar: aynı toplam yük, günlere eşit yayıldığında daha yüksek strain verir.',
-        'Weekly strain (Foster) = weekly total load × monotony. It weighs the load together with how evenly it is spread: the same total gives a higher strain when every day carries the same.')}>
+      <div className="cws" title={L('Haftalık zorlanma (Foster) = haftalık toplam yük × monotoni. Yük ile birlikte yükün ne kadar tekdüze dağıldığını da tartar. Çarpım yuvarlanmamış değerlerle yapılır.',
+        'Weekly strain (Foster) = weekly total load × monotony. It weighs the load together with how evenly it is spread. The product uses the unrounded values.')}>
         <span className="cws-ic rose"><TIc k="wave" size={19}/></span>
         <div className="cws-tx">
-          <div className="cws-k">{L('Haftalık Strain','Weekly Strain')}</div>
-          <div className="cws-v">{weekStrain!=null?weekStrain:'—'}{weekStrain!=null&&<small>AU</small>}
-            {strainDelta!=null&&<em className={strainDelta>=0?'up':'down'}
-              title={L('Önceki haftanın strain değerine göre değişim','Change against the previous week\'s strain')}>
-              {strainDelta>=0?'↑':'↓'} %{Math.abs(strainDelta)}</em>}
+          <div className="cws-k">{L('Haftalık Zorlanma','Weekly Strain')} · {monoSrcTxt(wkSrc)}</div>
+          <div className="cws-v">{monoF0(mEv.strain)}{mEv.strain!=null&&<small>AU</small>}
+            {mEv.chg.strain!=null&&<em className={mEv.chg.strain>=0?'up':'down'}
+              title={L('Önceki haftanın zorlanma değerine göre değişim','Change against the previous week\'s strain')}>
+              {monoChgTxt(mEv.chg.strain)}</em>}
           </div>
-          <CwsStrainParts load={weekSum.load} mono={weekMonoV?mono2(weekMonoV):null}/>
-          <div className="cws-s">{prevStrain>0?L(`Önceki hafta ${prevStrain} AU`,`Previous week ${prevStrain} AU`):L('Önceki haftada strain yok','No strain the previous week')}</div>
+          <CwsStrainParts load={mEv.isComplete?mEv.total:null} mono={mEv.monotony}/>
+          <div className="cws-s">{mEv.strain==null?monoStatusText(mEv.status)
+            :mEv.ref.strain.mean!=null?L(`Referans ${monoRange0(mEv.ref.strain)} · `,`Reference ${monoRange0(mEv.ref.strain)} · `)+monoVerdict(mEv,'strain').t
+            :mEv.prev.strain>0?L(`Önceki hafta ${monoF0(mEv.prev.strain)} AU`,`Previous week ${monoF0(mEv.prev.strain)} AU`):monoVerdict(mEv,'strain').t}</div>
         </div>
       </div>
       <div className="cws">
@@ -770,7 +767,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
           <div className="cws-v">{weekSum.sessions}<small>{L('seans','sessions')}</small></div>
           <CwsSesMix mix={weekSum.mix}/>
           <div className="cws-s">{weekSum.sessions
-            ?L(`${weekSum.activeDays} gün · ${7-weekSum.activeDays} dinlenme`,`${weekSum.activeDays} days · ${7-weekSum.activeDays} rest`)+(weekSum.mins>0?' · '+durTxt(weekSum.mins):'')
+            ?L(`${weekSum.activeDays} gün · ${7-weekSum.activeDays} seanssız gün`,`${weekSum.activeDays} days · ${7-weekSum.activeDays} without a session`)+(weekSum.mins>0?' · '+durTxt(weekSum.mins):'')
             :L('Bu hafta seans yok','No sessions this week')}</div>
         </div>
       </div>
@@ -783,15 +780,16 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
           <CwsRpeScale v={weekSum.rpe}/>
         </div>
       </div>
-      <div className="cws" title={athMode
-        ?L('Haftalık monotoni (Foster) = sporcunun bu haftaki 7 günlük yükünün ortalaması ÷ standart sapması; dinlenme günleri 0 olarak sayılır.\n<1.0 düşük — yükler çok değişken\n1.0–1.5 normal / kabul edilebilir\n1.5–2.0 artan monotonluk — izle\n>2.0 yüksek — aşırı yüklenme ve hastalık/sakatlık riski artar','Weekly monotony (Foster) = the mean of the athlete\'s 7 daily loads this week ÷ their SD; rest days count as 0.\n<1.0 low — loads highly varied\n1.0–1.5 normal / acceptable\n1.5–2.0 rising monotony — watch it\n>2.0 high — overload and illness/injury risk climbs')
-        :L('Bu haftanın takım monotonluğu (Foster) = takımın 7 günlük yükünün (her günün altındaki Günlük Yük) ortalaması ÷ standart sapması; dinlenme günleri 0 olarak sayılır.\n<1.0 düşük — yükler çok değişken\n1.0–1.5 normal / kabul edilebilir\n1.5–2.0 artan monotonluk — izle\n>2.0 yüksek — aşırı yüklenme ve hastalık/sakatlık riski artar','Team monotony for this week (Foster) = the mean of the team\'s 7 daily loads (the Daily Load under each day) ÷ their SD; rest days count as 0.\n<1.0 low — loads highly varied\n1.0–1.5 normal / acceptable\n1.5–2.0 rising monotony — watch it\n>2.0 high — overload and illness/injury risk climbs')}>
+      <div className="cws" title={MONO_METHOD()}>
         <span className="cws-ic amber"><TIc k="tape" size={19}/></span>
         <div className="cws-tx">
-          <div className="cws-k">{athMode?L('Haftalık Monotoni','Weekly Monotony'):L('Takım Monotonluğu','Team Monotony')}</div>
-          <div className="cws-v">{weekMonoV?weekMonoV.toFixed(2):'—'}
-            <em className="band" style={{color:weekMonoZ.dot,borderColor:weekMonoZ.dot}}>{exLabel(weekMonoZ.t)}</em></div>
-          <CwsMonoScale v={weekMonoV}/>
+          <div className="cws-k">{athMode?L('Haftalık Monotoni','Weekly Monotony'):L('Takım Monotonisi','Team Monotony')} · {monoSrcTxt(wkSrc)}</div>
+          <div className="cws-v">{monoF2(mEv.monotony)}
+            {mEv.monotony!=null&&<em className="band" style={{color:mZone.c,borderColor:mZone.c}}>{mZone.t}</em>}</div>
+          {mEv.monotony!=null&&<CwsMonoScale v={mEv.monotony} refr={mEv.ref.mono}/>}
+          <div className="cws-s">{mEv.monotony==null?monoStatusText(mEv.status)
+            :(mEv.ref.mono.mean!=null?L(`Referans ${monoRange(mEv.ref.mono)} · `,`Reference ${monoRange(mEv.ref.mono)} · `):'')+L(`${mEv.ref.mono.n}/${MONO_CFG.refWeeks} hafta`,`${mEv.ref.mono.n}/${MONO_CFG.refWeeks} weeks`)}
+            {mRoll&&<><br/>{L(`Gerçekleşen: hafta devam ediyor · son 7 gün ${monoF2(mRoll.monotony)}`,`Actual: week in progress · last 7 days ${monoF2(mRoll.monotony)}`)}</>}</div>
         </div>
       </div>
     </div>
@@ -804,10 +802,16 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         </div>,document.body)}
       {dayCells.map((d,i)=>{
         const k=fmt(d);const day=days[k];const ss=day?.sessions||[];
-        // Daily load = exactly what the Team Load Trend chart plots for this date:
-        // the planned team-session AU, or the athletes' logged average on a day that
-        // was only logged. Read from the same map so the two screens cannot drift.
-        const dayAU=athMode?athDayLoad(ownerAth,k):Math.round(teamDaily[k]||0);
+        /* The figure under the column is one of the seven the cards above were computed from:
+           same source, rounded here only. A day whose load is not known says so instead of 0. */
+        const mDay=mEv.days[i],aDay=mAct?mAct.days[i]:null;
+        const past=k<fmt(today),daySt=dayStatusOf(day);
+        const teamSt=athMode?dayStatusOf((teamDays||{})[k]):'';
+        const rested=ss.length===0&&(daySt==='rest'||(teamSt==='rest'&&!!aDay&&aDay.st==='rest'));
+        /* Nothing recorded by anyone: the coach may confirm what the day was. */
+        /* Boş gün: takımda yükü bilinmeyen beklenen sporcu varsa onay istenir (bir sporcunun kaydı ötekilerin gününü doğrulamaz). */
+        const restAsk=hasAct&&canEdit&&k<=fmt(today)&&!!aDay&&(teamMode?mAct.missing.some(m=>m.days.some(d=>d.dk===k)):aDay.v==null)||false;
+        const noRec=hasAct&&canEdit&&k<=fmt(today)&&!!aDay&&!(teamMode?(athletes||[]).some(a=>monoLogIndex(a).has(k)):monoLogIndex(ownerAth).has(k));
         // Team averages under the date. In team mode they come from the roster's logs;
         // on a personal calendar the "team" is the single athlete, so fall back to the
         // day's own session RPEs.
@@ -871,7 +875,10 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               <path d="M3 18V8"/><path d="M3 12h18v6"/><path d="M21 18v-4a3 3 0 0 0-3-3h-7"/>
               <path d="M6.8 8.6a1.9 1.9 0 1 0 0 3.4"/>
             </svg>
-            <span>{L('Dinlenme','Rest')}</span>
+            <span>{rested||!past?L('Dinlenme','Rest'):L('Planlı seans yok','No session planned')}</span>
+            {rested&&<em className="calw-st">{L('Doğrulandı','Confirmed')}{daySt==='rest'&&canEdit&&<button type="button" onClick={e=>{e.stopPropagation();setDaySt(k,'');}}>{L('Geri al','Undo')}</button>}</em>}
+            {!rested&&(restAsk||noRec&&!past)&&<button type="button" className="calw-cf" onClick={e=>{e.stopPropagation();setDaySt(k,'rest');}}
+              title={L('Bu gün 0 yük olarak hesaba girer. Doğrulanmayan boş gün eksik veri sayılır.','The day then counts as zero load. An unconfirmed empty day counts as missing data.')}>{L('Dinlenme günü olarak doğrula','Confirm as a rest day')}</button>}
           </div>}
           {ss.map(s=>{
             const col=sesCardColor(s)||MT_TILE_DEF;
@@ -913,9 +920,17 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
             </div>);
           })}
           </div>
-          {/* The day's team load — the same value Load Monitoring's Team Load Trend plots. */}
-          {dayAU>0&&<div className="calw-daytot">
-            <div className="dtrow" title={athMode?L('Sporcunun bu günkü yükü (RPE × dk)','The athlete\'s load for this day (RPE × min)'):L('Yük Takibi → Takım Yük Trendi\'ndeki günlük yük','The daily load from Load Monitoring → Team Load Trend')}><span>{L('Günlük Yük','Daily Load')}</span><b>{dayAU} AU</b></div>
+          {/* Session days nobody has a record for: cancelled (team) or not attended (athlete). */}
+          {ss.length>0&&past&&(teamMode?daySt==='cancelled':daySt==='absent')&&<div className="calw-st row">{teamMode?L('Antrenman iptal','Training cancelled'):L('Katılmadı','Did not take part')}
+            {canEdit&&<button type="button" onClick={()=>setDaySt(k,'')}>{L('Geri al','Undo')}</button>}</div>}
+          {ss.length>0&&past&&!daySt&&noRec&&wkSrc==='act'&&<button type="button" className="calw-cf" onClick={()=>setDaySt(k,teamMode?'cancelled':'absent')}
+            title={L('Bu gün 0 yük olarak hesaba girer','The day then counts as zero load')}>{teamMode?L('Antrenman yapılmadı','Training did not take place'):L('Katılmadı olarak doğrula','Confirm as not attended')}</button>}
+          {/* The day's load from the source chosen above, labelled with it. */}
+          {(mDay.v>0||mDay.st==='no_target'||(wkSrc==='act'&&mDay.v==null&&past&&ss.length>0))&&<div className="calw-daytot">
+            <div className="dtrow" title={mDay.v==null?(mDay.st==='no_target'?monoDayText('no_target'):L('Bu gün için sRPE kaydı yok','No sRPE record for this day'))
+              :wkSrc==='plan'?L('Planlanan yük: hedef RPE × süre, günün seansları toplanır','Planned load: target RPE × minutes, summed over the day\'s sessions')
+              :teamMode?L(`${mDay.n} sporcunun gerçekleşen yük ortalaması (RPE × dk)`,`Mean actual load of ${mDay.n} athletes (RPE × min)`):L('Sporcunun bu günkü gerçekleşen yükü (RPE × dk)','The athlete\'s actual load for this day (RPE × min)')}>
+              <span>{wkSrc==='plan'?L('Planlanan Yük','Planned Load'):L('Gerçekleşen Yük','Actual Load')}</span><b>{mDay.v==null?'—':monoF0(mDay.v)+' AU'}</b></div>
           </div>}
         </div>);
       })}
@@ -950,11 +965,11 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
       {monthCells.map((c,i)=>{
         const d=c.d;const k=fmt(d);const day=days[k];const ss=day?.sessions||[];
         const isToday=k===fmt(today);const isSel=k===selected.date;
-        const au=ss.reduce((t,s)=>t+(Number(s.au)||(s.sRPE!==''&&s.sRPE!=null?Number(s.sRPE)*Number(s.duration||0):0)),0);
-        const mAvg=teamMode?teamDayAvgAU(athletes,k):null;
+        const plAU=monoPlannedDay(mCtx.days,k,mWho).v;
+        const acAU=hasAct?monoWin(mCtx,'act',mWho,fmt(addD(sow(d),6))).days[(d.getDay()+6)%7].v:null;
         const s0=ss[0];
         const shown=ss.length>3?ss.slice(0,2):ss;
-        const auTxt=au>0?`${Math.round(au)} AU`:(mAvg&&mAvg.avg>0?`ø ${Math.round(mAvg.avg)} AU`:'');
+        const auTxt=[plAU>0?`${monoSrcTxt('plan')} ${monoF0(plAU)} AU`:'',acAU>0?`${monoSrcTxt('act')} ${monoF0(acAU)} AU`:''].filter(Boolean).join(' · ');
         const tip=ss.length?ss.map(s=>`${s.time?s.time+' · ':''}${s.name||L('Seans','Session')}`).join('\n')+(auTxt?'\n'+auTxt:''):L('Planla','Plan');
         const cls=`mt-cell${c.out?' out':''}${isSel?' sel':''}${isToday?' today':''}${i%7>=5?' wk':''}${s0?' has':''}`;
         return(<div key={k+'-'+i} className={cls} onClick={()=>pickMonth(k)} title={tip}>
@@ -971,7 +986,8 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
             {ss.length>shown.length&&<div className="mt-rest">{L(`+${ss.length-shown.length} seans`,`+${ss.length-shown.length} sessions`)}</div>}
           </div>}
           <div className="mt-bot">
-            <span className="mt-more">{auTxt}</span>
+            {/* Hücrede tek değer: kaydı olan günde gerçekleşen, yoksa planlanan; ikisi birden ipucunda. */}
+            <span className="mt-more">{(acAU>0||plAU>0)&&<>{monoSrcTxt(acAU>0?'act':'plan')}<br/>{monoF0(acAU>0?acAU:plAU)} AU</>}</span>
             <span className="mt-d">{d.getDate()}</span>
           </div>
         </div>);
