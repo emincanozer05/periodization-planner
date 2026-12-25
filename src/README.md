@@ -7,7 +7,7 @@ tek genel kapsam (parçalar arası `import` yok): bir parça başka parçadaki a
 ## Nasıl çalışılır
 1. Değişikliği **`src/` altındaki ilgili parçada** yap (`index.html`'de değil).
 2. `node assemble.js` çalıştır; `index.html` yeniden yazılır. İkisini birlikte commit'le.
-3. `node check-syntax.js`, `node validator-test.js`, `node monitor-test.js`, `node deps.js --check`.
+3. `node check-syntax.js`, `node validator-test.js`, `node monitor-test.js`, `node monotony-test.js`, `node deps.js --check`.
 
 CI üç şeyi denetler: `node assemble.js --check` (`index.html` `src/`'den üretilenle aynı mı),
 her parçanın tek başına derlenmesi (`check-syntax.js`) ve `node deps.js --check`.
@@ -91,6 +91,8 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/060-session-load-clipboard.jsx` | LOAD CALC — AU is the source of truth |
 | `app/070-team-data-migration.jsx` | DEFAULT DATA & MIGRATION · SEASONS |
 | `app/080-periods-weeks-load-monotony.jsx` | PERIODS & WEEKS · MONOTONY / ACWR |
+| `app/085-monotony-engine.jsx` | Monotoni ve zorlanma motoru: planlanan / gerçekleşen günlük yük (`monoPlannedDay`, `monoActualDay`), haftalık ve kayan 7 gün (`monoWin`), kişisel / takım dinamik referansı (`monoRef`, `monoClass`, `monoEval`), günün durumu (`dayStatus`) — bütün ekran ve raporların tek hesap yolu |
+| `app/086-monotony-text.jsx` | Monotoninin yazı, renk ve ölçeği: `monoZoneOf`, `monoVerdict`, `monoScale`, `MonoBar`, durum ve açıklama metinleri |
 | `app/090-rhr-team-sync-picker.jsx` | GECE NABZI TAKİBİ (eski RHR Takibi; `NightHrMonitor`: Polar gece nabzının haftalık ortalaması, yalnızca Polar verisi) · TEAM → ATHLETE SESSION SYNC · ATHLETE PICKER (checkbox grid for session participants) |
 | `app/100-chart-wrapper.jsx` | CHART WRAPPER |
 | `app/110-print-session-html.jsx` | PRINT — A4 portrait (single day) & landscape (week) |

@@ -70,22 +70,10 @@ function teamDailyLoadMap(days,athletes){
   Object.entries(byDate).forEach(([d,aths])=>{const vals=Object.values(aths);
     if(m[d]==null&&vals.length)m[d]=vals.reduce((x,y)=>x+y,0)/vals.length;});
   return m;}
-/* ---- Team monotony for one Mon–Sun week ------------------------------------------
-   Foster's monotony of the team's SEVEN DAILY LOADS — exactly the "Günlük Yük" figures
-   under each calendar column (teamDailyLoadMap, rounded the same way), rest days 0:
-   mean daily load ÷ population SD of those seven values. The week's total, mean, SD and
-   monotony are therefore all read off the same seven numbers the coach sees, and anyone
-   can check the chip by hand (e.g. 540·985·699·593·0·0·0 → 402.43 ÷ 371.95 = 1.08).
-   The old per-athlete-then-averaged figure (0.69 for that week) did not match the curve
-   on screen and could not be verified from it. `n` = athletes with any load logged in
-   the week, kept for the "how many logged" captions. */
+/* One athlete's seven daily loads (athDayLoad). The monotony screens do NOT read these: they keep
+   planned and actual load apart and go through the engine in 085. */
 function athWeekLoads(a,weekStartKey){
   return Array.from({length:7},(_,i)=>({load:athDayLoad(a,fmt(addD(parseD(weekStartKey),i)))}));}
-function teamWeekMono(days,athletes,weekStartKey){
-  const m=teamDailyLoadMap(days,athletes);
-  const loads=Array.from({length:7},(_,i)=>({load:Math.round(m[fmt(addD(parseD(weekStartKey),i))]||0)}));
-  const n=(athletes||[]).filter(a=>athWeekLoads(a,weekStartKey).some(l=>l.load>0)).length;
-  return{...weekMono(loads),n};}
 /* Squad acute / chronic / ACWR at a reference day, the same per-athlete way as the
    monotony above: each athlete's own 7-day mean, 28-day mean and ACWR first, then the
    plain average across the athletes who have any load in the 28-day window. Reading
@@ -100,11 +88,28 @@ function teamLoadStats(athletes,teamLoadAt,ref,teamFirst){
     return{acute:avg('acute'),chronic:avg('chronic'),acwr:avg('acwr'),n:per.length};}
   const w=loadWindows(teamLoadAt,ref,teamFirst);
   return{acute:w.ac/7,chronic:w.ch/(w.weeks*7),acwr:w.ch>0?w.ac/(w.ch/w.weeks):0,n:0};}
-function weekMono(loads){const a=loads.map(l=>l.load);const m=a.reduce((s,v)=>s+v,0)/a.length;if(m===0)return{mean:0,sd:0,monotony:0,strain:0,total:0};
-  const sd=Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length);const mono=sd===0?0:m/sd;const total=a.reduce((s,v)=>s+v,0);
-  /* Strain = toplam × monotoni, monotoni ekranda yazıldığı gibi (iki ondalık): takvimin
-     "3595 AU × 1.46 = 5249" kartı, Yük Takibi'nin Zorlanma kutusu, raporlar hep aynı sayı. */
-  return{mean:m,sd,monotony:mono,strain:total*(Math.round(mono*100)/100),total};}
+/* Foster (1998) on seven daily loads — the ONE place monotony and strain are computed.
+     mean = total ÷ 7 · sd = population SD · monotony = mean ÷ sd · strain = total × monotony
+   Takes [{load}] or plain numbers; null / '' / NaN = the day's load is unknown (never 0).
+   Nothing is rounded here: rounding belongs to the screen, so strain is the product of the
+   full-precision numbers. What cannot be computed is null, never Infinity, NaN or a stand-in:
+     no_load         every day 0      → monotony null, strain 0
+     no_variability  equal, positive  → sd 0, monotony and strain null
+     incomplete      a day unknown    → mean, sd, monotony, strain null; total = the known days */
+function weekMono(loads){
+  const a=(loads||[]).map(l=>{const v=l!=null&&typeof l==='object'?l.load:l;
+    return v===''||v==null||!isFinite(Number(v))?null:Number(v);});
+  const known=a.filter(v=>v!=null),total=known.reduce((s,v)=>s+v,0);
+  const base={total,validDays:known.length,missingDays:a.length-known.length};
+  if(!a.length||known.length<a.length)
+    return{...base,mean:null,sd:null,monotony:null,strain:null,status:'incomplete',isComplete:false};
+  const mean=total/a.length,sd=Math.sqrt(a.reduce((s,v)=>s+(v-mean)**2,0)/a.length);
+  if(total===0)return{...base,mean:0,sd:0,monotony:null,strain:0,status:'no_load',isComplete:true};
+  /* Equal loads can leave an sd of 1e-14 behind in floating point: that is still zero. */
+  if(sd<=1e-9*Math.max(1,Math.abs(mean)))
+    return{...base,mean,sd:0,monotony:null,strain:null,status:'no_variability',isComplete:true};
+  return{...base,mean,sd,monotony:mean/sd,strain:total*mean/sd,status:'ok',isComplete:true};
+}
 /* ACWR = acute load (the last 7 days' total, ref included) ÷ chronic load (the last 28
    days' weekly average: the 28-day total ÷ 4). The same ratio as the 7-day daily mean
    over the 28-day daily mean.
@@ -209,22 +214,29 @@ function acwrZoneOf(v,has=v!==0){return !has?{t:'No data',c:'var(--dim)',dot:'#5
   :v<0.8?{t:'Low',c:'#f59e0b',dot:'#f59e0b'}
   :{t:'Caution',c:'#f59e0b',dot:'#f59e0b'};}
 function readyColor(v){return v==null?'var(--dim)':v>=4?'#2dd4a7':v>=3?'#f59e0b':'#f43f5e';}
-/* Automatic risk alerts — scans a team's athletes at a reference date and returns
-   one record per at-risk athlete: {athleteId,name,reason,value,metric,severity}.
-   Rules: ACWR>1.5, 7-day monotony>2, readiness<=2. Severity 'high' = ACWR>1.8 or monotony>2.5. */
-function getAthleteRisks(team,ref=fmt(today)){
+/* Automatic alerts — scans a team's athletes at a reference date and returns one record per
+   athlete to look at: {athleteId,name,reason,value,metric,severity}.
+   Rules: ACWR>1.5 (high >1.8), readiness<=2, and monotony against the athlete's OWN history
+   (085): the last seven completed days' actual load, Z ≥ 1 "review", Z ≥ 2 "priority review".
+   Monotony raises nothing while the reference has fewer than eight valid weeks, and it is a
+   prompt to look at how the load is spread, never a claim of injury or overtraining risk.
+   Monotony records also carry {z,action,combos,refWeeks}. `team.days` tells which empty days
+   the coach confirmed as rest. */
+function getAthleteRisks(team,ref=fmt(today),tk){
   const out=[];
+  const ctx=monoCtx(team.days,team.athletes,tk);
   (team.athletes||[]).forEach(a=>{
     const acwr=athACWR(a,ref);
-    const mono=weekMono(athTrend(a,ref,7).map(v=>({load:v}))).monotony;
+    const ev=monoRolling(ctx,a,ref),z=ev.cls.mono.z,mk=ev.cls.mono.key;
     const rd=athWellnessVal(a,'readiness',ref);
     const cand=[];
     if(acwr>1.5)cand.push({reason:'Yüksek ACWR',value:acwr,metric:'acwr',severity:acwr>1.8?'high':'medium'});
-    if(mono>2)cand.push({reason:'Yüksek monotoni',value:mono,metric:'mono',severity:mono>2.5?'high':'medium'});
+    if(mk==='high'||mk==='vhigh')cand.push({reason:'Yüksek monotoni',value:ev.monotony,metric:'mono',severity:mk==='vhigh'?'high':'medium',
+      z,action:mk==='vhigh'?'priority':'review',refWeeks:ev.ref.mono.n,combos:monoCombos(ev,monoReadinessChange([a],ev.end))});
     if(rd!=null&&rd<=2)cand.push({reason:'Düşük readiness',value:rd,metric:'readiness',severity:'medium'});
     if(!cand.length)return;
     cand.sort((x,y)=>(x.severity==='high'?0:1)-(y.severity==='high'?0:1));
-    out.push({athleteId:a.id,name:a.name||'—',...cand[0]});
+    out.push({athleteId:a.id,name:a.name||'—',...cand[0],mono:cand.find(c=>c.metric==='mono')});
   });
   return out.sort((x,y)=>(x.severity==='high'?0:1)-(y.severity==='high'?0:1));
 }
@@ -288,14 +300,6 @@ function teamDayAvgAU(athletes,dk){
   });
   return vs.length?{avg:vs.reduce((x,y)=>x+y,0)/vs.length,n:vs.length}:null;
 }
-/* Monotony traffic light (Foster) — used everywhere monotony is shown:
-   <1.0 low, loads highly varied · 1.0–1.5 normal · 1.5–2.0 rising, watch it
-   · >2.0 high, overload and illness/injury risk climbs. */
-function monoZoneOf(v){return!v?{t:'No data',c:'var(--dim)',dot:'#5c626c'}
-  :v>2?{t:'High',c:'#f43f5e',dot:'#f43f5e'}
-  :v>=1.5?{t:'Watch',c:'#f59e0b',dot:'#f59e0b'}
-  :v>=1?{t:'Normal',c:'#2dd4a7',dot:'#2dd4a7'}
-  :{t:'Low',c:'#3b82f6',dot:'#3b82f6'};}
 /* Mon–Sun RPE strip for a load-board row: one small square per day tinted by that day's
    RPE. Hovering a square shows the session title(s) from the athlete's own calendar for
    that day in a floating box.
@@ -349,30 +353,6 @@ function AcwrBar({value}){
       <span style={{flexGrow:0.5,color:'#2dd4a7'}}>{L('İDEAL','OPT')}</span>
       <span style={{flexGrow:0.2,color:'#e0a23a'}}>{L('DİKKAT','CAUT')}</span>
       <span style={{flexGrow:0.5,color:'#f43f5e'}}>{L('YÜKSEK','HIGH')}</span>
-    </div>
-  </div>);
-}
-
-/* Segmented monotony scale (0–3) with a marker at the value — same visual language as
-   AcwrBar. Band widths mirror monoZoneOf: <1 low, 1–1.5 normal, 1.5–2 watch, >2 high. */
-function MonoBar({value}){
-  const pos=Math.max(2.5,Math.min(97.5,(value||0)/3*100));
-  const z=monoZoneOf(value);
-  const ticks=[[0,'0'],[1,'1'],[1.5,'1.5'],[2,'2'],[2.5,'2.5'],[3,'3']];
-  return(<div className="acwr-bar">
-    <div className="ab-track">
-      <span className="ab-seg" style={{flexGrow:1,background:'#2f5fbe'}}/>
-      <span className="ab-seg" style={{flexGrow:0.5,background:'#2dd4a7'}}/>
-      <span className="ab-seg" style={{flexGrow:0.5,background:'#b9842f'}}/>
-      <span className="ab-seg" style={{flexGrow:1,background:'#cf4338'}}/>
-      <span className="ab-marker" style={{left:`${pos}%`,borderColor:z.dot}}/>
-    </div>
-    <div className="ab-ticks">{ticks.map((t,i)=>{const p=t[0]/3*100;const tx=p<=0?'0':p>=100?'-100%':'-50%';return<span key={i} style={{left:`${p}%`,transform:`translateX(${tx})`}}>{t[1]}</span>;})}</div>
-    <div className="ab-zones">
-      <span style={{flexGrow:1,color:'#5b8cff'}}>{L('DÜŞÜK','LOW')}</span>
-      <span style={{flexGrow:0.5,color:'#2dd4a7'}}>{L('NORMAL','NORM')}</span>
-      <span style={{flexGrow:0.5,color:'#e0a23a'}}>{L('İZLE','WATCH')}</span>
-      <span style={{flexGrow:1,color:'#f43f5e'}}>{L('YÜKSEK','HIGH')}</span>
     </div>
   </div>);
 }

@@ -414,7 +414,7 @@ function syncSessionsToAthletes(athletes,dateKey,oldSessions,newSessions){
         sessions.splice(eidx,1);
       }
     }
-    if(sessions.length===0&&!day.dailyNotes)delete days[dateKey];
+    if(sessions.length===0&&!dayHasNote(day))delete days[dateKey];
     else days[dateKey]={...day,sessions};
     const was=(ath.days||{})[dateKey],now=days[dateKey];
     if(was===now||(was&&now&&sameData(was,now)))return ath;
@@ -443,7 +443,7 @@ function moveSessionCopies(athletes,from,to,sesId){
     touched=true;
     const days={...ath.days};
     const left=day.sessions.filter(s=>!mine.includes(s));
-    if(!left.length&&!day.dailyNotes)delete days[from];else days[from]={...day,sessions:left};
+    if(!left.length&&!dayHasNote(day))delete days[from];else days[from]={...day,sessions:left};
     const dest=days[to]||{date:to,sessions:[],dailyNotes:''};
     days[to]={...dest,sessions:[...(dest.sessions||[]),...mine.map(s=>
       s.indiv&&s.indiv.srcKey===oldKey?{...s,indiv:{...s.indiv,srcKey:newKey,date:to}}:s)]};

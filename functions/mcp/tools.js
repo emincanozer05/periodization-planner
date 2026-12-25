@@ -110,12 +110,14 @@ function wellRow(w) {
   });
 }
 
-function loadRow(a, ref) {
+function loadRow(a, ref, mctx) {
   const w = lib.athLoadWindows(a, ref);
   const has = w.ch > 0;
   const acwr = lib.athACWR(a, ref);
   const daily7 = lib.athTrend(a, ref, 7);
-  const mono = lib.weekMono(daily7.map(v => ({ load: v })));
+  /* Uygulamanın kayan 7 günlük monotonisi: son TAMAMLANMIŞ yedi gün, sporcunun kendi 12 haftalık referansı.
+     Yükü bilinmeyen gün varsa null döner; eksik gün 0 sayılmaz. */
+  const m = lib.monoRolling(mctx, a, ref), mr = m.ref.mono;
   const lastWell = (a.wellness || []).filter(x => x && x.date && x.date <= ref).sort((x, y) => x.date.localeCompare(y.date)).pop() || null;
   return {
     id: a.id, name: a.name || '', position: a.position || null,
@@ -124,7 +126,9 @@ function loadRow(a, ref) {
     weekly4: [3, 2, 1, 0].map(i => lib.athLoadSum(a, shift(ref, -i * 7 - 6), shift(ref, -i * 7))),
     acwr: has ? r2(acwr) : null,
     zone: lib.acwrZoneOf(acwr, has).t,
-    monotony7: r2(mono.monotony), strain7: Math.round(mono.strain),
+    monotony7: r2(m.monotony), strain7: m.strain == null ? null : Math.round(m.strain),
+    monotonyStatus: m.status, monotonyMissingDays: m.missingDays, monotonyZ: m.cls.mono.key === 'none' ? null : r2(m.cls.mono.z), monotonyClass: m.cls.mono.key,
+    monotonyReference: { validWeeks: mr.n, of: lib.MONO_CFG.refWeeks, mean: r2(mr.mean), low: r2(mr.lo), high: r2(mr.hi) },
     lastReadiness: lib.athWellnessVal(a, 'readiness', ref),
     lastWellness: lastWell ? wellRow(lastWell) : null,
   };
@@ -244,7 +248,7 @@ const TOOLS = [
   {
     name: 'get_load_board',
     title: 'Yük Panosu',
-    description: 'The Athlete Load Board for a reference day (default today), computed with the app\'s own code: 7-day load (AU), the 7 daily loads, the last 4 weekly loads, ACWR (last 7 days ÷ weekly mean of the last 28 days, rest days count as 0, shortened only at a true cold start), its zone (Low <0.8, Optimal 0.8–1.3, Caution 1.3–1.5, High risk >1.5, "No data"), 7-day monotony and strain, latest readiness and latest wellness row. `risks` lists the app\'s automatic flags (ACWR >1.5, monotony >2, readiness ≤2).',
+    description: 'The Athlete Load Board for a reference day (default today), computed with the app\'s own code: 7-day load (AU), the 7 daily loads, the last 4 weekly loads, ACWR (last 7 days ÷ weekly mean of the last 28 days, rest days count as 0, shortened only at a true cold start), its zone (Low <0.8, Optimal 0.8–1.3, Caution 1.3–1.5, High risk >1.5, "No data"), monotony and strain of the last 7 completed days (null when any day\'s load is unknown; missing days are never counted as 0) with the athlete\'s own 12-week reference, Z-score and class, latest readiness and latest wellness row. `risks` lists the app\'s automatic flags (ACWR >1.5, monotony at least 1 SD above the athlete\'s own reference with 8+ valid weeks, readiness ≤2). Monotony has no fixed threshold and is not an injury-risk score.',
     inputSchema: {
       type: 'object',
       properties: Object.assign({}, teamArg, { date: { type: 'string', description: 'Referans gün, YYYY-MM-DD. Varsayılan bugün.' } }),
@@ -254,8 +258,8 @@ const TOOLS = [
       const ref = ISO.test(String(args.date || '')) ? args.date : ctx.today;
       return pickTeams(ctx.data, args.team_id).map(t => ({
         team: { id: t.id, name: teamName(t) }, date: ref,
-        athletes: (t.athletes || []).map(a => loadRow(a, ref)),
-        risks: lib.getAthleteRisks(t, ref).map(x => Object.assign({}, x, { value: r2(x.value) })),
+        athletes: (t.athletes || []).map(a => loadRow(a, ref, lib.monoCtx(t.days, t.athletes, ctx.today))),
+        risks: lib.getAthleteRisks(t, ref, ctx.today).map(x => Object.assign({}, x, { value: r2(x.value), mono: x.mono && { value: r2(x.mono.value), z: r2(x.mono.z), action: x.mono.action } })),
       }));
     },
   },

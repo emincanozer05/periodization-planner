@@ -34,6 +34,7 @@ function App(){
   const[selected,setSelected]=useState({year:today.getFullYear(),month:today.getMonth()+1,date:fmt(today)});
   const[dayKey,setDayKey]=useState(fmt(today));
   const team=useMemo(()=>rosterByName(data.teams.find(t=>t.id===data.activeTeamId)||data.teams[0]),[data]);
+  registerMonoCfg(team.setup);   // etkin takımın veri tamlığı eşiği (085)
   const periods=useMemo(()=>getPeriods(team.setup),[team.setup]);
   const weeks=useMemo(()=>buildWeeks(team.setup,periods,team.weekOverrides),[team.setup,periods,team.weekOverrides]);
   // Let the program editor auto-add newly-typed exercise names to the shared library.

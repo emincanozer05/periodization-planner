@@ -154,6 +154,7 @@ const ShareIcon=({size=14})=>(<svg width={size} height={size} viewBox="0 0 24 24
 /* =========================================================
    COACH REPORT (PDF)
    ========================================================= */
+/* `monthWeeks`: monoWeek sonuçları (085) + wkStart. */
 async function generateCoachReport(teamName,periodLabel,days,weeks,monthWeeks,pMix,acwrVal){
   await needLibs('jspdf','autotable');
   const{jsPDF}=window.jspdf;const doc=new jsPDF();
@@ -169,10 +170,10 @@ async function generateCoachReport(teamName,periodLabel,days,weeks,monthWeeks,pM
   doc.setFontSize(10);
   doc.text(`${L('ACWR (bugün)','ACWR (today)')}: ${acwrVal.toFixed(2)}  ${acwrVal>1.5?L('(YÜKSEK RİSK)','(HIGH RISK)'):acwrVal>=.8&&acwrVal<=1.3?L('(güvenli)','(safe)'):L('(düşük)','(low)')}`,14,46);
   doc.text(`${L('Toplam yük','Total load')}: ${Math.round(monthWeeks.reduce((a,b)=>a+b.total,0))} AU`,14,52);
-  doc.text(`${L('Ortalama haftalık monotoni','Mean weekly monotony')}: ${(monthWeeks.filter(w=>w.monotony>0).reduce((a,b)=>a+b.monotony,0)/Math.max(1,monthWeeks.filter(w=>w.monotony>0).length)).toFixed(2)}`,14,58);
+  doc.text(`${L('Ortalama haftalık monotoni','Mean weekly monotony')}: ${monoF2((v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:null)(monthWeeks.map(w=>w.monotony).filter(v=>v!=null)))}`,14,58);
   // weekly table
   doc.autoTable({startY:66,head:[[L('Hafta başı','Week starting'),L('Toplam AU','Total AU'),L('Ort.','Mean'),L('SS','SD'),L('Monotoni','Monotony'),L('Zorlanma','Strain'),L('Durum','Flag')]],
-    body:monthWeeks.map(w=>[fd(w.wkStart),Math.round(w.total),w.mean.toFixed(0),w.sd.toFixed(1),w.monotony.toFixed(2),Math.round(w.strain),!w.monotony?'—':w.monotony>2?L('YÜKSEK','HIGH'):w.monotony>=1.5?L('İZLE','WATCH'):w.monotony>=1?L('NORMAL','NORMAL'):L('DÜŞÜK','LOW')]),
+    body:monthWeeks.map(w=>[fd(w.wkStart),monoF0(w.total),monoF0(w.mean),monoF2(w.sd),monoF2(w.monotony),monoF0(w.strain),`${monoSrcTxt(w.src)} · ${monoVerdict(w).t} · ${monoRange(w.ref.mono)}`]),
     headStyles:{font:fontName,fillColor:[44,44,44],textColor:[159,210,247]},alternateRowStyles:{fillColor:[243,244,245]},styles:{font:fontName,fontSize:9}});
   // purpose mix
   if(pMix.length){doc.autoTable({head:[[L('Antrenman Türü','Training Purpose'),L('Dakika','Minutes'),L('% toplam','% of total')]],

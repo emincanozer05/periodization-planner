@@ -395,6 +395,12 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
       :<div className="sk-st-v"><input type="number" min="0" inputMode="numeric" className="dw-inp sk-st-in sk-st-num" value={s.duration??''}
           onChange={e=>setDur(e.target.value)} aria-label={L('Süre (dk)','Duration (min)')}/><span className="dw-unit">{L('dk','min')}</span></div>}
   </SkStat>;
+  /* Maç ve testin hedef RPE'si yok: planlanan yükü koç isterse buraya yazar. Boşsa "bilinmiyor"
+     sayılır, 0 değil; haftanın planlanan monotonisi o zaman hesaplanmaz (085, monoPlannedSes). */
+  const planAuIn=readOnly?<span className="sk-mf-v">{s.planAU===''||s.planAU==null?'—':`${s.planAU} AU`}</span>
+    :<input type="number" min="0" inputMode="numeric" className="sk-mf-in" value={s.planAU??''} placeholder="AU"
+        title={L('Boş bırakılırsa haftanın planlanan monotonisi hesaplanmaz','If left empty, the week\'s planned monotony is not calculated')}
+        onChange={e=>u({planAU:e.target.value===''?'':Math.max(0,Number(e.target.value))})} aria-label={L('Planlanan yük (AU)','Planned load (AU)')}/>;
   const notes=<SkSec title={L('Notlar','Notes')}>
     {readOnly?<div className="plan-note-view">{s.planNote||'—'}</div>
       :<LiveTextarea className="sk-ta" value={s.planNote||''} onChange={v=>u({planNote:v})} placeholder={L('Notlar…','Notes…')}/>}
@@ -498,6 +504,7 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
             {field('location',L('Salon ya da şehir','Venue or city'))}</div>
           <div className="sk-kx-cell"><span className="sk-kx-k">{L('Tarih','Date')}</span>
             <span className="sk-kx-v">{dateKey?fdLong(dateKey):'—'}</span></div>
+          {!fromTeam&&<div className="sk-kx-cell"><span className="sk-kx-k">{L('Planlanan Yük','Planned Load')}</span>{planAuIn}</div>}
         </div>
       </div>
       {pickSquad&&<section className="sk-squad">
@@ -537,6 +544,7 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
       <div className="sk-stats">
         <SkStat k={L('Test Günü','Test Day')} ac="#94a3b8" ic={<SkIcCal/>}><div className="sk-st-v sk-st-txt">{dateKey?fdLong(dateKey):'—'}</div></SkStat>
         {timeTile}
+        {!fromTeam&&<SkStat k={L('Planlanan Yük','Planned Load')} ac="#94a3b8" ic={<SkIcGauge/>}><div className="sk-st-v sk-kx-cell sk-pau">{planAuIn}</div></SkStat>}
       </div>
       <SkSec title={L('Alınan Testler','Tests Taken')} sub={L(`${picked.length} test`,`${picked.length} tests`)}>
         <div className="sk-tests">

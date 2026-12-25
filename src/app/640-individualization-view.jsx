@@ -113,7 +113,7 @@ function IndividualizationView({data,team,updateTeam,weeks}){
   const bundles=useMemo(()=>{
     const out={};
     plans.forEach(p=>{
-      try{out[p.ath.id]=diBundle(p.ath,team.setup||{},date,{libMap});}
+      try{out[p.ath.id]=diBundle(p.ath,team.setup||{},date,{libMap,teamDays:team.days});}
       /* One athlete with data the engine cannot read must not take the whole sheet
          down with them — the card simply renders without its panel. */
       catch(e){out[p.ath.id]=null;}

@@ -1,6 +1,84 @@
-/* ÜRETİLMİŞ DOSYA — elle düzenleme. Kaynak: src/app (app/030-dates-language-factories.jsx, app/080-periods-weeks-load-monotony.jsx, app/090-rhr-team-sync-picker.jsx, app/350-athlete-detail-snapshot.jsx, app/430-staff-roster-backup.jsx, app/468-store-map.jsx, app/520-exercise-library-export.jsx, app/670-checkin-wellness-alerts-client.jsx, app/675-lift-log.jsx).
+/* ÜRETİLMİŞ DOSYA — elle düzenleme. Kaynak: src/app (app/020-constants-session-focus.jsx, app/030-dates-language-factories.jsx, app/080-periods-weeks-load-monotony.jsx, app/085-monotony-engine.jsx, app/090-rhr-team-sync-picker.jsx, app/350-athlete-detail-snapshot.jsx, app/430-staff-roster-backup.jsx, app/468-store-map.jsx, app/520-exercise-library-export.jsx, app/670-checkin-wellness-alerts-client.jsx, app/675-lift-log.jsx).
    Yeniden üret: node tools/applib.js (bkz. orada). CI: node tools/applib.js --check. */
 /* eslint-disable */
+
+// app/020-constants-session-focus.jsx
+const FOCUS_TREE=[
+  {id:'Strength', tr:'Kuvvet', c:'#00ff7f',
+   sub:['Foundational Strength','Maximal Strength','Hypertrophy','Strength Endurance','Eccentric Strength','Isometric Strength','Unilateral Strength','Core Strength']},
+  {id:'Power', tr:'Güç', c:'#a3e635',
+   sub:['Strength-Speed','Speed-Strength','Explosive Strength','Reactive Strength','Rate of Force Development','Ballistic Power']},
+  {id:'Speed', tr:'Hız & Çeviklik', c:'#c000ff',
+   sub:['Acceleration','Max Velocity','Deceleration','Change of Direction','Reactive Agility','Speed Endurance','Sprint Technique']},
+  {id:'Conditioning', tr:'Kondisyon', c:'#00ffd5',
+   sub:['Aerobic Capacity','Aerobic Power','Anaerobic Capacity','Anaerobic Power','Repeated Sprint Ability','Lactate Tolerance','Tempo / Extensive']},
+  {id:'Movement', tr:'Hareket Kalitesi', c:'#38bdf8',
+   sub:['Mobility','Stability','Motor Control','Movement Quality','Landing Mechanics','Injury Prevention','Tendon Health','Balance & Proprioception']},
+  {id:'Technical / Tactical', tr:'Teknik / Taktik', c:'#ff7c00',
+   sub:['Individual Skill','Team Offense','Team Defense','Set Plays','Transition','Small-Sided Game','Scrimmage']},
+  {id:'Recovery', tr:'Toparlanma', c:'#00bfff',
+   sub:['Active Recovery','Regeneration','Soft Tissue','Breathing / Parasympathetic','Mobility Flow']},
+  {id:'Return to Play', tr:'Sahaya Dönüş', c:'#2dd4a7',
+   sub:['Reconditioning','Load Reintroduction','Return to Run','Return to Train','Return to Perform','Criteria-Based Progression']},
+  {id:'Testing', tr:'Test', c:'#94a3b8',
+   sub:['Anthropometry','Strength Testing','Power / Jump Testing','Speed Testing','Aerobic Testing','Movement Screen','Asymmetry Profiling']},
+  /* A match is not a capacity trained inside a practice — it is what the practices are
+     for, it is the day the season is cut around, and it is the one session type the
+     Season screen keeps a list of. So it is a focus of its own rather than a sub-focus
+     buried under Technical / Tactical, and ticking it writes the day into the season's
+     Competition Dates. */
+  {id:'Competition', tr:'Müsabaka', c:'#ef4444',
+   sub:['League Match','Cup Match','Tournament','Friendly','Practice Game']},
+];
+
+// app/020-constants-session-focus.jsx
+const FOCUS_BY=FOCUS_TREE.reduce((m,f)=>(m[f.id]=f,m),{});
+
+// app/020-constants-session-focus.jsx
+const FOCUS_L1_FROM_LEGACY={
+  'Strength':'Strength','Hypertrophy':'Strength','Power':'Power','Plyometrics':'Power',
+  'Speed':'Speed','Acceleration':'Speed','Deceleration':'Speed','Change of Direction':'Speed','Agility':'Speed',
+  'Conditioning':'Conditioning','Mobility':'Movement','Stability':'Movement','Injury Prevention':'Movement',
+  'Movement Quality':'Movement','COD / Agility':'Speed',
+  'Technical':'Technical / Tactical','Tactical':'Technical / Tactical','Competition':'Competition',
+  'Recovery':'Recovery','Assessment':'Testing','Return to Play':'Return to Play','Testing':'Testing',
+};
+
+// app/020-constants-session-focus.jsx
+const LEGACY_FOCUS_MAP={'Fundamental Strength':['Strength'],'Maximal Strength':['Strength'],'Hypertrophy':['Hypertrophy'],'Power':['Power'],'Speed & Agility':['Speed','Agility'],'Aerobic Endurance':['Conditioning'],'Anaerobic Capacity':['Conditioning'],'Technical':['Technical'],'Ball Practice':['Technical'],'Team Practice':['Technical'],'Game Day':['Competition'],'Recovery':['Recovery'],'Mobility':['Mobility']};
+
+// app/020-constants-session-focus.jsx
+const uniq=a=>[...new Set(a)];
+
+// app/020-constants-session-focus.jsx
+const sesFocusRaw=s=>{
+  if(Array.isArray(s?.focus))return s.focus;
+  const p=(s?.purpose||'').trim();if(!p)return[];
+  if(LEGACY_FOCUS_MAP[p])return LEGACY_FOCUS_MAP[p];
+  return p.split(',').map(x=>x.trim()).filter(Boolean);
+};
+
+// app/020-constants-session-focus.jsx
+const sesFocus=s=>uniq(sesFocusRaw(s).map(f=>FOCUS_BY[f]?f:FOCUS_L1_FROM_LEGACY[f]).filter(Boolean));
+
+// app/020-constants-session-focus.jsx
+const sesRpeTarget=s=>{const v=Math.round(Number(s?.rpeTarget));return(v>=1&&v<=10)?v:7;};
+
+// app/020-constants-session-focus.jsx
+const SES_KINDS=['tp','match','test'];
+
+// app/020-constants-session-focus.jsx
+const sesKind=s=>{
+  if(!s)return'';
+  if(SES_KINDS.includes(s.kind))return s.kind;
+  if(s.kind==='sc')return'';
+  if((s.blocks||[]).some(b=>(b.exercises||[]).length))return'';
+  const f=sesFocus(s);
+  if(f.includes('Competition'))return'match';
+  if(f.length===1&&f[0]==='Testing')return'test';
+  if(f.length===1&&f[0]==='Technical / Tactical')return'tp';
+  return'';
+};
 
 // app/030-dates-language-factories.jsx
 const pad=n=>String(n).padStart(2,'0');
@@ -18,11 +96,20 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const today=new Date();
 
 // app/080-periods-weeks-load-monotony.jsx
-function weekMono(loads){const a=loads.map(l=>l.load);const m=a.reduce((s,v)=>s+v,0)/a.length;if(m===0)return{mean:0,sd:0,monotony:0,strain:0,total:0};
-  const sd=Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length);const mono=sd===0?0:m/sd;const total=a.reduce((s,v)=>s+v,0);
-  /* Strain = toplam × monotoni, monotoni ekranda yazıldığı gibi (iki ondalık): takvimin
-     "3595 AU × 1.46 = 5249" kartı, Yük Takibi'nin Zorlanma kutusu, raporlar hep aynı sayı. */
-  return{mean:m,sd,monotony:mono,strain:total*(Math.round(mono*100)/100),total};}
+function weekMono(loads){
+  const a=(loads||[]).map(l=>{const v=l!=null&&typeof l==='object'?l.load:l;
+    return v===''||v==null||!isFinite(Number(v))?null:Number(v);});
+  const known=a.filter(v=>v!=null),total=known.reduce((s,v)=>s+v,0);
+  const base={total,validDays:known.length,missingDays:a.length-known.length};
+  if(!a.length||known.length<a.length)
+    return{...base,mean:null,sd:null,monotony:null,strain:null,status:'incomplete',isComplete:false};
+  const mean=total/a.length,sd=Math.sqrt(a.reduce((s,v)=>s+(v-mean)**2,0)/a.length);
+  if(total===0)return{...base,mean:0,sd:0,monotony:null,strain:0,status:'no_load',isComplete:true};
+  /* Equal loads can leave an sd of 1e-14 behind in floating point: that is still zero. */
+  if(sd<=1e-9*Math.max(1,Math.abs(mean)))
+    return{...base,mean,sd:0,monotony:null,strain:null,status:'no_variability',isComplete:true};
+  return{...base,mean,sd,monotony:mean/sd,strain:total*mean/sd,status:'ok',isComplete:true};
+}
 
 // app/080-periods-weeks-load-monotony.jsx
 function loadWindows(loadAt,ref,first){const r=parseD(ref);let ac=0,ch=0,inWin=0;
@@ -76,19 +163,21 @@ function acwrZoneOf(v,has=v!==0){return !has?{t:'No data',c:'var(--dim)',dot:'#5
   :{t:'Caution',c:'#f59e0b',dot:'#f59e0b'};}
 
 // app/080-periods-weeks-load-monotony.jsx
-function getAthleteRisks(team,ref=fmt(today)){
+function getAthleteRisks(team,ref=fmt(today),tk){
   const out=[];
+  const ctx=monoCtx(team.days,team.athletes,tk);
   (team.athletes||[]).forEach(a=>{
     const acwr=athACWR(a,ref);
-    const mono=weekMono(athTrend(a,ref,7).map(v=>({load:v}))).monotony;
+    const ev=monoRolling(ctx,a,ref),z=ev.cls.mono.z,mk=ev.cls.mono.key;
     const rd=athWellnessVal(a,'readiness',ref);
     const cand=[];
     if(acwr>1.5)cand.push({reason:'Yüksek ACWR',value:acwr,metric:'acwr',severity:acwr>1.8?'high':'medium'});
-    if(mono>2)cand.push({reason:'Yüksek monotoni',value:mono,metric:'mono',severity:mono>2.5?'high':'medium'});
+    if(mk==='high'||mk==='vhigh')cand.push({reason:'Yüksek monotoni',value:ev.monotony,metric:'mono',severity:mk==='vhigh'?'high':'medium',
+      z,action:mk==='vhigh'?'priority':'review',refWeeks:ev.ref.mono.n,combos:monoCombos(ev,monoReadinessChange([a],ev.end))});
     if(rd!=null&&rd<=2)cand.push({reason:'Düşük readiness',value:rd,metric:'readiness',severity:'medium'});
     if(!cand.length)return;
     cand.sort((x,y)=>(x.severity==='high'?0:1)-(y.severity==='high'?0:1));
-    out.push({athleteId:a.id,name:a.name||'—',...cand[0]});
+    out.push({athleteId:a.id,name:a.name||'—',...cand[0],mono:cand.find(c=>c.metric==='mono')});
   });
   return out.sort((x,y)=>(x.severity==='high'?0:1)-(y.severity==='high'?0:1));
 }
@@ -113,6 +202,308 @@ function painTagsFromMap(map){
   return Object.keys(out).length?out:null;
 }
 
+// app/085-monotony-engine.jsx
+const MONO_CFG={
+  refWeeks:12,         // referans penceresi (takvim haftası)
+  minProvisional:4,    // bundan az geçerli hafta → "Yetersiz geçmiş veri"
+  minActive:8,         // bundan az → "Ön referans": sayılar görünür, sınıf rengi ve uyarı yok
+  minCompleteness:90,  // takım monotonisi için en az veri tamlığı (%); takım ayarı: setup.monoMinPct
+  zWarn:1,zHigh:2,     // |Z| sınırları
+  readinessDrop:.5,    // hazır oluşta "olumsuz değişim" (1–5 ölçeğinde puan)
+};
+
+// app/085-monotony-engine.jsx
+let _monoMinPct=MONO_CFG.minCompleteness;
+
+// app/085-monotony-engine.jsx
+const _mNum=v=>{if(v===''||v==null||typeof v==='boolean')return null;const n=Number(v);return isFinite(n)?n:null;};
+
+// app/085-monotony-engine.jsx
+const _mShift=(dk,n)=>fmt(addD(parseD(dk),n));
+
+// app/085-monotony-engine.jsx
+const DAY_STATUS=['rest','cancelled','absent'];
+
+// app/085-monotony-engine.jsx
+const dayStatusOf=day=>day&&DAY_STATUS.includes(day.dayStatus)?day.dayStatus:'';
+
+// app/085-monotony-engine.jsx
+function monoPlannedSes(s,own){
+  const pa=_mNum(s.planAU);if(pa!=null&&pa>=0)return{v:pa,src:'au'};
+  const dur=_mNum(s.duration);
+  const au=_mNum(s.au),r=_mNum(s.sRPE);
+  const fed=own&&(s.sourceId||s.indiv);             // sporcunun kopyasındaki sRPE/AU onun geri bildirimi
+  if(!fed&&au>0&&(s.auManual||!s.srpeFromManual))return{v:au,src:'au'};
+  if(!fed&&!s.srpeFromManual&&r>0&&dur>0)return{v:r*dur,src:'rpe'};
+  const set=_mNum(s.rpeTarget)>=1;
+  if(!set){
+    const k=sesKind(s),fo=sesFocus(s);
+    if(k==='match'||k==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return{v:null,src:'none'};
+  }
+  if(!(dur>0))return{v:null,src:'none'};
+  return{v:sesRpeTarget(s)*dur,src:set?'target':'default'};
+}
+
+// app/085-monotony-engine.jsx
+function monoPlannedDay(days,dk,a){
+  const list=(((a?a.days:days)||{})[dk]||{}).sessions||[];
+  let v=0,est=false;const unk=[];
+  list.forEach(s=>{
+    if(!s)return;
+    let src=s,own=!!a;
+    if(a&&s.sourceId&&!s.indiv){             // takım seansının aynası: plan takımın seansında yazılı
+      const t=((((days||{})[dk]||{}).sessions)||[]).find(x=>x&&x.id===s.sourceId);
+      if(t){src=t;own=false;}
+    }
+    const p=monoPlannedSes(src,own);
+    if(p.v==null)unk.push(s.name||'');else v+=p.v;
+    if(p.src==='default')est=true;
+  });
+  return{v:unk.length?null:v,st:unk.length?'no_target':list.length?'plan':'empty',est,unk,known:v};
+}
+
+// app/085-monotony-engine.jsx
+const _MSLOT=['tp','sc','game'];
+
+// app/085-monotony-engine.jsx
+function _mSlot(e,k){
+  const ld=_mNum(e[k+'Load']),r=_mNum(e[k+'RPE']),d=_mNum(e[k+'Duration']);
+  if(ld!=null&&ld>0)return{v:ld};
+  if(r!=null&&d!=null)return{v:r*d};
+  if(r!=null&&r>0)return{v:null,miss:'missing_duration'};
+  if(d!=null&&d>0)return{v:null,miss:'missing_srpe'};
+  return null;
+}
+
+// app/085-monotony-engine.jsx
+function _mRow(e,drop){
+  const slots=_MSLOT.filter(k=>!(drop&&drop.has(k))).map(k=>_mSlot(e,k)).filter(Boolean);
+  const sum=slots.reduce((t,s)=>t+(s.v||0),0),got=slots.some(s=>s.v!=null),miss=slots.find(s=>s.miss);
+  const total=drop&&drop.size?null:_mNum(e.totalLoad);
+  if(total!=null&&total>0){
+    /* Toplam yalnız bilinen parçaların toplamıysa ve bir parçanın süresi/RPE'si eksikse, eksiktir. */
+    if(miss&&got&&Math.abs(total-sum)<1.5)return{v:total,miss:'partial'};
+    return{v:total};
+  }
+  if(miss)return{v:got?sum:null,miss:got?'partial':miss.miss};
+  return got?{v:sum}:null;
+}
+
+// app/085-monotony-engine.jsx
+function _mDayRec(rows){
+  /* Aynı gönderim ya da aynı seansın kaydı iki kez durabilir (yeniden senkron): en son gelen kalır. */
+  const by=new Map();
+  rows.forEach((e,i)=>{
+    const ext=e.srcId||e.notionId;
+    const k=ext?'x:'+ext:e.sessionId?'s:'+e.sessionId:e.id?'i:'+e.id:'n:'+i;
+    const p=by.get(k);
+    if(p&&p.submittedAt&&(!e.submittedAt||String(e.submittedAt)<String(p.submittedAt)))return;
+    by.set(k,e);
+  });
+  /* Koç bir seansın RPE'sini elle düzeltince ayrı bir satır (sessionId) yazılır; sporcunun aynı günkü
+     form satırında o tür (takım / S&C / maç) artık onun yerine geçmiştir, iki kez sayılmaz. */
+  const uniq=[...by.values()],over=new Set();
+  uniq.forEach(e=>{if(e.sessionId)_MSLOT.forEach(k=>{const s=_mSlot(e,k);if(s&&s.v!=null)over.add(k);});});
+  let v=0,any=false,miss='';
+  uniq.forEach(e=>{
+    const form=!e.sessionId&&(e.srcId||e.notionId);
+    const drop=form&&over.size?new Set([...over].filter(k=>_mSlot(e,k))):null;
+    const r=_mRow(e,drop);if(!r)return;
+    if(r.v!=null){v+=r.v;any=true;}
+    if(r.miss)miss=r.miss;
+  });
+  if(!any&&!miss)return null;
+  if(miss)return{v:null,st:any?'partial':miss,known:any?v:null};
+  return{v,st:v>0?'done':'rest',known:v};
+}
+
+// app/085-monotony-engine.jsx
+const _monoIdx=new WeakMap();
+
+// app/085-monotony-engine.jsx
+function monoLogIndex(a){
+  const log=a&&a.srpeLog;if(!Array.isArray(log))return new Map();
+  let ix=_monoIdx.get(log);
+  if(!ix){
+    const by=new Map();
+    log.forEach(e=>{if(!e||!e.date)return;const l=by.get(e.date);if(l)l.push(e);else by.set(e.date,[e]);});
+    ix=new Map();by.forEach((rows,dk)=>{const r=_mDayRec(rows);if(r)ix.set(dk,r);});
+    _monoIdx.set(log,ix);
+  }
+  return ix;
+}
+
+// app/085-monotony-engine.jsx
+function monoActualDay(teamDays,a,dk,tk){
+  if(dk>tk)return{v:null,st:'pending'};
+  const rec=monoLogIndex(a).get(dk);
+  if(rec)return rec;
+  const own=((a&&a.days)||{})[dk],team=(teamDays||{})[dk];
+  const ownS=((own&&own.sessions)||[]).filter(Boolean),teamS=((team&&team.sessions)||[]).filter(Boolean);
+  const os=dayStatusOf(own),ts=dayStatusOf(team);
+  const mine=teamS.some(s=>teamSessionCovers(s,a&&a.id));
+  if(os==='absent')return{v:0,st:'absent'};
+  if(os==='rest'&&!ownS.length&&!mine)return{v:0,st:'rest'};
+  if(ownS.every(s=>s.sourceId)){
+    if(ts==='cancelled')return{v:0,st:'cancelled'};
+    if(ts==='rest'&&!teamS.length&&!ownS.length)return{v:0,st:'rest'};
+  }
+  if(dk===tk)return{v:null,st:'pending'};
+  if(mine||ownS.length)return{v:null,st:'missing_srpe'};
+  return{v:null,st:teamS.length?'not_assigned':'unverified'};
+}
+
+// app/085-monotony-engine.jsx
+const _MNODAYS={},_MNOATHS=[];
+
+// app/085-monotony-engine.jsx
+const _monoCtxs=new WeakMap();
+
+// app/085-monotony-engine.jsx
+function monoCtx(days,athletes,tk,minPct){
+  const d=days||_MNODAYS,as=Array.isArray(athletes)?athletes:_MNOATHS;
+  const t=tk||fmt(today),p=minPct==null?_monoMinPct:minPct;
+  let m1=_monoCtxs.get(d);if(!m1)_monoCtxs.set(d,m1=new WeakMap());
+  let m2=m1.get(as);if(!m2)m1.set(as,m2=new Map());
+  const k=t+'|'+p;
+  if(!m2.has(k))m2.set(k,{days:d,athletes:as,tk:t,minPct:p,ath:new WeakMap(),win:new Map(),ref:new Map(),ev:new Map()});
+  return m2.get(k);
+}
+
+// app/085-monotony-engine.jsx
+const _mKey=(src,who,end)=>src+'|'+end;
+
+// app/085-monotony-engine.jsx
+function _mMemo(ctx,box,src,who,end,make){
+  let m=ctx[box];
+  if(who){let w=ctx.ath.get(who);if(!w)ctx.ath.set(who,w={});m=w[box]||(w[box]=new Map());}
+  const k=_mKey(src,who,end);
+  if(!m.has(k))m.set(k,make());
+  return m.get(k);
+}
+
+// app/085-monotony-engine.jsx
+const _monoFirst=new WeakMap();
+
+// app/085-monotony-engine.jsx
+function monoFirstSeen(a){
+  if(_monoFirst.has(a))return _monoFirst.get(a);
+  let m=null;const see=k=>{if(k&&(m==null||k<m))m=k;};
+  (a.srpeLog||[]).forEach(e=>see(e&&e.date));(a.wellness||[]).forEach(w=>see(w&&w.date));
+  Object.entries(a.days||{}).forEach(([k,d])=>{if(((d&&d.sessions)||[]).length||dayStatusOf(d))see(k);});
+  _monoFirst.set(a,m);return m;
+}
+
+// app/085-monotony-engine.jsx
+function monoEligible(a,start,end){
+  const jd=typeof a.joinDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(a.joinDate)?a.joinDate:null;
+  if(jd){if(jd>start)return false;}
+  else{const f=monoFirstSeen(a);if(f&&f>end)return false;}
+  return!(a.injuries||[]).some(i=>i&&i.sidelinedDate&&i.sidelinedDate<=start&&(!i.actualReturn||i.actualReturn>end));
+}
+
+// app/085-monotony-engine.jsx
+function monoWin(ctx,src,who,end){return _mMemo(ctx,'win',src,who,end,()=>{
+  const start=_mShift(end,-6),dks=Array.from({length:7},(_,i)=>_mShift(start,i));
+  const phase=start>ctx.tk?'pending':end>=ctx.tk?'ongoing':'';
+  const base={src,start,end};
+  if(src==='plan'){
+    const days=dks.map(dk=>({dk,...monoPlannedDay(ctx.days,dk,who)}));
+    const w=weekMono(days.map(d=>d.v));
+    return{...base,days,...w,total:w.isComplete?w.total:days.reduce((t,d)=>t+d.known,0),est:days.some(d=>d.est),
+      unknown:days.filter(d=>d.unk.length).map(d=>({dk:d.dk,names:d.unk})),completeness:w.validDays/7*100};
+  }
+  if(who){
+    const days=dks.map(dk=>({dk,...monoActualDay(ctx.days,who,dk,ctx.tk)}));
+    const w=weekMono(days.map(d=>d.v)),past=dks.filter(dk=>dk<ctx.tk).length;
+    const out={...base,days,...w,completeness:past?days.filter(d=>d.dk<ctx.tk&&d.v!=null).length/past*100:null};
+    return phase?{...out,mean:null,sd:null,monotony:null,strain:null,status:phase}:out;
+  }
+  /* Takım: haftanın yedi günü AYNI sporcu grubuyla — yedi günü de bilinenler. Gün gün farklı
+     sporcuların ortalaması alınsaydı günler arası fark, kimin form doldurduğunu gösterirdi. */
+  const per=ctx.athletes.filter(a=>a&&monoEligible(a,start,end)).map(a=>({a,w:monoWin(ctx,'act',a,end)}));
+  const cohort=per.filter(p=>p.w.isComplete),past=dks.filter(dk=>dk<ctx.tk);
+  const okNow=per.filter(p=>p.w.days.every(d=>d.dk>=ctx.tk||d.v!=null));
+  const inc=phase?okNow:cohort;
+  const completeness=per.length&&past.length?inc.length/per.length*100:null;
+  const enough=!phase&&cohort.length>0&&completeness+1e-9>=ctx.minPct;
+  const days=dks.map((dk,i)=>{
+    const vs=(enough?cohort:per).map(p=>p.w.days[i].v).filter(v=>v!=null);
+    return{dk,v:vs.length?vs.reduce((x,y)=>x+y,0)/vs.length:null,n:vs.length,st:dk>ctx.tk?'pending':vs.length?'done':'unverified'};
+  });
+  const w=weekMono(days.map(d=>d.v));
+  const extra={days,eligible:per.length,included:past.length?inc.length:0,completeness,
+    missing:per.filter(p=>p.w.days.some(d=>d.dk<ctx.tk&&d.v==null)).map(p=>({a:p.a,days:p.w.days.filter(d=>d.dk<ctx.tk&&d.v==null)}))};
+  if(enough)return{...base,...w,...extra};
+  return{...base,...w,...extra,mean:null,sd:null,monotony:null,strain:null,isComplete:false,
+    status:phase||(per.length?'insufficient_data':'incomplete')};
+});}
+
+// app/085-monotony-engine.jsx
+function monoRefStat(vals){
+  const n=vals.length,stage=n<MONO_CFG.minProvisional?'none':n<MONO_CFG.minActive?'prelim':n<MONO_CFG.refWeeks?'active':'full';
+  if(n<MONO_CFG.minProvisional)return{n,stage,mean:null,sd:null,lo:null,hi:null,flat:false};
+  const mean=vals.reduce((s,v)=>s+v,0)/n,sd=Math.sqrt(vals.reduce((s,v)=>s+(v-mean)**2,0)/(n-1));
+  const flat=sd<=1e-9*Math.max(1,Math.abs(mean));
+  return{n,stage,mean,sd:flat?0:sd,lo:mean-(flat?0:sd),hi:mean+(flat?0:sd),flat};
+}
+
+// app/085-monotony-engine.jsx
+function monoRef(ctx,src,who,end){return _mMemo(ctx,'ref',src,who,end,()=>{
+  let e=_mShift(end,-7);while(e>=ctx.tk)e=_mShift(e,-7);
+  const ws=Array.from({length:MONO_CFG.refWeeks},(_,i)=>monoWin(ctx,src,who,_mShift(e,-7*i)));
+  const ok=ws.filter(w=>w.isComplete&&!(src==='plan'&&w.status==='no_load'));
+  return{load:monoRefStat(ok.map(w=>w.total)),
+    mono:monoRefStat(ok.filter(w=>w.monotony!=null).map(w=>w.monotony)),
+    strain:monoRefStat(ok.filter(w=>w.strain!=null).map(w=>w.strain))};
+});}
+
+// app/085-monotony-engine.jsx
+function monoClass(v,ref){
+  if(v==null||!isFinite(v)||!ref||ref.mean==null)return{key:'none',z:null};
+  if(ref.flat)return{key:'none',z:null,flat:true};
+  const z=(v-ref.mean)/ref.sd;
+  if(ref.stage==='prelim')return{key:'none',z,prelim:true};
+  const e=1e-9,{zWarn:a,zHigh:b}=MONO_CFG;
+  return{z,key:z+e<-b?'vlow':z+e<-a?'low':z+e<a?'normal':z+e<b?'high':'vhigh'};
+}
+
+// app/085-monotony-engine.jsx
+const _mChg=(v,p)=>v!=null&&p!=null&&p>0?(v-p)/p*100:null;
+
+// app/085-monotony-engine.jsx
+function monoEval(ctx,src,who,end){return _mMemo(ctx,'ev',src,who,end,()=>{
+  const w=monoWin(ctx,src,who,end),prev=monoWin(ctx,src,who,_mShift(end,-7)),ref=monoRef(ctx,src,who,end);
+  const load=w.isComplete?w.total:null,pl=prev.isComplete?prev.total:null;
+  return{...w,ref,prev,cls:{load:monoClass(load,ref.load),mono:monoClass(w.monotony,ref.mono),strain:monoClass(w.strain,ref.strain)},
+    chg:{load:_mChg(load,pl),mono:_mChg(w.monotony,prev.monotony),strain:_mChg(w.strain,prev.strain)}};
+});}
+
+// app/085-monotony-engine.jsx
+const monoRollEnd=(ctx,ref)=>ref&&ref<ctx.tk?ref:_mShift(ctx.tk,-1);
+
+// app/085-monotony-engine.jsx
+const monoRolling=(ctx,who,ref)=>monoEval(ctx,'act',who,monoRollEnd(ctx,ref));
+
+// app/085-monotony-engine.jsx
+function monoReadinessChange(athletes,end){
+  const c0=_mShift(end,-6),b0=_mShift(end,-34),ds=[];
+  (athletes||[]).forEach(a=>{const cur=[],base=[];
+    (a.wellness||[]).forEach(w=>{const v=_mNum(w.readiness);if(v==null||!w.date||w.date>end||w.date<b0)return;(w.date>=c0?cur:base).push(v);});
+    if(cur.length>=2&&base.length>=4)ds.push(cur.reduce((x,y)=>x+y,0)/cur.length-base.reduce((x,y)=>x+y,0)/base.length);});
+  return ds.length?ds.reduce((x,y)=>x+y,0)/ds.length:null;
+}
+
+// app/085-monotony-engine.jsx
+function monoCombos(ev,rdChange){
+  const up=k=>k==='high'||k==='vhigh',dn=k=>k==='low'||k==='vlow';
+  const m=ev.cls.mono.key,l=ev.cls.load.key,out=[];
+  if(up(m))out.push(up(l)?'monoLoad':dn(l)?'monoLow':l==='normal'?'monoOnly':'');
+  else if(dn(m)&&up(l))out.push('spread');
+  if(up(ev.cls.strain.key)&&rdChange!=null&&rdChange<=-MONO_CFG.readinessDrop)out.push('strainWell');
+  return out.filter(Boolean);
+}
+
 // app/090-rhr-team-sync-picker.jsx
 function wellFatigue(w){
   const v=[recNum(w&&w.mentalFatigue),recNum(w&&w.physicalFatigue)].filter(x=>x!=null);
@@ -127,6 +518,13 @@ function wellReadiness(w){
   const keys=split?['sleep','mentalFatigue','physicalFatigue','soreness']:['sleep','fatigue','soreness'];
   const v=keys.map(k=>recNum(w[k])).filter(x=>x!=null);
   return v.length?+(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):null;
+}
+
+// app/090-rhr-team-sync-picker.jsx
+function teamSessionCovers(teamSes,athId){
+  if(!teamSes)return false;
+  const ids=Array.isArray(teamSes.athletes)?teamSes.athletes:[];
+  return ids.length===0||ids.includes(athId);
 }
 
 // app/350-athlete-detail-snapshot.jsx
@@ -593,4 +991,4 @@ function liftMerge(team,docs){
   return touched?{athletes,touched}:null;
 }
 
-module.exports = { CONSTRAINT_TAGS, NORM, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinSrcId, checkinWins, fmt, getAthleteRisks, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, pad, painEntries, painTagsFromMap, parseD, recNum, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, today, weekMono, wellFatigue, wellReadiness };
+module.exports = { CONSTRAINT_TAGS, DAY_STATUS, FOCUS_BY, FOCUS_L1_FROM_LEGACY, FOCUS_TREE, LEGACY_FOCUS_MAP, MONO_CFG, NORM, SES_KINDS, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _MNOATHS, _MNODAYS, _MSLOT, _mChg, _mDayRec, _mKey, _mMemo, _mNum, _mRow, _mShift, _mSlot, _monoCtxs, _monoFirst, _monoIdx, _monoMinPct, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinSrcId, checkinWins, dayStatusOf, fmt, getAthleteRisks, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, monoActualDay, monoClass, monoCombos, monoCtx, monoEligible, monoEval, monoFirstSeen, monoLogIndex, monoPlannedDay, monoPlannedSes, monoReadinessChange, monoRef, monoRefStat, monoRollEnd, monoRolling, monoWin, pad, painEntries, painTagsFromMap, parseD, recNum, sesFocus, sesFocusRaw, sesKind, sesRpeTarget, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, teamSessionCovers, today, uniq, weekMono, wellFatigue, wellReadiness };
