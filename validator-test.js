@@ -80,7 +80,7 @@ function loadApp() {
     'requestAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback'];
   /* Sınanacak her şey bir torbaya konur: dışarıdan erişilebilen tek kapı bu, ve
      betiğin kendi içindeki hiçbir şey bunun için değiştirilmiş değil. */
-  const expose = ['validateProgram', 'diParseProgram', 'diProgramRows', 'diAdjustRow', 'diLoadAdjust',
+  const expose = ['sesByTime', 'validateProgram', 'diParseProgram', 'diProgramRows', 'diAdjustRow', 'diLoadAdjust',
     'diBundle', 'diInstr', 'diDifferentiators', 'diDeficits', 'diTier', 'diTempDowngrade',
     'diBlockedPatterns', 'diRestrictions', 'diPlyoCeiling', 'diRowUnits', 'diRowContacts',
     'diFlag', 'diReadiness', 'diConValue', 'diJaccard', 'diProgramNames', 'diRecentPrograms',
@@ -2491,6 +2491,14 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     const none = await A.liftLocalMedia(st, fb, 'coach1');
     check('bulut kapalıyken gömülü dosyalar yerinde kalıyor', none.size === 0, 'swaps=' + none.size);
     delete fb.storage; global.fetch = prevFetch;
+  }
+
+  /* ─── takvim: günün seansları saat sırasında ───────────────────────────── */
+  {
+    const list = [{ id: 'a', time: '18:30' }, { id: 'b', time: '' }, { id: 'c', time: '9:00' }, { id: 'd', time: '17:30' }, { id: 'e', time: '18:30' }];
+    const got = A.sesByTime(list).map(s => s.id).join('');
+    check('seanslar saate göre: erken önce, aynı saat kayıt sırasında, saatsiz sonda', got === 'cdaeb', got);
+    check('saat sıralaması kayıttaki listeyi değiştirmiyor', list.map(s => s.id).join('') === 'abcde' && A.sesByTime(undefined).length === 0);
   }
 
   /* ─── özet ─────────────────────────────────────────────────────────────── */

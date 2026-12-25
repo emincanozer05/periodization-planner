@@ -72,7 +72,7 @@ function buildMonthHTMLDoc(title,yr,mo,days){
   const MAX_IN_CELL=4;
   const cellHTML=d=>{
     if(d==null)return`<td class="mc out"></td>`;
-    const dt=new Date(yr,mo,d);const k=fmt(dt);const ss=((days||{})[k]||{}).sessions||[];
+    const dt=new Date(yr,mo,d);const k=fmt(dt);const ss=sesByTime(((days||{})[k]||{}).sessions);
     const wk=(dt.getDay()+6)%7>=5;
     const items=ss.slice(0,MAX_IN_CELL).map(x=>`<div class="ms" style="border-color:${printSesColor(x)}">
       <span class="ms-n">${escHTML(x.name||L('Seans','Session'))}</span>

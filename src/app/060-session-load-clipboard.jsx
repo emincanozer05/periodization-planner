@@ -2,6 +2,11 @@
    LOAD CALC — AU is the source of truth
    ========================================================= */
 const sLoad=s=>Number(s?.au)||0;
+/* Günün seansları başlangıç saatine göre: erken olan önce. Aynı saattekiler kayıttaki sırasını
+   korur, saati olmayan sona gider. YALNIZ GÖSTERİM içindir, kayda bu sırayla yazılmaz: ağırlık
+   salonu kayıtları (675) satırı seansın kayıttaki sırasıyla (`si.bi.ei`) anahtarlar. */
+const sesClock=s=>{const m=/^\s*(\d{1,2}):(\d{2})/.exec(String((s&&s.time)||''));return m?(+m[1])*60+(+m[2]):1e9;};
+const sesByTime=list=>(list||[]).map((s,i)=>({s,i,t:sesClock(s)})).sort((a,b)=>a.t-b.t||a.i-b.i).map(x=>x.s);
 const dLoad=d=>(d?.sessions||[]).reduce((a,s)=>a+sLoad(s),0);
 const dSRPEMax=d=>Math.max(0,...(d?.sessions||[]).map(s=>Number(s.sRPE)||0));
 const dSRPEAvg=d=>{const v=(d?.sessions||[]).map(s=>Number(s.sRPE)||0).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
