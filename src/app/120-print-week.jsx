@@ -62,7 +62,7 @@ function weekShareText(title,weekStart,days,athletes,opts){
   out.push('');
   let nSes=0;
   dates.forEach((d,i)=>{
-    const ses=(days[d]&&days[d].sessions)||[];
+    const ses=sesByTime(days[d]&&days[d].sessions);
     const au=wk.days[i].v||wk.days[i].known||0;
     const head=`${dnL(i)} ${fd(d).slice(0,5)}`;
     if(!ses.length){out.push(`${head} — ${wk.src==='plan'||wk.days[i].st==='rest'||dayStatusOf(days[d])==='rest'?L('dinlenme','rest'):L('planlı seans yok','no session planned')}`);return;}
@@ -233,7 +233,7 @@ function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
     if(ss){c[ss]=(c[ss]||0)+1;return{tag:ss+c[ss],ss};}
     c._=(c._||0)+1;return{tag:c._+'.',ss:''};});};
   const renderEx=(e,lab)=>`<div class="ex"><span class="ex-no${lab.ss?' ss':''}">${lab.tag}</span><span class="exn">${e.name||''}</span>${(e.sets||e.reps)?`<span class="exr">${e.sets||''}×${e.reps||''}</span>`:''}${e.rpe?`<span class="exl">RPE ${e.rpe}</span>`:''}${e.load?`<span class="exl">@${e.load}</span>`:''}${e.duration?`<span class="exd">${e.duration}</span>`:''}${e.tempo?`<span class="ext">t:${e.tempo}</span>`:''}${e.rest?`<span class="exrr">r:${e.rest}</span>`:''}${exDesc(e)?`<div class="exdesc">${exDesc(e)}</div>`:''}</div>`;
-  const renderDay=(date,i)=>{const day=days[date];const ss=day?.sessions||[];const isWeekend=i>=5;
+  const renderDay=(date,i)=>{const day=days[date];const ss=sesByTime(day?.sessions);const isWeekend=i>=5;
     const dayLoad=rDay[i];   // grafikle ve monotoniyle aynı kaynak
     return`<td class="day-cell${isWeekend?' weekend':''}">
       <div class="day-head">

@@ -564,7 +564,7 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
   const wn=useMemo(()=>{const s=parseD(setup.seasonStart||fmt(today));return Math.max(1,Math.floor(diffD(fmt(s),ws)/7)+1);},[ws,setup.seasonStart]);
   const tw=useMemo(()=>{if(!setup.seasonStart||!setup.seasonEnd)return'?';return Math.ceil(diffD(setup.seasonStart,setup.seasonEnd)/7);},[setup]);
   const dayLabel=fdLong(selDay);
-  const printDay=()=>{if(!day.sessions.length){alert(L('Yazdırılacak seans yok','No sessions to print'));return;}printDayA4(labelOwner||setup.teamName,dayLabel,day.sessions);};
+  const printDay=()=>{if(!day.sessions.length){alert(L('Yazdırılacak seans yok','No sessions to print'));return;}printDayA4(labelOwner||setup.teamName,dayLabel,sesByTime(day.sessions));};
   const printWeek=()=>{printWeekA4Land(labelOwner||setup.teamName,ws,days,athletes);};
 
   return(<PlanLoadCtx.Provider value={{days,name:labelOwner||'',date:dateKey}}><div>
@@ -577,7 +577,7 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
           <button className="btn sm" onClick={printWeek}>📄 {L('Haftayı Yazdır (A4 Yatay)','Print Week (A4 Landscape)')}</button></div>
       </div>
       <div className="help" style={{marginBottom:6,fontSize:11}}>💡 {L(<>İpucu: bir seansı başka güne <strong>sürükleyerek</strong> <strong>taşı</strong> · bırakırken <strong>Ctrl/⌥</strong>'ye bas → <strong>kopyala</strong> · aynı günde çoğaltmak için <strong>⎘</strong>'e tıkla.</>,<>Tip: <strong>Drag</strong> a session to another day to <strong>move</strong> it · hold <strong>Ctrl/⌥</strong> while dropping to <strong>copy</strong> · click <strong>⎘</strong> on a session to duplicate it on the same day.</>)}</div>
-      <div className="wv-grid">{weekDays.map((dk,i)=>{const d=days[dk];const ss=d?.sessions||[];const isSel=dk===selDay;
+      <div className="wv-grid">{weekDays.map((dk,i)=>{const d=days[dk];const ss=sesByTime(d?.sessions);const isSel=dk===selDay;
         const isDropTarget=dragInfo&&dragOverDate===dk&&dragInfo.fromDate!==dk;
         return<div key={dk} className={`wv-day${isSel?' sel':''}${isDropTarget?' drop-target':''}`}
           onClick={()=>{setSelDay(dk);setDateKey(dk);}}
@@ -610,7 +610,7 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
           <button className="btn sm" onClick={printDay}>📄 {L('Günü Yazdır (A4)','Print Day (A4)')}</button>
           <button className="btn sm" style={{background:'var(--purple)',color:'#fff'}}
             onClick={()=>{if(!day.sessions.length){alert(L('Gönderilecek seans yok','No sessions to send'));return;}
-              shareTrainingPDF({title:labelOwner||setup.teamName,subtitle:dayLabel,sessions:day.sessions,athleteName:labelOwner});}}
+              shareTrainingPDF({title:labelOwner||setup.teamName,subtitle:dayLabel,sessions:sesByTime(day.sessions),athleteName:labelOwner});}}
             title={L('Herhangi bir yüklü uygulama üzerinden PDF paylaş (WhatsApp, Mail, Telegram vb.)','Share PDF via any installed app (WhatsApp, Mail, Telegram, etc.)')}>
             <ShareIcon/> {L('Paylaş','Share')}</button>
         </div>

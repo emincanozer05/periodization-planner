@@ -252,9 +252,14 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   const winTimer=useRef(null);
   const winDate=win?win.date:null;
   const winDay=winDate?(days[winDate]||EDAY(winDate)):null;
-  const winList=(winDay&&winDay.sessions)||[];
+  const winRaw=(winDay&&winDay.sessions)||[];     // kayıttaki sıra: yazımlar bunun üzerinden
+  const winList=sesByTime(winRaw);                // sekmeler: saat sırası
   const drawerSes=win?(winList.find(x=>x.id===win.id)||winList[0]||null):null;
   const winAdd=!!win&&(win.add||!drawerSes);
+  /* Seans seçilmeden açılan gün ilk seansı gösterir; o seans hemen sabitlenir. Yoksa saati
+     değiştirilince sıra değişir ve pencere düzenleme ortasında başka seansa geçerdi. */
+  const winSesId=drawerSes?drawerSes.id:null;
+  useEffect(()=>{if(winSesId!=null)setWin(w=>w&&w.id==null?{...w,id:winSesId}:w);},[winDate,winSesId]);
   const openWin=(date,id,add)=>{clearTimeout(winTimer.current);setWinOut(false);setWin({date,id:id||null,add:!!add});};
   const closeWin=()=>{
     clearTimeout(winTimer.current);
@@ -326,14 +331,17 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     else saveDays(nd);
   };
   /* Yeni seans hemen açılır: eklenen seansın sekmesi seçilir, ekleme şeridi kapanır. */
-  const winPush=ns=>{svDay(winDate,{sessions:[...winList,ns]});setWin({date:winDate,id:ns.id,add:false});};
-  const winPut=(sid,ns)=>svDay(winDate,{sessions:winList.map(s=>s.id===sid?ns:s)});
+  const winPush=ns=>{svDay(winDate,{sessions:[...winRaw,ns]});setWin({date:winDate,id:ns.id,add:false});};
+  const winPut=(sid,ns)=>svDay(winDate,{sessions:winRaw.map(s=>s.id===sid?ns:s)});
   const winDel=sid=>{
     const i=winList.findIndex(s=>s.id===sid);const next=winList[i+1]||winList[i-1]||null;
-    svDay(winDate,{sessions:winList.filter(s=>s.id!==sid)});
+    svDay(winDate,{sessions:winRaw.filter(s=>s.id!==sid)});
     setWin({date:winDate,id:next?next.id:null,add:false});
   };
-  const winMv=(sid,dir)=>{const a=[...winList];const i=a.findIndex(s=>s.id===sid);const j=i+dir;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];svDay(winDate,{sessions:a});};
+  /* Sırayı saat belirler; oklar yalnız aynı saatte başlayan komşu seansların yerini değiştirir. */
+  const winTie=(i,dir)=>!!(winList[i]&&winList[i+dir])&&sesClock(winList[i])===sesClock(winList[i+dir]);
+  const winMv=(sid,dir)=>{const n=winList.findIndex(s=>s.id===sid);if(!winTie(n,dir))return;
+    const a=[...winRaw];const i=a.indexOf(winList[n]),j=a.indexOf(winList[n+dir]);[a[i],a[j]]=[a[j],a[i]];svDay(winDate,{sessions:a});};
   /* Takvimin "+"sı ekleme şeridi açık gelir; ay görünümünde güne tıklamak ilk seansı açar. */
   const openDay=(k,add)=>{if(canEdit)openWin(k,null,add);else goDayView(k);};
   /* Paste the copied training onto a day — here it lands on THIS calendar, which on an
@@ -801,7 +809,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
           {tipBox.lines.map(l=><div key={l.id} className="r"><b>{l.name}</b>{l.parts.length>0&&<span>{l.parts.join(' · ')}</span>}</div>)}
         </div>,document.body)}
       {dayCells.map((d,i)=>{
-        const k=fmt(d);const day=days[k];const ss=day?.sessions||[];
+        const k=fmt(d);const day=days[k];const ss=sesByTime(day?.sessions);
         /* The figure under the column is one of the seven the cards above were computed from:
            same source, rounded here only. A day whose load is not known says so instead of 0. */
         const mDay=mEv.days[i],aDay=mAct?mAct.days[i]:null;
@@ -963,7 +971,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     <div className="mt-dows">{DN.map((d,i)=><div key={d} className={i>=5?'wk':''}>{dnL(i)}</div>)}</div>
     <div className="mt-grid">
       {monthCells.map((c,i)=>{
-        const d=c.d;const k=fmt(d);const day=days[k];const ss=day?.sessions||[];
+        const d=c.d;const k=fmt(d);const day=days[k];const ss=sesByTime(day?.sessions);
         const isToday=k===fmt(today);const isSel=k===selected.date;
         const plAU=monoPlannedDay(mCtx.days,k,mWho).v;
         const acAU=hasAct?monoWin(mCtx,'act',mWho,fmt(addD(sow(d),6))).days[(d.getDay()+6)%7].v:null;
@@ -1024,11 +1032,11 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
             {winList.map((s,i)=>{
               const on=!!drawerSes&&s.id===drawerSes.id;
               return(<div key={s.id} className={'dwx-ses'+(on?' on':'')} style={{'--tc':sesCardColor(s)||MT_TILE_DEF}}>
-                {on&&canEdit&&winList.length>1&&<button type="button" className="mv" disabled={i===0} onClick={()=>winMv(s.id,-1)}
+                {on&&canEdit&&(winTie(i,-1)||winTie(i,1))&&<button type="button" className="mv" disabled={!winTie(i,-1)} onClick={()=>winMv(s.id,-1)}
                   title={L('Seansı öne al','Move the session earlier')} aria-label={L('Seansı öne al','Move the session earlier')}>‹</button>}
                 <button type="button" role="tab" aria-selected={on} className="nm" onClick={()=>setWin({date:winDate,id:s.id,add:false})}>
                   <em>{s.time||'—'}</em><b>{s.name||L('Seans','Session')}</b></button>
-                {on&&canEdit&&winList.length>1&&<button type="button" className="mv" disabled={i===winList.length-1} onClick={()=>winMv(s.id,1)}
+                {on&&canEdit&&(winTie(i,-1)||winTie(i,1))&&<button type="button" className="mv" disabled={!winTie(i,1)} onClick={()=>winMv(s.id,1)}
                   title={L('Seansı sona al','Move the session later')} aria-label={L('Seansı sona al','Move the session later')}>›</button>}
               </div>);})}
             {canEdit&&<button type="button" className={'dwx-add'+(winAdd?' on':'')} aria-expanded={winAdd}
