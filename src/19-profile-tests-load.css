@@ -297,7 +297,7 @@
 .mn-nav button:hover:not(:disabled){background:var(--elevated)}
 .mn-nav button:disabled{opacity:.3;cursor:default}
 .mn-nav button.now{width:auto;font-size:11.5px;font-weight:700;padding:0 10px;border-left:1px solid var(--border);border-radius:0}
-.mn-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(78px,1fr);gap:6px;margin-bottom:16px;overflow-x:auto;overscroll-behavior-x:contain}
+.mn-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(98px,1fr);gap:6px;margin-bottom:16px;overflow-x:auto;overscroll-behavior-x:contain}
 .mn-wk{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:9px 10px 10px;text-align:left;cursor:pointer;
   background:var(--elevated);border:1px solid var(--border);border-top:3px solid var(--wz);border-radius:var(--r-sm,4px);
   color:var(--text);font:inherit;transition:border-color .15s,background .15s}
@@ -309,8 +309,7 @@
 .mn-wk.on{background:color-mix(in srgb,var(--wz) 14%,var(--elevated));border-color:var(--wz)}
 .mn-wk.none.on{border-color:var(--text2,var(--text));background:var(--elevated)}
 .mn-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:16px;margin-bottom:16px}
-.mn-detail{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
-@media(max-width:1000px){.mn-grid,.mn-detail{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.mn-grid{grid-template-columns:minmax(0,1fr)}}
 .mn-chart,.mn-card,.mn-days,.mn-aths{border:1px solid var(--border);border-radius:var(--r-md,6px);padding:14px 16px;background:var(--bg2,transparent)}
 .mn-k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .mn-k em{font-style:normal;font-weight:500;letter-spacing:0;text-transform:none;color:var(--dim);font-size:11px}

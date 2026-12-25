@@ -324,11 +324,11 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
    HAFTALIK MONOTONİ — takım ve sporcular, kendi geçmişlerine göre
    =========================================================
    Hesap 085'ten: aynı hafta ve aynı kaynak için takvimdeki, profildeki ve rapordaki sayının aynısı.
-   Üstte hafta şeridi (tıklanan hafta seçilir, ‹ › dört hafta kaydırır). Grafikte her haftanın
-   referans bandı yalnız O HAFTADAN ÖNCEKİ 12 haftadan çizilir. Sağdaki kart seçili haftanın dört
-   ölçüsü; karta tıklayınca ayrıntı açılır. Altta haftanın nedeni: günlük yük dağılımı ve sporcu
-   tablosu. Eksik günler tabloda görünür kalır ve koç oradan tek tek doğrulayabilir. */
-const MN_VIEWS=[4,8,12,24,'season'];
+   Üstte hafta kutucukları: her haftanın değeri ve çubuğu (tıklanan hafta seçilir, ‹ › dört hafta
+   kaydırır). Altında seçili haftanın sonucu ve günlük yükleri. Kayıtlar takım eşiğini tutmuyorsa değer
+   "≈" ile, tam kaydı olan sporculardan gösterilir (085, _mApprox). Referans bandı (yalnız o haftadan
+   ÖNCEKİ 12 hafta) ve istatistikler "Ayrıntı" altındadır. En altta sporcu tablosu: eksik günler tabloda görünür kalır ve koç oradan tek tek doğrulayabilir. */
+const MN_VIEWS=[4,12,'season'];
 const MN_SORTS=[['mono',()=>L('Monotoni','Monotony')],['load',()=>L('Haftalık yük','Weekly load')],['strain',()=>L('Zorlanma','Strain')],['z',()=>L('Z-skoru','Z-score')],['full',()=>L('Veri tamlığı','Data completeness')]];
 function MonotonyPanel({team,refWeek,updateTeam}){
   const tk=fmt(today),curWk=fmt(sow(today)),maxWk=fmt(addD(parseD(curWk),56));
@@ -364,7 +364,12 @@ function MonotonyPanel({team,refWeek,updateTeam}){
   const above=rows.filter(r=>['high','vhigh'].includes(r.e.cls.mono.key)).length;
   const isMiss=d=>src==='act'?d.dk<tk&&d.v==null:d.v==null;
   const missing=rows.filter(r=>!r.out&&r.e.days.some(isMiss)).length;
-  const z=monoVerdict(ev),zS=monoVerdict(ev,'strain'),zL=monoVerdict(ev,'load');
+  const z=monoVerdict(ev);
+  /* Ekrandaki değer: kesin hesap yoksa yaklaşık olan; karttaki her sayı aynı sporcu grubundan. */
+  const ap=ev.monotony==null&&ev.approx||null,sh=ap?{...ev,...ap}:ev;
+  const valOf=w=>w.monotony!=null?w.monotony:w.approx?w.approx.monotony:null;
+  const txtOf=w=>valOf(w)==null?'—':(w.monotony==null?'≈ ':'')+monoF2(valOf(w));
+  const maxM=Math.max(1,...weeks.map(w=>valOf(w)||0));
   const combos=monoCombos(ev,monoReadinessChange(team.athletes,ev.end));
   const fwd=k=>{const d=parseD(k);return`${d.getDate()} ${MN[d.getMonth()]}`;};
   const rng=ws=>{const a=parseD(ws),b=addD(a,6);return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${MN[b.getMonth()]}`:`${a.getDate()} ${MN[a.getMonth()]} – ${b.getDate()} ${MN[b.getMonth()]}`;};
@@ -383,12 +388,11 @@ function MonotonyPanel({team,refWeek,updateTeam}){
   const metricRow=(k,name,v,f,rf)=>{const r=ev.ref[k],c=ev.cls[k],q=monoVerdict(ev,k);
     return<tr key={k}><td>{name}</td><td><b style={{color:q.c}}>{f(v)}</b></td><td>{f(r.mean)}</td><td>{f(r.sd)}</td><td>{rf(r)}</td><td>{monoZTxt(c.z)}</td>
       <td>{r.n}/{MONO_CFG.refWeeks}</td><td>{monoChgTxt(ev.chg[k])||'—'}</td></tr>;};
-  const chg=ev.monotony!=null&&ev.prev.monotony!=null?ev.monotony-ev.prev.monotony:null;
   return(<div className="panel mn">
     <div className="mn-head">
       <div>
-        <div className="mn-title">{L('Haftalık Monotoni','Weekly Monotony')}<span className="mn-sub">{L('Foster monotonisi ve zorlanma · bir haftayı seç','Foster monotony & strain · pick a week')}</span></div>
-        <div className="mn-help" title={MONO_METHOD()}>{L(`Ort. ÷ SS · önceki ${MONO_CFG.refWeeks} haftanın kendi referansına göre`,`Mean ÷ SD · read against the previous ${MONO_CFG.refWeeks} weeks' own reference`)}</div>
+        <div className="mn-title">{L('Haftalık Monotoni','Weekly Monotony')}</div>
+        <div className="mn-help" title={MONO_METHOD()}>{L('Yüksek değer: günlerin yükü birbirine benziyor. Düşük değer: ağır ve hafif günler ayrışıyor.','Higher: the days carry similar loads. Lower: hard and easy days are well separated.')}</div>
       </div>
       <div className="mn-ctl">
         <MonoSrcToggle src={src} onPick={setSrcPick}/>
@@ -405,15 +409,55 @@ function MonotonyPanel({team,refWeek,updateTeam}){
     </div>
 
     <div className="mn-strip" role="tablist" ref={stripRef}>
-      {weeks.map(w=>{const wz=monoVerdict(w);
-        return<button key={w.ws} role="tab" aria-selected={w.ws===sel} title={`${rng(w.ws)} · ${monoSrcTxt(src)} · ${wz.t}`}
-          className={'mn-wk'+(w.ws===sel?' on':'')+(w.monotony!=null?'':' none')} style={{'--wz':wz.dot}} onClick={()=>pick(w.ws)}>
+      {weeks.map(w=>{const v=valOf(w);
+        return<button key={w.ws} role="tab" aria-selected={w.ws===sel} title={`${rng(w.ws)} · ${monoSrcTxt(src)} · ${monoVerdict(w).t}`}
+          className={'mn-wk'+(w.ws===sel?' on':'')+(v==null?' none':w.monotony==null?' ap':'')} style={{'--wz':monoVerdict(w).dot}} onClick={()=>pick(w.ws)}>
           <span className="d">{fwd(w.ws)}</span>
-          <b>{monoF2(w.monotony)}</b>
+          <b>{txtOf(w)}</b>
+          <span className="s">{monoShort(w)}</span>
+          <span className="bar"><i style={{height:v==null?0:`${v/maxM*100}%`}}/></span>
         </button>;})}
     </div>
 
     <div className="mn-grid">
+      <div className="mn-card" style={{'--wz':z.dot}}>
+        <span className="mn-card-h"><span>{L('Monotoni','Monotony')} · {monoSrcTxt(src)}</span><span>{rng(sel)}</span></span>
+        <span className={'mn-big'+(sh.monotony==null?' none':'')} style={{color:ev.monotony!=null&&MONO_ZONES[ev.cls.mono.key]?z.c:'var(--text)'}}>{txtOf(ev)}</span>
+        <span className="mn-zone"><i/>{ap?L('Yaklaşık değer','Approximate value'):z.t}</span>
+        <span className="mn-delta">{ap?L(`${ev.eligible} sporcunun ${ap.included} tanesinin kaydı yeterli; değer onlardan. Seansı ve kaydı olmayan günler dinlenme sayıldı.`,`${ap.included} of ${ev.eligible} athletes have enough records; the value comes from them. Days with no session and no record were taken as rest.`)
+          :src==='act'&&ev.status==='insufficient_data'?L('Seansı olan günlerde sRPE eksik. Eksik günler aşağıdaki sporcu tablosunda.','sRPE is missing on days with a session. The athlete table below shows which.')
+          :src==='plan'&&ev.status==='incomplete'?L('Planlanan yükü girilmemiş seans var.','A session has no planned load.'):null}</span>
+        {ac.status==='ongoing'&&<div className="mn-now">
+          <span>{L('Planlanan','Planned')}<b>{monoF2(pl.monotony)}</b></span>
+          <span>{L('Son 7 gün','Last 7 days')}<b>{monoF2(roll.monotony)}</b></span></div>}
+        <div className="mn-stats">
+          {cell(L('Önceki hafta','Previous week'),txtOf(ev.prev),L('monotoni','monotony'))}
+          {cell(L('Haftalık Yük','Weekly Load'),ap||ev.validDays?monoF0(sh.total):'—',ap||ev.isComplete?'AU':L('AU · bilinen günler','AU · known days'))}
+          {cell(L('Zorlanma','Strain'),monoF0(sh.strain),L('yük × monotoni','load × monotony'))}
+        </div>
+        {combos.length>0&&<div className="mn-combo">{combos.map(k=><p key={k}>{monoComboText(k)}</p>)}</div>}
+      </div>
+      <div className="mn-days">
+        <div className="mn-k">{L('Günlük yük dağılımı','Daily load spread')} · {monoSrcTxt(src)}<em>{src==='plan'?L('takım planı, AU','team plan, AU'):ap||ev.isComplete?L(`${sh.included} sporcunun ortalaması, AU`,`mean of ${sh.included} athletes, AU`):L('kaydı olanların ortalaması, AU','mean of those with a record, AU')}</em></div>
+        <div className="chart-box" style={{height:210}}>
+          <ChartC type="bar" chartData={{labels:DN,datasets:[
+            {label:L('Günlük yük','Daily load'),data:sh.days.map(d=>d.v==null?null:Math.round(d.v)),backgroundColor:z.dot+'bf',borderRadius:0,borderSkipped:false,maxBarThickness:40,order:3,
+              datalabels:{display:ctx=>ctx.dataset.data[ctx.dataIndex]>0,anchor:'end',align:'end',offset:1,color:'#cdd3dc',font:{size:10},formatter:v=>v>0?monoF0(v):''}},
+            ...(sh.mean!=null?[{type:'line',label:L('Ortalama','Mean'),data:sh.days.map(()=>sh.mean),borderColor:'rgba(205,211,220,.8)',borderWidth:1.5,pointRadius:0,fill:false,order:1,datalabels:{display:false}}]:[])]}}
+            options={{responsive:true,maintainAspectRatio:false,layout:{padding:{top:16}},...CHART_DARK,
+              scales:{x:{...CHART_DARK.scales.x,grid:{display:false}},y:{...CHART_DARK.scales.y,beginAtZero:true,grid:{color:'rgba(255,255,255,.05)'}}},
+              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#94a3b8',font:{size:10},usePointStyle:true,pointStyle:'line',boxWidth:16,filter:i=>i.datasetIndex===1}},
+                tooltip:{filter:i=>i.datasetIndex===0,callbacks:{title:it=>it[0]?`${DN[it[0].dataIndex]} · ${fd(sh.days[it[0].dataIndex].dk)}`:'',
+                  label:i=>`${L('Yük','Load')}: ${monoF0(sh.days[i.dataIndex].v)} AU`+(src==='act'?` · ${sh.days[i.dataIndex].n} ${L('sporcu','athletes')}`:'')}}}}}/>
+        </div>
+      </div>
+    </div>
+
+    {canW&&blank.length>0&&<div className="mn-blank"><span>{L('Seans olmayan bu günler dinlenme miydi?','Were these days without a session rest days?')}</span>
+      {blank.map(dk=><button key={dk} type="button" className="calw-cf" onClick={()=>setTeamDay(dk,'rest')}>{dayL(dk)} · {L('Dinlenme günü olarak doğrula','Confirm as a rest day')}</button>)}</div>}
+
+    <button type="button" className="mn-more" aria-expanded={openDt} onClick={()=>setOpenDt(o=>!o)}>{openDt?L('Ayrıntıyı gizle','Hide details'):L('Ayrıntı: referans aralığı ve istatistikler','Details: reference range and statistics')}</button>
+    {openDt&&<div className="mn-dt">
       <div className="mn-chart">
         <div className="mn-k">{monoSrcTxt(src)} · {view==='season'?L('sezon','season'):L(`${NW} hafta`,`${NW} weeks`)}<em>{L('bant: her haftanın yalnız kendinden önceki 12 haftalık referansı (ort. ± SS)','band: each week\'s own reference from the 12 weeks before it (mean ± SD)')}</em></div>
         <div className="chart-box" style={{height:250}}>
@@ -447,31 +491,7 @@ function MonotonyPanel({team,refWeek,updateTeam}){
                       ...(src==='act'?[`${L('Veri tamlığı','Completeness')}: ${monoPct1(w.completeness)}`]:[])];}}}}}}/>
         </div>
       </div>
-
-      <div className="mn-card" style={{'--wz':z.dot}}>
-        <button type="button" className="mn-card-b" aria-expanded={openDt} onClick={()=>setOpenDt(o=>!o)} title={L('Ayrıntıyı aç / kapat','Open / close the details')}>
-          <span className="mn-card-h"><span>{L('Monotoni','Monotony')} · {monoSrcTxt(src)}</span><span>{rng(sel)}</span></span>
-          <span className={'mn-big'+(ev.monotony==null?' none':'')} style={{color:z.c}}>{monoF2(ev.monotony)}</span>
-          <span className="mn-zone"><i/>{z.t}</span>
-          <span className="mn-delta">{L('Referans','Reference')} {monoRange(ev.ref.mono)} · {ev.ref.mono.n}/{MONO_CFG.refWeeks} {L('hafta','weeks')}<br/>
-            {chg==null?L('Önceki haftayla karşılaştırma yok','No previous week to compare'):<>{monoChgTxt(ev.chg.mono)} {L('önceki haftaya göre','vs previous week')} ({monoF2(ev.prev.monotony)})</>}</span>
-        </button>
-        {ev.monotony!=null&&<MonoBar value={ev.monotony} refr={ev.ref.mono}/>}
-        {ac.status==='ongoing'&&<div className="mn-now">
-          <span>{L('Planlanan monotoni','Planned monotony')}<b>{monoF2(pl.monotony)}</b></span>
-          <span>{L('Gerçekleşen','Actual')}<b>{monoStatusText('ongoing')}</b></span>
-          <span>{L('Son 7 gün','Last 7 days')}<b>{monoF2(roll.monotony)}</b></span></div>}
-        <div className="mn-stats">
-          {cell(L('Haftalık Yük','Weekly Load'),ev.validDays?monoF0(ev.total):'—',ev.isComplete?`AU · ${zL.t}`:ev.validDays?L('AU · yalnız bilinen günler','AU · known days only'):'AU',ev.isComplete?zL.c:null)}
-          {cell(L('Zorlanma','Strain'),monoF0(ev.strain),ev.strain==null?monoStatusText(ev.status):`AU · ${zS.t}`,ev.strain!=null?zS.c:null)}
-          {cell(L('Veri Tamlığı','Data Completeness'),monoPct1(ac.completeness),ac.eligible?L(`${ac.included}/${ac.eligible} sporcu · en az ${monoPct1(ctx.minPct)}`,`${ac.included}/${ac.eligible} athletes · min ${monoPct1(ctx.minPct)}`):L('beklenen sporcu yok','no eligible athletes'))}
-          {cell(L('Son 7 Gün','Last 7 Days'),monoF2(roll.monotony),roll.monotony==null?monoStatusText(roll.status):monoVerdict(roll).t,roll.monotony!=null?monoVerdict(roll).c:null)}
-        </div>
-        {combos.length>0&&<div className="mn-combo">{combos.map(k=><p key={k}>{monoComboText(k)}</p>)}</div>}
-      </div>
-    </div>
-
-    {openDt&&<div className="mn-dt">
+      {ev.monotony!=null&&<MonoBar value={ev.monotony} refr={ev.ref.mono}/>}
       <div className="mn-dt-g">
         {cell(L('Planlanan monotoni','Planned monotony'),monoF2(pl.monotony),pl.monotony==null?monoStatusText(pl.status):monoRefTxt(pl.ref.mono))}
         {cell(L('Gerçekleşen monotoni','Actual monotony'),monoF2(ac.monotony),ac.monotony==null?monoStatusText(ac.status):monoRefTxt(ac.ref.mono))}
@@ -480,6 +500,9 @@ function MonotonyPanel({team,refWeek,updateTeam}){
         {cell(L('Günlük ortalama yük','Daily mean load'),monoF0(ev.mean),L('AU · bu haftanın 7 günü','AU · this week\'s 7 days'))}
         {cell(L('Günlük yük SS\'si','Daily load SD'),monoF2(ev.sd),L('AU · bu haftanın günleri arasında','AU · between this week\'s days'))}
         {cell(L('Hesaba giren sporcu','Athletes included'),src==='act'?`${ac.included}/${ac.eligible}`:'—',src==='act'?L('7 günü de bilinenler','all 7 days known'):L('takım planı','team plan'))}
+        {cell(L('Bireysel monotoni medyanı','Median individual monotony'),monoF2(med),L(`${monos.length} sporcu`,`${monos.length} athletes`))}
+        {cell(L('Kendi referansının üstünde','Above own reference'),above,L('sporcu · Z ≥ 1','athletes · Z ≥ 1'))}
+        {cell(L('Eksik verisi olan','With missing data'),missing,src==='act'?L('sporcu · bu haftanın geçen günleri','athletes · elapsed days this week'):L('sporcu · planlanan yükü eksik','athletes · planned load missing'))}
         <div><span>{L('Veri tamlığı','Data completeness')}</span><b>{monoPct1(ac.completeness)}</b><em>{L('en az','at least')}{' '}
           {canW?<select value={ctx.minPct} aria-label={L('En az veri tamlığı','Minimum data completeness')} onChange={e=>{const v=Number(e.target.value);updateTeam(team.id,t=>({setup:{...t.setup,monoMinPct:v}}));}}>
             {[...new Set([50,60,70,75,80,85,90,95,100,ctx.minPct])].sort((x,y)=>x-y).map(v=><option key={v} value={v}>{monoFmt(v,0)}%</option>)}</select>:monoPct1(ctx.minPct)}</em></div>
@@ -491,34 +514,6 @@ function MonotonyPanel({team,refWeek,updateTeam}){
           {metricRow('strain',L('Zorlanma (AU)','Strain (AU)'),ev.strain,monoF0,monoRange0)}</tbody></table></div>
       <div className="mn-n">{MONO_METHOD().split('\n').map((t,i)=><p key={i}>{t}</p>)}</div>
     </div>}
-
-    <div className="mn-detail">
-      <div className="mn-days">
-        <div className="mn-k">{L('Günlük yük dağılımı','Daily load spread')} · {monoSrcTxt(src)}<em>{src==='plan'?L('takım planı, AU','team plan, AU'):ev.isComplete?L(`aynı ${ev.included} sporcunun ortalaması, AU`,`mean of the same ${ev.included} athletes, AU`):L('kaydı olan sporcuların ortalaması, AU · geçici','mean of athletes with a record, AU · provisional')}</em></div>
-        <div className="chart-box" style={{height:210}}>
-          <ChartC type="bar" chartData={{labels:DN,datasets:[
-            {label:L('Günlük yük','Daily load'),data:ev.days.map(d=>d.v==null?null:Math.round(d.v)),backgroundColor:z.dot+'bf',borderRadius:0,borderSkipped:false,maxBarThickness:40,order:3,
-              datalabels:{display:ctx=>ctx.dataset.data[ctx.dataIndex]>0,anchor:'end',align:'end',offset:1,color:'#cdd3dc',font:{size:10},formatter:v=>v>0?monoF0(v):''}},
-            ...(ev.mean!=null?[{type:'line',label:L('Ortalama','Mean'),data:ev.days.map(()=>ev.mean),borderColor:'rgba(205,211,220,.8)',borderWidth:1.5,pointRadius:0,fill:false,order:1,datalabels:{display:false}},
-            {type:'line',label:L('+1 SS','+1 SD'),data:ev.days.map(()=>ev.mean+ev.sd),borderColor:'rgba(205,211,220,.35)',borderWidth:1,borderDash:[3,3],pointRadius:0,fill:false,order:2,datalabels:{display:false}},
-            {type:'line',label:L('−1 SS','−1 SD'),data:ev.days.map(()=>Math.max(0,ev.mean-ev.sd)),borderColor:'rgba(205,211,220,.35)',borderWidth:1,borderDash:[3,3],pointRadius:0,fill:'-1',backgroundColor:'rgba(205,211,220,.06)',order:2,datalabels:{display:false}}]:[])]}}
-            options={{responsive:true,maintainAspectRatio:false,layout:{padding:{top:16}},...CHART_DARK,
-              scales:{x:{...CHART_DARK.scales.x,grid:{display:false}},y:{...CHART_DARK.scales.y,beginAtZero:true,grid:{color:'rgba(255,255,255,.05)'}}},
-              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#94a3b8',font:{size:10},usePointStyle:true,pointStyle:'line',boxWidth:16,filter:i=>i.datasetIndex===1||i.datasetIndex===2}},
-                tooltip:{filter:i=>i.datasetIndex===0,callbacks:{title:it=>it[0]?`${DN[it[0].dataIndex]} · ${fd(ev.days[it[0].dataIndex].dk)}`:'',
-                  label:i=>`${L('Yük','Load')}: ${monoF0(ev.days[i.dataIndex].v)} AU`+(src==='act'?` · ${ev.days[i.dataIndex].n} ${L('sporcu','athletes')}`:'')}}}}}/>
-        </div>
-      </div>
-      <div className="mn-sum">
-        {cell(L('Takım monotonisi','Team monotony'),monoF2(ev.monotony),L('günlük takım ortalamalarından','from the daily team means'),ev.monotony!=null?z.c:null)}
-        {cell(L('Bireysel monotoni medyanı','Median individual monotony'),monoF2(med),L(`${monos.length} sporcu`,`${monos.length} athletes`))}
-        {cell(L('Kendi referansının üstünde','Above own reference'),above,L('sporcu · Z ≥ 1','athletes · Z ≥ 1'))}
-        {cell(L('Eksik verisi olan','With missing data'),missing,src==='act'?L('sporcu · bu haftanın geçen günleri','athletes · elapsed days this week'):L('sporcu · planlanan yükü eksik','athletes · planned load missing'))}
-      </div>
-    </div>
-
-    {canW&&blank.length>0&&<div className="mn-blank"><span>{L('Takım takviminde seans olmayan ve doğrulanmayan günler eksik veri sayılır:','Days with no team session count as missing data until confirmed:')}</span>
-      {blank.map(dk=><button key={dk} type="button" className="calw-cf" onClick={()=>setTeamDay(dk,'rest')}>{dayL(dk)} · {L('Dinlenme günü olarak doğrula','Confirm as a rest day')}</button>)}</div>}
 
     <div className="mn-aths">
       <div className="mn-k">{L('Sporcu monotonisi','Athlete monotony')} · {monoSrcTxt(src)}<em>{L('her sporcu kendi geçmişine göre değerlendirilir','each athlete is read against their own history')}</em>
