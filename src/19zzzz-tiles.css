@@ -1244,7 +1244,7 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 :is(:root,:root[data-theme]) .calw-cf{appearance:none;border:0;border-radius:0;background:var(--tile-bg-h);color:var(--text);font:inherit;font-size:11px;font-weight:600;line-height:1.3;
   padding:7px 10px;cursor:pointer;transition:background var(--tile-dur) var(--tile-ease),color var(--tile-dur) var(--tile-ease)}
 :is(:root,:root[data-theme]) .calw-cf:hover{background:var(--tile-lime);color:#0b0b0c}
-:is(:root,:root[data-theme]) :is(.calw-cf,.mn-card-b,.mn-wk,.mn-tr):focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+:is(:root,:root[data-theme]) :is(.calw-cf,.mn-more,.mn-wk,.mn-tr):focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
 .calw-empty .calw-cf{margin-top:8px}
 .calw-st{font-style:normal;font-size:11px;font-weight:600;color:var(--tile-lbl)}
 .calw-st.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}
@@ -1257,9 +1257,23 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .mn-bar-lg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .mn-bar-lg i{width:7px;height:7px}
 
-:is(:root,:root[data-theme]) .mn :is(.mn-chart,.mn-card,.mn-days,.mn-aths,.mn-nav,.mn-stats,.mn-wk,.mn-dt,.mn-sum){border:0;border-radius:0;box-shadow:none}
+:is(:root,:root[data-theme]) .mn :is(.mn-chart,.mn-card,.mn-days,.mn-aths,.mn-nav,.mn-stats,.mn-wk,.mn-dt){border:0;border-radius:0;box-shadow:none}
 :is(:root,:root[data-theme]) .mn :is(.mn-chart,.mn-card,.mn-days,.mn-dt){background:var(--tile-bg)}
-:is(:root,:root[data-theme]) .mn :is(.mn-strip,.mn-grid,.mn-detail){gap:var(--tile-gap);margin-bottom:var(--tile-gap)}
+:is(:root,:root[data-theme]) .mn :is(.mn-strip,.mn-grid){gap:var(--tile-gap);margin-bottom:var(--tile-gap)}
+/* Hafta kutucuğu: tarih, değer, kısa söz ve haftaları karşılaştıran çubuk. Yaklaşık değerin çubuğu soluk. */
+.mn-wk .s{min-height:14px;font-size:11px;line-height:14px;color:var(--tile-lbl);white-space:nowrap}
+.mn-wk .bar{display:flex;align-items:flex-end;width:100%;height:64px;margin-top:4px}
+.mn-wk .bar i{display:block;width:26px;background:var(--wz)}
+.mn-wk.ap .bar i{opacity:.6}
+:is(:root,:root[data-theme]) .mn .mn-wk.on .s{color:#0b0b0c}
+.mn-wk.on .bar i{background:#0b0b0c;opacity:1}
+.mn-more{appearance:none;display:block;width:100%;padding:11px 16px;margin-bottom:var(--tile-gap);border:0;border-radius:0;background:var(--tile-bg);color:var(--text2);font:inherit;font-size:12px;font-weight:600;text-align:left;cursor:pointer}
+.mn-more:hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .mn .mn-grid{grid-template-columns:minmax(280px,1fr) minmax(0,1.7fr)}
+:is(:root,:root[data-theme]) .mn .mn-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(:root,:root[data-theme]) .mn .mn-dt .mn-chart{padding:0 0 12px}
+.mn-dt .mn-bar{margin-bottom:14px}
+@media(max-width:1000px){:is(:root,:root[data-theme]) .mn .mn-grid{grid-template-columns:minmax(0,1fr)}}
 .mn-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 :is(:root,:root[data-theme]) .mn .mn-nav{padding:0;gap:var(--tile-gap)}
 :is(:root,:root[data-theme]) .mn .mn-nav :is(button,span){background:var(--tile-bg);border:0;border-radius:0;height:32px;display:inline-flex;align-items:center;justify-content:center}
@@ -1271,15 +1285,13 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 :is(:root,:root[data-theme]) .mn .mn-wk:hover{background:var(--tile-bg-h)}
 :is(:root,:root[data-theme]) .mn .mn-wk.on{background:var(--tile-lime)}
 :is(:root,:root[data-theme]) .mn .mn-wk.on :is(b,.d){color:#0b0b0c}
-.mn-card-b{appearance:none;display:block;width:calc(100% + 32px);margin:-14px -16px 0;padding:14px 16px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.mn-card-b .mn-card-h{flex-wrap:wrap;gap:4px 10px}
-.mn-card-b .mn-big{display:block}
-.mn-card-b .mn-zone{font-size:13px;font-weight:700}
-.mn-card-b .mn-delta{display:block;margin-top:8px;line-height:1.55}
+.mn-card .mn-card-h{flex-wrap:wrap;gap:4px 10px}
+.mn-card .mn-zone{font-size:13px;font-weight:700}
+.mn-card .mn-delta{display:block;margin-top:8px;line-height:1.55}
 :is(:root,:root[data-theme]) .mn :is(.mn-zone,.mn-st) i{border-radius:0}
 :is(:root,:root[data-theme]) .mn .mn-stats{gap:var(--tile-gap);background:none}
 :is(:root,:root[data-theme]) .mn .mn-stats div{background:var(--tile-bg-h)}
-.mn-now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tile-gap);margin-bottom:10px;font-size:10.5px;color:var(--tile-lbl)}
+.mn-now{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--tile-gap);margin-bottom:10px;font-size:10.5px;color:var(--tile-lbl)}
 .mn-now b{display:block;margin-top:2px;font-size:13px;color:var(--text)}
 .mn-combo{font-size:12px;line-height:1.45;color:var(--text2);margin-top:10px}
 .mn-combo p{margin:0 0 4px}
@@ -1289,14 +1301,11 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .mn-chart{display:flex;flex-direction:column}
 .mn-chart .chart-box{flex:1 0 auto}
 .mn-big.none{font-size:30px}
-:is(.mn-dt-g,.mn-sum)>div{background:var(--tile-bg-h);padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
-:is(.mn-dt-g,.mn-sum) span{font-size:11px;font-weight:600;color:var(--tile-lbl)}
-:is(.mn-dt-g,.mn-sum) b{font-size:18px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-:is(.mn-dt-g,.mn-sum) em{font-style:normal;font-size:11px;line-height:1.4;color:var(--tile-lbl)}
+.mn-dt-g>div{background:var(--tile-bg-h);padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.mn-dt-g span{font-size:11px;font-weight:600;color:var(--tile-lbl)}
+.mn-dt-g b{font-size:18px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mn-dt-g em{font-style:normal;font-size:11px;line-height:1.4;color:var(--tile-lbl)}
 :is(:root,:root[data-theme]) .mn select{width:auto;border-radius:0;padding:4px 24px 4px 8px;font-size:12px;min-height:28px}
-.mn-sum{display:grid;grid-template-columns:1fr 1fr;gap:var(--tile-gap)}
-:is(:root,:root[data-theme]) .mn-sum>div{background:var(--tile-bg);justify-content:center}
-.mn-sum b{font-size:26px}
 .mn-scroll{overflow-x:auto;overscroll-behavior-x:contain}
 .mn-dt .mn-n p{margin:0 0 3px;line-height:1.5}
 .mn-dt .mn-ref{margin-top:10px;font-size:12.5px;font-variant-numeric:tabular-nums}

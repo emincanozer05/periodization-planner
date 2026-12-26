@@ -159,6 +159,16 @@ group('Takım haftası: sabit grup, tamlık, sporcu ortalamasından farkı');
   const eight = [...ten.slice(0, 8), fill(ath('E'), MON, [500, null, 500, 0, 700, 300, 0]), fill(ath('F'), MON, [null, null, null, null, null, null, null])];
   const q = A.monoWeek(ctx({}, eight), 'act', null, MON);
   check('8/10 = %80 → takım monotonisi yok, sınıf yok, eksikler görünür', q.status === 'insufficient_data' && q.monotony === null && q.strain === null && q.cls.mono.key === 'none' && q.missing.length === 2 && q.included === 8 && q.eligible === 10, q.status);
+  check('eşik tutmayınca yaklaşık değer sabit gruptan (8 tam + 1 boş günü dinlenme sayılan), kesin alana girmez', (() => {
+    const same = [...ten.slice(0, 8), fill(ath('E2'), MON, [500, 0, 500, 0, 700, 300, 0])];
+    return q.approx.included === 9 && near(q.approx.monotony, A.monoWeek(ctx({}, same), 'act', null, MON).monotony) && q.monotony === null && !w.approx;
+  })());
+  check('yaklaşık: seanssız kayıtsız gün dinlenme, seansı olup kaydı olmayan gün eksik, kayıtsız sporcu dışarıda', (() => {
+    const x = [fill(ath('G'), MON, [600, null, 500, null, 700, 300, null]), ath('H')];
+    const g = A.monoWeek(ctx({}, x), 'act', null, MON), d = add(MON, 1);
+    const h = A.monoWeek(ctx({ [d]: { date: d, sessions: [ses({})] } }, x), 'act', null, MON);
+    return g.monotony === null && g.approx.included === 1 && near(g.approx.monotony, A.weekMono([600, 0, 500, 0, 700, 300, 0]).monotony) && h.approx === null;
+  })());
   check('eşik ayarlanabilir (%80)', A.monoWeek(ctx({}, eight, TK, 80), 'act', null, MON).status === 'ok' && A.monoMinPctOf({ monoMinPct: 80 }) === 80 && A.monoMinPctOf({}) === 90 && A.monoMinPctOf({ monoMinPct: 5 }) === 90);
   check('sonradan katılan ve hafta boyu sakat sporcu beklenmez', (() => {
     const x = [...ten.slice(0, 3), ath('Y', { joinDate: add(MON, 3) }), ath('Z', { injuries: [{ sidelinedDate: add(MON, -5), actualReturn: '' }] })];

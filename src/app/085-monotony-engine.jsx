@@ -212,6 +212,18 @@ function monoEligible(a,start,end){
   return!(a.injuries||[]).some(i=>i&&i.sidelinedDate&&i.sidelinedDate<=start&&(!i.actualReturn||i.actualReturn>end));
 }
 
+/* Tamlık eşiği tutmayan haftanın YAKLAŞIK takım değeri; yalnız Haftalık Monotoni paneli, "≈" ile gösterir.
+   Grup yine sabittir: o hafta en az bir yükü kayıtlı olan ve hiçbir günü eksik olmayanlar. Kesin hesaptan tek
+   farkı, ne seansı ne kaydı olan günün dinlenme varsayılmasıdır; seansı olup kaydı olmayan gün yine eksiktir.
+   `monotony` alanına yazılmaz: referansa, sınıfa, uyarılara ve raporlara girmez. */
+function _mApprox(per,dks){
+  const grp=per.map(p=>p.w.days.map(d=>d.v==null&&d.st==='unverified'?0:d.v)).filter(v=>v.every(x=>x!=null)&&v.some(x=>x>0));
+  if(!grp.length)return null;
+  const days=dks.map((dk,i)=>({dk,v:grp.reduce((t,v)=>t+v[i],0)/grp.length,n:grp.length,st:'done'}));
+  const w=weekMono(days.map(d=>d.v));
+  return w.monotony==null?null:{days,total:w.total,mean:w.mean,sd:w.sd,monotony:w.monotony,strain:w.strain,included:grp.length};
+}
+
 /* ---- Yedi günlük pencere ----------------------------------------------------------------
    `end` pencerenin son günü. Haftalık monotoni için Pazar, kayan 7 gün için son tamamlanan gün:
    ikisi aynı işlev, ama biri ötekinin referansına girmez (referans hep aynı haftanın günüyle biter). */
@@ -247,7 +259,7 @@ function monoWin(ctx,src,who,end){return _mMemo(ctx,'win',src,who,end,()=>{
   const extra={days,eligible:per.length,included:past.length?inc.length:0,completeness,
     missing:per.filter(p=>p.w.days.some(d=>d.dk<ctx.tk&&d.v==null)).map(p=>({a:p.a,days:p.w.days.filter(d=>d.dk<ctx.tk&&d.v==null)}))};
   if(enough)return{...base,...w,...extra};
-  return{...base,...w,...extra,mean:null,sd:null,monotony:null,strain:null,isComplete:false,
+  return{...base,...w,...extra,approx:phase?null:_mApprox(per,dks),mean:null,sd:null,monotony:null,strain:null,isComplete:false,
     status:phase||(per.length?'insufficient_data':'incomplete')};
 });}
 

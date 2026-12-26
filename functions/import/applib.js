@@ -403,6 +403,15 @@ function monoEligible(a,start,end){
 }
 
 // app/085-monotony-engine.jsx
+function _mApprox(per,dks){
+  const grp=per.map(p=>p.w.days.map(d=>d.v==null&&d.st==='unverified'?0:d.v)).filter(v=>v.every(x=>x!=null)&&v.some(x=>x>0));
+  if(!grp.length)return null;
+  const days=dks.map((dk,i)=>({dk,v:grp.reduce((t,v)=>t+v[i],0)/grp.length,n:grp.length,st:'done'}));
+  const w=weekMono(days.map(d=>d.v));
+  return w.monotony==null?null:{days,total:w.total,mean:w.mean,sd:w.sd,monotony:w.monotony,strain:w.strain,included:grp.length};
+}
+
+// app/085-monotony-engine.jsx
 function monoWin(ctx,src,who,end){return _mMemo(ctx,'win',src,who,end,()=>{
   const start=_mShift(end,-6),dks=Array.from({length:7},(_,i)=>_mShift(start,i));
   const phase=start>ctx.tk?'pending':end>=ctx.tk?'ongoing':'';
@@ -435,7 +444,7 @@ function monoWin(ctx,src,who,end){return _mMemo(ctx,'win',src,who,end,()=>{
   const extra={days,eligible:per.length,included:past.length?inc.length:0,completeness,
     missing:per.filter(p=>p.w.days.some(d=>d.dk<ctx.tk&&d.v==null)).map(p=>({a:p.a,days:p.w.days.filter(d=>d.dk<ctx.tk&&d.v==null)}))};
   if(enough)return{...base,...w,...extra};
-  return{...base,...w,...extra,mean:null,sd:null,monotony:null,strain:null,isComplete:false,
+  return{...base,...w,...extra,approx:phase?null:_mApprox(per,dks),mean:null,sd:null,monotony:null,strain:null,isComplete:false,
     status:phase||(per.length?'insufficient_data':'incomplete')};
 });}
 
@@ -991,4 +1000,4 @@ function liftMerge(team,docs){
   return touched?{athletes,touched}:null;
 }
 
-module.exports = { CONSTRAINT_TAGS, DAY_STATUS, FOCUS_BY, FOCUS_L1_FROM_LEGACY, FOCUS_TREE, LEGACY_FOCUS_MAP, MONO_CFG, NORM, SES_KINDS, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _MNOATHS, _MNODAYS, _MSLOT, _mChg, _mDayRec, _mKey, _mMemo, _mNum, _mRow, _mShift, _mSlot, _monoCtxs, _monoFirst, _monoIdx, _monoMinPct, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinSrcId, checkinWins, dayStatusOf, fmt, getAthleteRisks, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, monoActualDay, monoClass, monoCombos, monoCtx, monoEligible, monoEval, monoFirstSeen, monoLogIndex, monoPlannedDay, monoPlannedSes, monoReadinessChange, monoRef, monoRefStat, monoRollEnd, monoRolling, monoWin, pad, painEntries, painTagsFromMap, parseD, recNum, sesFocus, sesFocusRaw, sesKind, sesRpeTarget, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, teamSessionCovers, today, uniq, weekMono, wellFatigue, wellReadiness };
+module.exports = { CONSTRAINT_TAGS, DAY_STATUS, FOCUS_BY, FOCUS_L1_FROM_LEGACY, FOCUS_TREE, LEGACY_FOCUS_MAP, MONO_CFG, NORM, SES_KINDS, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _MNOATHS, _MNODAYS, _MSLOT, _mApprox, _mChg, _mDayRec, _mKey, _mMemo, _mNum, _mRow, _mShift, _mSlot, _monoCtxs, _monoFirst, _monoIdx, _monoMinPct, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinSrcId, checkinWins, dayStatusOf, fmt, getAthleteRisks, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, monoActualDay, monoClass, monoCombos, monoCtx, monoEligible, monoEval, monoFirstSeen, monoLogIndex, monoPlannedDay, monoPlannedSes, monoReadinessChange, monoRef, monoRefStat, monoRollEnd, monoRolling, monoWin, pad, painEntries, painTagsFromMap, parseD, recNum, sesFocus, sesFocusRaw, sesKind, sesRpeTarget, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, teamSessionCovers, today, uniq, weekMono, wellFatigue, wellReadiness };

@@ -34,6 +34,14 @@ function monoStatusText(st){
     :st==='no_load'?L('Yük yok','No load')
     :st==='no_variability'?L('Günlük yük değişkenliği bulunmuyor.','There is no variability in the daily loads.'):'';
 }
+/* Hafta kutucuğunun altındaki kısa söz: değer varsa sınıfı, yoksa neden olmadığı. */
+function monoShort(w){
+  if(w.monotony!=null){const z=MONO_ZONES[w.cls.mono.key];return z?L(z.tr,z.en):'';}
+  if(w.approx)return L(`${w.approx.included}/${w.eligible} sporcu`,`${w.approx.included}/${w.eligible} athletes`);
+  const st=w.status;
+  return st==='ongoing'?L('Sürüyor','In progress'):st==='pending'?L('Başlamadı','Not started'):st==='no_load'?L('Yük yok','No load')
+    :st==='no_variability'?L('Günler eşit','Equal days'):w.src==='plan'?L('Plan eksik','Plan missing'):L('Kayıt eksik','Records missing');
+}
 /* Kartın tek satırlık sonucu: değer varsa dinamik sınıfı, yoksa neden olmadığı. */
 function monoVerdict(ev,metric){
   const k=metric||'mono',v=k==='mono'?ev.monotony:k==='strain'?ev.strain:ev.isComplete?ev.total:null;
