@@ -1034,6 +1034,62 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   .ldx-eh .ds{display:none}
 }
 
+/* ═════════════ ÖNERİLEN EGZERSİZLER (`srx-*`, 606): yük dağılımı penceresinin başında ═════════════ */
+.srx{padding:12px;background:var(--panel)}
+.srx p{margin:0}
+.srx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.srx-hd h3{margin:0;flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--text)}
+.srx-wait{padding:3px 8px;background:var(--tile-bg);font-size:11px;font-weight:600;color:var(--text2)}
+.srx-tbl{display:grid;gap:var(--tile-gap)}
+.srx-row{display:grid;grid-template-columns:minmax(0,124px) minmax(0,1fr);gap:4px 12px;padding:9px 12px 9px 13px;
+  background:var(--tile-bg);box-shadow:inset 3px 0 0 var(--c)}
+.srx-slot{display:flex;flex-direction:column;min-width:0}
+.srx-slot b{font-size:13px;font-weight:600;line-height:1.25;color:var(--text)}
+.srx-slot span{font-size:12.5px;color:var(--text2)}
+.srx-body{display:grid;gap:5px;min-width:0;justify-items:stretch}
+.srx-why{font-size:12px;color:var(--text2)}
+.srx-pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:2px 12px}
+.srx-ex,.srx-dose{display:flex;flex-direction:column;min-width:0}
+.srx-ex b{font-size:13.5px;font-weight:700;line-height:1.3;color:var(--text);overflow-wrap:anywhere}
+.srx-ex span,.srx-dose span{font-size:11.5px;line-height:1.35;color:var(--tile-lbl)}
+.srx-dose{text-align:right}
+.srx-dose b{font-size:13px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.srx-pick.alt .srx-ex b,.srx-pick.alt .srx-dose b{font-size:12.5px;font-weight:600}
+.srx-pick.act{grid-template-columns:minmax(0,1fr) minmax(0,132px) 76px;align-items:start}
+.srx .srx-add,.srx .srx-undo{min-height:36px;user-select:none;-webkit-user-select:none;padding:0 8px;font-size:12.5px;font-weight:700;color:var(--text);
+  background:color-mix(in srgb,var(--text) 12%,transparent)}
+.srx .srx-add:hover{background:var(--tile-lime);color:#0b0b0c}
+.srx .srx-undo{font-weight:600;color:var(--text2);background:color-mix(in srgb,var(--text) 6%,transparent)}
+.srx .srx-undo:hover{background:var(--tile-bg-h);color:var(--text)}
+.srx .srx-add:focus-visible,.srx .srx-undo:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.srx-pick.on .srx-ex span{color:var(--text2)}
+/* Aynı işaret tablodaki satırda (242 → PtRow). */
+.pt-mark{padding:5px 2px 0;font-size:12px;line-height:1.4;color:#f59e0b}
+:root[data-theme="light"] .pt-mark{color:#b45309}
+.srx-warn{grid-column:1/-1;font-size:12px;color:#f59e0b}
+:root[data-theme="light"] .srx-warn{color:#b45309}
+.srx-none{font-size:13px;font-weight:600;color:var(--text)}
+.srx-skip{font-size:12px;line-height:1.4;color:var(--tile-lbl)}
+.srx-skip b{font-weight:600;color:var(--text2)}
+.srx-more{display:grid;gap:7px;padding-top:7px;border-top:var(--tile-gap) solid var(--bg2)}
+.srx button{appearance:none;border:0;border-radius:0;margin:0;font-family:inherit;cursor:pointer}
+.srx-tog{justify-self:start;min-height:28px;padding:0 10px;background:color-mix(in srgb,var(--text) 6%,transparent);
+  font-size:12px;font-weight:600;color:var(--text2)}
+.srx-tog:hover{background:var(--tile-bg-h);color:var(--text)}
+.srx-tog:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.srx-stop{padding:12px 13px;background:var(--tile-bg);font-size:13px;line-height:1.45;color:var(--text)}
+.srx .srx-note{margin-top:6px;font-size:11.5px;line-height:1.4;color:var(--tile-lbl)}
+@media(max-width:560px){
+  .srx-row{grid-template-columns:minmax(0,1fr)}
+  .srx-slot{flex-direction:row;align-items:baseline;gap:8px}
+  .srx-pick{grid-template-columns:minmax(0,1fr)}
+  .srx-pick.act{grid-template-columns:minmax(0,1fr) 88px}
+  .srx-pick.act .srx-ex,.srx-pick.act .srx-dose{grid-column:1}
+  .srx .srx-add,.srx .srx-undo{grid-column:2;grid-row:1/span 2;min-height:44px}
+  .srx-dose{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px;text-align:left}
+  .srx-tog{min-height:40px}
+}
+
 /* ═════════════ ZİNDELİK — Takım Ortalaması ve haftalık trend (428) ═════════════ */
 .wv-dl{font-style:normal;font-size:11px;font-weight:700;color:var(--tile-lbl);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wv-dl.up{color:#46d6a0}.wv-dl.dn{color:#ff7788}

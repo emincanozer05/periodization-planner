@@ -3,9 +3,10 @@
    each with how much the current period develops it (Priority) — the Athletic Profile; what training has to respect (Constraints); and
    what the athlete has actually been exposed to lately (Exercise Exposure).
 
-   It DESCRIBES the athlete. Nothing in the app picks an exercise or writes a session
-   from it; it is handed to the individualization JSON beside the rest of the athlete's
-   data, as ground for whoever writes the session. The first two parts are the coach's,
+   It DESCRIBES the athlete. Nothing in the app writes a session from it; it is handed to
+   the individualization JSON beside the rest of the athlete's data, as ground for whoever
+   writes the session. The suggested exercises (605) read two things off it: the strength
+   priorities, to order what they show, and the constraints, to leave exercises out. The first two parts are the coach's,
    stored under `ath.trainingProfile`; the third is read off the athlete's own calendar
    every time it is shown, so it cannot go stale.
 

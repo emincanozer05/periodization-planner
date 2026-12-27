@@ -13749,6 +13749,62 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   .ldx-eh .ds{display:none}
 }
 
+/* ═════════════ ÖNERİLEN EGZERSİZLER (`srx-*`, 606): yük dağılımı penceresinin başında ═════════════ */
+.srx{padding:12px;background:var(--panel)}
+.srx p{margin:0}
+.srx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.srx-hd h3{margin:0;flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--text)}
+.srx-wait{padding:3px 8px;background:var(--tile-bg);font-size:11px;font-weight:600;color:var(--text2)}
+.srx-tbl{display:grid;gap:var(--tile-gap)}
+.srx-row{display:grid;grid-template-columns:minmax(0,124px) minmax(0,1fr);gap:4px 12px;padding:9px 12px 9px 13px;
+  background:var(--tile-bg);box-shadow:inset 3px 0 0 var(--c)}
+.srx-slot{display:flex;flex-direction:column;min-width:0}
+.srx-slot b{font-size:13px;font-weight:600;line-height:1.25;color:var(--text)}
+.srx-slot span{font-size:12.5px;color:var(--text2)}
+.srx-body{display:grid;gap:5px;min-width:0;justify-items:stretch}
+.srx-why{font-size:12px;color:var(--text2)}
+.srx-pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:2px 12px}
+.srx-ex,.srx-dose{display:flex;flex-direction:column;min-width:0}
+.srx-ex b{font-size:13.5px;font-weight:700;line-height:1.3;color:var(--text);overflow-wrap:anywhere}
+.srx-ex span,.srx-dose span{font-size:11.5px;line-height:1.35;color:var(--tile-lbl)}
+.srx-dose{text-align:right}
+.srx-dose b{font-size:13px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.srx-pick.alt .srx-ex b,.srx-pick.alt .srx-dose b{font-size:12.5px;font-weight:600}
+.srx-pick.act{grid-template-columns:minmax(0,1fr) minmax(0,132px) 76px;align-items:start}
+.srx .srx-add,.srx .srx-undo{min-height:36px;user-select:none;-webkit-user-select:none;padding:0 8px;font-size:12.5px;font-weight:700;color:var(--text);
+  background:color-mix(in srgb,var(--text) 12%,transparent)}
+.srx .srx-add:hover{background:var(--tile-lime);color:#0b0b0c}
+.srx .srx-undo{font-weight:600;color:var(--text2);background:color-mix(in srgb,var(--text) 6%,transparent)}
+.srx .srx-undo:hover{background:var(--tile-bg-h);color:var(--text)}
+.srx .srx-add:focus-visible,.srx .srx-undo:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.srx-pick.on .srx-ex span{color:var(--text2)}
+/* Aynı işaret tablodaki satırda (242 → PtRow). */
+.pt-mark{padding:5px 2px 0;font-size:12px;line-height:1.4;color:#f59e0b}
+:root[data-theme="light"] .pt-mark{color:#b45309}
+.srx-warn{grid-column:1/-1;font-size:12px;color:#f59e0b}
+:root[data-theme="light"] .srx-warn{color:#b45309}
+.srx-none{font-size:13px;font-weight:600;color:var(--text)}
+.srx-skip{font-size:12px;line-height:1.4;color:var(--tile-lbl)}
+.srx-skip b{font-weight:600;color:var(--text2)}
+.srx-more{display:grid;gap:7px;padding-top:7px;border-top:var(--tile-gap) solid var(--bg2)}
+.srx button{appearance:none;border:0;border-radius:0;margin:0;font-family:inherit;cursor:pointer}
+.srx-tog{justify-self:start;min-height:28px;padding:0 10px;background:color-mix(in srgb,var(--text) 6%,transparent);
+  font-size:12px;font-weight:600;color:var(--text2)}
+.srx-tog:hover{background:var(--tile-bg-h);color:var(--text)}
+.srx-tog:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.srx-stop{padding:12px 13px;background:var(--tile-bg);font-size:13px;line-height:1.45;color:var(--text)}
+.srx .srx-note{margin-top:6px;font-size:11.5px;line-height:1.4;color:var(--tile-lbl)}
+@media(max-width:560px){
+  .srx-row{grid-template-columns:minmax(0,1fr)}
+  .srx-slot{flex-direction:row;align-items:baseline;gap:8px}
+  .srx-pick{grid-template-columns:minmax(0,1fr)}
+  .srx-pick.act{grid-template-columns:minmax(0,1fr) 88px}
+  .srx-pick.act .srx-ex,.srx-pick.act .srx-dose{grid-column:1}
+  .srx .srx-add,.srx .srx-undo{grid-column:2;grid-row:1/span 2;min-height:44px}
+  .srx-dose{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px;text-align:left}
+  .srx-tog{min-height:40px}
+}
+
 /* ═════════════ ZİNDELİK — Takım Ortalaması ve haftalık trend (428) ═════════════ */
 .wv-dl{font-style:normal;font-size:11px;font-weight:700;color:var(--tile-lbl);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wv-dl.up{color:#46d6a0}.wv-dl.dn{color:#ff7788}
@@ -23852,6 +23908,17 @@ function mvLibCat(it){
   if(MV_KEYS.includes(it.exPattern))return it.exPattern;
   return'';
 }
+/* A card's Kategori · Tür · Yön (k, t, d) exactly as it is filed: '' where the card says nothing.
+   Nothing is read off the name — mvLibType / mvLibDir below are the ones that guess. null without
+   a category. */
+function mvLibFiling(it){
+  const k=mvLibCat(it);
+  if(!k)return null;
+  const okT=mvTypes(k);
+  const t=okT.includes(it.subType)?it.subType:((MV_TYPE_ALIAS[k]||{})[it.subType]
+    ||(it.exPattern===k&&okT.includes(it.exPlane)?it.exPlane:''));
+  return{k,t,d:mvDirs(k).includes(it.dir)?it.dir:''};
+}
 function mvLibType(it,k){
   if(!it||!k)return'';
   const ok=mvTypes(k);
@@ -28088,15 +28155,7 @@ function ptFileExercise(name,{pattern,plane,dir,image,link,force}={}){
 }
 /* What the library says an exercise is: its Kategori (`k`), and the Tür (`t`) and Yön (`d`) the
    card names outright — never a guess. null when the card has no category (or there is no card). */
-function ptLibFiling(name){
-  const hit=exLibHit(name);
-  const k=mvLibCat(hit);
-  if(!k)return null;
-  const okT=mvTypes(k);
-  const t=okT.includes(hit.subType)?hit.subType:((MV_TYPE_ALIAS[k]||{})[hit.subType]
-    ||(hit.exPattern===k&&okT.includes(hit.exPlane)?hit.exPlane:''));
-  return{k,t,d:mvDirs(k).includes(hit.dir)?hit.dir:''};
-}
+const ptLibFiling=name=>mvLibFiling(exLibHit(name));
 /* A row's Kategori · Tür · Yön (k, t, d) brought to what the library says about its exercise, so
    the coach never fills them in again: an exercise is filed once, in the library (or by setting
    them on any row, which files them there), and every program row writing it follows. What the
@@ -28264,6 +28323,7 @@ const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detai
         </div>
       </div>
     </div>
+    {slot.mark?<div className="pt-mark">{slot.mark}</div>:null}
     {dose('',lab)}
     {slot.pc?<div className="pt-plyo">{slot.pc}</div>:null}
     <div className="pt-foot" role="row">
@@ -28363,7 +28423,9 @@ function PlanTable({groups,handlers,max,detail,hasDetail,empty,onAdd,addLabel,ch
    distribution at its right, the header of each phase (fold, name typed over, how many
    exercises, ✕), and the tray of rows not placed in a phase. */
 /* Whose weekly load distribution the bar's button opens: the calendar (team or athlete) and the
-   brief provide it; without a provider there is no button. */
+   brief provide it; without a provider there is no button. The brief also hands over `rec`, what the
+   suggested exercises (605) are computed from, and `recAct`, what adds one to the table and takes it
+   back; without them the window is the distribution alone. */
 const PlanLoadCtx=React.createContext(null);
 function LoadDistButton(){
   const ctx=React.useContext(PlanLoadCtx);
@@ -28386,6 +28448,7 @@ function LoadDistButton(){
         <button type="button" className="x-btn" onClick={()=>setOpen(false)} aria-label={L('Kapat','Close')}>✕</button>
       </div>
       <div className="di-loadwin-body">
+        {ctx.rec&&<StrengthRecs rec={ctx.rec} act={ctx.recAct}/>}
         <MuscleLoadDistribution days={ctx.days||{}} refDate={ctx.date} title={null} initialMode="4w"/>
       </div>
     </aside>,document.body)}
@@ -55292,7 +55355,7 @@ const PHB_KINDS=['prep','main','cool'];
 const PHB_MAX=30;
 const phbNamed=p=>!!(String(p&&p.exercise||'').trim()||String(p&&p.sets||'').trim()||String(p&&p.reps||'').trim());
 /* Kaydedilen satırlar: yazılmış olanlar, fazsız; çevrimdışı tutulan görsel (data URL) kayda girmez. */
-const phbRows=rows=>diMovePatterns(rows).filter(phbNamed).map(p=>({...p,phase:'',image:/^data:/.test(p.image||'')?'':p.image}));
+const phbRows=rows=>diMovePatterns(rows).filter(phbNamed).map(({rec,...p})=>({...p,phase:'',image:/^data:/.test(p.image||'')?'':p.image}));
 const phbSig=rows=>JSON.stringify(phbRows(rows).map(p=>[p.id,p.exercise,p.sets,p.reps,p.duration,p.tempo,p.rpe,p.load,p.rest,p.superset,p.note,p.alt&&p.alt.name]));
 /* Bir fazın kayıtları, en yenisi başta; bozuk kayıt okunmaz. */
 const phbList=(bank,kind)=>((bank&&Array.isArray(bank[kind]))?bank[kind]:[]).filter(e=>e&&e.id&&Array.isArray(e.rows)&&e.rows.some(phbNamed));
@@ -56790,9 +56853,10 @@ function diTolerance(ath,name,ref,days){
    each with how much the current period develops it (Priority) — the Athletic Profile; what training has to respect (Constraints); and
    what the athlete has actually been exposed to lately (Exercise Exposure).
 
-   It DESCRIBES the athlete. Nothing in the app picks an exercise or writes a session
-   from it; it is handed to the individualization JSON beside the rest of the athlete's
-   data, as ground for whoever writes the session. The first two parts are the coach's,
+   It DESCRIBES the athlete. Nothing in the app writes a session from it; it is handed to
+   the individualization JSON beside the rest of the athlete's data, as ground for whoever
+   writes the session. The suggested exercises (605) read two things off it: the strength
+   priorities, to order what they show, and the constraints, to leave exercises out. The first two parts are the coach's,
    stored under `ath.trainingProfile`; the third is read off the athlete's own calendar
    every time it is shown, so it cannot go stale.
 
@@ -59031,7 +59095,7 @@ function diPickTags(it,name){
    it in — the table is a running order, and ↑ / ↓ can put a core exercise between two
    squats — only the cap per pattern per phase is enforced. */
 function diMovePatterns(v){
-  const counts=new Map(),out=[];
+  const counts=new Map(),out=[],recs=new Set();
   (Array.isArray(v)?v:[]).forEach(x=>{
     let id=typeof x==='string'?x:(x&&x.id);
     const old=DI_MOVE_OLD_ID[id];
@@ -59047,7 +59111,14 @@ function diMovePatterns(v){
     /* One pattern may stand in several phases; the cap is per pattern per phase. */
     const phase=/^[\w-]{1,24}$/.test(String(obj.phase||''))?String(obj.phase):'';
     const gk=id+'|'+phase;
+    /* A row put here by a suggestion (605 → srPut) says which one: `id` the suggestion, `card` the
+       library card, `was` the row as it was added, `put` the boxes it filled on a row that was
+       already there. The same suggestion stands once, whichever device added it; a row whose
+       exercise was cleared is the coach's own again. */
+    const rc=obj.rec&&typeof obj.rec==='object'&&String(obj.exercise||'').trim()?String(obj.rec.id||'').slice(0,120):'';
+    if(rc&&recs.has(rc))return;
     if((counts.get(gk)||0)>=(id===''?12:DI_MOVE_MAX_SLOTS))return;
+    if(rc)recs.add(rc);
     counts.set(gk,(counts.get(gk)||0)+1);
     /* Text boxes are kept exactly as typed — trimming here would take the space off the end
        of "2-3 " the moment it is typed and the box would drop it; readers trim on use. */
@@ -59082,6 +59153,8 @@ function diMovePatterns(v){
     o.alt={name:txt(ar.name,120)};
     DI_MOVE_DOSE.forEach(k=>{o.alt[k]=txt(ar[k],40);});
     o.alt.link=txt(ar.link,300);
+    if(rc)o.rec={id:rc,card:txt(obj.rec.card,80),was:txt(obj.rec.was,900),
+      ...(Array.isArray(obj.rec.put)?{put:obj.rec.put.map(String).slice(0,20)}:{})};
     out.push(o);
   });
   return out;
@@ -60287,6 +60360,16 @@ function diWriteReview(team,updateTeam,srcKey,athId,dateKey,patch){
   updateTeam(team.id,{indiv:{...(team.indiv||{}),ai}});
   return next;
 }
+/* The same write, worked out from the review the store holds at that moment rather than the one
+   last drawn: `fn(review)` hands back the patch, or null for no write. Two presses in one tick
+   then see each other. */
+function diUpdateReview(team,updateTeam,srcKey,athId,dateKey,fn){
+  const key=diReviewKey(srcKey,athId,dateKey);
+  updateTeam(team.id,t=>{
+    const store=(t.indiv&&t.indiv.ai)||{},prev=store[key]||{},patch=fn(prev);
+    return patch?{indiv:{...(t.indiv||{}),ai:{...store,[key]:{...prev,...patch,updated_at:new Date().toISOString()}}}}:{};
+  });
+}
 
 
 /* ---- What the sheet may write, per athlete ------------------------------
@@ -60304,6 +60387,752 @@ function diWriteGate(review){
   return{write:true,approved:true,waiting:false};
 }
 
+/* =========================================================
+   ÖNERİLEN EGZERSİZLER — hesap motoru (yalnız kuvvet seansı)
+   =========================================================
+   Bireyselleştirme → Haftalık Yük Dağılımı penceresindeki listeyi üretir (ekranı 606). Sporcunun
+   takvimindeki geçmiş kuvvet satırlarının paterni ve düzlemi okunur, taslakta boş kalan her patern
+   için sıradaki yön ve o yönde bir egzersiz seçilir.
+
+   Kurallar sabittir: aynı girdi her zaman aynı sonucu verir. Rastgele seçim, model çağrısı ve
+   toplam puan yoktur; ölçütler sırayla işler, sonrakine yalnız eşitlikte geçilir. Eksik veri
+   sıfır, normal ya da uygun sayılmaz, eksik olduğu söylenir. Buradaki işlevler saftır: `srPut` ve
+   `srTake` tablonun yeni hâlini döndürür, yazmak 630'un işidir; takvime ise yalnız koçun onayı yazar.
+
+   Sonuç kod + değer taşır ({code,…}); cümleye 606 çevirir. Sıra: seans uygun mu → güvenlik
+   kapısı → geçmiş → boş paternler → yön → egzersiz → doz. */
+const SR_VERSION='sr1';
+const SR_CFG={
+  repeat:3,       // aynı hareket bu kadar kez yapılana dek ilk sırada kalır …
+  window:28,      // … bu kadar günlük pencerede; takım dozu ve ertesi gün ağrısı da bu pencereden
+  alternatives:2,
+};
+/* Paternlerin yönleri. `types` kütüphanenin türleridir (185); her tür tek bir yöndedir. */
+const SR_SLOTS=[
+  {id:'knee',k:'Knee Dominant',pri:'lower_body_strength',dirs:[
+    {id:'bi',types:['Squat'],label:['Çift bacak','Bilateral']},
+    {id:'uni',types:['Split Squat','Lunge','Step-up','Step-down'],label:['Tek bacak','Unilateral']}]},
+  {id:'hip',k:'Hip Dominant',pri:'lower_body_strength',dirs:[
+    {id:'hinge',types:['Deadlift','RDL','Good Morning','Pull-through'],label:['Kalça menteşesi','Hinge']},
+    {id:'bridge',types:['Hip Thrust','Glute Bridge'],label:['Kalça köprüsü','Bridge']}]},
+  {id:'push',k:'Upper Body Push',pri:'upper_body_strength',dirs:[
+    {id:'h',types:['Horizontal Push'],label:['Yatay','Horizontal']},
+    {id:'v',types:['Vertical Push'],label:['Dikey','Vertical']}]},
+  {id:'pull',k:'Upper Body Pull',pri:'upper_body_strength',dirs:[
+    {id:'h',types:['Horizontal Pull'],label:['Yatay','Horizontal']},
+    {id:'v',types:['Vertical Pull'],label:['Dikey','Vertical']}]},
+  /* Core'un türleri kendi aralarında döner. Kaydı hiç olmayan tür sona kalır (`knownFirst`):
+     koçun kullanmadığı bir türü "en uzun süredir yapılmayan" diye öne almak öneri değil gürültü. */
+  {id:'core',k:'Core',pri:'',knownFirst:true,
+    dirs:mvCat('Core').types.map(([t,tr,en])=>({id:t,types:[t],label:[tr,en]}))},
+];
+const srSlotOf=k=>SR_SLOTS.find(s=>s.k===k)||null;
+/* Kuvvet sayılmayanlar: Swing türü ve adı patlayıcı bir hareket söyleyen kartlar. atpClassify koçun
+   etiketini addan önce okur ("Squat Jump" diz/squat etiketliyse kaldırış sayılır); aday seçerken ad
+   ayrıca okunur, yalnız dışarıda bırakmak için. */
+const SR_NOT_STRENGTH=['Swing'];
+const SR_EXPLOSIVE=/jump|\bhops?\b|\bhopping\b|\bbounds?\b|\bbounding\b|plyo|pliometri|sicra|throw|\btoss\b|\bslams?\b|firlat|sprint|\bswings?\b|snatch|koparma|\bcleans?\b|\bjerks?\b|push press|explosive|patlayici|speed (squat|bench|deadlift)|dynamic effort/;
+
+const srNum=v=>{const n=parseInt(v,10);return n>0?n:0;};
+/* "3-4" yazılmış setin üst ucu: sınır denetimi fazlasını görmeli. */
+const srMaxSets=v=>Math.max(0,...(String(v==null?'':v).match(/\d+/g)||[]).map(Number));
+const srShift=(dk,n)=>fmt(addD(parseD(dk),n));
+/* Isınma satırları hiçbir sayıma girmez. Faz adı serbest metin olduğundan sözcükle aranır; blok
+   adı ise bütünüyle eşleşmeli: "Hazırlık Dönemi Kuvvet" adlı blok ısınma değildir. */
+const srWarmPhase=nm=>/isinma|hazirlik|warm|prep|aktivasyon|activation/.test(phNorm(nm));
+const srWarmBlock=nm=>/^(isinma|hazirlik|warm[- ]?up|aktivasyon|activation|prep(aration)?)( bolumu| blogu| block)?$/.test(phNorm(nm).trim());
+
+/* ---- Yön ------------------------------------------------------------------
+   Tek bacakla yapılan squat (kartta ya da satırda "Tek taraflı") tek bacak yönündedir. */
+function srDirOf(slot,type,side){
+  if(!slot||!type)return'';
+  if(slot.id==='knee'&&type==='Squat'&&String(side||'')==='2')return'uni';
+  const d=slot.dirs.find(x=>x.types.includes(type));
+  return d?d.id:'';
+}
+const srTypeOf=(k,v)=>mvTypes(k).includes(v)?v:((MV_TYPE_ALIAS[k]||{})[v]||'');
+/* Ağrı kurallarının sözlüğündeki patern(ler) (PAIN_RULES): sırt ağrısı squat'ı kapatır, lunge'ı kapatmaz. */
+function srVocab(k,type){
+  if(k==='Knee Dominant')return type==='Squat'?['Squat']:['Lunge / Unilateral'];
+  if(k==='Hip Dominant')return['Hinge'];
+  if(k==='Upper Body Push')return['Push'];
+  if(k==='Upper Body Pull')return['Pull'];
+  if(k==='Core')return type==='Rotation'?['Rotation']:['Core / Brace'];
+  return[];
+}
+
+/* ---- Kütüphane kartları -----------------------------------------------------
+   Kategori ve tür yalnız kartın kendi etiketinden (mvLibFiling); addan tahmin yapılmaz. Ad, sadece
+   bir hareketi DIŞARIDA bırakmak için okunur: patlayıcı, baş üstü, barbell. */
+function srCards(cards){
+  const out=[],untyped={};
+  (cards||[]).forEach(it=>{
+    const name=String((it&&it.name)||'').trim();
+    if(!name||!it.id||exLib(it)==='ball')return;
+    const f=mvLibFiling(it),slot=f&&srSlotOf(f.k);
+    if(!slot||SR_NOT_STRENGTH.includes(f.t))return;
+    if(!f.t){untyped[slot.id]=(untyped[slot.id]||0)+1;return;}
+    const n=liftNorm(name),cls=atpClassify({name},{[name.toLowerCase()]:it});
+    if(cls.loading.includes('Ballistic')||cls.loading.includes('High-Velocity')||SR_EXPLOSIVE.test(phNorm(name)))return;
+    const eq=[...new Set([...exMulti(it.equipment),atpEquipmentOf({name},it)].filter(Boolean))];
+    /* Taraf: kartın "Taraf" seçimi, eski Movement Pattern alanı ya da türün kendisi. */
+    const lat=it.liftSide==='2'||['Unilateral','Lunges','Step-Up'].includes(it.pattern)?'uni'
+      :slot.id==='knee'&&f.t!=='Squat'?'uni':it.liftSide==='1'||it.pattern==='Bilateral'||f.t==='Squat'?'bi':'';
+    const ovh=it.overhead===true||f.t==='Overhead Carry'||/overhead|bas ustu|\bohp\b|military press|handstand/.test(n)?'yes'
+      :it.overhead===false?'no':'';
+    const lv=DIFFICULTIES.indexOf(it.difficulty)+1;
+    out.push({id:String(it.id),name,n,it,slot:slot.id,k:slot.k,t:f.t,d:f.d,dir:srDirOf(slot,f.t,it.liftSide),
+      lat,latName:cls.laterality==='Unilateral'?'uni':'',ovh,eq,level:lv||null,contra:exContraOf(it),
+      vocab:[...new Set([...srVocab(slot.k,f.t),...(it.movePattern?[it.movePattern]:[]),...(ovh==='yes'?['Push']:[])])]});
+  });
+  /* Kart sırası sonucu değiştirmesin: her şey sabit kimlik sırasından başlar. */
+  out.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  const names={};out.forEach(c=>{names[c.n]=(names[c.n]||0)+1;});
+  out.forEach(c=>{c.unique=names[c.n]===1;});
+  return{list:out,untyped};
+}
+
+/* ---- Geçmiş -------------------------------------------------------------------
+   Takvimdeki S&C seanslarının kuvvet satırları, eskiden yeniye. Her satırın kanıtı:
+     log      set kaydı var → kayıtlı set sayısı yapılmıştır, kalanı "kayıt yok" (yapılmadı değil)
+     rpe      set kaydı yok, sporcu seansa RPE vermiş → programdaki setler, "programa göre"
+     unknown  ikisi de yok → yön programdan okunur, haftalık açık hesabına girmez */
+function srHistory(ath,from,to,cards){
+  const byName={};(cards||[]).forEach(c=>{if(c.unique)byName[c.n]=c;});
+  const out=[];
+  Object.keys((ath&&ath.days)||{}).filter(dk=>/^\d{4}-\d{2}-\d{2}$/.test(dk)&&(!from||dk>=from)&&dk<=to).sort().forEach(date=>{
+    const logs=((ath.liftLog)||[]).filter(e=>e&&e.date===date).flatMap(e=>(e.ex||[]).map(x=>({k:x.k,n:liftNorm(x.n),sets:(x.s||[]).length,used:false})));
+    const rpe=athDayRPEOf(ath,date,['sc'])!=null;
+    ((ath.days[date]||{}).sessions||[]).map((s,si)=>({s,si})).filter(x=>x.s&&!sesKind(x.s))
+      .sort((a,b)=>String(a.s.time||'').localeCompare(String(b.s.time||''))||a.si-b.si)
+      .forEach(({s,si})=>{
+        const rows=[];let any=false,logged=false,untagged=0;
+        (s.blocks||[]).forEach((b,bi)=>{
+          if(!b||b.removed||blkKind(b)==='ball')return;
+          (b.exercises||[]).forEach((x,ei)=>{
+            const name=String((x&&x.name)||'').trim();
+            if(!name||x.removed)return;
+            any=true;
+            const n=liftNorm(name);
+            const hit=logs.find(l=>!l.used&&l.n===n&&l.k===`${si}.${bi}.${ei}`)||logs.find(l=>!l.used&&l.n===n);
+            if(hit){hit.used=true;logged=true;}
+            const ph=exPhase(x);
+            if(x.noPat||srWarmBlock(b.name)||ph==='hazirlik'||srWarmPhase(blkPhaseLbl(ph,b)))return;
+            const card=byName[n];
+            const tag=String(x.pattern||'').trim(),k=tag||(card?card.k:'');
+            if(!k){untagged++;return;}
+            const slot=srSlotOf(k);
+            if(!slot)return;
+            const t=srTypeOf(k,x.plane)||(card&&card.k===k?card.t:'');
+            if(SR_NOT_STRENGTH.includes(t))return;
+            const ss=/^[A-F]$/i.test(String(x.superset||'').trim())?String(x.superset).trim().toUpperCase():'';
+            rows.push({n,name,ss,group:ss&&`${bi}|${ph}|${ss}`,slot:slot.id,k,t,dir:srDirOf(slot,t,x.liftSide||(card&&card.it.liftSide)),planned:srNum(x.sets),hit,row:x});
+          });
+        });
+        const evidence=logged?'log':rpe?'rpe':'unknown';
+        rows.forEach(r=>{
+          const done=evidence==='log'?(r.hit?r.hit.sets:0):evidence==='rpe'?r.planned:0;
+          r.done=done;r.missing=evidence==='rpe'?(r.planned?0:1):Math.max(r.planned?0:1,r.planned-done);
+          if(evidence==='log'&&r.hit)r.missing=Math.max(0,r.planned-done);
+          r.evidence=evidence==='log'&&!r.hit?'unknown':evidence;
+          delete r.hit;
+        });
+        out.push({date,si,name:s.name||'',evidence,rows,untagged,empty:!any});
+      });
+  });
+  return out;
+}
+
+/* ---- Güvenlik kapısı -----------------------------------------------------------
+   Koçun tabloya yazdığı paterni açan kural (diCoachOpenSet) burada geçerli DEĞİL: öneri kendi
+   kendine kapı açamaz. Kapı neden kapandığını hep söyler; koç hareketi elle yine yazabilir. */
+const srChestText=s=>/gog(us|s)|chest|kalp|kalb/.test(phNorm(s));
+/* Göğüs bildirimi. Bugünün anketi; yoksa dünkü; bugünkü varken dünkü yalnız "Fazla" ise sürer.
+   `names`: göğüsten başka hangi gövde bölgeleri işaretli (kaburga, karın) ve şiddetleri. */
+function srChest(ath,ref){
+  const{today:t,yesterday:y}=painCheckinsFor(ath,ref);
+  for(const[w,carry]of[[t,false],[y,!!t]]){
+    if(!w)continue;
+    const map=(w.painMap&&typeof w.painMap==='object'?w.painMap:parsePainMap(w.areaOfPain))||{};
+    const chest=Object.keys(map).filter(r=>srChestText(r)&&(!carry||painCarries(Number(map[r])||0)));
+    const text=!carry&&srChestText(painFreeText(w.areaOfPain));
+    const trunk=Object.keys(map).filter(r=>!srChestText(r)&&(painTagsFromMap({[r]:1})||{}).trunk);
+    /* Etiket "gövde" diyor ama hangi bölge olduğu yazmıyor: göğüs olmadığı söylenemez. */
+    const unclear=!carry&&!chest.length&&!text&&!trunk.length&&w.pain&&typeof w.pain==='object'&&w.pain.trunk!=null;
+    if(chest.length||text||unclear)return{date:w.date,unclear:!!unclear,other:Math.max(-1,...trunk.map(r=>Number(map[r])||0))};
+  }
+  return null;
+}
+/* Yetkili personelin değerlendirme notu: `ath.chestReview={result:'muscular',date,until}`. Bitiş
+   tarihi yazılmamışsa yalnız değerlendirildiği gün geçerlidir. */
+const srChestCleared=(ath,ref)=>{const r=ath&&ath.chestReview;
+  return!!(r&&r.result==='muscular'&&r.date&&r.date<=ref&&ref<=(r.until||r.date));};
+
+function srGate(ath,ref,bundle){
+  const g={stop:null,closed:{},regions:new Set(),notes:[],restrictions:diRestrictions(bundle,null)};
+  const close=(vocab,why)=>vocab.forEach(p=>{(g.closed[p]=g.closed[p]||[]).push(why);});
+  const chest=srChest(ath,ref),cleared=chest&&srChestCleared(ath,ref);
+  if(chest&&!cleared)g.stop={code:chest.unclear?'chest_unclear':'chest',date:chest.date};
+  if(cleared){close(['Push'],{code:'chest_muscular',date:chest.date});g.regions.add('trunk');}
+  ((bundle&&bundle.pain&&bundle.pain.regions)||[]).forEach(r=>{
+    g.regions.add(r.region);
+    /* Göğüs değerlendirildiyse gövdenin geri kalanını yalnız kendi bildirimi kapatır. */
+    let sev=r.severity_0_5,grade=r.severity_0_3;   // eşik 0-5'ten, ekrandaki sözcük anketin 0-3'ünden
+    if(cleared&&r.region==='trunk'&&!r.standing){if(chest.other<0)return;grade=chest.other;sev=diPain5(grade);}
+    if(r.standing)close(r.loads_patterns,{code:'standing',region:r.region});
+    else if(!sev)close(r.loads_patterns,{code:'pain_ungraded',region:r.region});
+    else if(sev>=DI_PAIN_BLOCK)close(r.loads_patterns,{code:'pain',region:r.region,sev,grade});
+    else g.notes.push({code:'pain_mild',region:r.region,sev,grade,vocab:r.loads_patterns});
+  });
+  /* Aktif sakatlık: kısıt yazılmışsa sözcükleri taranır (aşağıda, kart kart). Yazılmamışsa bilinmiyordur:
+     bölgenin yüklendiği paternler kapanır; bölge de yoksa hiçbir şey uygun sayılamaz. */
+  ((bundle&&bundle.injury&&bundle.injury.active)||[]).forEach(i=>{
+    if(i.rtp_stage&&['Full training','Competition'].includes(i.rtp_stage[1]))return;
+    const where=String(i.region||'').trim();
+    const tags=Object.keys(painTagsFromMap({[where]:1})||{});
+    tags.forEach(t=>g.regions.add(t));
+    if(String(i.restrictions||'').trim())return;
+    if(!where)g.stop=g.stop||{code:'injury_unknown'};
+    else if(tags.length)tags.forEach(t=>close((PAIN_RULES[t]||{}).hit||[],{code:'injury',where}));
+    else g.notes.push({code:'injury_unmapped',where});
+  });
+  return g;
+}
+
+/* ---- Atletik Profil: öncelik ve kısıtlar ---- */
+/* Kuvvet seansını ilgilendirmeyen kısıtlar; gerisi ya uygulanır ya da "siz bakın" diye listelenir. */
+const SR_CON_OTHER=['no_max_sprint','submax_sprint','limited_accel','no_jumping','no_high_impact_jump','limited_jumping',
+  'low_impact_only','limit_high_impact','no_contact','limited_contact'];
+const SR_CON_APPLIED=['no_overhead','no_barbell','no_machine','no_cable','no_heavy_load','no_bilateral_load','no_unilateral_load',
+  'prefer_unilateral','prefer_dumbbell'];
+function srProfile(ath){
+  const p=atpRead(ath),hard=new Set(p.constraints.hard.map(c=>c.id)),soft=new Set(p.constraints.soft.map(c=>c.id));
+  const high=id=>(p.qualities[id]||{}).priority==='high';
+  return{hard,uni:high('unilateral_strength')||soft.has('prefer_unilateral'),dumbbell:soft.has('prefer_dumbbell'),
+    slotHigh:s=>!!s.pri&&high(s.pri),
+    manual:[...p.constraints.hard,...p.constraints.soft].filter(c=>!SR_CON_OTHER.includes(c.id)&&!SR_CON_APPLIED.includes(c.id))
+      .map(c=>({code:'manual',con:c,text:String(c.note||c.value||'').trim()}))};
+}
+
+/* Kart ekipmanının salon envanterindeki karşılığı (580 → DI_EQUIPMENT). */
+const SR_KIT={'Barbell':'barbell','Trap Bar':'trapbar','Dumbbell':'dumbbell','Cable':'cable','Machine':'machine','Band':'bands',
+  'Mini Band':'bands','Sled':'sled','Medicine Ball':'medball','Box':'plyobox'};
+/* Bir kart bugün önerilebilir mi: {out} çıkar (nedeniyle), {review} bilgi eksik olduğu için
+   önerilmez ama "incelemeye ayrıldı"ya düşer, {notes} önerilir ve not taşır. */
+function srScreen(c,cx){
+  const{gate,prof,kit,tier,draft}=cx,notes=[];
+  if(draft.has(c.n))return{out:{code:'in_draft'}};
+  const shut=c.vocab.map(v=>gate.closed[v]).find(Boolean);
+  if(shut)return{out:shut[0]};
+  const region=c.contra.find(r=>gate.regions.has(r));
+  if(region)return{out:{code:'contra',region}};
+  const hit=gate.restrictions.find(r=>diRestrictionHits(c.name,r).length);
+  if(hit)return{out:{code:'injury_text',text:hit.metin}};
+  const H=id=>prof.hard.has(id);
+  if(H('no_overhead')){
+    if(c.ovh==='yes')return{out:{code:'con',id:'no_overhead'}};
+    if(!c.ovh)return{review:{code:'no_mark',id:'no_overhead'}};
+  }
+  for(const[id,eq]of[['no_barbell','Barbell'],['no_machine','Machine'],['no_cable','Cable']])if(H(id)){
+    if(c.eq.includes(eq))return{out:{code:'con',id}};
+    if(!c.eq.length)return{review:{code:'no_mark',id}};
+  }
+  /* Taraf yasağı yüklenen kaldırışlar içindir; core'da taraf bilgisi aranmaz. */
+  if(c.slot!=='core')for(const[id,side]of[['no_unilateral_load','uni'],['no_bilateral_load','bi']])if(H(id)){
+    const lat=c.lat||c.latName;
+    if(lat===side)return{out:{code:'con',id}};
+    if(!lat)return{review:{code:'no_mark',id}};
+  }
+  /* Salon envanteri boşsa ekipman sınırı yoktur. Envanterin tanımadığı bir alet (kettlebell, TRX)
+     listede yazmıyorsa çıkarılmaz, not düşülür. */
+  if(kit.length)for(const e of c.eq){
+    if(e==='Bodyweight'||kit.some(r=>r.id===SR_KIT[e]||liftNorm(r.label).includes(liftNorm(e))))continue;
+    if(SR_KIT[e])return{out:{code:'kit',eq:e}};
+    notes.push({code:'kit_unlisted',eq:e});
+  }
+  if(tier&&c.level>tier)return{out:{code:'level',level:c.level,tier}};
+  gate.notes.filter(x=>x.code==='pain_mild'&&c.vocab.some(v=>x.vocab.includes(v))).forEach(x=>notes.push({code:'pain_mild',region:x.region,sev:x.sev,grade:x.grade}));
+  if(!c.eq.length)notes.push({code:'no_equipment'});
+  if(!c.level)notes.push({code:'no_level'});
+  return{notes};
+}
+
+/* Adı tek olan kart geçmişte adıyla bulunur; aynı adlı iki kart varsa kategori ve tür de tutmalı. */
+const srSame=(c,r)=>r.n===c.n&&(c.unique||(r.k===c.k&&r.t===c.t));
+
+/* Hareketin yapıldığı günün ertesinde, o gün olmayan ve bu hareketin yüklediği bir bölgede ağrı yazılmış
+   mı? Neden-sonuç iddiası değildir; eşit adaylar arasında yazılmamış olan öne geçer. */
+function srPainAfter(ath,c,dates){
+  const on=d=>{const ws=((ath.wellness)||[]).filter(w=>w&&w.date===d),w=ws[ws.length-1];
+    return w?{...(painTagsFromMap(w.painMap&&typeof w.painMap==='object'?w.painMap:null)||{}),...(w.pain&&typeof w.pain==='object'?w.pain:{})}:null;};
+  for(const d of dates){
+    const next=on(srShift(d,1));if(!next)continue;
+    const same=on(d)||{};
+    const region=Object.keys(next).sort().find(t=>Number(next[t])>0&&!(Number(same[t])>0)&&((PAIN_RULES[t]||{}).hit||[]).some(v=>c.vocab.includes(v)));
+    if(region)return{date:srShift(d,1),region};
+  }
+  return null;
+}
+
+/* ---- Doz -----------------------------------------------------------------------
+   Sporcunun bu hareketteki son dozu; yoksa takımın penceredeki en sık dozu (kilosuz: başkasının kilosu
+   bu sporcunun değildir); o da yoksa boş. Sınırı aşan doz kırpılmaz, sığmadığı söylenir. */
+const SR_DOSE=['sets','reps','duration','load','tempo','rest','rpe'];
+const srDoseOf=row=>{const o={};SR_DOSE.forEach(k=>{o[k]=String((row&&row[k])||'').trim();});return o;};
+function srDose(c,cx){
+  let d=null;
+  const mine=[...cx.hist].reverse().map(s=>({s,r:s.rows.find(r=>srSame(c,r)&&(r.planned||String(r.row.reps||r.row.duration||'').trim()))})).find(x=>x.r);
+  if(mine)d={...srDoseOf(mine.r.row),src:'own',date:mine.s.date,liftSide:mine.r.row.liftSide||'',liftImpl:mine.r.row.liftImpl||''};
+  else{
+    const by={};
+    cx.mates().forEach(s=>s.rows.forEach(r=>{
+      if(!srSame(c,r)||!r.planned)return;
+      const v=srDoseOf(r.row),key=[v.sets,v.reps,v.duration].join('|');
+      const e=by[key]||(by[key]={key,n:0,date:'',v});
+      e.n++;if(s.date>e.date||(s.date===e.date&&JSON.stringify(v)<JSON.stringify(e.v))){e.date=s.date;e.v=v;}
+    }));
+    const top=Object.values(by).sort((a,b)=>b.n-a.n||(a.date<b.date?1:a.date>b.date?-1:0)||(a.key<b.key?-1:1))[0];
+    if(top)d={...top.v,load:'',src:'team',date:top.date,n:top.n};
+  }
+  if(!d)return{src:'none',issues:[]};
+  const issues=[],cap=diTierCaps(cx.tier),sets=srMaxSets(d.sets);
+  if(cap&&sets>cap.max_sets)issues.push({code:'over_tier',cap:cap.max_sets,sets});
+  if(cx.prof.hard.has('no_heavy_load')&&atpClassify({name:c.name,pattern:c.k,plane:c.t,...d},{[c.name.toLowerCase()]:c.it}).loading.includes('Heavy Loading'))
+    issues.push({code:'heavy'});
+  const t=cx.week(c.slot,c.dir);
+  if(t&&t.max&&sets+t.done+t.draft+t.later>t.max)issues.push({code:'over_max',max:t.max,sets});
+  return{...d,issues};
+}
+
+/* Önerinin tabloya yazılacak satırı. Sınırı aşan set, yasağa uymayan ağır doz BOŞ yazılır: koç girer. */
+function srRowOf(c,dose){
+  const has=code=>dose.issues.some(i=>i.code===code),heavy=has('heavy'),over=has('over_tier')||has('over_max');
+  const o={id:mvCat(c.k).id,exercise:c.name,type:[c.t],direction:c.d?[c.d]:[],superset:'',
+    link:safeURL(c.it.videoUrl)||'',image:exPicture(c.it)||videoThumb(c.it.videoData||c.it.videoUrl)||''};
+  SR_DOSE.forEach(k=>{o[k]=(heavy&&k!=='tempo'&&k!=='rest')||(over&&k==='sets')?'':dose[k]||'';});
+  if(dose.liftSide)o.liftSide=dose.liftSide;
+  if(dose.liftImpl)o.liftImpl=dose.liftImpl;
+  return o;
+}
+
+/* ---- Egzersiz ---- */
+function srPick(slot,dir,cx,only){
+  const inDir=cx.cards.filter(c=>c.slot===slot.id&&c.dir===dir.id&&(!only||c.t===only));
+  const ok=[],out=[],review=[];
+  inDir.forEach(c=>{const r=srScreen(c,cx);
+    if(r.out)out.push({c,why:r.out});else if(r.review)review.push({name:c.name,why:r.review});else ok.push({c,notes:r.notes});});
+  const from=srShift(cx.date,-SR_CFG.window);
+  /* Bu yönün pencere içindeki son seansı: blok devamlılığı oradan okunur. */
+  const last=[...cx.hist].reverse().find(s=>s.rows.some(r=>r.slot===slot.id&&r.dir===dir.id));
+  const list=ok.map(({c,notes})=>{
+    const days=[...new Set(cx.hist.filter(s=>s.rows.some(r=>srSame(c,r))).map(s=>s.date))];
+    const recent=days.filter(d=>d>=from);
+    const cont=!!(last&&last.date>=from&&recent.length<SR_CFG.repeat&&last.rows.some(r=>r.slot===slot.id&&r.dir===dir.id&&srSame(c,r)));
+    return{c,notes,times:recent.length,last:days[days.length-1]||'',cont,after:srPainAfter(cx.ath,c,recent)};
+  });
+  const rank=x=>[cx.prof.uni&&x.c.lat!=='uni'?1:0,cx.prof.dumbbell&&!x.c.eq.includes('Dumbbell')?1:0,x.cont?0:1,x.after?1:0,x.last?0:1,x.last,x.c.id];
+  list.sort((a,b)=>{const p=rank(a),q=rank(b);for(let i=0;i<p.length;i++)if(p[i]!==q[i])return p[i]<q[i]?-1:1;return 0;});
+  const picks=[];
+  list.forEach(x=>{
+    if(picks.length>SR_CFG.alternatives||picks.some(p=>p.n===x.c.n))return;
+    const why=cx.prof.uni&&x.c.lat==='uni'?{code:'pri_uni'}:x.cont?{code:'continue',times:x.times,of:SR_CFG.repeat,date:x.last}
+      :x.last?{code:'known',date:x.last}:{code:'new'};
+    if(x.after)x.notes.push({code:'pain_after',region:x.after.region,date:x.after.date});
+    const dose=srDose(x.c,cx);
+    picks.push({id:x.c.id,name:x.c.name,n:x.c.n,k:x.c.k,type:x.c.t,dir:x.c.dir,why,notes:x.notes,dose,row:srRowOf(x.c,dose)});
+  });
+  return{picks,out,review,total:inDir.length};
+}
+
+/* ---- Yön -------------------------------------------------------------------------
+   Sıra: koç önceliği (tek taraflı) → haftalık açık oranı (yalnız hedef varsa) → son kuvvet seansında
+   yapılmayan → en uzun süredir yapılmayan → sabit sıra. Belirleyen ölçüt `why` ile söylenir. */
+function srDirs(slot,cx){
+  const seen=d=>[...cx.hist].reverse().find(s=>s.rows.some(r=>r.slot===slot.id&&r.dir===d.id));
+  const last=cx.last;
+  const anySeen=slot.dirs.some(seen);
+  const xs=slot.dirs.map((d,i)=>{
+    const s=seen(d),w=cx.week(slot.id,d.id);
+    return{d,i,seen:s||null,inLast:!!(last&&last.rows.some(r=>r.slot===slot.id&&r.dir===d.id)),
+      week:w,full:!!(w&&w.full),pri:slot.id==='knee'&&cx.prof.uni?(d.id==='uni'?0:1):0};
+  });
+  const open=xs.filter(x=>!x.full);
+  const useGap=open.length>0&&open.every(x=>x.week&&x.week.gap!=null);
+  const never=slot.knownFirst&&anySeen?'9999':'';
+  const keys=[['pri',x=>x.pri],['gap',x=>useGap?-x.week.gap/x.week.target:0],['last',x=>x.inLast?1:0],['longest',x=>x.seen?x.seen.date:never],['order',x=>x.i]];
+  const cmp=(a,b)=>{for(const[,f]of keys){const p=f(a),q=f(b);if(p!==q)return p<q?-1:1;}return 0;};
+  open.sort(cmp);
+  return{open,full:xs.filter(x=>x.full),
+    /* `x` neden `y`'den önce: ayrıldıkları ilk ölçüt. */
+    why:(x,y)=>{
+      if(!anySeen&&!x.pri&&!(y&&y.pri))return{code:'no_history'};
+      if(!y)return{code:'only'};
+      const k=keys.find(([,f])=>f(x)!==f(y))[0];
+      if(k==='pri')return{code:'pri_uni'};
+      if(k==='gap')return{code:'gap',gap:x.week.gap,target:x.week.target};
+      if(k==='last')return{code:'last',date:last.date,evidence:last.evidence,dir:y.d.id};
+      if(k==='longest')return x.seen?{code:'longest',date:x.seen.date}:{code:'never',dir:y.d.id,date:y.seen.date};
+      return{code:'order'};
+    }};
+}
+
+/* ---- Tabloya ekleme ve geri alma ------------------------------------------------
+   Taslağın ({patterns,phases}) yeni hâlini döndürürler; null = yapılacak bir şey yok. Aynı öneri iki
+   kez girmez, dolu paterne ikinci satır açılmaz, başka satıra dokunulmaz. */
+const srWarmIds=phases=>new Set(diMovePhases(phases).filter(p=>p.preset==='prep'||(!p.preset&&srWarmPhase(p.name))).map(p=>p.id));
+/* Kuvvet satırının gireceği faz: hazır "Ana Bölüm"; yoksa adı kuvvet diyen, yoksa ısınma ve soğuma
+   olmayan ilk faz. Faz hiç açılmamışsa tablo tek bölümdür. Yalnız ısınma / soğuma varsa Ana Bölüm açılır. */
+const srCoolPhase=nm=>/soguma|cool|tamamlayici|complement|finish/.test(phNorm(nm));
+function srMainPhase(raw){
+  const phases=diMovePhases(raw);
+  if(!phases.length)return{id:'',phases};
+  const work=phases.filter(p=>p.preset?p.preset==='main':!srWarmPhase(p.name)&&!srCoolPhase(p.name));
+  const hit=work.find(p=>p.preset==='main')||work.find(p=>/kuvvet|strength/.test(phNorm(p.name)))||work[0];
+  if(hit)return{id:hit.id,phases};
+  if(phases.length>=6)return{id:'',phases};
+  const np={id:'ph_main',name:'',preset:'main'},i=phases.findIndex(p=>p.preset==='cool');
+  while(phases.some(p=>p.id===np.id))np.id+='_';
+  return{id:np.id,phases:i<0?[...phases,np]:[...phases.slice(0,i),np,...phases.slice(i)]};
+}
+/* Satırın koçun değiştirebileceği hâli; eklendiği andakiyle karşılaştırılır. */
+const srRowSig=r=>[r.exercise,...SR_DOSE.map(k=>r[k]),r.superset,r.note,r.alt&&r.alt.name,r.liftSide,r.liftImpl].map(v=>String(v||'').trim()).join('|').slice(0,900);
+function srPut(instr,pick){
+  const list=diMovePatterns(instr&&instr.patterns),warm=srWarmIds(instr&&instr.phases),row=pick.row;
+  if(list.some(r=>r.rec&&r.rec.id===pick.rec))return null;
+  const named=r=>!!String(r.exercise||'').trim();
+  const mine=list.filter(r=>r.id===row.id&&!warm.has(r.phase));
+  const blank=mine.find(r=>!named(r)&&(!(r.type||[])[0]||r.type[0]===row.type[0]));
+  if(!blank&&mine.some(named))return null;
+  const seal=(r,put)=>{const c=diMovePatterns([r])[0];return{...c,rec:{id:pick.rec,card:pick.id,was:srRowSig(c),...(put?{put}:{})}};};
+  if(blank){
+    /* Koçun açtığı boş satır yerinde dolar. Dozdan bir kutuyu bile yazmışsa doz onundur, karıştırılmaz. */
+    const own=SR_DOSE.some(k=>String(blank[k]||'').trim());
+    const put=Object.keys(row).filter(k=>k!=='id'&&!(own&&(SR_DOSE.includes(k)||k==='liftSide'||k==='liftImpl'))
+      &&!String(blank[k]||'').trim()&&String(row[k]||'').trim());
+    const next={...blank};put.forEach(k=>{next[k]=row[k];});
+    return{patterns:diMovePatterns(list.map(r=>r===blank?seal(next,put):r)),phases:diMovePhases(instr&&instr.phases)};
+  }
+  const ph=srMainPhase(instr&&instr.phases);
+  return{patterns:diMovePatterns([...list,seal({...row,phase:ph.id})]),phases:ph.phases};
+}
+function srTake(instr,recId){
+  const list=diMovePatterns(instr&&instr.patterns),r=list.find(x=>x.rec&&x.rec.id===recId);
+  if(!r)return null;
+  let next=list.filter(x=>x!==r);
+  if(r.rec.put){
+    const{rec,...back}=r;
+    rec.put.forEach(k=>{if(k in back)back[k]=Array.isArray(back[k])?[]:'';});
+    next=list.map(x=>x===r?back:x);
+  }
+  return{patterns:diMovePatterns(next),phases:diMovePhases(instr&&instr.phases)};
+}
+/* Tablodaki öneriden gelmiş satırlar; `changed`: koç eklendikten sonra elle değiştirdi. */
+const srAdded=patterns=>diMovePatterns(patterns).filter(r=>r.rec).map(r=>({id:r.rec.id,card:r.rec.card,name:r.exercise.trim(),
+  slot:(srSlotOf((diMoveRow(r.id)||{}).k)||{}).id||'',row:r,changed:srRowSig(r)!==r.rec.was}));
+/* O satırlar BUGÜNKÜ bilgiyle yeniden kapıdan geçer: {öneri kimliği:{why,survey}}. `why` doluysa hareket
+   artık önerilmezdi (yeni ağrı, yeni kısıt); satır silinmez, işaret alır. Koçun yerine başka hareket
+   yazdığı satır onundur, denetlenmez. */
+function strengthRecheck({ath,date,patterns,cards,setup,bundle}){
+  const rows=srAdded(patterns),out={};
+  if(!rows.length)return out;
+  const gate=srGate(ath,date,bundle),list=srCards(cards).list;
+  const cx={gate,prof:srProfile(ath),kit:eqAvailable(setup),tier:(bundle&&bundle.tier&&bundle.tier.gecerli)||null,draft:new Set()};
+  const survey=!painCheckinsFor(ath,date).today;
+  rows.forEach(r=>{
+    const same=r.row.rec.was.split('|')[0]===r.name;
+    if(!same)return;
+    const c=list.find(x=>x.id===r.card),s=c&&!gate.stop?srScreen(c,cx):null;
+    out[r.id]={why:gate.stop||(s&&(s.out||s.review))||null,survey};
+  });
+  return out;
+}
+
+/* ---- Seans uygun mu ---- */
+function srSession(session){
+  const s=session||{};
+  if(s.kind&&s.kind!=='sc')return'hidden';
+  const f=s.focus||[];
+  if(f.includes('Strength'))return'ok';
+  return!f.length&&/kuvvet|strength/.test(phNorm(s.name))?'focus':'hidden';
+}
+
+/* THE LIST. Girdi: ath, date, session {kind,focus,name}, patterns/phases (taslak tablo), cards (kütüphane
+   kartları), setup (salon), bundle (diBundle), mates (takım arkadaşları), targets (isteğe bağlı:
+   {'push|v':{sets,max}}; bugün ekranı yok, boş gelir). */
+function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,mates,targets}){
+  const status=srSession(session);
+  if(status!=='ok')return{version:SR_VERSION,status,slots:[],notes:[]};
+  const gate=srGate(ath,date,bundle),notes=[];
+  if(!painCheckinsFor(ath,date).today)notes.push({code:'no_survey'});
+  if(gate.stop)return{version:SR_VERSION,status:'stopped',stop:gate.stop,slots:[],notes};
+
+  const lib=srCards(cards),prof=srProfile(ath),tier=(bundle&&bundle.tier&&bundle.tier.gecerli)||null;
+  const hist=srHistory(ath,null,srShift(date,-1),lib.list);
+  const monday=fmt(sow(parseD(date))),sunday=srShift(monday,6);
+  const later=date<sunday?srHistory(ath,srShift(date,1),sunday,lib.list):[];
+
+  /* Taslak: ısınma fazı sayılmaz. Egzersizi yazılmış satır paterni doldurur; yalnız kategorisi (ve
+     türü) seçilmiş boş satır, koçun o paterni o yönde istediğini söyler. */
+  const warm=srWarmIds(phases),table=diMovePatterns(patterns);
+  const draft=new Set(table.map(r=>liftNorm(r.exercise)).filter(Boolean));
+  const rows=table.filter(r=>!warm.has(r.phase)).map(r=>{
+    const k=(diMoveRow(r.id)||{}).k||'',slot=srSlotOf(k),t=(r.type&&r.type[0])||'';
+    return{slot:slot&&slot.id,phase:r.phase,t,dir:srDirOf(slot,t,r.liftSide),name:String(r.exercise||'').trim(),sets:srNum(r.sets)};
+  }).filter(r=>r.slot);
+
+  const sum=(ss,slot,dir,f)=>ss.flatMap(s=>s.rows).filter(r=>r.slot===slot&&r.dir===dir).reduce((n,r)=>n+f(r),0);
+  const thisWeek=hist.filter(s=>s.date>=monday);
+  const week=(slot,dir)=>{
+    const t=(targets||{})[slot+'|'+dir];
+    if(!t||!(t.sets>0))return null;
+    const done=sum(thisWeek,slot,dir,r=>r.done),missing=sum(thisWeek,slot,dir,r=>r.missing);
+    const w={target:t.sets,max:t.max||null,done,missing,later:sum(later,slot,dir,r=>r.planned),
+      draft:rows.filter(r=>r.slot===slot&&r.dir===dir&&r.name).reduce((n,r)=>n+r.sets,0)};
+    const left=w.target-w.done-w.draft-w.later;
+    /* Kaydı olmayan set varken açık yazılmaz; hedef bilinen setlerle dolduysa yine doludur. */
+    return{...w,full:left<=0,gap:left<=0?0:missing?null:left};
+  };
+  /* Süperset harfi: son programda bu patern başka bir ana paternle eşleştiyse aynı harf. Harf o seansta
+     iki ayrı gruptaysa ya da taslakta başka bir işe ait bir satırdaysa kullanılmaz. */
+  const superset=(slotId,phase)=>{
+    const last=(cx.last&&cx.last.rows)||[],mine=last.find(r=>r.slot===slotId&&r.ss);
+    if(!mine||last.some(r=>r.ss===mine.ss&&r.group!==mine.group))return null;
+    const mates=[...new Set(last.filter(r=>r.group===mine.group&&r.slot!==slotId).map(r=>r.slot))];
+    if(!mates.length||table.some(r=>r.superset===mine.ss&&r.phase===phase
+      &&!mates.includes((srSlotOf((diMoveRow(r.id)||{}).k)||{}).id)))return null;
+    return{letter:mine.ss,with:mates};
+  };
+  let mateHist=null;
+  const cx={ath,date,cards:lib.list,hist,gate,prof,tier,draft,week,kit:eqAvailable(setup),
+    last:[...hist].reverse().find(s=>s.rows.some(r=>r.slot!=='core'))||null,
+    mates:()=>mateHist||(mateHist=(mates||[]).filter(a=>a&&a.id!==ath.id)
+      .flatMap(a=>srHistory(a,srShift(date,-SR_CFG.window),srShift(date,-1),lib.list)))};
+
+  const slots=SR_SLOTS.map((slot,i)=>({slot,i,high:prof.slotHigh(slot)})).sort((a,b)=>(b.high-a.high)||a.i-b.i).map(({slot,high})=>{
+    const mine=rows.filter(r=>r.slot===slot.id),blank=mine.find(r=>!r.name),filled=mine.filter(r=>r.name);
+    const o={id:slot.id,k:slot.k,high,untyped:lib.untyped[slot.id]||0,skipped:[],review:[],picks:[]};
+    if(filled.length&&!blank)return{...o,state:'filled',names:filled.map(r=>r.name)};
+    const D=srDirs(slot,cx);
+    let order=D.open;
+    if(blank&&blank.dir){
+      order=[...D.open,...D.full].filter(x=>x.d.id===blank.dir);
+    }else D.full.forEach(x=>o.skipped.push({dir:x.d.id,why:{code:'target_full',done:x.week.done,draft:x.week.draft,later:x.week.later,target:x.week.target}}));
+    for(let j=0;j<order.length;j++){
+      const x=order[j],r=srPick(slot,x.d,cx,blank&&blank.dir?blank.t:'');
+      r.review.forEach(v=>o.review.push(v));
+      if(r.picks.length){
+        const ss=superset(slot.id,blank?blank.phase:srMainPhase(phases).id);
+        return{...o,state:'pick',dir:x.d.id,week:x.week,superset:ss,
+          why:blank&&blank.dir?{code:'draft_dir'}:D.why(x,order[j+1]||null),
+          picks:r.picks.map(p=>({...p,rec:`${slot.id}:${p.id}`,row:{...p.row,superset:ss?ss.letter:''}}))};
+      }
+      /* Neden çıkmadı: en sık neden, eşitlikte adına göre. */
+      const by={};r.out.forEach(v=>{const key=JSON.stringify(v.why);(by[key]=by[key]||{why:v.why,n:0}).n++;});
+      const top=Object.keys(by).sort((a,b)=>by[b].n-by[a].n||(a<b?-1:1)).map(k=>by[k])[0];
+      const shut=x.d.types.map(t=>srVocab(slot.k,t).map(v=>gate.closed[v]).find(Boolean));
+      o.skipped.push({dir:x.d.id,why:shut.every(Boolean)?shut[0][0]:!r.total?{code:'no_card'}:top?top.why:{code:'only_review',n:r.review.length}});
+    }
+    return{...o,state:order.length||blank?'none':'full'};
+  });
+
+  if(!tier)notes.push({code:'no_tier'});
+  if(!Object.keys(targets||{}).length)notes.push({code:'no_targets'});
+  gate.notes.filter(n=>n.code==='injury_unmapped').forEach(n=>notes.push(n));
+  gate.restrictions.forEach(r=>notes.push({code:'injury_words',text:r.metin}));
+  prof.manual.forEach(n=>notes.push(n));
+  const untagged=hist.filter(s=>s.date>=srShift(date,-SR_CFG.window)).reduce((n,s)=>n+s.untagged,0);
+  if(untagged)notes.push({code:'untagged',n:untagged});
+  return{version:SR_VERSION,status:'ok',last:cx.last&&{date:cx.last.date,evidence:cx.last.evidence},slots,notes};
+}
+/* ---- Önerilen Egzersizler: ekran (605'in kodlarının yazısı ve pencere listesi) --------------
+   "Ekle" ve "Geri al" yalnız antrenman tablosunu değiştirir (630 → recAct); takvime koçun onayı yazar. */
+const srDirName=(slotId,dirId)=>{const s=SR_SLOTS.find(x=>x.id===slotId),d=s&&s.dirs.find(x=>x.id===dirId);return d?L(d.label[0],d.label[1]):'';};
+const srRegion=t=>ctLabelIn(t,REPORT_LANG==='tr');
+const srConName=id=>{const d=atpConDef(id);return d?atpT(d.en):id;};
+/* Bir kodun cümlesi. `slotId` yön adını hangi paternin sözlüğünden okuyacağını söyler. */
+function srSay(w,slotId){
+  if(!w)return'';
+  const day=w.date?ldDay(w.date):'',dir=w.dir?srDirName(slotId,w.dir).toLocaleLowerCase(REPORT_LANG==='tr'?'tr':'en'):'';
+  switch(w.code){
+    /* yön */
+    case'last':return w.evidence==='unknown'
+      ?L(`Son kuvvet seansında (${day}) ${dir} yazılıydı; yapıldığına dair kayıt yok`,`The last strength session (${day}) had ${dir} written; there is no record it was done`)
+      :L(`Son kuvvet seansında (${day}) ${dir} yapıldı`,`The last strength session (${day}) was ${dir}`);
+    case'longest':return L(`En uzun süredir yapılmayan: son ${day}`,`Longest since it was trained: ${day}`);
+    case'never':return L(`Kaydı yok; ${dir} en son ${day}`,`No record of it; ${dir} was last done ${day}`);
+    case'gap':return L(`Haftalık hedefte ${w.gap} set açık (${w.target} set)`,`${w.gap} of ${w.target} weekly target sets open`);
+    case'only':return L('Bugün açık olan tek yön','The only direction open today');
+    case'order':return L('İki yön eşit; sabit sıra','Both directions are level; fixed order');
+    case'no_history':return L('Geçmiş kaydı yok; sabit sıra','No history; fixed order');
+    case'draft_dir':return L('Yönü tabloda siz seçtiniz','You picked the direction in the table');
+    /* egzersiz */
+    case'pri_uni':return L('Tek taraflı kuvvet öncelikli','Unilateral strength is a priority');
+    case'continue':return L(`Bu yöndeki son hareket, 28 günde ${w.times} kez`,`The last exercise in this direction, ${w.times}× in 28 days`);
+    case'known':return L(`Daha önce yaptı, en son ${day}`,`Done before, last ${day}`);
+    case'new':return L('Sporcuda kaydı yok','No record for this athlete');
+    /* kapı */
+    case'chest':return L(`Göğüs ağrısı bildirimi var (${day}). Sağlık değerlendirmesi yapılmadan öneri verilmez.`,`Chest pain was reported (${day}). No suggestions until it has been medically assessed.`);
+    case'chest_unclear':return L(`Gövde ağrısı bildirimi var (${day}), bölgesi yazmıyor; göğüs olabilir. Sağlık değerlendirmesi yapılmadan öneri verilmez.`,`Trunk pain was reported (${day}) without its region; it may be the chest. No suggestions until it has been medically assessed.`);
+    case'injury_unknown':return L('Aktif sakatlık kaydında bölge ve kısıt yazmıyor. Doldurulmadan öneri verilmez.','An active injury record has neither region nor restriction. No suggestions until it is filled in.');
+    case'chest_muscular':return L('Göğüs ağrısı kas kaynaklı olarak değerlendirildi; itiş kapalı','Chest pain assessed as muscular; pushing is closed');
+    case'standing':return L(`${srRegion(w.region)}: kalıcı kısıt etiketi`,`${srRegion(w.region)}: standing restriction`);
+    case'pain':return L(`${srRegion(w.region)} ağrısı: ${painSevWord(w.grade).toLocaleLowerCase('tr')}`,`${srRegion(w.region)} pain: ${painSevWord(w.grade).toLowerCase()}`);
+    case'pain_ungraded':return L(`${srRegion(w.region)} ağrısı bildirildi, şiddeti yazmıyor`,`${srRegion(w.region)} pain reported without a grade`);
+    case'pain_mild':return L(`${srRegion(w.region)} ağrısı: hafif`,`${srRegion(w.region)} pain: mild`);
+    case'injury':return L(`Aktif sakatlık: ${w.where}, kısıtı yazılmamış`,`Active injury: ${w.where}, no restriction written`);
+    case'injury_text':return L(`Sakatlık kaydındaki kısıt: ${w.text}`,`Restriction on the injury record: ${w.text}`);
+    case'contra':return L(`Kartta kontrendike: ${srRegion(w.region)}`,`Contraindicated on the card: ${srRegion(w.region)}`);
+    case'con':return L(`Profil kısıtı: ${srConName(w.id)}`,`Profile constraint: ${srConName(w.id)}`);
+    case'no_mark':return w.id==='no_overhead'?L('baş üstü olup olmadığı kartta yazmıyor','the card does not say whether it is overhead')
+      :w.id==='no_unilateral_load'||w.id==='no_bilateral_load'?L('tek mi çift taraflı mı kartta yazmıyor','the card does not say whether it is one- or two-sided')
+      :L('ekipmanı kartta yazmıyor','the card does not name its equipment');
+    case'kit':return L(`Salonda yok: ${exLabel(w.eq)}`,`Not in the gym: ${w.eq}`);
+    case'level':return L(`Zorluk ${w.level}, sporcunun kademesi ${w.tier}`,`Difficulty ${w.level}, athlete's tier ${w.tier}`);
+    case'moved':return L('Liste değişti, eklenmedi. Güncel listeden seçin.','The list has changed; nothing was added. Pick from the current list.');
+    case'in_draft':return L('Zaten tabloda','Already in the table');
+    case'no_card':return L('Kütüphanede bu türde etiketli kart yok','No library card is tagged with this type');
+    case'only_review':return L(`${w.n} kartın bilgisi eksik`,`${w.n} cards lack the information`);
+    case'target_full':return L(`Haftalık hedef dolu (${w.done+w.draft+w.later}/${w.target} set)`,`Weekly target is full (${w.done+w.draft+w.later}/${w.target} sets)`);
+    /* doz ve satır notları */
+    case'over_tier':return L(`${w.sets} set, kademe sınırı ${w.cap}: set boş eklenir`,`${w.sets} sets, tier limit ${w.cap}: added with sets blank`);
+    case'over_max':return L(`${w.sets} set haftalık üst sınırı (${w.max}) aşar: set boş eklenir`,`${w.sets} sets exceed the weekly limit (${w.max}): added with sets blank`);
+    case'heavy':return L('Bu doz ağır yüklenme yasağına uymuyor: doz boş eklenir','This dose breaks the no-heavy-loading rule: added without a dose');
+    case'pain_after':return L(`Önceki uygulamanın ertesi günü ${srRegion(w.region)} ağrısı yazılmış (${day})`,`${srRegion(w.region)} pain was logged the day after it was last done (${day})`);
+    case'no_equipment':return L('Kartta ekipman yazmıyor','No equipment on the card');
+    case'no_level':return L('Kartta zorluk yazmıyor','No difficulty on the card');
+    case'kit_unlisted':return L(`${exLabel(w.eq)} salon envanterinde yazmıyor`,`${w.eq} is not on the gym's list`);
+    /* liste notları */
+    case'no_survey':return L('Bugünün anketi gelmedi','Today\'s survey has not arrived');
+    case'no_tier':return L('Kademesi ölçülmemiş: zorluk ve set sınırı uygulanmadı','No tier measured: difficulty and set limits were not applied');
+    case'no_targets':return L('Haftalık hedef tanımlı değil: sıra yalnız geçmişe göre','No weekly targets: the order follows history only');
+    case'injury_unmapped':return L(`Aktif sakatlık (${w.where}) bir paternle eşleşmedi; siz kontrol edin`,`Active injury (${w.where}) matched no pattern; check it yourself`);
+    case'injury_words':return L(`Sakatlık kısıtı yalnız sözcük eşleşmesiyle tarandı: ${w.text}`,`The injury restriction was only matched by words: ${w.text}`);
+    case'manual':return L(`Uygulanamayan kısıt, siz kontrol edin: ${atpT(atpConLabel(w.con))}${w.text?` (${w.text})`:''}`,`Not enforced, check it yourself: ${atpConLabel(w.con)}${w.text?` (${w.text})`:''}`);
+    case'untagged':return L(`Son 28 günde kategorisiz ${w.n} satır sayılmadı`,`${w.n} rows without a category in the last 28 days were not counted`);
+    default:return'';
+  }
+}
+/* "3×8 · 12 kg" — yük dağılımı tablosunun doz yazımı (190). */
+const srDoseTxt=d=>d&&d.src!=='none'?ldDose(d):'';
+const srDoseSrc=d=>!d||d.src==='none'?L('Doz girin: bu hareketin geçmiş dozu yok','Enter a dose: this exercise has no past dose')
+  :d.src==='own'?L(`Kendi son dozu, ${ldDay(d.date)}`,`Own last dose, ${ldDay(d.date)}`)
+  :L(`Takımın dozu, ${ldDay(d.date)}; kiloyu siz girin`,`Team dose, ${ldDay(d.date)}; enter the load yourself`);
+
+/* Öneriden gelen tablo satırının işareti: artık önerilmezdi (nedeni) ya da ankete bakılmadan eklendi. */
+const srMark=m=>!m?'':m.why?L(`Tekrar bakın: ${srWhyShort(m.why)}`,`Look again: ${srWhyShort(m.why)}`):m.survey?L('Öneriden eklendi, anket bekliyor','Added from a suggestion, survey pending'):'';
+function srWhyShort(w){
+  if(w.code==='chest'||w.code==='chest_unclear')return L(`göğüs ağrısı bildirimi, ${ldDay(w.date)}`,`chest pain reported, ${ldDay(w.date)}`);
+  if(w.code==='injury_unknown')return L('aktif sakatlık, bölgesi ve kısıtı yazmıyor','active injury without region or restriction');
+  return srSay(w);
+}
+/* Onaydan önceki soru; sorulacak bir şey yoksa ''. */
+function srApproveAsk(patterns,marks){
+  const rows=srAdded(patterns).map(r=>({...r,m:marks[r.id]})).filter(r=>r.m);
+  const again=rows.filter(r=>r.m.why),blind=rows.filter(r=>r.m.survey);
+  if(!again.length&&!blind.length)return'';
+  return[
+    again.length?L('Öneriden eklenen şu satırlara tekrar bakın:','Look again at these rows added from suggestions:')+'\n'+again.map(r=>`• ${r.name}: ${srWhyShort(r.m.why)}`).join('\n'):'',
+    blind.length?L(`Bugünün anketi gelmedi. Öneriden eklenen ${blind.length} hareket ankete bakılmadan seçildi.`,
+      `Today's survey has not arrived. ${blind.length} exercise${blind.length>1?'s were':' was'} chosen without it.`):'',
+    L('Yine de takvime yazılsın mı?','Write it to the calendar anyway?')].filter(Boolean).join('\n\n');
+}
+
+/* `e.detail>1`: çift tıklamanın ikinci basışı. İlk basışla kutular yer değiştirdiği için o basış
+   başka bir düğmeye denk gelebilir; sayılmaz. */
+function SrPick({p,alt,onAdd,focusRef}){
+  const dose=srDoseTxt(p.dose);
+  return(<div className={'srx-pick'+(alt?' alt':'')+(onAdd?' act':'')}>
+    <div className="srx-ex"><b>{p.name}</b><span>{srSay(p.why)}</span></div>
+    <div className="srx-dose">{dose&&<b>{dose}</b>}<span>{srDoseSrc(p.dose)}</span></div>
+    {onAdd&&<button type="button" className="srx-add" ref={focusRef} onClick={e=>{if(e.detail<2)onAdd(p.id);}}
+      aria-label={L(`${p.name}: tabloya ekle`,`${p.name}: add to the table`)}>{L('Ekle','Add')}</button>}
+    {[...(p.dose.issues||[]),...p.notes.filter(n=>n.code==='pain_mild'||n.code==='pain_after'||n.code==='kit_unlisted')].map((n,i)=>
+      <p key={i} className="srx-warn">{srSay(n)}</p>)}
+  </div>);
+}
+/* Eklenmiş satır: tablodaki güncel dozuyla. */
+function SrAddedRow({r,mark,onUndo,focusRef}){
+  const dose=ldDose(r.row);
+  return(<div className="srx-pick act on">
+    <div className="srx-ex"><b>{r.name}</b><span>{L('Tabloya eklendi','Added to the table')}</span></div>
+    <div className="srx-dose">{dose?<b>{dose}</b>:<span>{L('Dozunu tabloda girin','Enter its dose in the table')}</span>}</div>
+    {onUndo&&<button type="button" className="srx-undo" ref={focusRef} onClick={e=>{if(e.detail<2)onUndo();}}
+      aria-label={L(`${r.name}: geri al`,`${r.name}: undo`)}>{L('Geri al','Undo')}</button>}
+    {mark&&<p className="srx-warn">{mark}</p>}
+  </div>);
+}
+/* Kapalı yönler; aynı nedenle kapanmış yönler tek satırda. */
+const srSkipped=s=>s.skipped.reduce((out,x)=>{
+  const say=srSay(x.why,s.id),same=out.find(o=>o.say===say),nm=srDirName(s.id,x.dir);
+  if(same)same.dirs.push(nm);else out.push({say,dirs:[nm]});
+  return out;},[]);
+/* Bir patern: önerisi, öneriden eklenmiş satırları ya da ikisi (`added`). `s` yoksa yalnız eklenenler. */
+function SrSlot({k,s,added,act}){
+  const[open,setOpen]=useState(false);
+  const[msg,setMsg]=useState('');
+  /* "Ekle"nin yerine "Geri al" gelir, geri alınca tersi: klavyeyle çalışanın odağı yeni düğmeye geçer.
+     `at` ekleme anı: dokunmatikte art arda iki dokunuş ekleneni geri almasın. */
+  const at=useRef(0),go=useRef(null);
+  const focusOn=what=>el=>{const g=go.current;if(el&&g&&g.what===what&&Date.now()-g.t<1500){go.current=null;el.focus({preventScroll:true});}};
+  const can=act&&!act.locked;
+  const add=can?id=>{const why=act.add(s.id,id);
+    if(why){setMsg(srSay(why));return;}
+    setMsg('');setOpen(false);at.current=Date.now();go.current={what:'undo',t:at.current};}:null;
+  const undo=r=>{if(Date.now()-at.current<600)return;
+    if(r.changed&&!confirm(L(`"${r.name}" satırını eklendikten sonra değiştirdiniz. Yine de silinsin mi?`,`You changed the "${r.name}" row after adding it. Delete it anyway?`)))return;
+    setMsg('');go.current={what:'add',t:Date.now()};act.undo(r.id);};
+  const pick=s&&s.state==='pick',show=s&&s.state!=='filled',alts=pick?s.picks.slice(1):[];
+  const blanks=pick?s.picks[0].notes.filter(n=>n.code==='no_equipment'||n.code==='no_level'):[];
+  const more=show&&alts.length+s.review.length+blanks.length+(s.untyped?1:0)>0;
+  return(<div className="srx-row" style={{'--c':ML_PIE_COLS[k]}}>
+    <div className="srx-slot"><b>{mvCatLabel(k)}</b>{pick&&<span>{srDirName(s.id,s.dir)}</span>}</div>
+    <div className="srx-body">
+      {added.map(r=><SrAddedRow key={r.id} r={r} mark={srMark(act&&act.marks[r.id])} onUndo={can?()=>undo(r):null} focusRef={focusOn('undo')}/>)}
+      {show&&<>
+        {s.why&&<p className="srx-why">{srSay(s.why,s.id)}</p>}
+        {pick?<SrPick p={s.picks[0]} onAdd={add} focusRef={focusOn('add')}/>:<p className="srx-none">{s.state==='full'?L('Haftalık hedef dolu','Weekly target is full'):L('Uygun hareket yok','No suitable exercise')}</p>}
+        {pick&&s.superset&&<p className="srx-skip">{L(`Süperset ${s.superset.letter}: son programdaki gibi `,`Superset ${s.superset.letter}: as in the last programme, with `)}
+          {s.superset.with.map(id=>mvCatLabel(SR_SLOTS.find(x=>x.id===id).k)).join(', ')}{L(' ile','')}</p>}
+        {srSkipped(s).map(x=><p key={x.say} className="srx-skip"><b>{x.dirs.join(', ')}</b>: {x.say}</p>)}
+        {open&&<div className="srx-more">
+          {alts.map(p=><SrPick key={p.id} p={p} alt onAdd={add}/>)}
+          {blanks.map(n=><p key={n.code} className="srx-skip">{srSay(n)}</p>)}
+          {s.review.length>0&&<><p className="srx-skip"><b>{L('İncelemeye ayrıldı','Set aside for review')}</b></p>
+            {s.review.slice(0,8).map((r,i)=><p key={i} className="srx-skip">{r.name}: {srSay(r.why)}</p>)}
+            {s.review.length>8&&<p className="srx-skip">{L(`ve ${s.review.length-8} kart daha`,`and ${s.review.length-8} more cards`)}</p>}</>}
+          {s.untyped>0&&<p className="srx-skip">{L(`Türü boş ${s.untyped} kart aday olamadı`,`${s.untyped} cards without a type could not be considered`)}</p>}
+        </div>}
+        {more&&<button type="button" className="srx-tog" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
+          {open?L('Kapat','Close'):alts.length?L(`${alts.length} seçenek daha`,`${alts.length} more option${alts.length>1?'s':''}`):L('Ayrıntı','Details')}</button>}
+      </>}
+      {msg&&<p className="srx-warn" role="status">{msg}</p>}
+    </div>
+  </div>);
+}
+/* Penceredeki bölüm. Girdiler `PlanLoadCtx.rec` ile, ekleme ve geri alma `recAct` ile gelir (630);
+   takvimden açılan aynı pencerede ikisi de yoktur ve bölüm çizilmez. */
+function StrengthRecs({rec,act}){
+  const libVer=useLibVersion();
+  const r=useMemo(()=>strengthRecommend(rec),[rec,libVer]);
+  if(r.status==='hidden')return null;
+  const added=srAdded(rec.patterns),of=id=>added.filter(a=>a.slot===id);
+  /* Liste durduğunda da eklenmiş satırlar görünür kalır: işaretleri okunur, geri alınabilirler. */
+  const rows=r.slots.length?r.slots.map(s=>({id:s.id,k:s.k,s,added:of(s.id)})).filter(x=>x.s.state!=='filled'||x.added.length)
+    :SR_SLOTS.map(x=>({id:x.id,k:x.k,s:null,added:of(x.id)})).filter(x=>x.added.length);
+  const own=r.slots.filter(s=>s.state==='filled'&&!of(s.id).length);
+  const wait=r.notes.some(n=>n.code==='no_survey');
+  return(<section className="srx" aria-label={L('Önerilen Egzersizler','Suggested Exercises')}>
+    <div className="srx-hd"><h3>{L('Önerilen Egzersizler','Suggested Exercises')}</h3>
+      {wait&&<span className="srx-wait">{L('anket bekliyor','survey pending')}</span>}</div>
+    {r.status==='focus'&&<p className="srx-stop">{L('Önce seans odağını seçin. Öneri yalnız kuvvet seansında verilir.','Pick the session focus first. Suggestions are given for strength sessions only.')}</p>}
+    {r.status==='stopped'&&<p className="srx-stop">{srSay(r.stop)}</p>}
+    {act&&act.locked&&r.status==='ok'&&<p className="srx-stop">{L('Program takvime yazıldı. Eklemek için önce onayı geri alın.','The programme is on the calendar. Undo the approval to add to it.')}</p>}
+    {rows.length>0&&<div className="srx-tbl">{rows.map(x=><SrSlot key={x.id} k={x.k} s={x.s} added={x.added} act={act}/>)}</div>}
+    {r.status==='ok'&&!rows.length&&<p className="srx-stop">{L('Bütün paternler tabloda var.','Every pattern is already in the table.')}</p>}
+    {rows.length>0&&own.length>0&&<p className="srx-note">{L('Tabloda var: ','In the table: ')}{own.map(s=>mvCatLabel(s.k)).join(', ')}</p>}
+    {r.notes.filter(n=>n.code!=='no_survey').map((n,i)=><p key={i} className="srx-note">{srSay(n)}</p>)}
+  </section>);
+}
 /* ---- The card panel -------------------------------------------------------
    Reads top to bottom the way a coach decides: what the athlete's day looks like
    (computed, and there whether or not an API key exists), what the coach wants from
@@ -60352,17 +61181,24 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
      its way and must not be thrown away; anything the table did not write is taken as it is. */
   const sent=useRef([]);
   const sig=(l,ph)=>JSON.stringify([l,ph]);
-  useEffect(()=>{
-    const nl=diMovePatterns(plan&&plan.patterns),np=diMovePhases(plan&&plan.phases);
-    const at=sent.current.indexOf(sig(nl,np));
+  /* A plan written elsewhere (a suggestion added or undone, another device) reaches the ref after
+     this draw, so the table is drawn once more, before the screen shows the old rows. */
+  const[,redraw]=useState(0);
+  useLayoutEffect(()=>{
+    const nl=diMovePatterns(plan&&plan.patterns),np=diMovePhases(plan&&plan.phases),now=sig(nl,np);
+    const at=sent.current.indexOf(now);
     if(at>=0&&at<sent.current.length-1)return;                  // an older echo
     sent.current=[];
+    const drawn=sig(latest.current.list,latest.current.phases);
     latest.current={list:nl,phases:np};
+    if(drawn!==now)redraw(n=>n+1);
   },[plan&&plan.patterns,plan&&plan.phases]);
   /* Every row follows what the library says its exercise is (Kategori · Tür · Yön) — on opening
      and the moment the library changes — so an exercise filed once is never filled in again. A
      row the coach took the category off (`noCat`) is left alone. */
   const libVer=useLibVersion();
+  /* What is said on a row that came from a suggestion (630 → recAct.marks), by its suggestion id. */
+  const ctx=React.useContext(PlanLoadCtx),marks=(ctx&&ctx.recAct&&ctx.recAct.marks)||{};
   useEffect(()=>{
     const cur=latest.current.list;
     let changed=false;
@@ -60469,7 +61305,7 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
         color:row?(ML_PIE_COLS[row.k]||''):'',pick:run.id==='',options:patOpts,
         slots:run.at.map(gi=>{const p=latest.current.list[gi];const n=n0++;const k=`${ph}|${n}`;const a=p.alt||{};
           const ck=row?row.k:'';
-          return{key:k,tag:tags[k],tagVal:p.superset||'',name:p.exercise,image:p.image||'',link:p.link,note:p.note,
+          return{key:k,tag:tags[k],tagVal:p.superset||'',name:p.exercise,mark:p.rec?srMark(marks[p.rec.id]):'',image:p.image||'',link:p.link,note:p.note,
             sets:p.sets,reps:p.reps,duration:p.duration,tempo:p.tempo,rpe:p.rpe,load:p.load,rest:p.rest,
             a_name:a.name,a_sets:a.sets,a_reps:a.reps,a_duration:a.duration,a_tempo:a.tempo,a_rpe:a.rpe,a_load:a.load,
             a_rest:a.rest,a_link:a.link,tagP:ck,tagS:(p.type||[])[0]||'',tagD:(p.direction||[])[0]||'',
@@ -60682,7 +61518,8 @@ function diTableToClipboard(instr){
   const rows=diMovePatterns(instr&&instr.patterns).filter(p=>String(p.exercise||'').trim()||String(p.sets||'').trim()||String(p.reps||'').trim());
   if(!rows.length)return null;
   const used=new Set(rows.map(p=>p.phase).filter(Boolean));
-  return{goals:[...((instr&&instr.goals)||[])],patterns:rows,phases:diMovePhases(instr&&instr.phases).filter(x=>used.has(x.id))};
+  /* A copied row is the coach's own: which suggestion the original came from stays behind. */
+  return{goals:[...((instr&&instr.goals)||[])],patterns:rows.map(({rec,...p})=>p),phases:diMovePhases(instr&&instr.phases).filter(x=>used.has(x.id))};
 }
 /* "Yapıştır": the copied table added after whatever the target brief already has. A phase is matched
    to the target's own (the ready-made ones by kind, the others by name) and opened there if missing;
@@ -61035,9 +61872,6 @@ function DiSection({n,title,meta,children,className}){
 function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setup,libMap,writeOne,customTests,calSes,calendar}){
   const panelRef=useRef(null);
   const[err,setErr]=useState('');
-  /* Whose load the table's "Haftalık Yük Dağılımı" opens — this athlete's, around this day. */
-  const loadCtx=useMemo(()=>({days:(plan&&plan.ath&&plan.ath.days)||{},name:(plan&&plan.ath&&plan.ath.name)||'',date}),
-    [plan&&plan.ath&&plan.ath.days,plan&&plan.ath&&plan.ath.name,date]);
   /* Open or folded. Remembered per device, so a coach who works with the panel folded
      away does not have to fold it again on every card. */
   const[open,setOpenRaw]=useState(()=>{try{return localStorage.getItem('coachos_di_open')!=='0';}catch(e){return true;}});
@@ -61060,6 +61894,33 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
   const review=diReadReview(team,srcKey,plan.ath.id,date);
   const program=diReviewProgram(review);
   const instr=useMemo(()=>diBrief(review&&review.instr,plan.meta),[review,plan.meta]);
+  /* Whose load the table's "Haftalık Yük Dağılımı" opens — this athlete's, around this day — and,
+     in the same window, what the suggested exercises are computed from: the table as it stands,
+     the athlete's own history and today's check-in. */
+  const rec=useMemo(()=>({ath:plan.ath,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
+      cards:exercises,setup,bundle,mates:team.athletes}),
+    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes]);
+  /* The rows a suggestion put in the table, held against what is known now: a new pain or a new
+     constraint does not delete a row, it is marked and asked about at the approval. */
+  const recMarks=useMemo(()=>strengthRecheck(rec),[rec]);
+  const locked=!!(review&&review.decision==='accept');
+  /* "Ekle" works the list out again at the press and writes the row from the table the store
+     holds at that moment, so an old list, a double press or a second device cannot add a row that
+     should not be there. Hands back the reason when nothing was added. */
+  const recPut=fn=>{const L0=live.current;
+    diUpdateReview(L0.team,L0.updateTeam,L0.srcKey,L0.plan.ath.id,L0.date,prev=>{
+      if(prev.decision==='accept')return null;
+      const cur=diBrief(prev.instr,L0.plan.meta),n=fn(cur);
+      return n?{instr:{...cur,...n}}:null;});};
+  const loadCtx=useMemo(()=>({days:(plan.ath&&plan.ath.days)||{},name:(plan.ath&&plan.ath.name)||'',date,rec,
+    recAct:{marks:recMarks,locked,
+      add:(slotId,cardId)=>{
+        const r=strengthRecommend(live.current.rec),s=r.slots.find(x=>x.id===slotId),p=s&&s.picks.find(x=>x.id===cardId);
+        if(!p)return r.stop||{code:'moved'};
+        recPut(cur=>srPut(cur,p));
+        return null;},
+      undo:id=>recPut(cur=>srTake(cur,id))}}),
+    [plan.ath,date,rec,recMarks,locked]);
   const saveInstr=next=>diWriteReview(team,updateTeam,srcKey,plan.ath.id,date,{instr:next});
   /* The adjustment in force: the coach's volume from the brief when set, else the engine's. */
   const adj=diVolumeAdj(bundle.adjustment,instr);
@@ -61082,7 +61943,7 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
      ones captured on an earlier render — a draft saved against a stale copy of the team
      would drop whatever else was written in between. */
   const live=useRef({});
-  live.current={plan,bundle,team,updateTeam,srcKey,date,setup,libMap,deficits,differentiators,recent,peers,review};
+  live.current={rec,plan,bundle,team,updateTeam,srcKey,date,setup,libMap,deficits,differentiators,recent,peers,review};
   /* The Movement Pattern table gathered into a programme — the same draft, the same checks
      and the same approval a written programme always had. There is no save button: printing
      or approving builds it from whatever the table holds at that moment (until the programme
@@ -61136,6 +61997,9 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
         `This session breaks ${v.hardViolations.length} hard rule${v.hardViolations.length>1?'s':''} and cannot be written to the calendar. Clear the items below, or edit the table.`));
       return;
     }
+    /* Rows a suggestion added without today's check-in, or that would not be suggested any more. */
+    const ask=srApproveAsk(instr.patterns,recMarks);
+    if(ask&&!confirm(ask))return;
     buildProgram({decision:'accept',decided_at:new Date().toISOString(),validation:v});
     /* The approved table's exercises go into the library now, not while they were typed. */
     diFileToLibrary(instr);

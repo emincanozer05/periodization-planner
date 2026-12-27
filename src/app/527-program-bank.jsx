@@ -319,7 +319,7 @@ const PHB_KINDS=['prep','main','cool'];
 const PHB_MAX=30;
 const phbNamed=p=>!!(String(p&&p.exercise||'').trim()||String(p&&p.sets||'').trim()||String(p&&p.reps||'').trim());
 /* Kaydedilen satırlar: yazılmış olanlar, fazsız; çevrimdışı tutulan görsel (data URL) kayda girmez. */
-const phbRows=rows=>diMovePatterns(rows).filter(phbNamed).map(p=>({...p,phase:'',image:/^data:/.test(p.image||'')?'':p.image}));
+const phbRows=rows=>diMovePatterns(rows).filter(phbNamed).map(({rec,...p})=>({...p,phase:'',image:/^data:/.test(p.image||'')?'':p.image}));
 const phbSig=rows=>JSON.stringify(phbRows(rows).map(p=>[p.id,p.exercise,p.sets,p.reps,p.duration,p.tempo,p.rpe,p.load,p.rest,p.superset,p.note,p.alt&&p.alt.name]));
 /* Bir fazın kayıtları, en yenisi başta; bozuk kayıt okunmaz. */
 const phbList=(bank,kind)=>((bank&&Array.isArray(bank[kind]))?bank[kind]:[]).filter(e=>e&&e.id&&Array.isArray(e.rows)&&e.rows.some(phbNamed));

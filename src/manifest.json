@@ -121,6 +121,8 @@
   "app/580-sport-context-equipment.jsx",
   "app/590-di-adjust-tier-bundle.jsx",
   "app/600-ai-layer.jsx",
+  "app/605-strength-recommend.jsx",
+  "app/606-strength-recommend-ui.jsx",
   "app/610-di-forms-program-view.jsx",
   "app/630-daily-indiv-panel.jsx",
   "app/640-individualization-view.jsx",

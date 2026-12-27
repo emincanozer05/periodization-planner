@@ -170,6 +170,8 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/580-sport-context-equipment.jsx` | — |
 | `app/590-di-adjust-tier-bundle.jsx` | — |
 | `app/600-ai-layer.jsx` | AI LAYER — the coach briefs it, it writes the session. |
+| `app/605-strength-recommend.jsx` | ÖNERİLEN EGZERSİZLER — hesap motoru (yalnız kuvvet): güvenlik kapısı, geçmişin kanıt düzeyi, boş paternler, yön, egzersiz, doz. Kod döndürür; `srPut` / `srTake` tablonun yeni hâlini verir, yazan 630'dur. Test: `node strength-recommend-test.js` |
+| `app/606-strength-recommend-ui.jsx` | Önerilen Egzersizler: kodların cümleleri ve Haftalık Yük Dağılımı penceresindeki liste (`StrengthRecs`) |
 | `app/610-di-forms-program-view.jsx` | — |
 | `app/630-daily-indiv-panel.jsx` | — |
 | `app/640-individualization-view.jsx` | — |

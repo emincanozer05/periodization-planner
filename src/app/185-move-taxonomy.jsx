@@ -272,6 +272,17 @@ function mvLibCat(it){
   if(MV_KEYS.includes(it.exPattern))return it.exPattern;
   return'';
 }
+/* A card's Kategori · Tür · Yön (k, t, d) exactly as it is filed: '' where the card says nothing.
+   Nothing is read off the name — mvLibType / mvLibDir below are the ones that guess. null without
+   a category. */
+function mvLibFiling(it){
+  const k=mvLibCat(it);
+  if(!k)return null;
+  const okT=mvTypes(k);
+  const t=okT.includes(it.subType)?it.subType:((MV_TYPE_ALIAS[k]||{})[it.subType]
+    ||(it.exPattern===k&&okT.includes(it.exPlane)?it.exPlane:''));
+  return{k,t,d:mvDirs(k).includes(it.dir)?it.dir:''};
+}
 function mvLibType(it,k){
   if(!it||!k)return'';
   const ok=mvTypes(k);
