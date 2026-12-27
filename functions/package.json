@@ -3,7 +3,9 @@
   "description": "CoachOS — sunucu tarafı işler (wellness uyarısı + push bildirimi)",
   "private": true,
   "main": "index.js",
-  "engines": { "node": "22" },
+  "engines": {
+    "node": "22"
+  },
   "scripts": {
     "test": "node test/run.js",
     "serve": "firebase emulators:start --only functions",
@@ -11,6 +13,7 @@
   },
   "dependencies": {
     "firebase-admin": "^12.7.0",
-    "firebase-functions": "^6.1.0"
+    "firebase-functions": "^6.1.0",
+    "mediabunny": "^1.66.8"
   }
 }

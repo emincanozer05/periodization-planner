@@ -22,4 +22,5 @@ require('./import.test.js');          // Senkron S5 · sunucu içe aktarımı: b
 require('./mcp.test.js');             // Claude Duet · OAuth, izinli hesap, MCP araçları salt okunur
 require('./reminder.test.js');        // Form hatırlatması · yalnızca doldurmayanlara, 30 dk koruma, kapsam
 
+require('./sprint.test.js');
 run();

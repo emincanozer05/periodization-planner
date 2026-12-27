@@ -752,3 +752,11 @@ exports.importLift = functions
   .runWith({ timeoutSeconds: 60, memory: '256MB', failurePolicy: false })
   .firestore.document(LIFT_LOGS_COL + '/{logId}')
   .onCreate(snap => importInto(snap.ref, 'lift', snap.id, snap.data() || {}, 'trigger').then(() => null));
+
+const sprintArchive = require('./sprint');
+exports.sprintArchive = require('firebase-functions/v2/https').onRequest(
+  { region:'europe-west1', cors:true, memory:'512MiB', concurrency:1, timeoutSeconds:120 },
+  (req,res)=>sprintArchive.handle(req,res,admin));
+exports.sprintCleanup = require('firebase-functions/v2/scheduler').onSchedule(
+  { region:'europe-west1', schedule:'every 24 hours', timeoutSeconds:540 },
+  ()=>sprintArchive.cleanup(admin));

@@ -58,7 +58,7 @@ const BY_FIELD = [
 const BY_ID = ['ai_usage', 'billing'];
 /* Alt koleksiyonlarıyla birlikte silinenler. workspaces/{uid}: hesabın sahibi olduğu çalışma
    alanı (K3: çalışma alanı kimliği = sahibin uid'i) ve içindeki her şey. */
-const RECURSIVE = ['users', 'workspaces'];
+const RECURSIVE = ['users', 'workspaces', 'sprintVault'];
 /* Başka çalışma alanlarındaki üyelikler (kişi başka bir kulübe davetliyse): collection group. */
 const GROUP_BY_FIELD = [['members', 'uid']];
 
@@ -160,6 +160,10 @@ async function deleteAccount(authCtx, data, deps) {
 
   let files = 0;
   if (deps.bucket) {
+    const prefix = 'sprint-private/' + crypto.createHash('sha256').update(uid).digest('hex') + '/';
+    const [sprints] = await deps.bucket.getFiles({ prefix });
+    if (sprints.length) await deps.bucket.deleteFiles({ prefix, force: true });
+    counts.sprintFiles = sprints.length;
     const [list] = await deps.bucket.getFiles({ prefix: `users/${uid}/` });
     files = list.length;
     if (files) await deps.bucket.deleteFiles({ prefix: `users/${uid}/`, force: true });

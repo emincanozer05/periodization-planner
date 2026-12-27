@@ -13,6 +13,7 @@
     "yapıyor. İndeks yalnızca listeyi büyük veride hızlı ve az okumalı tutuyor."
   ],
   "indexes": [
+    {"collectionGroup":"sprintRecords","queryScope":"COLLECTION_GROUP","fields":[{"fieldPath":"pending","order":"ASCENDING"},{"fieldPath":"updated","order":"ASCENDING"}]},
     {
       "collectionGroup": "wellness_alerts",
       "queryScope": "COLLECTION",
