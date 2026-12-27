@@ -71,11 +71,11 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
     async function mount() {
       await p.addScriptTag({ path: dir + '/node_modules/react/umd/react.production.min.js' });
       await p.addScriptTag({ path: dir + '/node_modules/react-dom/umd/react-dom.production.min.js' });
-      await p.addStyleTag({ path: 'src/19zzzz-sprint.css' });
+      for (const css of ['tiles', 'sprint']) await p.addStyleTag({ path: 'src/19zzzz-' + css + '.css' });
       const code =
-        'const {useRef,useState,useEffect,useMemo}=React,fmt=()=>"2026-01-01",FB=()=>({auth:()=>({currentUser:{getIdToken:async()=>"u"}})});' +
-        ['math', 'ui']
-          .map((k) => fs.readFileSync('src/app/409-sprint' + (k === 'math' ? '-math' : '') + '.jsx', 'utf8'))
+        'const {useRef,useState,useEffect,useMemo}=React,fmt=()=>"2026-01-01",lmPersist=async()=>{},FB=()=>({auth:()=>({currentUser:{getIdToken:async()=>"u"}})});' +
+        ['-math', '-draft', '']
+          .map((k) => fs.readFileSync('src/app/409-sprint' + k + '.jsx', 'utf8'))
           .join('\n') +
         ';ReactDOM.createRoot(document.getElementById("app")).render(<SprintPanel ws="w" team="t" athlete="a"/>)';
       await p.addScriptTag({ content: babel.transform(code, { presets: ['react'] }).code });
@@ -120,14 +120,9 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
     });
     await btn('Analiz Et');
     await p
-      .getByText(/Sessiz MP4/)
-      .first()
+      .getByText('Elle düzelt')
+      .nth(process.env.TWO_VIEWS ? 1 : 0)
       .waitFor();
-    if (process.env.TWO_VIEWS)
-      await p
-        .getByText(/Sessiz MP4/)
-        .nth(1)
-        .waitFor();
     assert.deepEqual(actions, ['list']);
     if (process.env.TEST_ANGLES) {
       const grid = p.locator('.sp-angle-grid');
@@ -143,13 +138,32 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
       assert.equal(await grid.count(),0);
       await btn('Açıları göster');
     }
+    await p.getByText('Elle düzelt').first().click();
     await btn('Sol · İlk temas ekle');
+    const events = p.locator('.sp-events .sp-line'),
+      marks = await events.count();
+    assert(marks > 0);
+    // The draft outlives the page: no second upload, no second analysis.
+    await p.getByLabel('Antrenör Notları').fill('yarım kalan not');
+    await btn('Taslağı kapat');
+    await p.getByText('Devam et').waitFor();
+    await p.reload();
+    await mount();
+    await p.getByText('Analiz hazır').click();
+    await p.waitForFunction(() => document.querySelector('video')?.readyState >= 1);
+    assert.equal(await p.getByLabel('Antrenör Notları').inputValue(), 'yarım kalan not');
+    await p.getByText('Elle düzelt').first().click();
+    assert.equal(await events.count(), marks);
+    assert(!actions.includes('put'));
     await btn('Videoları ve Analizi Kaydet');
     if (process.env.TWO_VIEWS) {
       await p.getByText(/Arşiv tamamlanmadı/).waitFor();
       await btn('Videoları ve Analizi Kaydet');
     }
     await p.getByText(/Analiz kaydedildi/).waitFor();
+    // Archiving empties the device store.
+    const left = await p.evaluate(() => SprintDrafts.list(JSON.stringify(['', 'w', 't', 'a'])));
+    assert.equal(left.length, 0);
     await p.waitForFunction(() => document.querySelector('video')?.readyState >= 1);
     if (process.env.TWO_VIEWS) assert.equal(actions.filter((a) => a === 'put').length, 3);
     console.log(

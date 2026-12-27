@@ -82,6 +82,7 @@
   "app/400-profile-tab.jsx",
   "app/409-athletic-report.jsx",
   "app/409-sprint-math.jsx",
+  "app/409-sprint-draft.jsx",
   "app/409-sprint.jsx",
   "app/410-atp-profile-ui.jsx",
   "app/420-athlete-detail.jsx",
