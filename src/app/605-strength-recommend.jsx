@@ -17,6 +17,7 @@ const SR_CFG={
   repeat:3,       // aynı hareket bu kadar kez yapılana dek ilk sırada kalır …
   window:28,      // … bu kadar günlük pencerede; takım dozu ve ertesi gün ağrısı da bu pencereden
   alternatives:2,
+  ahead:14,       // sıradaki kuvvet seansı bu kadar gün ileriye kadar aranır
 };
 /* Paternlerin yönleri. `types` kütüphanenin türleridir (185); her tür tek bir yöndedir. */
 const SR_SLOTS=[
@@ -522,7 +523,19 @@ function srSession(session){
   if(s.kind&&s.kind!=='sc')return'hidden';
   const f=s.focus||[];
   if(f.includes('Strength'))return'ok';
-  return!f.length&&/kuvvet|strength/.test(phNorm(s.name))?'focus':'hidden';
+  return!f.length&&/kuvvet|strength/.test(phNorm(s.name))?'focus':'other';
+}
+/* Açık seans kuvvet değilken gösterilecek kuvvet seansı: aynı günün, yoksa sonraki `SR_CFG.ahead` günün
+   ilki. Takımın takvimi (kimseye atanmamış ya da bu sporcuya atanmış) ve sporcunun kendi takvimi. */
+function srNextStrength(teamDays,ath,date){
+  const of=(days,d,mine)=>((((days||{})[d])||{}).sessions||[]).filter(s=>s&&srSession(s)==='ok'
+    &&(mine||!(s.athletes||[]).length||s.athletes.includes(ath.id)));
+  for(let i=0;i<=SR_CFG.ahead;i++){
+    const d=srShift(date,i),hit=[...of(teamDays,d),...of(ath&&ath.days,d,true)]
+      .sort((a,b)=>String(a.time||'99')<String(b.time||'99')?-1:1)[0];
+    if(hit)return{date:d,name:hit.name||'',time:hit.time||''};
+  }
+  return null;
 }
 
 /* THE LIST. Girdi: ath, date, session {kind,focus,name}, patterns/phases (taslak tablo), cards (kütüphane

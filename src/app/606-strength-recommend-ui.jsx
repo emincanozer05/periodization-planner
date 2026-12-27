@@ -170,6 +170,15 @@ function SrSlot({k,s,added,act}){
 }
 /* Penceredeki bölüm. Girdiler `PlanLoadCtx.rec` ile, ekleme ve geri alma `recAct` ile gelir (630);
    takvimden açılan aynı pencerede ikisi de yoktur ve bölüm çizilmez. */
+/* Kuvvet olmayan seansta bölüm kaybolmaz: neden boş olduğunu ve kuvvet seansının yerini söyler. */
+function srOtherSay({session,date,next}){
+  const nm=(session&&session.name)||'',to=next&&(next.name||L('Kuvvet','Strength'));
+  const why=L(`Açık olan seansın odağı Kuvvet değil${nm?`: ${nm}`:''}. Öneri yalnız kuvvet odaklı seansta verilir.`,`The open session is not focused on Strength${nm?`: ${nm}`:''}. Suggestions are given for strength sessions only.`);
+  const go=!next?L('Önümüzdeki iki haftada kuvvet seansı yok.','There is no strength session in the next two weeks.')
+    :next.date===date?L(`Aynı gün ${to} seansı var: sayfanın başındaki Kaynak program kutusundan onu seçin.`,`${to} is on the same day: pick it in the Source program box at the top of the page.`)
+    :L(`Sıradaki kuvvet seansı: ${ldDay(next.date)}, ${to}.`,`Next strength session: ${ldDay(next.date)}, ${to}.`);
+  return why+' '+go;
+}
 function StrengthRecs({rec,act}){
   const libVer=useLibVersion();
   const r=useMemo(()=>strengthRecommend(rec),[rec,libVer]);
@@ -182,10 +191,11 @@ function StrengthRecs({rec,act}){
   const own=r.slots.filter(s=>s.state==='filled'&&!of(s.id).length);
   const wait=r.notes.some(n=>n.code==='no_survey');
   return(<section className="srx" aria-label={L('Önerilen Egzersizler','Suggested Exercises')}>
-    <div className="srx-hd"><h3>{L('Önerilen Egzersizler','Suggested Exercises')}</h3>
+    <div className="srx-hd"><h3>{[ldDay(rec.date),rec.session&&rec.session.name].filter(Boolean).join(' · ')}</h3>
       {wait&&<span className="srx-wait">{L('anket bekliyor','survey pending')}</span>}
       {act&&act.setTarget&&<button type="button" className="srx-tog" aria-expanded={goals} onClick={()=>setGoals(g=>!g)}>{goals?L('Hedefi kapat','Close targets'):L('Haftalık hedef','Weekly target')}</button>}</div>
     {goals&&<SrTargets rec={rec} act={act}/>}
+    {r.status==='other'&&<p className="srx-stop">{srOtherSay(rec)}</p>}
     {r.status==='focus'&&<p className="srx-stop">{L('Önce seans odağını seçin. Öneri yalnız kuvvet seansında verilir.','Pick the session focus first. Suggestions are given for strength sessions only.')}</p>}
     {r.status==='stopped'&&<p className="srx-stop">{srSay(r.stop)}</p>}
     {act&&act.locked&&r.status==='ok'&&<p className="srx-stop">{L('Program takvime yazıldı. Eklemek için önce onayı geri alın.','The programme is on the calendar. Undo the approval to add to it.')}</p>}

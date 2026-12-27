@@ -408,7 +408,7 @@ function PlanTable({groups,handlers,max,detail,hasDetail,empty,onAdd,addLabel,ch
 /* Whose weekly load distribution the bar's button opens: the calendar (team or athlete) and the
    brief provide it; without a provider there is no button. The brief also hands over `rec`, what the
    suggested exercises (605) are computed from, and `recAct`, what adds one to the table and takes it
-   back; without them the window is the distribution alone. */
+   back: they open from a button on the window's bar; without them there is no such button. */
 const PlanLoadCtx=React.createContext(null);
 function LoadDistButton(){
   const ctx=React.useContext(PlanLoadCtx);
@@ -431,8 +431,8 @@ function LoadDistButton(){
         <button type="button" className="x-btn" onClick={()=>setOpen(false)} aria-label={L('Kapat','Close')}>✕</button>
       </div>
       <div className="di-loadwin-body">
-        {ctx.rec&&<StrengthRecs rec={ctx.rec} act={ctx.recAct}/>}
-        <MuscleLoadDistribution days={ctx.days||{}} refDate={ctx.date} title={null} initialMode="4w"/>
+        <MuscleLoadDistribution days={ctx.days||{}} refDate={ctx.date} title={null} initialMode="4w"
+          alt={ctx.rec&&srSession(ctx.rec.session)!=='hidden'?{label:L('Önerilen Egzersizler','Suggested Exercises'),body:<StrengthRecs rec={ctx.rec} act={ctx.recAct}/>}:null}/>
       </div>
     </aside>,document.body)}
   </>);

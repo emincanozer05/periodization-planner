@@ -962,6 +962,10 @@
 .ldx-nav span{display:grid;place-items:center;min-width:122px;color:var(--text);font-variant-numeric:tabular-nums}
 .ldx-seg button:hover,.ldx-nav button:hover{background:var(--tile-bg-h);color:var(--text)}
 .ldx-seg button.on{background:var(--tile-lime);color:#0b0b0c}
+.ldx .ldx-alt{height:32px;margin-inline:auto;padding:0 10px;background:var(--tile-bg);color:var(--text);font-size:12px;font-weight:600;white-space:nowrap}
+.ldx .ldx-alt:hover{background:var(--tile-bg-h)}
+.ldx .ldx-alt.on{background:var(--tile-lime);color:#0b0b0c}
+.ldx-nav.off{visibility:hidden}
 .ldx-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tile-gap);margin-bottom:10px}
 .ldx-sum div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;padding:9px 12px;background:var(--tile-bg)}
 .ldx-sum b{font-size:20px;font-weight:700;line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums}
@@ -1027,6 +1031,8 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .ldx-empty{padding:18px 12px;background:var(--tile-bg);font-size:13px;color:var(--text2)}
 @media(max-width:560px){
   .ldx-nav{margin-left:0;width:100%}.ldx-nav span{flex:1}
+  .ldx-nav.off{display:none}
+  .ldx .ldx-alt{flex:1;height:40px;margin:0}
   .ldx-line{grid-template-columns:minmax(0,1fr) 48px 76px}
   .ldx-line>.ldx-cells{grid-column:1/-1;grid-row:2}
   .ldx-ex{grid-template-columns:minmax(0,1fr) 52px 28px;row-gap:0}
@@ -1034,8 +1040,8 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   .ldx-eh .ds{display:none}
 }
 
-/* ═════════════ ÖNERİLEN EGZERSİZLER (`srx-*`, 606): yük dağılımı penceresinin başında ═════════════ */
-.srx{padding:12px;background:var(--panel)}
+/* ═════════════ ÖNERİLEN EGZERSİZLER (`srx-*`, 606): yük dağılımı penceresinde, çubuktaki düğmenin arkasında ═════════════ */
+.srx{padding:2px 0 0}
 .srx p{margin:0}
 .srx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .srx-hd h3{margin:0;flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--text)}

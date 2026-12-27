@@ -9,7 +9,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 const { loadApp } = require('./tools/load-app.js');
 const A = loadApp(['strengthRecommend', 'srHistory', 'srCards', 'srSay', 'StrengthRecs', 'SR_SLOTS', 'SR_CFG', 'diBundle',
-  'srPut', 'srTake', 'srTargets', 'srSetTarget', 'srWeekCount', 'srWeekTxt', 'srWeekState', 'migrate', 'srAdded', 'strengthRecheck', 'srApproveAsk', 'srMark', 'diMovePatterns', 'diTableToClipboard', 'diTableFromClipboard', 'phbRows', 'diUpdateReview', 'diReviewKey', 'diManualProgram',
+  'srPut', 'srTake', 'srTargets', 'srSetTarget', 'srWeekCount', 'srWeekTxt', 'srWeekState', 'migrate', 'srNextStrength', 'srOtherSay', 'srAdded', 'strengthRecheck', 'srApproveAsk', 'srMark', 'diMovePatterns', 'diTableToClipboard', 'diTableFromClipboard', 'phbRows', 'diUpdateReview', 'diReviewKey', 'diManualProgram',
   'mvTypes', 'mvLibFiling', 'ATP_CONSTRAINTS', 'fmt', 'addD', 'parseD']);
 A.setLang('tr');
 
@@ -193,10 +193,23 @@ group('Kapsam');
   const keep = A.srCards([...boom, ...calm].map((n, i) => card('b' + i, n, K, 'Squat'))).list.map(c => c.name);
   check('[14] diz/squat etiketli olsa da adı patlayıcı olan kart elenir, benzer adlar elenmez', keep.sort().join() === calm.sort().join(), keep);
   const ctx = (focus, name, kind) => run(ath(hLast), { session: { focus, name, kind } }).status;
-  check('[15] kuvvet odağı olmayan seans, maç, test: bölüm yok', ctx(['Speed'], 'Hız') === 'hidden' && ctx(['Strength'], 'Maç', 'match') === 'hidden' && ctx(['Power'], 'Kuvvet & Güç') === 'hidden' && ctx([], 'Antrenman') === 'hidden');
+  check('[15] kuvvet odağı olmayan seans: öneri yok, bölüm durur; maç ve test: bölüm yok', ctx(['Speed'], 'Hız') === 'other' && ctx(['Strength'], 'Maç', 'match') === 'hidden' && ctx(['Power'], 'Kuvvet & Güç') === 'other' && ctx([], 'Antrenman') === 'other'
+    && !run(ath(hLast), { session: { focus: ['Speed'], name: 'Hız' } }).slots.length);
   check('odağı boş "Kuvvet" seansı: odağı seçin', ctx([], 'Kuvvet & Güç') === 'focus');
   const rec = { ath: ath(hLast), date: DAY, session: { focus: ['Speed'], name: 'Hız' }, patterns: [], phases: [], cards: LIB, setup: {}, bundle: null, mates: [] };
-  check('[15] ekran bileşeni de hiçbir şey çizmez', A.StrengthRecs({ rec }) === null);
+  check('[15] maçta ekran bileşeni hiçbir şey çizmez', A.StrengthRecs({ rec: { ...rec, session: { kind: 'match', name: 'Maç' } } }) === null);
+  {
+    /* 12 Mart perşembe; takımın üç seansı aynı gün, sayfa ilkiyle açılır. */
+    const s = (name, focus, time, o) => ({ id: name + time, name, focus, time, ...o }), day = (...x) => ({ sessions: x });
+    const act = s('Aktivasyon', ['Movement'], '17:30'), str = s('Kuvvet & Güç', ['Strength', 'Power'], '18:00'), bb = s('Basketbol', ['Technical / Tactical'], '18:45', { kind: 'tp' });
+    const near = (days, own) => A.srNextStrength(days, { id: 'me', days: own }, DAY), open = { ...rec, session: act };
+    const same = near({ [DAY]: day(act, bb, str), '2026-03-14': day(str) });
+    check('aynı günün kuvvet seansı bulunur ve Kaynak program kutusu söylenir', same.date === DAY && same.name === 'Kuvvet & Güç' && /Aktivasyon/.test(A.srOtherSay({ ...open, next: same })) && /Aynı gün Kuvvet & Güç seansı var.*Kaynak program/.test(A.srOtherSay({ ...open, next: same })), A.srOtherSay({ ...open, next: same }));
+    const later = near({ [DAY]: day(act, bb), '2026-03-14': day(act, str) });
+    check('yoksa sıradaki kuvvet günü yazılır', later.date === '2026-03-14' && /Sıradaki kuvvet seansı: 14 Mar, Kuvvet & Güç\./.test(A.srOtherSay({ ...open, next: later })), A.srOtherSay({ ...open, next: later }));
+    check('başkasına atanmış kuvvet seansı sayılmaz; kendi takvimindeki sayılır', near({ '2026-03-13': day({ ...str, athletes: ['x'] }) }) === null && near({}, { '2026-03-13': day(str) }).date === '2026-03-13' && near({ '2026-03-13': day({ ...str, athletes: ['x', 'me'] }) }).date === '2026-03-13');
+    check('iki haftada kuvvet seansı yoksa bunu söyler', near({ '2026-03-27': day(str) }) === null && near(undefined) === null && /iki haftada kuvvet seansı yok/.test(A.srOtherSay({ ...open, next: null })));
+  }
   const dup = [...LIB, card('p9', 'Floor Press', P, VP), card('p0', 'Floor Press', P, HP)];
   const d = run(ath({ [D1]: ses([R('Floor Press', P, HP)]) }), { cards: dup });
   check('[16] aynı adlı iki kart karışmaz: dikey olanın geçmişi yok', slot(d, 'push').dir === 'v' && slot(d, 'push').picks.filter(p => p.name === 'Floor Press').every(p => p.id === 'p9' && p.why.code === 'new'), slot(d, 'push').picks);

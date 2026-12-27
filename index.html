@@ -13677,6 +13677,10 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 .ldx-nav span{display:grid;place-items:center;min-width:122px;color:var(--text);font-variant-numeric:tabular-nums}
 .ldx-seg button:hover,.ldx-nav button:hover{background:var(--tile-bg-h);color:var(--text)}
 .ldx-seg button.on{background:var(--tile-lime);color:#0b0b0c}
+.ldx .ldx-alt{height:32px;margin-inline:auto;padding:0 10px;background:var(--tile-bg);color:var(--text);font-size:12px;font-weight:600;white-space:nowrap}
+.ldx .ldx-alt:hover{background:var(--tile-bg-h)}
+.ldx .ldx-alt.on{background:var(--tile-lime);color:#0b0b0c}
+.ldx-nav.off{visibility:hidden}
 .ldx-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tile-gap);margin-bottom:10px}
 .ldx-sum div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;padding:9px 12px;background:var(--tile-bg)}
 .ldx-sum b{font-size:20px;font-weight:700;line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums}
@@ -13742,6 +13746,8 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .ldx-empty{padding:18px 12px;background:var(--tile-bg);font-size:13px;color:var(--text2)}
 @media(max-width:560px){
   .ldx-nav{margin-left:0;width:100%}.ldx-nav span{flex:1}
+  .ldx-nav.off{display:none}
+  .ldx .ldx-alt{flex:1;height:40px;margin:0}
   .ldx-line{grid-template-columns:minmax(0,1fr) 48px 76px}
   .ldx-line>.ldx-cells{grid-column:1/-1;grid-row:2}
   .ldx-ex{grid-template-columns:minmax(0,1fr) 52px 28px;row-gap:0}
@@ -13749,8 +13755,8 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   .ldx-eh .ds{display:none}
 }
 
-/* ═════════════ ÖNERİLEN EGZERSİZLER (`srx-*`, 606): yük dağılımı penceresinin başında ═════════════ */
-.srx{padding:12px;background:var(--panel)}
+/* ═════════════ ÖNERİLEN EGZERSİZLER (`srx-*`, 606): yük dağılımı penceresinde, çubuktaki düğmenin arkasında ═════════════ */
+.srx{padding:2px 0 0}
 .srx p{margin:0}
 .srx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .srx-hd h3{margin:0;flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--text)}
@@ -24525,7 +24531,10 @@ function LoadDistLine({line,cols,refDate,max,sub,open,onToggle,onClose,k,title,t
     {open&&<LoadDistPop title={title} types={types} k={k} onClose={onClose}/>}
   </div>);
 }
-function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week'}){
+/* `alt={label,body}`: a second face behind one button of the bar, in place of the table (the brief's
+   window puts the suggested exercises there). The panel always opens on the distribution. */
+function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week',alt}){
+  const[side,setSide]=useState(false),other=!!(alt&&side);
   const ref=refDate||fmt(today);
   const[mode,setMode]=useState(initialMode);
   const[anchor,setAnchor]=useState(ref);
@@ -24555,13 +24564,15 @@ function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week'}){
     <div className="ldx-head">
       {title!==null&&<h2>{title||L('Yük Dağılımı','Load Distribution')}</h2>}
       <div className="ldx-seg">{[['week',L('Hafta','Week')],['4w',L('Son 4 hafta','Last 4 weeks')],['month',L('Ay','Month')]].map(([k,t])=>
-        <button key={k} type="button" className={mode===k?'on':''} aria-pressed={mode===k} onClick={()=>setMode(k)}>{t}</button>)}</div>
-      <div className="ldx-nav">
+        <button key={k} type="button" className={!other&&mode===k?'on':''} aria-pressed={!other&&mode===k} onClick={()=>{setMode(k);setSide(false);}}>{t}</button>)}</div>
+      {alt&&<button type="button" className={'ldx-alt'+(other?' on':'')} aria-pressed={other} onClick={()=>setSide(o=>!o)}>{alt.label}</button>}
+      <div className={'ldx-nav'+(other?' off':'')} aria-hidden={other||undefined}>
         <button type="button" onClick={()=>shift(-1)} aria-label={L('Önceki','Previous')}>‹</button>
         <span>{per.label}</span>
         <button type="button" onClick={()=>shift(1)} aria-label={L('Sonraki','Next')}>›</button>
       </div>
     </div>
+    {other?alt.body:<>
     {!rows.length
       ?<div className="ldx-empty">{L('Bu dönemde kategorisi olan egzersiz yok.','No categorised exercise in this period.')}</div>
       :<>
@@ -24588,6 +24599,7 @@ function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week'}){
       {gone.length>0&&<div className="ldx-gone">{gone.map(c=><div key={c.k} style={{'--c':ML_PIE_COLS[c.k]}}><b>{mvCatLabel(c.k)}</b><span>{ldAgo(c.last,ref)}</span></div>)}</div>}
       {never.length>0&&<p>{L('Önceki kaydı yok: ','No earlier record: ')}{never.map(c=>mvCatLabel(c.k)).join(', ')}</p>}
     </div>}
+    </>}
     {/* What the owner puts under the table, at the panel's bottom right (the athlete's RPE Scores). */}
     {footer&&<div className="mld-foot">{footer}</div>}
   </div>);
@@ -28455,7 +28467,7 @@ function PlanTable({groups,handlers,max,detail,hasDetail,empty,onAdd,addLabel,ch
 /* Whose weekly load distribution the bar's button opens: the calendar (team or athlete) and the
    brief provide it; without a provider there is no button. The brief also hands over `rec`, what the
    suggested exercises (605) are computed from, and `recAct`, what adds one to the table and takes it
-   back; without them the window is the distribution alone. */
+   back: they open from a button on the window's bar; without them there is no such button. */
 const PlanLoadCtx=React.createContext(null);
 function LoadDistButton(){
   const ctx=React.useContext(PlanLoadCtx);
@@ -28478,8 +28490,8 @@ function LoadDistButton(){
         <button type="button" className="x-btn" onClick={()=>setOpen(false)} aria-label={L('Kapat','Close')}>✕</button>
       </div>
       <div className="di-loadwin-body">
-        {ctx.rec&&<StrengthRecs rec={ctx.rec} act={ctx.recAct}/>}
-        <MuscleLoadDistribution days={ctx.days||{}} refDate={ctx.date} title={null} initialMode="4w"/>
+        <MuscleLoadDistribution days={ctx.days||{}} refDate={ctx.date} title={null} initialMode="4w"
+          alt={ctx.rec&&srSession(ctx.rec.session)!=='hidden'?{label:L('Önerilen Egzersizler','Suggested Exercises'),body:<StrengthRecs rec={ctx.rec} act={ctx.recAct}/>}:null}/>
       </div>
     </aside>,document.body)}
   </>);
@@ -60436,6 +60448,7 @@ const SR_CFG={
   repeat:3,       // aynı hareket bu kadar kez yapılana dek ilk sırada kalır …
   window:28,      // … bu kadar günlük pencerede; takım dozu ve ertesi gün ağrısı da bu pencereden
   alternatives:2,
+  ahead:14,       // sıradaki kuvvet seansı bu kadar gün ileriye kadar aranır
 };
 /* Paternlerin yönleri. `types` kütüphanenin türleridir (185); her tür tek bir yöndedir. */
 const SR_SLOTS=[
@@ -60941,7 +60954,19 @@ function srSession(session){
   if(s.kind&&s.kind!=='sc')return'hidden';
   const f=s.focus||[];
   if(f.includes('Strength'))return'ok';
-  return!f.length&&/kuvvet|strength/.test(phNorm(s.name))?'focus':'hidden';
+  return!f.length&&/kuvvet|strength/.test(phNorm(s.name))?'focus':'other';
+}
+/* Açık seans kuvvet değilken gösterilecek kuvvet seansı: aynı günün, yoksa sonraki `SR_CFG.ahead` günün
+   ilki. Takımın takvimi (kimseye atanmamış ya da bu sporcuya atanmış) ve sporcunun kendi takvimi. */
+function srNextStrength(teamDays,ath,date){
+  const of=(days,d,mine)=>((((days||{})[d])||{}).sessions||[]).filter(s=>s&&srSession(s)==='ok'
+    &&(mine||!(s.athletes||[]).length||s.athletes.includes(ath.id)));
+  for(let i=0;i<=SR_CFG.ahead;i++){
+    const d=srShift(date,i),hit=[...of(teamDays,d),...of(ath&&ath.days,d,true)]
+      .sort((a,b)=>String(a.time||'99')<String(b.time||'99')?-1:1)[0];
+    if(hit)return{date:d,name:hit.name||'',time:hit.time||''};
+  }
+  return null;
 }
 
 /* THE LIST. Girdi: ath, date, session {kind,focus,name}, patterns/phases (taslak tablo), cards (kütüphane
@@ -61188,6 +61213,15 @@ function SrSlot({k,s,added,act}){
 }
 /* Penceredeki bölüm. Girdiler `PlanLoadCtx.rec` ile, ekleme ve geri alma `recAct` ile gelir (630);
    takvimden açılan aynı pencerede ikisi de yoktur ve bölüm çizilmez. */
+/* Kuvvet olmayan seansta bölüm kaybolmaz: neden boş olduğunu ve kuvvet seansının yerini söyler. */
+function srOtherSay({session,date,next}){
+  const nm=(session&&session.name)||'',to=next&&(next.name||L('Kuvvet','Strength'));
+  const why=L(`Açık olan seansın odağı Kuvvet değil${nm?`: ${nm}`:''}. Öneri yalnız kuvvet odaklı seansta verilir.`,`The open session is not focused on Strength${nm?`: ${nm}`:''}. Suggestions are given for strength sessions only.`);
+  const go=!next?L('Önümüzdeki iki haftada kuvvet seansı yok.','There is no strength session in the next two weeks.')
+    :next.date===date?L(`Aynı gün ${to} seansı var: sayfanın başındaki Kaynak program kutusundan onu seçin.`,`${to} is on the same day: pick it in the Source program box at the top of the page.`)
+    :L(`Sıradaki kuvvet seansı: ${ldDay(next.date)}, ${to}.`,`Next strength session: ${ldDay(next.date)}, ${to}.`);
+  return why+' '+go;
+}
 function StrengthRecs({rec,act}){
   const libVer=useLibVersion();
   const r=useMemo(()=>strengthRecommend(rec),[rec,libVer]);
@@ -61200,10 +61234,11 @@ function StrengthRecs({rec,act}){
   const own=r.slots.filter(s=>s.state==='filled'&&!of(s.id).length);
   const wait=r.notes.some(n=>n.code==='no_survey');
   return(<section className="srx" aria-label={L('Önerilen Egzersizler','Suggested Exercises')}>
-    <div className="srx-hd"><h3>{L('Önerilen Egzersizler','Suggested Exercises')}</h3>
+    <div className="srx-hd"><h3>{[ldDay(rec.date),rec.session&&rec.session.name].filter(Boolean).join(' · ')}</h3>
       {wait&&<span className="srx-wait">{L('anket bekliyor','survey pending')}</span>}
       {act&&act.setTarget&&<button type="button" className="srx-tog" aria-expanded={goals} onClick={()=>setGoals(g=>!g)}>{goals?L('Hedefi kapat','Close targets'):L('Haftalık hedef','Weekly target')}</button>}</div>
     {goals&&<SrTargets rec={rec} act={act}/>}
+    {r.status==='other'&&<p className="srx-stop">{srOtherSay(rec)}</p>}
     {r.status==='focus'&&<p className="srx-stop">{L('Önce seans odağını seçin. Öneri yalnız kuvvet seansında verilir.','Pick the session focus first. Suggestions are given for strength sessions only.')}</p>}
     {r.status==='stopped'&&<p className="srx-stop">{srSay(r.stop)}</p>}
     {act&&act.locked&&r.status==='ok'&&<p className="srx-stop">{L('Program takvime yazıldı. Eklemek için önce onayı geri alın.','The programme is on the calendar. Undo the approval to add to it.')}</p>}
@@ -62006,7 +62041,7 @@ function DiSection({n,title,meta,children,className}){
   </section>);
 }
 
-function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setup,libMap,writeOne,customTests,calSes,calendar}){
+function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,srcName,date,exercises,setup,libMap,writeOne,customTests,calSes,calendar}){
   const panelRef=useRef(null);
   const[err,setErr]=useState('');
   /* Open or folded. Remembered per device, so a coach who works with the panel folded
@@ -62035,9 +62070,10 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
      in the same window, what the suggested exercises are computed from: the table as it stands,
      the athlete's own history and today's check-in. */
   const targets=useMemo(()=>srTargets(team,plan.ath),[team.weekTargets,plan.ath]);
-  const rec=useMemo(()=>({ath:plan.ath,targets,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
+  const next=useMemo(()=>srNextStrength(team.days,plan.ath,date),[team.days,plan.ath,date]);
+  const rec=useMemo(()=>({ath:plan.ath,targets,next,date,session:{focus:plan.meta.focus,name:srcName||plan.meta.name},patterns:instr.patterns,phases:instr.phases,
       cards:exercises,setup,bundle,mates:team.athletes}),
-    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes,targets]);
+    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes,targets,next,srcName]);
   /* The rows a suggestion put in the table, held against what is known now: a new pain or a new
      constraint does not delete a row, it is marked and asked about at the approval. */
   const recMarks=useMemo(()=>strengthRecheck(rec),[rec]);
@@ -62904,7 +62940,7 @@ function IndividualizationView({data,team,updateTeam,weeks}){
     {src&&plans.map(p=>{const b=bundles[p.ath.id];return(<IndivAthleteCard key={p.ath.id} plan={p}
       open={!!open[p.ath.id]} setOpen={v=>setOpen(o=>({...o,[p.ath.id]:v}))}
       panel={b?<DailyIndivPanel plan={p} bundle={b}
-        team={team} updateTeam={updateTeam} srcKey={activeKey} date={date}
+        team={team} updateTeam={updateTeam} srcKey={activeKey} srcName={src.session.name||''} date={date}
         exercises={exercises} setup={team.setup||{}} libMap={libMap}
         customTests={data.customTests}
         writeOne={(id,program)=>applyTo([id],{force:{id,program}})}
