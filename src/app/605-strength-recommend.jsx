@@ -7,7 +7,8 @@
 
    Kurallar sabittir: aynı girdi her zaman aynı sonucu verir. Rastgele seçim, model çağrısı ve
    toplam puan yoktur; ölçütler sırayla işler, sonrakine yalnız eşitlikte geçilir. Eksik veri
-   sıfır, normal ya da uygun sayılmaz, eksik olduğu söylenir. Burada hiçbir şey YAZILMAZ.
+   sıfır, normal ya da uygun sayılmaz, eksik olduğu söylenir. Buradaki işlevler saftır: `srPut` ve
+   `srTake` tablonun yeni hâlini döndürür, yazmak 630'un işidir; takvime ise yalnız koçun onayı yazar.
 
    Sonuç kod + değer taşır ({code,…}); cümleye 606 çevirir. Sıra: seans uygun mu → güvenlik
    kapısı → geçmiş → boş paternler → yön → egzersiz → doz. */
@@ -91,7 +92,7 @@ function srCards(cards){
     const ovh=it.overhead===true||f.t==='Overhead Carry'||/overhead|bas ustu|\bohp\b|military press|handstand/.test(n)?'yes'
       :it.overhead===false?'no':'';
     const lv=DIFFICULTIES.indexOf(it.difficulty)+1;
-    out.push({id:String(it.id),name,n,it,slot:slot.id,k:slot.k,t:f.t,dir:srDirOf(slot,f.t,it.liftSide),
+    out.push({id:String(it.id),name,n,it,slot:slot.id,k:slot.k,t:f.t,d:f.d,dir:srDirOf(slot,f.t,it.liftSide),
       lat,latName:cls.laterality==='Unilateral'?'uni':'',ovh,eq,level:lv||null,contra:exContraOf(it),
       vocab:[...new Set([...srVocab(slot.k,f.t),...(it.movePattern?[it.movePattern]:[]),...(ovh==='yes'?['Push']:[])])]});
   });
@@ -135,7 +136,8 @@ function srHistory(ath,from,to,cards){
             if(!slot)return;
             const t=srTypeOf(k,x.plane)||(card&&card.k===k?card.t:'');
             if(SR_NOT_STRENGTH.includes(t))return;
-            rows.push({n,name,slot:slot.id,k,t,dir:srDirOf(slot,t,x.liftSide||(card&&card.it.liftSide)),planned:srNum(x.sets),hit,row:x});
+            const ss=/^[A-F]$/i.test(String(x.superset||'').trim())?String(x.superset).trim().toUpperCase():'';
+            rows.push({n,name,ss,group:ss&&`${bi}|${ph}|${ss}`,slot:slot.id,k,t,dir:srDirOf(slot,t,x.liftSide||(card&&card.it.liftSide)),planned:srNum(x.sets),hit,row:x});
           });
         });
         const evidence=logged?'log':rpe?'rpe':'unknown';
@@ -291,7 +293,7 @@ const srDoseOf=row=>{const o={};SR_DOSE.forEach(k=>{o[k]=String((row&&row[k])||'
 function srDose(c,cx){
   let d=null;
   const mine=[...cx.hist].reverse().map(s=>({s,r:s.rows.find(r=>srSame(c,r)&&(r.planned||String(r.row.reps||r.row.duration||'').trim()))})).find(x=>x.r);
-  if(mine)d={...srDoseOf(mine.r.row),src:'own',date:mine.s.date};
+  if(mine)d={...srDoseOf(mine.r.row),src:'own',date:mine.s.date,liftSide:mine.r.row.liftSide||'',liftImpl:mine.r.row.liftImpl||''};
   else{
     const by={};
     cx.mates().forEach(s=>s.rows.forEach(r=>{
@@ -311,6 +313,17 @@ function srDose(c,cx){
   const t=cx.week(c.slot,c.dir);
   if(t&&t.max&&sets+t.done+t.draft+t.later>t.max)issues.push({code:'over_max',max:t.max,sets});
   return{...d,issues};
+}
+
+/* Önerinin tabloya yazılacak satırı. Sınırı aşan set, yasağa uymayan ağır doz BOŞ yazılır: koç girer. */
+function srRowOf(c,dose){
+  const has=code=>dose.issues.some(i=>i.code===code),heavy=has('heavy'),over=has('over_tier')||has('over_max');
+  const o={id:mvCat(c.k).id,exercise:c.name,type:[c.t],direction:c.d?[c.d]:[],superset:'',
+    link:safeURL(c.it.videoUrl)||'',image:exPicture(c.it)||videoThumb(c.it.videoData||c.it.videoUrl)||''};
+  SR_DOSE.forEach(k=>{o[k]=(heavy&&k!=='tempo'&&k!=='rest')||(over&&k==='sets')?'':dose[k]||'';});
+  if(dose.liftSide)o.liftSide=dose.liftSide;
+  if(dose.liftImpl)o.liftImpl=dose.liftImpl;
+  return o;
 }
 
 /* ---- Egzersiz ---- */
@@ -336,7 +349,8 @@ function srPick(slot,dir,cx,only){
     const why=cx.prof.uni&&x.c.lat==='uni'?{code:'pri_uni'}:x.cont?{code:'continue',times:x.times,of:SR_CFG.repeat,date:x.last}
       :x.last?{code:'known',date:x.last}:{code:'new'};
     if(x.after)x.notes.push({code:'pain_after',region:x.after.region,date:x.after.date});
-    picks.push({id:x.c.id,name:x.c.name,n:x.c.n,k:x.c.k,type:x.c.t,dir:x.c.dir,why,notes:x.notes,dose:srDose(x.c,cx)});
+    const dose=srDose(x.c,cx);
+    picks.push({id:x.c.id,name:x.c.name,n:x.c.n,k:x.c.k,type:x.c.t,dir:x.c.dir,why,notes:x.notes,dose,row:srRowOf(x.c,dose)});
   });
   return{picks,out,review,total:inDir.length};
 }
@@ -373,6 +387,77 @@ function srDirs(slot,cx){
     }};
 }
 
+/* ---- Tabloya ekleme ve geri alma ------------------------------------------------
+   Taslağın ({patterns,phases}) yeni hâlini döndürürler; null = yapılacak bir şey yok. Aynı öneri iki
+   kez girmez, dolu paterne ikinci satır açılmaz, başka satıra dokunulmaz. */
+const srWarmIds=phases=>new Set(diMovePhases(phases).filter(p=>p.preset==='prep'||(!p.preset&&srWarmPhase(p.name))).map(p=>p.id));
+/* Kuvvet satırının gireceği faz: hazır "Ana Bölüm"; yoksa adı kuvvet diyen, yoksa ısınma ve soğuma
+   olmayan ilk faz. Faz hiç açılmamışsa tablo tek bölümdür. Yalnız ısınma / soğuma varsa Ana Bölüm açılır. */
+const srCoolPhase=nm=>/soguma|cool|tamamlayici|complement|finish/.test(phNorm(nm));
+function srMainPhase(raw){
+  const phases=diMovePhases(raw);
+  if(!phases.length)return{id:'',phases};
+  const work=phases.filter(p=>p.preset?p.preset==='main':!srWarmPhase(p.name)&&!srCoolPhase(p.name));
+  const hit=work.find(p=>p.preset==='main')||work.find(p=>/kuvvet|strength/.test(phNorm(p.name)))||work[0];
+  if(hit)return{id:hit.id,phases};
+  if(phases.length>=6)return{id:'',phases};
+  const np={id:'ph_main',name:'',preset:'main'},i=phases.findIndex(p=>p.preset==='cool');
+  while(phases.some(p=>p.id===np.id))np.id+='_';
+  return{id:np.id,phases:i<0?[...phases,np]:[...phases.slice(0,i),np,...phases.slice(i)]};
+}
+/* Satırın koçun değiştirebileceği hâli; eklendiği andakiyle karşılaştırılır. */
+const srRowSig=r=>[r.exercise,...SR_DOSE.map(k=>r[k]),r.superset,r.note,r.alt&&r.alt.name,r.liftSide,r.liftImpl].map(v=>String(v||'').trim()).join('|').slice(0,900);
+function srPut(instr,pick){
+  const list=diMovePatterns(instr&&instr.patterns),warm=srWarmIds(instr&&instr.phases),row=pick.row;
+  if(list.some(r=>r.rec&&r.rec.id===pick.rec))return null;
+  const named=r=>!!String(r.exercise||'').trim();
+  const mine=list.filter(r=>r.id===row.id&&!warm.has(r.phase));
+  const blank=mine.find(r=>!named(r)&&(!(r.type||[])[0]||r.type[0]===row.type[0]));
+  if(!blank&&mine.some(named))return null;
+  const seal=(r,put)=>{const c=diMovePatterns([r])[0];return{...c,rec:{id:pick.rec,card:pick.id,was:srRowSig(c),...(put?{put}:{})}};};
+  if(blank){
+    /* Koçun açtığı boş satır yerinde dolar. Dozdan bir kutuyu bile yazmışsa doz onundur, karıştırılmaz. */
+    const own=SR_DOSE.some(k=>String(blank[k]||'').trim());
+    const put=Object.keys(row).filter(k=>k!=='id'&&!(own&&(SR_DOSE.includes(k)||k==='liftSide'||k==='liftImpl'))
+      &&!String(blank[k]||'').trim()&&String(row[k]||'').trim());
+    const next={...blank};put.forEach(k=>{next[k]=row[k];});
+    return{patterns:diMovePatterns(list.map(r=>r===blank?seal(next,put):r)),phases:diMovePhases(instr&&instr.phases)};
+  }
+  const ph=srMainPhase(instr&&instr.phases);
+  return{patterns:diMovePatterns([...list,seal({...row,phase:ph.id})]),phases:ph.phases};
+}
+function srTake(instr,recId){
+  const list=diMovePatterns(instr&&instr.patterns),r=list.find(x=>x.rec&&x.rec.id===recId);
+  if(!r)return null;
+  let next=list.filter(x=>x!==r);
+  if(r.rec.put){
+    const{rec,...back}=r;
+    rec.put.forEach(k=>{if(k in back)back[k]=Array.isArray(back[k])?[]:'';});
+    next=list.map(x=>x===r?back:x);
+  }
+  return{patterns:diMovePatterns(next),phases:diMovePhases(instr&&instr.phases)};
+}
+/* Tablodaki öneriden gelmiş satırlar; `changed`: koç eklendikten sonra elle değiştirdi. */
+const srAdded=patterns=>diMovePatterns(patterns).filter(r=>r.rec).map(r=>({id:r.rec.id,card:r.rec.card,name:r.exercise.trim(),
+  slot:(srSlotOf((diMoveRow(r.id)||{}).k)||{}).id||'',row:r,changed:srRowSig(r)!==r.rec.was}));
+/* O satırlar BUGÜNKÜ bilgiyle yeniden kapıdan geçer: {öneri kimliği:{why,survey}}. `why` doluysa hareket
+   artık önerilmezdi (yeni ağrı, yeni kısıt); satır silinmez, işaret alır. Koçun yerine başka hareket
+   yazdığı satır onundur, denetlenmez. */
+function strengthRecheck({ath,date,patterns,cards,setup,bundle}){
+  const rows=srAdded(patterns),out={};
+  if(!rows.length)return out;
+  const gate=srGate(ath,date,bundle),list=srCards(cards).list;
+  const cx={gate,prof:srProfile(ath),kit:eqAvailable(setup),tier:(bundle&&bundle.tier&&bundle.tier.gecerli)||null,draft:new Set()};
+  const survey=!painCheckinsFor(ath,date).today;
+  rows.forEach(r=>{
+    const same=r.row.rec.was.split('|')[0]===r.name;
+    if(!same)return;
+    const c=list.find(x=>x.id===r.card),s=c&&!gate.stop?srScreen(c,cx):null;
+    out[r.id]={why:gate.stop||(s&&(s.out||s.review))||null,survey};
+  });
+  return out;
+}
+
 /* ---- Seans uygun mu ---- */
 function srSession(session){
   const s=session||{};
@@ -399,12 +484,11 @@ function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,
 
   /* Taslak: ısınma fazı sayılmaz. Egzersizi yazılmış satır paterni doldurur; yalnız kategorisi (ve
      türü) seçilmiş boş satır, koçun o paterni o yönde istediğini söyler. */
-  const warm=new Set(diMovePhases(phases).filter(p=>p.preset==='prep'||(!p.preset&&srWarmPhase(p.name))).map(p=>p.id));
-  const table=diMovePatterns(patterns);
+  const warm=srWarmIds(phases),table=diMovePatterns(patterns);
   const draft=new Set(table.map(r=>liftNorm(r.exercise)).filter(Boolean));
   const rows=table.filter(r=>!warm.has(r.phase)).map(r=>{
     const k=(diMoveRow(r.id)||{}).k||'',slot=srSlotOf(k),t=(r.type&&r.type[0])||'';
-    return{slot:slot&&slot.id,t,dir:srDirOf(slot,t,r.liftSide),name:String(r.exercise||'').trim(),sets:srNum(r.sets)};
+    return{slot:slot&&slot.id,phase:r.phase,t,dir:srDirOf(slot,t,r.liftSide),name:String(r.exercise||'').trim(),sets:srNum(r.sets)};
   }).filter(r=>r.slot);
 
   const sum=(ss,slot,dir,f)=>ss.flatMap(s=>s.rows).filter(r=>r.slot===slot&&r.dir===dir).reduce((n,r)=>n+f(r),0);
@@ -418,6 +502,16 @@ function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,
     const left=w.target-w.done-w.draft-w.later;
     /* Kaydı olmayan set varken açık yazılmaz; hedef bilinen setlerle dolduysa yine doludur. */
     return{...w,full:left<=0,gap:left<=0?0:missing?null:left};
+  };
+  /* Süperset harfi: son programda bu patern başka bir ana paternle eşleştiyse aynı harf. Harf o seansta
+     iki ayrı gruptaysa ya da taslakta başka bir işe ait bir satırdaysa kullanılmaz. */
+  const superset=(slotId,phase)=>{
+    const last=(cx.last&&cx.last.rows)||[],mine=last.find(r=>r.slot===slotId&&r.ss);
+    if(!mine||last.some(r=>r.ss===mine.ss&&r.group!==mine.group))return null;
+    const mates=[...new Set(last.filter(r=>r.group===mine.group&&r.slot!==slotId).map(r=>r.slot))];
+    if(!mates.length||table.some(r=>r.superset===mine.ss&&r.phase===phase
+      &&!mates.includes((srSlotOf((diMoveRow(r.id)||{}).k)||{}).id)))return null;
+    return{letter:mine.ss,with:mates};
   };
   let mateHist=null;
   const cx={ath,date,cards:lib.list,hist,gate,prof,tier,draft,week,kit:eqAvailable(setup),
@@ -437,8 +531,12 @@ function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,
     for(let j=0;j<order.length;j++){
       const x=order[j],r=srPick(slot,x.d,cx,blank&&blank.dir?blank.t:'');
       r.review.forEach(v=>o.review.push(v));
-      if(r.picks.length)return{...o,state:'pick',dir:x.d.id,week:x.week,
-        why:blank&&blank.dir?{code:'draft_dir'}:D.why(x,order[j+1]||null),picks:r.picks};
+      if(r.picks.length){
+        const ss=superset(slot.id,blank?blank.phase:srMainPhase(phases).id);
+        return{...o,state:'pick',dir:x.d.id,week:x.week,superset:ss,
+          why:blank&&blank.dir?{code:'draft_dir'}:D.why(x,order[j+1]||null),
+          picks:r.picks.map(p=>({...p,rec:`${slot.id}:${p.id}`,row:{...p.row,superset:ss?ss.letter:''}}))};
+      }
       /* Neden çıkmadı: en sık neden, eşitlikte adına göre. */
       const by={};r.out.forEach(v=>{const key=JSON.stringify(v.why);(by[key]=by[key]||{why:v.why,n:0}).n++;});
       const top=Object.keys(by).sort((a,b)=>by[b].n-by[a].n||(a<b?-1:1)).map(k=>by[k])[0];

@@ -26,10 +26,30 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
   /* Whose load the table's "Haftalık Yük Dağılımı" opens — this athlete's, around this day — and,
      in the same window, what the suggested exercises are computed from: the table as it stands,
      the athlete's own history and today's check-in. */
-  const loadCtx=useMemo(()=>({days:(plan.ath&&plan.ath.days)||{},name:(plan.ath&&plan.ath.name)||'',date,
-    rec:{ath:plan.ath,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
-      cards:exercises,setup,bundle,mates:team.athletes}}),
+  const rec=useMemo(()=>({ath:plan.ath,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
+      cards:exercises,setup,bundle,mates:team.athletes}),
     [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes]);
+  /* The rows a suggestion put in the table, held against what is known now: a new pain or a new
+     constraint does not delete a row, it is marked and asked about at the approval. */
+  const recMarks=useMemo(()=>strengthRecheck(rec),[rec]);
+  const locked=!!(review&&review.decision==='accept');
+  /* "Ekle" works the list out again at the press and writes the row from the table the store
+     holds at that moment, so an old list, a double press or a second device cannot add a row that
+     should not be there. Hands back the reason when nothing was added. */
+  const recPut=fn=>{const L0=live.current;
+    diUpdateReview(L0.team,L0.updateTeam,L0.srcKey,L0.plan.ath.id,L0.date,prev=>{
+      if(prev.decision==='accept')return null;
+      const cur=diBrief(prev.instr,L0.plan.meta),n=fn(cur);
+      return n?{instr:{...cur,...n}}:null;});};
+  const loadCtx=useMemo(()=>({days:(plan.ath&&plan.ath.days)||{},name:(plan.ath&&plan.ath.name)||'',date,rec,
+    recAct:{marks:recMarks,locked,
+      add:(slotId,cardId)=>{
+        const r=strengthRecommend(live.current.rec),s=r.slots.find(x=>x.id===slotId),p=s&&s.picks.find(x=>x.id===cardId);
+        if(!p)return r.stop||{code:'moved'};
+        recPut(cur=>srPut(cur,p));
+        return null;},
+      undo:id=>recPut(cur=>srTake(cur,id))}}),
+    [plan.ath,date,rec,recMarks,locked]);
   const saveInstr=next=>diWriteReview(team,updateTeam,srcKey,plan.ath.id,date,{instr:next});
   /* The adjustment in force: the coach's volume from the brief when set, else the engine's. */
   const adj=diVolumeAdj(bundle.adjustment,instr);
@@ -52,7 +72,7 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
      ones captured on an earlier render — a draft saved against a stale copy of the team
      would drop whatever else was written in between. */
   const live=useRef({});
-  live.current={plan,bundle,team,updateTeam,srcKey,date,setup,libMap,deficits,differentiators,recent,peers,review};
+  live.current={rec,plan,bundle,team,updateTeam,srcKey,date,setup,libMap,deficits,differentiators,recent,peers,review};
   /* The Movement Pattern table gathered into a programme — the same draft, the same checks
      and the same approval a written programme always had. There is no save button: printing
      or approving builds it from whatever the table holds at that moment (until the programme
@@ -106,6 +126,9 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
         `This session breaks ${v.hardViolations.length} hard rule${v.hardViolations.length>1?'s':''} and cannot be written to the calendar. Clear the items below, or edit the table.`));
       return;
     }
+    /* Rows a suggestion added without today's check-in, or that would not be suggested any more. */
+    const ask=srApproveAsk(instr.patterns,recMarks);
+    if(ask&&!confirm(ask))return;
     buildProgram({decision:'accept',decided_at:new Date().toISOString(),validation:v});
     /* The approved table's exercises go into the library now, not while they were typed. */
     diFileToLibrary(instr);

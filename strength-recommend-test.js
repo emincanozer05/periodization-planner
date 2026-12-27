@@ -9,6 +9,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 const { loadApp } = require('./tools/load-app.js');
 const A = loadApp(['strengthRecommend', 'srHistory', 'srCards', 'srSay', 'StrengthRecs', 'SR_SLOTS', 'SR_CFG', 'diBundle',
+  'srPut', 'srTake', 'srAdded', 'strengthRecheck', 'srApproveAsk', 'srMark', 'diMovePatterns', 'diTableToClipboard', 'diTableFromClipboard', 'phbRows', 'diUpdateReview', 'diReviewKey', 'diManualProgram',
   'mvTypes', 'mvLibFiling', 'ATP_CONSTRAINTS', 'fmt', 'addD', 'parseD']);
 A.setLang('tr');
 
@@ -244,6 +245,84 @@ group('Egzersiz ve doz');
   const heavy = ath({ [add(DAY, -9)]: ses([R('Hip Thrust', H, 'Hip Thrust', 4, { reps: '3', load: '100 kg' })]) }, prof(['no_heavy_load']));
   check('ağır yüklenme yasağında ağır doz işaretlenir', slot(run(heavy, { patterns: [row('hip_dominant', 'Hip Thrust', '')] }), 'hip').picks[0].dose.issues.some(i => i.code === 'heavy'));
   check('en çok 1 ilk seçim + 2 seçenek', run(ath(hLast)).slots.every(x => x.picks.length <= 1 + A.SR_CFG.alternatives));
+}
+
+group('Ekle ve geri al');
+{
+  const a = ath({ [add(DAY, -9)]: ses([R('Seated Shoulder Press', P, VP, 3, { load: '12 kg', superset: 'A' }), R('Lat Pulldown', Q, VQ, 3, { superset: 'A' })]), ...hLast });
+  const res = (inst, o) => run(a, { patterns: inst.patterns, phases: inst.phases, ...o });
+  const pickOf = (r, id, i) => slot(r, id).picks[i || 0];
+  const E = { patterns: [], phases: [] };
+  const p = pickOf(res(E), 'push'), one = A.srPut(E, p), put = one.patterns[0];
+  check('Ekle: egzersiz, tür ve sporcunun dozu tabloya yazılır', one.patterns.length === 1 && put.id === 'upper_push' && put.exercise === 'Seated Shoulder Press' && put.type[0] === VP && put.sets === '3' && put.load === '12 kg', put);
+  check('[17] aynı öneri ikinci kez girmez (çift basış)', A.srPut(one, p) === null);
+  check('[17] dolu paterne başka öneri de girmez (eski liste, ikinci cihaz)', A.srPut(one, pickOf(res(E), 'push', 1)) === null);
+  check('[17] iki cihazdan gelmiş aynı öneri tabloda bir kez durur', A.diMovePatterns([put, { ...put }]).length === 1);
+  const store = { id: 'T', indiv: { ai: {} } }; let team = store;
+  const upd = (id, fn) => { team = { ...team, ...fn(team) }; };
+  const press = () => A.diUpdateReview(store, upd, 'src', 'a1', DAY, prev => { const n = A.srPut(prev.instr || E, p); return n && { instr: n }; });
+  press(); press();
+  check('[17] eski hâli tutan iki art arda basış depoda tek satır bırakır', team.indiv.ai[A.diReviewKey('src', 'a1', DAY)].instr.patterns.length === 1);
+
+  const mineRow = row_ => A.diMovePatterns([row_])[0];
+  const coach = mineRow(row('knee_dominant', 'Squat', 'Goblet Squat', { note: 'yavaş in' }));
+  const two = A.srPut({ patterns: [coach], phases: [] }, p);
+  const back = A.srTake(two, p.rec);
+  check('[17] Geri al yalnız o satırı siler', back.patterns.length === 1 && JSON.stringify(back.patterns[0]) === JSON.stringify(coach), back.patterns);
+  check('olmayan öneriyi geri almak hiçbir şey yapmaz', A.srTake(back, p.rec) === null);
+  check('elle değiştirilen satır anlaşılır, taşınan ya da kütüphaneye uyan satır değişmiş sayılmaz', !A.srAdded(two.patterns)[0].changed
+    && A.srAdded(two.patterns.map(x => x.rec ? { ...x, sets: '5' } : x))[0].changed && !A.srAdded([...two.patterns].reverse().map(x => ({ ...x, phase: 'ph_x', direction: [] })))[0].changed);
+
+  const bl = { patterns: [mineRow(row('upper_push', VP, '', { sets: '', reps: '', note: 'nefes' }))], phases: [] };
+  const fill = A.srPut(bl, pickOf(res(bl), 'push')), undo = A.srTake(fill, pickOf(res(bl), 'push').rec);
+  check('koçun boş satırı yerinde dolar, notu kalır', fill.patterns.length === 1 && fill.patterns[0].exercise === 'Seated Shoulder Press' && fill.patterns[0].note === 'nefes' && fill.patterns[0].load === '12 kg', fill.patterns);
+  check('geri alınca boş satır eski hâline döner', JSON.stringify(undo.patterns) === JSON.stringify(bl.patterns), undo.patterns);
+  const own = { patterns: [mineRow(row('upper_push', VP, '', { sets: '5', reps: '5' }))], phases: [] };
+  const f2 = A.srPut(own, pickOf(res(own), 'push')).patterns[0];
+  check('koç dozu yazdıysa bizim kilo karışmaz', f2.sets === '5' && f2.reps === '5' && f2.load === '', f2);
+
+  const PH = (...ids) => ids.map(([id, preset, name]) => ({ id, preset: preset || '', name: name || '' }));
+  const at = phases => { const n = A.srPut({ patterns: [], phases }, p); return [n.phases.map(x => x.preset || x.name).join(), n.phases.find(x => x.id === n.patterns[0].phase)]; };
+  check('Ana Bölüm açıksa oraya girer', at(PH(['a', 'prep'], ['b', 'main'], ['c', 'cool']))[1].id === 'b');
+  check('adı kuvvet olan özel faz bulunur', at(PH(['a', '', 'Isınma'], ['b', '', 'Hız'], ['c', '', 'Kuvvet Bloğu']))[1].id === 'c');
+  const op = at(PH(['a', 'prep'], ['c', 'cool']));
+  check('yalnız hazırlık ve soğuma varsa Ana Bölüm araya açılır', op[0] === 'prep,main,cool' && op[1].preset === 'main', op);
+  check('faz hiç yoksa faz açılmaz', A.srPut(E, p).phases.length === 0 && A.srPut(E, p).patterns[0].phase === '');
+  const inPrep = { patterns: [mineRow(row('upper_push', HP, 'Incline Push Up', { phase: 'a' }))], phases: PH(['a', 'prep'], ['b', 'main']) };
+  check('hazırlıktaki itiş, kuvvet itişinin eklenmesini engellemez', A.srPut(inPrep, pickOf(res(inPrep), 'push')).patterns.length === 2);
+
+  const ssDays = { [D1]: ses([R('Floor Press', P, HP, 3, { superset: 'B' }), R('One Arm Row', Q, HQ, 3, { superset: 'B' }), R('Goblet Squat', K, 'Squat', 3, { superset: 'A' })]) };
+  const ss = run(ath(ssDays));
+  check('süperset harfi son programdaki eşleşmeden gelir; eşi olmayan harf alınmaz', slot(ss, 'push').superset.letter === 'B' && slot(ss, 'push').picks[0].row.superset === 'B' && slot(ss, 'push').superset.with.join() === 'pull' && !slot(ss, 'knee').superset, ss.slots.map(x => x.superset));
+  const busy = run(ath(ssDays), { patterns: [row('knee_dominant', 'Squat', 'Goblet Squat', { superset: 'B' })] });
+  check('harf taslakta başka bir işteyse kullanılmaz', slot(busy, 'push').superset === null && slot(busy, 'push').picks[0].row.superset === '');
+
+  const b = A.diBundle(a, {}, DAY, { libMap: {}, teamDays: {} }); b.tier = { gecerli: 1 };
+  const big = ath({ [add(DAY, -9)]: ses([R('Seated Shoulder Press', P, VP, 5, { load: '12 kg' })]), ...hLast });
+  const lim = slot(run(big, { bundle: b }), 'push').picks[0];
+  check('kademeyi aşan set boş yazılır, tekrar ve kilo kalır', lim.row.sets === '' && lim.row.reps === '8' && lim.row.load === '12 kg', lim.row);
+  const hv = slot(run(ath({ [add(DAY, -9)]: ses([R('Hip Thrust', H, 'Hip Thrust', 4, { reps: '3', load: '100 kg' })]) }, prof(['no_heavy_load'])), { patterns: [row('hip_dominant', 'Hip Thrust', '')] }), 'hip').picks[0];
+  check('yasağa uymayan ağır doz yazılmaz', ['sets', 'reps', 'load', 'rpe'].every(k => hv.row[k] === ''), hv.row);
+
+  /* Eklendikten sonra gelen ağrı */
+  const mark = (w, inst) => { const x = { ...a, ...w }; return A.strengthRecheck({ ath: x, date: DAY, patterns: (inst || one).patterns, cards: LIB, setup: {}, bundle: A.diBundle(x, {}, DAY, { libMap: {}, teamDays: {} }) }); };
+  const ok = mark(pain({}))[p.rec], sh = mark(pain({ 'Sol omuz': 2 }))[p.rec], ch = mark(pain({ 'Sol göğüs': 1 }))[p.rec], none = mark({})[p.rec];
+  check('anket temizse işaret yok', !ok.why && !ok.survey && A.srMark(ok) === '');
+  check('sonradan gelen omuz ağrısı satırı silmez, işaretler', sh.why.code === 'pain' && /^Tekrar bakın: Omuz ağrısı: orta$/.test(A.srMark(sh)), A.srMark(sh));
+  check('sonradan gelen göğüs ağrısı satırı işaretler', ch.why.code === 'chest' && /göğüs/.test(A.srMark(ch)));
+  check('anket yoksa "anket bekliyor" yazar', none.survey && /anket bekliyor/.test(A.srMark(none)));
+  check('onay sorusu: ağrı ve eksik anket sorulur, temizse sorulmaz', /Omuz ağrısı/.test(A.srApproveAsk(one.patterns, { [p.rec]: sh })) && /anketi gelmedi/.test(A.srApproveAsk(one.patterns, { [p.rec]: none })) && A.srApproveAsk(one.patterns, { [p.rec]: ok }) === '');
+  const other = { patterns: one.patterns.map(x => ({ ...x, exercise: 'Floor Press' })) };
+  check('koç yerine başka hareket yazdıysa satır denetlenmez', !mark({}, other)[p.rec]);
+  check('[8] eklenmiş öneri, ağrıyla kapanan paterni öneriye açmaz', (() => { const x = { ...a, ...pain({ 'Sol omuz': 2 }) }; const r = run(x, { patterns: one.patterns }); return !slot(r, 'push').picks.length && slot(r, 'pull').state === 'none'; })());
+
+  /* Kopyalar */
+  const clip = A.diTableToClipboard(one);
+  check('kopyalanan tablo öneri kimliği taşımaz; aynı tabloya yapıştırınca satır kaybolmaz', !clip.patterns[0].rec && A.diTableFromClipboard(clip, one).patterns.length === 2);
+  check('kaydedilen faz öneri kimliği taşımaz', !A.phbRows(one.patterns)[0].rec);
+  check('egzersizi silinen satır koçun boş satırıdır, öneri yeniden eklenebilir', (() => { const c = { patterns: A.diMovePatterns([{ ...put, exercise: '' }]), phases: [] }; return !c.patterns[0].rec && !!A.srPut(c, p); })());
+  const prog = A.diManualProgram(one, {}, 'Kuvvet');
+  check('onaylanan program satırı öneri alanı olmadan taşır', prog.blocks[0].exercises[0].name === 'Seated Shoulder Press' && !JSON.stringify(prog).includes('"rec"'));
 }
 
 group('Kararlılık ve dil');

@@ -314,7 +314,7 @@ function diPickTags(it,name){
    it in — the table is a running order, and ↑ / ↓ can put a core exercise between two
    squats — only the cap per pattern per phase is enforced. */
 function diMovePatterns(v){
-  const counts=new Map(),out=[];
+  const counts=new Map(),out=[],recs=new Set();
   (Array.isArray(v)?v:[]).forEach(x=>{
     let id=typeof x==='string'?x:(x&&x.id);
     const old=DI_MOVE_OLD_ID[id];
@@ -330,7 +330,14 @@ function diMovePatterns(v){
     /* One pattern may stand in several phases; the cap is per pattern per phase. */
     const phase=/^[\w-]{1,24}$/.test(String(obj.phase||''))?String(obj.phase):'';
     const gk=id+'|'+phase;
+    /* A row put here by a suggestion (605 → srPut) says which one: `id` the suggestion, `card` the
+       library card, `was` the row as it was added, `put` the boxes it filled on a row that was
+       already there. The same suggestion stands once, whichever device added it; a row whose
+       exercise was cleared is the coach's own again. */
+    const rc=obj.rec&&typeof obj.rec==='object'&&String(obj.exercise||'').trim()?String(obj.rec.id||'').slice(0,120):'';
+    if(rc&&recs.has(rc))return;
     if((counts.get(gk)||0)>=(id===''?12:DI_MOVE_MAX_SLOTS))return;
+    if(rc)recs.add(rc);
     counts.set(gk,(counts.get(gk)||0)+1);
     /* Text boxes are kept exactly as typed — trimming here would take the space off the end
        of "2-3 " the moment it is typed and the box would drop it; readers trim on use. */
@@ -365,6 +372,8 @@ function diMovePatterns(v){
     o.alt={name:txt(ar.name,120)};
     DI_MOVE_DOSE.forEach(k=>{o.alt[k]=txt(ar[k],40);});
     o.alt.link=txt(ar.link,300);
+    if(rc)o.rec={id:rc,card:txt(obj.rec.card,80),was:txt(obj.rec.was,900),
+      ...(Array.isArray(obj.rec.put)?{put:obj.rec.put.map(String).slice(0,20)}:{})};
     out.push(o);
   });
   return out;
@@ -1569,6 +1578,16 @@ function diWriteReview(team,updateTeam,srcKey,athId,dateKey,patch){
   if(next)ai[key]=next;else delete ai[key];
   updateTeam(team.id,{indiv:{...(team.indiv||{}),ai}});
   return next;
+}
+/* The same write, worked out from the review the store holds at that moment rather than the one
+   last drawn: `fn(review)` hands back the patch, or null for no write. Two presses in one tick
+   then see each other. */
+function diUpdateReview(team,updateTeam,srcKey,athId,dateKey,fn){
+  const key=diReviewKey(srcKey,athId,dateKey);
+  updateTeam(team.id,t=>{
+    const store=(t.indiv&&t.indiv.ai)||{},prev=store[key]||{},patch=fn(prev);
+    return patch?{indiv:{...(t.indiv||{}),ai:{...store,[key]:{...prev,...patch,updated_at:new Date().toISOString()}}}}:{};
+  });
 }
 
 

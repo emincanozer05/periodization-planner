@@ -306,6 +306,7 @@ const PtRow=React.memo(function PtRow({gid,slot,grp,first,cb,ids,hasDetail,detai
         </div>
       </div>
     </div>
+    {slot.mark?<div className="pt-mark">{slot.mark}</div>:null}
     {dose('',lab)}
     {slot.pc?<div className="pt-plyo">{slot.pc}</div>:null}
     <div className="pt-foot" role="row">
@@ -406,7 +407,8 @@ function PlanTable({groups,handlers,max,detail,hasDetail,empty,onAdd,addLabel,ch
    exercises, ✕), and the tray of rows not placed in a phase. */
 /* Whose weekly load distribution the bar's button opens: the calendar (team or athlete) and the
    brief provide it; without a provider there is no button. The brief also hands over `rec`, what the
-   suggested exercises (605) are computed from; without it the window is the distribution alone. */
+   suggested exercises (605) are computed from, and `recAct`, what adds one to the table and takes it
+   back; without them the window is the distribution alone. */
 const PlanLoadCtx=React.createContext(null);
 function LoadDistButton(){
   const ctx=React.useContext(PlanLoadCtx);
@@ -429,7 +431,7 @@ function LoadDistButton(){
         <button type="button" className="x-btn" onClick={()=>setOpen(false)} aria-label={L('Kapat','Close')}>✕</button>
       </div>
       <div className="di-loadwin-body">
-        {ctx.rec&&<StrengthRecs rec={ctx.rec}/>}
+        {ctx.rec&&<StrengthRecs rec={ctx.rec} act={ctx.recAct}/>}
         <MuscleLoadDistribution days={ctx.days||{}} refDate={ctx.date} title={null} initialMode="4w"/>
       </div>
     </aside>,document.body)}

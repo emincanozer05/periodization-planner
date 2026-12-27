@@ -46,17 +46,24 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
      its way and must not be thrown away; anything the table did not write is taken as it is. */
   const sent=useRef([]);
   const sig=(l,ph)=>JSON.stringify([l,ph]);
-  useEffect(()=>{
-    const nl=diMovePatterns(plan&&plan.patterns),np=diMovePhases(plan&&plan.phases);
-    const at=sent.current.indexOf(sig(nl,np));
+  /* A plan written elsewhere (a suggestion added or undone, another device) reaches the ref after
+     this draw, so the table is drawn once more, before the screen shows the old rows. */
+  const[,redraw]=useState(0);
+  useLayoutEffect(()=>{
+    const nl=diMovePatterns(plan&&plan.patterns),np=diMovePhases(plan&&plan.phases),now=sig(nl,np);
+    const at=sent.current.indexOf(now);
     if(at>=0&&at<sent.current.length-1)return;                  // an older echo
     sent.current=[];
+    const drawn=sig(latest.current.list,latest.current.phases);
     latest.current={list:nl,phases:np};
+    if(drawn!==now)redraw(n=>n+1);
   },[plan&&plan.patterns,plan&&plan.phases]);
   /* Every row follows what the library says its exercise is (Kategori · Tür · Yön) — on opening
      and the moment the library changes — so an exercise filed once is never filled in again. A
      row the coach took the category off (`noCat`) is left alone. */
   const libVer=useLibVersion();
+  /* What is said on a row that came from a suggestion (630 → recAct.marks), by its suggestion id. */
+  const ctx=React.useContext(PlanLoadCtx),marks=(ctx&&ctx.recAct&&ctx.recAct.marks)||{};
   useEffect(()=>{
     const cur=latest.current.list;
     let changed=false;
@@ -163,7 +170,7 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
         color:row?(ML_PIE_COLS[row.k]||''):'',pick:run.id==='',options:patOpts,
         slots:run.at.map(gi=>{const p=latest.current.list[gi];const n=n0++;const k=`${ph}|${n}`;const a=p.alt||{};
           const ck=row?row.k:'';
-          return{key:k,tag:tags[k],tagVal:p.superset||'',name:p.exercise,image:p.image||'',link:p.link,note:p.note,
+          return{key:k,tag:tags[k],tagVal:p.superset||'',name:p.exercise,mark:p.rec?srMark(marks[p.rec.id]):'',image:p.image||'',link:p.link,note:p.note,
             sets:p.sets,reps:p.reps,duration:p.duration,tempo:p.tempo,rpe:p.rpe,load:p.load,rest:p.rest,
             a_name:a.name,a_sets:a.sets,a_reps:a.reps,a_duration:a.duration,a_tempo:a.tempo,a_rpe:a.rpe,a_load:a.load,
             a_rest:a.rest,a_link:a.link,tagP:ck,tagS:(p.type||[])[0]||'',tagD:(p.direction||[])[0]||'',
@@ -376,7 +383,8 @@ function diTableToClipboard(instr){
   const rows=diMovePatterns(instr&&instr.patterns).filter(p=>String(p.exercise||'').trim()||String(p.sets||'').trim()||String(p.reps||'').trim());
   if(!rows.length)return null;
   const used=new Set(rows.map(p=>p.phase).filter(Boolean));
-  return{goals:[...((instr&&instr.goals)||[])],patterns:rows,phases:diMovePhases(instr&&instr.phases).filter(x=>used.has(x.id))};
+  /* A copied row is the coach's own: which suggestion the original came from stays behind. */
+  return{goals:[...((instr&&instr.goals)||[])],patterns:rows.map(({rec,...p})=>p),phases:diMovePhases(instr&&instr.phases).filter(x=>used.has(x.id))};
 }
 /* "Yapıştır": the copied table added after whatever the target brief already has. A phase is matched
    to the target's own (the ready-made ones by kind, the others by name) and opened there if missing;

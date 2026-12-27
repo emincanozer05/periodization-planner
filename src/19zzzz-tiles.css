@@ -1055,6 +1055,17 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .srx-dose{text-align:right}
 .srx-dose b{font-size:13px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
 .srx-pick.alt .srx-ex b,.srx-pick.alt .srx-dose b{font-size:12.5px;font-weight:600}
+.srx-pick.act{grid-template-columns:minmax(0,1fr) minmax(0,132px) 76px;align-items:start}
+.srx .srx-add,.srx .srx-undo{min-height:36px;user-select:none;-webkit-user-select:none;padding:0 8px;font-size:12.5px;font-weight:700;color:var(--text);
+  background:color-mix(in srgb,var(--text) 12%,transparent)}
+.srx .srx-add:hover{background:var(--tile-lime);color:#0b0b0c}
+.srx .srx-undo{font-weight:600;color:var(--text2);background:color-mix(in srgb,var(--text) 6%,transparent)}
+.srx .srx-undo:hover{background:var(--tile-bg-h);color:var(--text)}
+.srx .srx-add:focus-visible,.srx .srx-undo:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.srx-pick.on .srx-ex span{color:var(--text2)}
+/* Aynı işaret tablodaki satırda (242 → PtRow). */
+.pt-mark{padding:5px 2px 0;font-size:12px;line-height:1.4;color:#f59e0b}
+:root[data-theme="light"] .pt-mark{color:#b45309}
 .srx-warn{grid-column:1/-1;font-size:12px;color:#f59e0b}
 :root[data-theme="light"] .srx-warn{color:#b45309}
 .srx-none{font-size:13px;font-weight:600;color:var(--text)}
@@ -1072,6 +1083,9 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   .srx-row{grid-template-columns:minmax(0,1fr)}
   .srx-slot{flex-direction:row;align-items:baseline;gap:8px}
   .srx-pick{grid-template-columns:minmax(0,1fr)}
+  .srx-pick.act{grid-template-columns:minmax(0,1fr) 88px}
+  .srx-pick.act .srx-ex,.srx-pick.act .srx-dose{grid-column:1}
+  .srx .srx-add,.srx .srx-undo{grid-column:2;grid-row:1/span 2;min-height:44px}
   .srx-dose{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px;text-align:left}
   .srx-tog{min-height:40px}
 }
