@@ -124,3 +124,19 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+.sprint-panel .sp-angle-grid {
+  display: grid;
+  grid-template-columns: 0.75fr repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  margin: 6px 0;
+  font-variant-numeric: tabular-nums;
+}
+.sprint-panel .sp-angle-grid > :is(div, button) {
+  display: grid;
+  align-items: center;
+  text-align: center;
+  padding: 5px 0;
+  font-size: clamp(11px, 3cqi, 14px);
+  line-height: 1.65;
+  min-width: 0;
+}

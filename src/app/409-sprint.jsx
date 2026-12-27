@@ -22,16 +22,18 @@ function SprintStats({ report: r }) {
     </div>
   );
 }
+const sprintAngleCols = [
+  ['trunk', 'Gövde °', 'Kalçadan omuza, ileri zemine göre', 11],
+  ['shin', 'Kaval °', 'Bilekten dize, ileri zemine göre', 27],
+  ['diff', 'Fark °', 'Gövde − kaval', 23],
+  ['knee', 'Diz °', 'Kalça–diz–bilek iç açısı', 25],
+  ['hip', 'Kalça °', 'Omuz–kalça–diz iç açısı', 23],
+];
+const sprintDegrees = (x) => Number.isFinite(x) ? sprintNum(x) + '°' : '—';
 function SprintTable({ report, seek }) {
   const [tab, setTab] = useState(0);
   const cols = tab
-    ? [
-        ['trunk', 'Gövde °', 'Kalçadan omuza, ileri zemine göre'],
-        ['shin', 'Kaval °', 'Bilekten dize, ileri zemine göre'],
-        ['diff', 'Fark °', 'Gövde − kaval'],
-        ['knee', 'Diz °', 'Kalça–diz–bilek iç açısı'],
-        ['hip', 'Kalça °', 'Omuz–kalça–diz iç açısı'],
-      ]
+    ? sprintAngleCols
     : [
         ['contact', 'Temas ms', 'Aynı ayağın ayrılması − teması'],
         ['flight', 'Uçuş ms', 'Karşı temas − ayrılma'],
@@ -143,7 +145,8 @@ function SprintReview({ v, side, update, archived = false, jump, align }) {
     [mode, setMode] = useState(''),
     [zoom, setZoom] = useState(1),
     [bones, setBones] = useState(true),
-    [showAngles, setAngles] = useState(false);
+    [showAngles, setAngles] = useState(true),
+    [metric, setMetric] = useState('trunk');
   const frames = v.frames || [],
     offset = archived ? v.offset : 0;
   const idx = frames.length ? sprintNearest(frames, time) : 0,
@@ -185,6 +188,11 @@ function SprintReview({ v, side, update, archived = false, jump, align }) {
     });
   }
   const near = f && Math.abs(time - f.t) < (archived ? 0.04 : 0.08);
+  const currentAngles = useMemo(() => {
+    if (!side || !showAngles || !near || f.multi || f.swap) return null;
+    return [0, 1].map(k => SprintMath.angles(f, k, v.dir, v.ground[1]));
+  }, [side, showAngles, near, f, v.dir, v.ground]);
+  const selected = sprintAngleCols.find(([key]) => key === metric);
   const edit = (patch) => {
     const { events, ground, frames, threshold } = v;
     update({
@@ -232,16 +240,27 @@ function SprintReview({ v, side, update, archived = false, jump, align }) {
         line(visible(a), visible(b), a % 2 ? '#d4ff1a' : '#58daff');
       }
     }
-    if (showAngles && side) {
-      ctx.font = 'bold ' + Math.max(14, c.width / 38) + 'px sans-serif';
-      ctx.fillStyle = '#fff';
+    if (currentAngles) {
+      const size = Math.max(10, Math.min(c.width / 28, c.height / 16));
+      ctx.font = 'bold ' + size + 'px sans-serif';
+      ctx.textBaseline = 'middle';
       for (const k of [0, 1]) {
-        const a = SprintMath.angles(f, k, v.dir, v.ground[1]);
-        if (a.knee != null)
-          ctx.fillText(sprintFoot(k) + ' ' + sprintNum(a.knee) + '°', ...f.p[25 + k].slice(0, 2));
+        const value = currentAngles[k][metric];
+        if (!Number.isFinite(value)) continue;
+        const anchor = f.p[selected[3] + k];
+        const label = sprintFoot(k) + ' ' + selected[1].slice(0, -2) + ' ' + sprintDegrees(value);
+        const width = ctx.measureText(label).width + size;
+        const x = k ? c.width - width - size / 3 : size / 3;
+        const y = size * 1.2;
+        const color = k ? '#58daff' : '#d4ff1a';
+        line([x + width / 2, y], anchor, color);
+        ctx.fillStyle = '#111318eb';
+        ctx.fillRect(x, y - size * .8, width, size * 1.6);
+        ctx.fillStyle = color;
+        ctx.fillText(label, x + size / 2, y);
       }
     }
-  }, [v, f, bones, showAngles, near, side]);
+  }, [v, f, bones, currentAngles, metric, selected, near, side]);
   function position(e) {
     const box = canvas.current.getBoundingClientRect();
     return [((e.clientX - box.left) * v.w) / box.width, ((e.clientY - box.top) * v.h) / box.height];
@@ -327,6 +346,25 @@ function SprintReview({ v, side, update, archived = false, jump, align }) {
               )}
             </div>
           </div>
+          {side && showAngles && frames.length > 0 && (
+            <div className="sp-angle-readout">
+              <div className="sp-angle-grid">
+                <div><span>Taraf</span><b>Sol</b><b>Sağ</b></div>
+                {sprintAngleCols.map(([key, title, help]) => (
+                  <button key={key} type="button" title={help} aria-pressed={metric === key}
+                    aria-label={title.slice(0, -2)} onClick={() => setMetric(key)}>
+                    <span>{title.slice(0, -2)}</span>
+                    {[0, 1].map(k => <b key={k}>{sprintDegrees(currentAngles?.[k][key])}</b>)}
+                  </button>
+                ))}
+              </div>
+              <small>{selected[2]} · Fark = gövde − kaval. Videoda göstermek için ölçümü seçin.</small>
+              {(!currentAngles || currentAngles.some(row => sprintAngleCols.some(([key]) => !Number.isFinite(row[key])))) &&
+                <small>{!near ? 'Bu anda kayıtlı ölçüm yok.' : f.multi || f.swap
+                  ? 'Kişi veya taraf belirsiz. Bu kareyi kontrol edin.'
+                  : '— Gerekli noktalar bu karede yeterince görünmüyor.'}</small>}
+            </div>
+          )}
           <div className="sp-line">
             {frames.length > 0 &&
               [-1, 1].map((d) => (
@@ -350,7 +388,7 @@ function SprintReview({ v, side, update, archived = false, jump, align }) {
             </button>
             {side && (
               <button aria-pressed={showAngles} onClick={() => setAngles(!showAngles)}>
-                Diz açıları
+                {showAngles ? 'Açıları gizle' : 'Açıları göster'}
               </button>
             )}
             <b>{sprintNum(time, 3)} sn</b>

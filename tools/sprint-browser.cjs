@@ -90,6 +90,32 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
       .first()
       .setInputFiles(dir + '/test.mp4');
     await p.waitForFunction(() => document.querySelector('video').readyState >= 1);
+    // Optional known landmarks exercise the player even with a person-free test clip.
+    if (process.env.TEST_ANGLES) await p.evaluate(() => {
+      window.Worker = class extends Worker {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener('message', ({data}) => {
+            for (const frame of data.frames || []) {
+              frame.p = Array.from({length:33}, () => [0,0,0]);
+              for (const k of [0,1]) {
+                const x=90+100*k;
+                frame.p[11+k]=[x+40,60,1];
+                frame.p[23+k]=[x,100,1];
+                frame.p[25+k]=[x,140,1];
+                frame.p[27+k]=[x,180,1];
+              }
+            }
+          });
+        }
+      };
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      window.labels = [];
+      CanvasRenderingContext2D.prototype.fillText = function (value,...args) {
+        window.labels.push(value);
+        return draw.call(this,value,...args);
+      };
+    });
     await btn('Analiz Et');
     await p
       .getByText(/Sessiz MP4/)
@@ -101,6 +127,20 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
         .nth(1)
         .waitFor();
     assert.deepEqual(actions, ['list']);
+    if (process.env.TEST_ANGLES) {
+      const grid = p.locator('.sp-angle-grid');
+      for (const [name,value] of Object.entries({Gövde:'45,0°', Kaval:'90,0°', Fark:'-45,0°', Diz:'180,0°', Kalça:'135,0°'})) {
+        const cell = grid.getByRole('button',{name,exact:true});
+        assert.deepEqual(await cell.locator('b').allTextContents(),[value,value]);
+        await cell.click();
+        await p.waitForFunction(([name,value]) => ['Sol','Sağ'].every(side =>
+          window.labels.includes(side+' '+name+' '+value)), [name,value]);
+      }
+      assert(await grid.evaluate(el => el.scrollWidth <= el.clientWidth));
+      await btn('Açıları gizle');
+      assert.equal(await grid.count(),0);
+      await btn('Açıları göster');
+    }
     await btn('Sol · İlk temas ekle');
     await btn('Videoları ve Analizi Kaydet');
     if (process.env.TWO_VIEWS) {
