@@ -9,7 +9,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 const { loadApp } = require('./tools/load-app.js');
 const A = loadApp(['strengthRecommend', 'srHistory', 'srCards', 'srSay', 'StrengthRecs', 'SR_SLOTS', 'SR_CFG', 'diBundle',
-  'srPut', 'srTake', 'srAdded', 'strengthRecheck', 'srApproveAsk', 'srMark', 'diMovePatterns', 'diTableToClipboard', 'diTableFromClipboard', 'phbRows', 'diUpdateReview', 'diReviewKey', 'diManualProgram',
+  'srPut', 'srTake', 'srTargets', 'srSetTarget', 'srWeekCount', 'srWeekTxt', 'srWeekState', 'migrate', 'srAdded', 'strengthRecheck', 'srApproveAsk', 'srMark', 'diMovePatterns', 'diTableToClipboard', 'diTableFromClipboard', 'phbRows', 'diUpdateReview', 'diReviewKey', 'diManualProgram',
   'mvTypes', 'mvLibFiling', 'ATP_CONSTRAINTS', 'fmt', 'addD', 'parseD']);
 A.setLang('tr');
 
@@ -245,6 +245,53 @@ group('Egzersiz ve doz');
   const heavy = ath({ [add(DAY, -9)]: ses([R('Hip Thrust', H, 'Hip Thrust', 4, { reps: '3', load: '100 kg' })]) }, prof(['no_heavy_load']));
   check('ağır yüklenme yasağında ağır doz işaretlenir', slot(run(heavy, { patterns: [row('hip_dominant', 'Hip Thrust', '')] }), 'hip').picks[0].dose.issues.some(i => i.code === 'heavy'));
   check('en çok 1 ilk seçim + 2 seçenek', run(ath(hLast)).slots.every(x => x.picks.length <= 1 + A.SR_CFG.alternatives));
+}
+
+group('Haftalık hedef tablosu');
+{
+  /* DAY perşembe: hafta 9–15 Mart */
+  const mon = '2026-03-09', wed = '2026-03-11', sat = '2026-03-14';
+  const S = (team, own) => A.srTargets({ weekTargets: team }, { weekTargets: own });
+  const m = S({ 'push|h': { sets: 6, max: 8 }, 'push|v': { sets: 8 }, 'pull|h': { max: 9 } }, { 'push|h': { sets: 10 }, 'push|v': { max: 5 } });
+  check('sporcunun hedefi takımın satırının yerine geçer, takımın üst sınırı kalmaz', m['push|h'].sets === 10 && m['push|h'].max === null && m['push|h'].own, m);
+  check('sporcuya yalnız üst sınır yazıldıysa hedef takımdan gelir', m['push|v'].sets === 8 && m['push|v'].max === 5 && m['pull|h'].sets === null && m['pull|h'].max === 9, m);
+  check('bozuk ya da tanınmayan kayıt hedef sayılmaz', Object.keys(S({ 'push|h': { sets: 'çok' }, 'push|x': { sets: 4 }, 'pull|v': { sets: -3 }, 'hip|hinge': { sets: '' } }, null)).length === 0 && Object.keys(A.srTargets({}, {})).length === 0);
+  let w = A.srSetTarget(undefined, 'push|v', 'sets', '8'); w = A.srSetTarget(w, 'push|v', 'max', '12');
+  check('kutuya yazılan sayı kaydedilir; kutular boşalınca satır silinir', w['push|v'].sets === 8 && w['push|v'].max === 12 && !('sets' in A.srSetTarget(w, 'push|v', 'sets', '')['push|v'])
+    && !Object.keys(A.srSetTarget(A.srSetTarget(w, 'push|v', 'sets', ''), 'push|v', 'max', '')).length, w);
+  check('0 boş değildir; tanınmayan yön ve alan yazılmaz', A.srSetTarget({}, 'push|v', 'sets', '0')['push|v'].sets === 0 && !Object.keys(A.srSetTarget({}, 'push|q', 'sets', '4')).length && !Object.keys(A.srSetTarget({}, 'push|v', 'x', '4')).length);
+
+  /* Kullanıcıya anlatılan örnek: pazartesi 6 set yatay, çarşamba 2 set dikey. */
+  const a = ath({ [mon]: ses([R('Floor Press', P, HP, 6)]), [wed]: ses([R('Seated Shoulder Press', P, VP, 2)]) }, { rpe: [mon, wed] });
+  check('hedef yokken son seansın öbür yönü: yatay', slot(run(a), 'push').dir === 'h');
+  const t = slot(run(a, { targets: S({ 'push|h': { sets: 6 }, 'push|v': { sets: 8 } }) }), 'push');
+  check('yatay 6/6, dikey 2/8 → dikey, "hedef dolu" yazar', t.dir === 'v' && t.week.gap === 6 && A.srSay(t.skipped[0].why, 'push') === 'Haftalık hedef dolu (6/6 set)', t);
+  const both = slot(run(a, { targets: S({ 'push|h': { sets: 9 }, 'push|v': { sets: 8 } }) }), 'push');
+  check('açık oranı büyük olan önce: 6/8 açık, 3/9 açığın önünde', both.dir === 'v' && both.why.code === 'gap' && /6 set açık \(8 set\)/.test(A.srSay(both.why, 'push')), both.why);
+  check('hedefi yalnız bir yönde olan paternde açık kalan hedef öne geçer, dolunca öbür yön gelir', slot(run(a, { targets: S({ 'push|v': { sets: 8 } }) }), 'push').why.code === 'gap'
+    && slot(run(a, { targets: S({ 'push|v': { sets: 2 } }) }), 'push').dir === 'h');
+  const zero = slot(run(a, { targets: S({ 'push|h': { sets: 0 } }) }), 'push');
+  check('0 yazılan yön önerilmez ve bunu söyler', zero.dir === 'v' && zero.skipped.some(x => x.dir === 'h' && x.why.code === 'target_zero'), zero);
+  const cap = slot(run(a, { targets: S({ 'push|v': { sets: 8 }, 'push|h': { sets: 9, max: 6 } }) }), 'push');
+  check('üst sınır hedeften küçükse üst sınırda durur', cap.skipped.some(x => x.dir === 'h' && x.why.code === 'max_full' && x.why.of === 6), cap.skipped);
+  check('taslağa eklenen set haftaya sayılır', (() => { const d = [row('upper_push', VP, 'Seated Shoulder Press', { sets: '6' }), row('upper_push', '', '')];
+    const p = slot(run(a, { targets: S({ 'push|h': { sets: 6 }, 'push|v': { sets: 8 } }), patterns: d }), 'push'); return p.state === 'full' && p.skipped.every(x => x.why.code === 'target_full'); })());
+
+  /* Kaydı olmayan set */
+  const u = ath({ [mon]: ses([R('Floor Press', P, HP, 3)]) });
+  const q = slot(run(u, { targets: S({ 'push|h': { sets: 6 }, 'push|v': { sets: 6 } }) }), 'push');
+  check('[13] kayıt eksikse açık kullanılmaz, geçmişe dönülür ve söylenir', q.dir === 'v' && q.why.code === 'last' && q.unsure.code === 'gap_unknown' && q.unsure.n === 3 && /kayıt yok/.test(A.srSay(q.unsure)), q);
+  const mx = slot(run(ath({ [mon]: ses([R('Seated Shoulder Press', P, VP, 3)]), [wed]: ses([R('Floor Press', P, HP, 3)]) }), { targets: S({ 'push|v': { sets: 9, max: 5 } }) }), 'push').picks[0];
+  check('üst sınırda kaydı olmayan set yapılmış sayılır: set boş yazılır', mx.dose.issues.some(i => i.code === 'over_max' && i.missing === 3) && mx.row.sets === '' && /kaydı olmayan 3 set/.test(A.srSay(mx.dose.issues[0])), mx.dose);
+
+  /* Tablonun yazısı */
+  const full = ath({ [mon]: ses([R('Floor Press', P, HP, 4)]), [sat]: ses([R('Floor Press', P, HP, 2)]) }, { rpe: [mon] });
+  const wk = A.srWeekCount({ ath: full, date: DAY, patterns: [row('upper_push', HP, 'Floor Press', { sets: '3' })], phases: [], cards: LIB }), c = wk.of('push', 'h');
+  check('haftanın sayıları: yapılan, tablodaki, sonraki günler', wk.monday === mon && wk.sunday === '2026-03-15' && c.done === 4 && c.draft === 3 && c.later === 2 && c.known === 9, c);
+  check('satır yazısı kalanı söyler; kayıt eksikse "en çok" der', A.srWeekTxt(c, A.srWeekState(c, { sets: 12 })).join(' · ') === '4 yapıldı · 3 tabloda · 2 sonraki günlerde · 3 kaldı'
+    && A.srWeekTxt({ ...c, missing: 1 }, A.srWeekState({ ...c, missing: 1 }, { sets: 12 }))[1] === 'en çok 3 kaldı' && A.srWeekTxt(wk.of('hip', 'hinge'), null)[0] === 'bu hafta set yok' && A.srWeekTxt(c, A.srWeekState(c, { sets: 12, max: 10 }))[1] === '1 kaldı', A.srWeekTxt(c, A.srWeekState(c, { sets: 12 })));
+  const back = A.migrate(JSON.parse(JSON.stringify({ teams: [{ id: 'T', weekTargets: w, athletes: [{ id: 'a1', name: 'Örnek', weekTargets: { 'push|h': { sets: 4 } } }] }] }))).teams[0];
+  check('hedefler kaydedilip okununca kalır; eski kayıt etkilenmez', back.weekTargets['push|v'].sets === 8 && back.athletes[0].weekTargets['push|h'].sets === 4 && !('weekTargets' in A.migrate({ teams: [{ id: 'T', athletes: [{ id: 'a1' }] }] }).teams[0]), back.weekTargets);
 }
 
 group('Ekle ve geri al');

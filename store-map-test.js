@@ -317,6 +317,20 @@ both('aynı ayda: biri sRPE kaydını siler, öbürü sırayı değiştirir → 
 both('biri seansı siler, öbürü düzenler → silme kalır, düzenleme bildirilir',
   d => { T(d).days[D(5)].sessions = []; }, d => { T(d).days[D(5)].sessions[0].name = 'x'; },
   (d, r) => T(d).days[D(5)].sessions.length === 0 && r.failed.length === 1);
+{
+  /* Tablo açıldıktan sonra her kutu ayrı alandır. Tablo hiç yokken iki cihazın aynı anda yazdığı ilk
+     hedefte son yazan kalır: yeni açılan her eşlemede olduğu gibi, alan bütün hâlde yazılır. */
+  const base = realistic(); delete base.activeTeamId;
+  T(base).weekTargets = { 'push|h': { sets: 6, max: 8 } }; T(base).athletes[0].weekTargets = { 'push|h': { sets: 4 } };
+  const docs0 = SM.smToDocs(clone(base));
+  const ops = mut => { const d = clone(base); mut(d); return SM.smDiff(docs0, SM.smToDocs(d, docs0)); };
+  const a = ops(d => { T(d).weekTargets['push|v'] = { sets: 8 }; T(d).weekTargets['push|h'].sets = 7; T(d).athletes[0].weekTargets['pull|v'] = { max: 9 }; });
+  const b = ops(d => { T(d).weekTargets['pull|h'] = { sets: 0 }; T(d).weekTargets['push|h'].max = 12; T(d).athletes[0].weekTargets['pull|h'] = { sets: 5 }; });
+  const r = SM.smApply(SM.smApply(docs0, a).docs, b), t = T(SM.smFromDocs(r.docs));
+  check('haftalık hedef tablosu: iki cihaz ayrı kutulara yazar → hepsi kalır', !r.failed.length
+    && same(t.weekTargets, { 'push|h': { sets: 7, max: 12 }, 'push|v': { sets: 8 }, 'pull|h': { sets: 0 } })
+    && same(t.athletes[0].weekTargets, { 'push|h': { sets: 4 }, 'pull|v': { max: 9 }, 'pull|h': { sets: 5 } }), JSON.stringify([t.weekTargets, t.athletes[0].weekTargets]));
+}
 both('çevrimdışı 3 düzenleme + öbür cihazda 2 düzenleme → 5\'i de var',
   d => { T(d).athletes[0].tests[0].cmj = 11; T(d).athletes[1].position = 'SF'; T(d).days[D(2)].dailyNotes = 'off'; },
   d => { d.exercises[0].name = 'Squat 2'; T(d).athletes[3].srpeLog[0].scRPE = 9; },

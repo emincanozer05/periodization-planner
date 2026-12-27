@@ -13792,6 +13792,32 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   font-size:12px;font-weight:600;color:var(--text2)}
 .srx-tog:hover{background:var(--tile-bg-h);color:var(--text)}
 .srx-tog:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+/* Haftalık hedef tablosu (`srg-*`, 607) */
+.srg{margin-bottom:12px}
+.srg-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--tile-gap)}
+.srg-seg button{min-height:36px;padding:0 10px;background:var(--tile-bg);font-size:12.5px;font-weight:600;color:var(--text2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srg-seg button:hover{background:var(--tile-bg-h);color:var(--text)}
+.srg-seg button.on{background:var(--tile-lime);color:#0b0b0c}
+.srg-seg button:focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.srg .srg-say{margin:8px 0 10px;font-size:12px;line-height:1.4;color:var(--text2)}
+.srg-cols,.srg-dir{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px;gap:2px 6px;align-items:center}
+.srg-cols{padding:0 12px 5px;font-size:11px;font-weight:600;color:var(--tile-lbl)}
+.srg-cols span+span{text-align:center}
+.srg-pat{display:grid;grid-template-columns:minmax(0,124px) minmax(0,1fr);gap:4px 12px;padding:9px 12px 9px 13px;
+  background:var(--tile-bg);box-shadow:inset 3px 0 0 var(--c)}
+.srg-k{padding-top:2px;font-size:13px;font-weight:600;line-height:1.25;color:var(--text)}
+.srg-dirs{display:grid;gap:6px;min-width:0}
+.srg-nm{display:flex;flex-direction:column;min-width:0}
+.srg-nm b{font-size:13px;font-weight:600;color:var(--text)}
+.srg-nm span{font-size:11.5px;line-height:1.35;color:var(--tile-lbl);font-variant-numeric:tabular-nums}
+.srg-nm em{font-style:normal;font-weight:600;color:var(--text2)}
+:is(:root,:root[data-theme]) .srg input.srg-in{appearance:none;width:100%;min-width:0;height:36px;margin:0;padding:0 4px;border:0!important;border-radius:0!important;text-align:center;
+  background:color-mix(in srgb,var(--text) 9%,transparent)!important;box-shadow:none!important;font-family:inherit;font-size:14px;font-weight:700;
+  color:var(--text);font-variant-numeric:tabular-nums}
+.srg .srg-in::placeholder{color:var(--tile-lbl);font-weight:500;opacity:1}
+:is(:root,:root[data-theme]) .srg input.srg-in:focus{outline:2px solid var(--tile-lime)!important;outline-offset:-2px}
+:root[data-theme="light"] .srg input.srg-in:focus{outline-color:var(--text)!important}
 .srx-stop{padding:12px 13px;background:var(--tile-bg);font-size:13px;line-height:1.45;color:var(--text)}
 .srx .srx-note{margin-top:6px;font-size:11.5px;line-height:1.4;color:var(--tile-lbl)}
 @media(max-width:560px){
@@ -13803,6 +13829,10 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   .srx .srx-add,.srx .srx-undo{grid-column:2;grid-row:1/span 2;min-height:44px}
   .srx-dose{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px;text-align:left}
   .srx-tog{min-height:40px}
+  .srg-pat{grid-template-columns:minmax(0,1fr)}
+  .srg-k{padding-top:0}
+  .srg-seg button{min-height:44px}
+  :is(:root,:root[data-theme]) .srg input.srg-in{height:44px;font-size:16px}
 }
 
 /* ═════════════ ZİNDELİK — Takım Ortalaması ve haftalık trend (428) ═════════════ */
@@ -60700,7 +60730,8 @@ function srDose(c,cx){
   if(cx.prof.hard.has('no_heavy_load')&&atpClassify({name:c.name,pattern:c.k,plane:c.t,...d},{[c.name.toLowerCase()]:c.it}).loading.includes('Heavy Loading'))
     issues.push({code:'heavy'});
   const t=cx.week(c.slot,c.dir);
-  if(t&&t.max&&sets+t.done+t.draft+t.later>t.max)issues.push({code:'over_max',max:t.max,sets});
+  /* Üst sınırda kaydı olmayan set yapılmış sayılır: bilinmeyen yüzünden sınır aşılmasın. */
+  if(t&&t.max!=null&&sets+t.known+t.missing>t.max)issues.push({code:'over_max',max:t.max,sets,missing:t.missing});
   return{...d,issues};
 }
 
@@ -60744,8 +60775,64 @@ function srPick(slot,dir,cx,only){
   return{picks,out,review,total:inDir.length};
 }
 
+/* ---- Haftalık hedef ----------------------------------------------------------------
+   Koçun girdiği set sayıları: `team.weekTargets` ve sporcuda onu geçersiz kılan `ath.weekTargets`,
+   {'push|v':{sets,max}}. Boş = tanımlı değil; 0 = bu yön istenmiyor. Hazır sayı yoktur. Sporcuya hedef
+   yazıldıysa o satır bütünüyle onundur; yalnız üst sınır yazıldıysa hedef takımdan gelir. */
+const srTargetNum=v=>{const s=String(v==null?'':v).trim();return/^\d{1,2}$/.test(s)?Number(s):null;};
+const srTargetKeys=()=>SR_SLOTS.flatMap(s=>s.dirs.map(d=>s.id+'|'+d.id));
+function srTargets(team,ath){
+  const T=(team&&team.weekTargets)||{},A=(ath&&ath.weekTargets)||{},out={};
+  srTargetKeys().forEach(k=>{
+    const t=T[k]||{},a=A[k]||{},as=srTargetNum(a.sets),am=srTargetNum(a.max),own=as!=null;
+    const sets=own?as:srTargetNum(t.sets),max=own||am!=null?am:srTargetNum(t.max);
+    if(sets!=null||max!=null)out[k]={sets,max,own:own||am!=null};
+  });
+  return out;
+}
+/* Bir kutunun yazılmış hâliyle yeni eşleme; ikisi de boş kalan satır silinir. */
+function srSetTarget(raw,key,field,value){
+  if(!srTargetKeys().includes(key)||(field!=='sets'&&field!=='max'))return raw||{};
+  const row={...((raw||{})[key]||{})},n=srTargetNum(value),next={...(raw||{})};
+  if(n==null)delete row[field];else row[field]=n;
+  if(Object.keys(row).length)next[key]=row;else delete next[key];
+  return next;
+}
+/* Taslağın ısınma dışındaki satırları. Egzersizi yazılmış satır paterni doldurur; yalnız kategorisi (ve
+   türü) seçilmiş boş satır, koçun o paterni o yönde istediğini söyler. */
+function srDraftRows(patterns,phases){
+  const warm=srWarmIds(phases);
+  return diMovePatterns(patterns).filter(r=>!warm.has(r.phase)).map(r=>{
+    const k=(diMoveRow(r.id)||{}).k||'',slot=srSlotOf(k),t=(r.type&&r.type[0])||'';
+    return{slot:slot&&slot.id,phase:r.phase,t,dir:srDirOf(slot,t,r.liftSide),name:String(r.exercise||'').trim(),sets:srNum(r.sets)};
+  }).filter(r=>r.slot);
+}
+/* Haftanın (pazartesi–pazar) setleri, yön başına: yapılan, kaydı olmayan, bugünün taslağındaki ve
+   sonraki günlere yazılmış. `have`: motorun elindeki kart listesi ve geçmiş. */
+function srWeekCount({ath,date,patterns,phases,cards},have){
+  const monday=fmt(sow(parseD(date))),sunday=srShift(monday,6),list=have?have.list:srCards(cards).list;
+  const past=have?have.hist.filter(s=>s.date>=monday):srHistory(ath,monday,srShift(date,-1),list);
+  const later=date<sunday?srHistory(ath,srShift(date,1),sunday,list):[],rows=srDraftRows(patterns,phases);
+  const sum=(ss,slot,dir,f)=>ss.flatMap(s=>s.rows).filter(r=>r.slot===slot&&r.dir===dir).reduce((n,r)=>n+f(r),0);
+  const of=(slot,dir)=>{
+    const c={done:sum(past,slot,dir,r=>r.done),missing:sum(past,slot,dir,r=>r.missing),later:sum(later,slot,dir,r=>r.planned),
+      draft:rows.filter(r=>r.slot===slot&&r.dir===dir&&r.name).reduce((n,r)=>n+r.sets,0)};
+    return{...c,known:c.done+c.draft+c.later};
+  };
+  return{monday,sunday,of};
+}
+/* Yönün hedefe göre durumu. Kaydı olmayan set varken açık yazılmaz (null); hedef bilinen setlerle
+   dolduysa yine doludur. Üst sınır hedeften küçükse üst sınırda durur. */
+function srWeekState(c,t){
+  if(!t||(t.sets==null&&t.max==null))return null;
+  const target=t.sets==null?null:t.sets,max=t.max==null?null:t.max,left=target==null?null:target-c.known;
+  const full=left!=null&&left<=0?(target?'target':'zero'):max!=null&&c.known>=max?'max':'';
+  return{...c,target,max,full,gap:full||left==null?0:c.missing?null:left};
+}
+
 /* ---- Yön -------------------------------------------------------------------------
-   Sıra: koç önceliği (tek taraflı) → haftalık açık oranı (yalnız hedef varsa) → son kuvvet seansında
+   Sıra: koç önceliği (tek taraflı) → haftalık açık oranı (hedefi olan yönler; hedefsiz yön açık
+   sayılmaz; hedefli bir yönün setlerinde kayıt eksikse ölçüt atlanır) → son kuvvet seansında
    yapılmayan → en uzun süredir yapılmayan → sabit sıra. Belirleyen ölçüt `why` ile söylenir. */
 function srDirs(slot,cx){
   const seen=d=>[...cx.hist].reverse().find(s=>s.rows.some(r=>r.slot===slot.id&&r.dir===d.id));
@@ -60757,12 +60844,13 @@ function srDirs(slot,cx){
       week:w,full:!!(w&&w.full),pri:slot.id==='knee'&&cx.prof.uni?(d.id==='uni'?0:1):0};
   });
   const open=xs.filter(x=>!x.full);
-  const useGap=open.length>0&&open.every(x=>x.week&&x.week.gap!=null);
+  const aimed=x=>!!(x.week&&x.week.target),blind=open.filter(x=>aimed(x)&&x.week.gap==null);
+  const useGap=open.some(aimed)&&!blind.length;
   const never=slot.knownFirst&&anySeen?'9999':'';
-  const keys=[['pri',x=>x.pri],['gap',x=>useGap?-x.week.gap/x.week.target:0],['last',x=>x.inLast?1:0],['longest',x=>x.seen?x.seen.date:never],['order',x=>x.i]];
+  const keys=[['pri',x=>x.pri],['gap',x=>useGap&&aimed(x)?-x.week.gap/x.week.target:0],['last',x=>x.inLast?1:0],['longest',x=>x.seen?x.seen.date:never],['order',x=>x.i]];
   const cmp=(a,b)=>{for(const[,f]of keys){const p=f(a),q=f(b);if(p!==q)return p<q?-1:1;}return 0;};
   open.sort(cmp);
-  return{open,full:xs.filter(x=>x.full),
+  return{open,full:xs.filter(x=>x.full),missing:blind.reduce((n,x)=>n+x.week.missing,0),
     /* `x` neden `y`'den önce: ayrıldıkları ilk ölçüt. */
     why:(x,y)=>{
       if(!anySeen&&!x.pri&&!(y&&y.pri))return{code:'no_history'};
@@ -60857,8 +60945,8 @@ function srSession(session){
 }
 
 /* THE LIST. Girdi: ath, date, session {kind,focus,name}, patterns/phases (taslak tablo), cards (kütüphane
-   kartları), setup (salon), bundle (diBundle), mates (takım arkadaşları), targets (isteğe bağlı:
-   {'push|v':{sets,max}}; bugün ekranı yok, boş gelir). */
+   kartları), setup (salon), bundle (diBundle), mates (takım arkadaşları), targets (srTargets,
+   isteğe bağlı: {'push|v':{sets,max}}). */
 function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,mates,targets}){
   const status=srSession(session);
   if(status!=='ok')return{version:SR_VERSION,status,slots:[],notes:[]};
@@ -60868,30 +60956,10 @@ function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,
 
   const lib=srCards(cards),prof=srProfile(ath),tier=(bundle&&bundle.tier&&bundle.tier.gecerli)||null;
   const hist=srHistory(ath,null,srShift(date,-1),lib.list);
-  const monday=fmt(sow(parseD(date))),sunday=srShift(monday,6);
-  const later=date<sunday?srHistory(ath,srShift(date,1),sunday,lib.list):[];
-
-  /* Taslak: ısınma fazı sayılmaz. Egzersizi yazılmış satır paterni doldurur; yalnız kategorisi (ve
-     türü) seçilmiş boş satır, koçun o paterni o yönde istediğini söyler. */
-  const warm=srWarmIds(phases),table=diMovePatterns(patterns);
+  const table=diMovePatterns(patterns),rows=srDraftRows(patterns,phases);
   const draft=new Set(table.map(r=>liftNorm(r.exercise)).filter(Boolean));
-  const rows=table.filter(r=>!warm.has(r.phase)).map(r=>{
-    const k=(diMoveRow(r.id)||{}).k||'',slot=srSlotOf(k),t=(r.type&&r.type[0])||'';
-    return{slot:slot&&slot.id,phase:r.phase,t,dir:srDirOf(slot,t,r.liftSide),name:String(r.exercise||'').trim(),sets:srNum(r.sets)};
-  }).filter(r=>r.slot);
-
-  const sum=(ss,slot,dir,f)=>ss.flatMap(s=>s.rows).filter(r=>r.slot===slot&&r.dir===dir).reduce((n,r)=>n+f(r),0);
-  const thisWeek=hist.filter(s=>s.date>=monday);
-  const week=(slot,dir)=>{
-    const t=(targets||{})[slot+'|'+dir];
-    if(!t||!(t.sets>0))return null;
-    const done=sum(thisWeek,slot,dir,r=>r.done),missing=sum(thisWeek,slot,dir,r=>r.missing);
-    const w={target:t.sets,max:t.max||null,done,missing,later:sum(later,slot,dir,r=>r.planned),
-      draft:rows.filter(r=>r.slot===slot&&r.dir===dir&&r.name).reduce((n,r)=>n+r.sets,0)};
-    const left=w.target-w.done-w.draft-w.later;
-    /* Kaydı olmayan set varken açık yazılmaz; hedef bilinen setlerle dolduysa yine doludur. */
-    return{...w,full:left<=0,gap:left<=0?0:missing?null:left};
-  };
+  const count=srWeekCount({ath,date,patterns,phases},{list:lib.list,hist});
+  const week=(slot,dir)=>{const t=(targets||{})[slot+'|'+dir];return t?srWeekState(count.of(slot,dir),t):null;};
   /* Süperset harfi: son programda bu patern başka bir ana paternle eşleştiyse aynı harf. Harf o seansta
      iki ayrı gruptaysa ya da taslakta başka bir işe ait bir satırdaysa kullanılmaz. */
   const superset=(slotId,phase)=>{
@@ -60916,7 +60984,11 @@ function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,
     let order=D.open;
     if(blank&&blank.dir){
       order=[...D.open,...D.full].filter(x=>x.d.id===blank.dir);
-    }else D.full.forEach(x=>o.skipped.push({dir:x.d.id,why:{code:'target_full',done:x.week.done,draft:x.week.draft,later:x.week.later,target:x.week.target}}));
+    }else{
+      D.full.forEach(x=>o.skipped.push({dir:x.d.id,why:x.week.full==='zero'?{code:'target_zero'}
+        :{code:x.week.full==='max'?'max_full':'target_full',sets:x.week.known,of:x.week.full==='max'?x.week.max:x.week.target}}));
+      if(D.missing)o.unsure={code:'gap_unknown',n:D.missing};
+    }
     for(let j=0;j<order.length;j++){
       const x=order[j],r=srPick(slot,x.d,cx,blank&&blank.dir?blank.t:'');
       r.review.forEach(v=>o.review.push(v));
@@ -60932,7 +61004,7 @@ function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,
       const shut=x.d.types.map(t=>srVocab(slot.k,t).map(v=>gate.closed[v]).find(Boolean));
       o.skipped.push({dir:x.d.id,why:shut.every(Boolean)?shut[0][0]:!r.total?{code:'no_card'}:top?top.why:{code:'only_review',n:r.review.length}});
     }
-    return{...o,state:order.length||blank?'none':'full'};
+    return{...o,state:order.length?'none':'full'};
   });
 
   if(!tier)notes.push({code:'no_tier'});
@@ -60992,10 +61064,14 @@ function srSay(w,slotId){
     case'in_draft':return L('Zaten tabloda','Already in the table');
     case'no_card':return L('Kütüphanede bu türde etiketli kart yok','No library card is tagged with this type');
     case'only_review':return L(`${w.n} kartın bilgisi eksik`,`${w.n} cards lack the information`);
-    case'target_full':return L(`Haftalık hedef dolu (${w.done+w.draft+w.later}/${w.target} set)`,`Weekly target is full (${w.done+w.draft+w.later}/${w.target} sets)`);
+    case'target_full':return L(`Haftalık hedef dolu (${w.sets}/${w.of} set)`,`Weekly target is full (${w.sets}/${w.of} sets)`);
+    case'max_full':return L(`Haftalık üst sınır dolu (${w.sets}/${w.of} set)`,`Weekly limit is reached (${w.sets}/${w.of} sets)`);
+    case'target_zero':return L('Haftalık hedefi 0 set','Weekly target is 0 sets');
+    case'gap_unknown':return L(`Bu hafta ${w.n} setin yapıldığına dair kayıt yok; haftalık hedef bu sırada kullanılmadı`,`${w.n} sets this week have no record of being done; the weekly target was not used for this order`);
     /* doz ve satır notları */
     case'over_tier':return L(`${w.sets} set, kademe sınırı ${w.cap}: set boş eklenir`,`${w.sets} sets, tier limit ${w.cap}: added with sets blank`);
-    case'over_max':return L(`${w.sets} set haftalık üst sınırı (${w.max}) aşar: set boş eklenir`,`${w.sets} sets exceed the weekly limit (${w.max}): added with sets blank`);
+    case'over_max':return L(`${w.sets} set haftalık üst sınırı (${w.max}) aşar${w.missing?`, kaydı olmayan ${w.missing} set yapılmış sayıldı`:''}: set boş eklenir`,
+      `${w.sets} sets exceed the weekly limit (${w.max})${w.missing?`, counting ${w.missing} unrecorded sets as done`:''}: added with sets blank`);
     case'heavy':return L('Bu doz ağır yüklenme yasağına uymuyor: doz boş eklenir','This dose breaks the no-heavy-loading rule: added without a dose');
     case'pain_after':return L(`Önceki uygulamanın ertesi günü ${srRegion(w.region)} ağrısı yazılmış (${day})`,`${srRegion(w.region)} pain was logged the day after it was last done (${day})`);
     case'no_equipment':return L('Kartta ekipman yazmıyor','No equipment on the card');
@@ -61093,6 +61169,7 @@ function SrSlot({k,s,added,act}){
         {pick?<SrPick p={s.picks[0]} onAdd={add} focusRef={focusOn('add')}/>:<p className="srx-none">{s.state==='full'?L('Haftalık hedef dolu','Weekly target is full'):L('Uygun hareket yok','No suitable exercise')}</p>}
         {pick&&s.superset&&<p className="srx-skip">{L(`Süperset ${s.superset.letter}: son programdaki gibi `,`Superset ${s.superset.letter}: as in the last programme, with `)}
           {s.superset.with.map(id=>mvCatLabel(SR_SLOTS.find(x=>x.id===id).k)).join(', ')}{L(' ile','')}</p>}
+        {s.unsure&&<p className="srx-skip">{srSay(s.unsure)}</p>}
         {srSkipped(s).map(x=><p key={x.say} className="srx-skip"><b>{x.dirs.join(', ')}</b>: {x.say}</p>)}
         {open&&<div className="srx-more">
           {alts.map(p=><SrPick key={p.id} p={p} alt onAdd={add}/>)}
@@ -61114,6 +61191,7 @@ function SrSlot({k,s,added,act}){
 function StrengthRecs({rec,act}){
   const libVer=useLibVersion();
   const r=useMemo(()=>strengthRecommend(rec),[rec,libVer]);
+  const[goals,setGoals]=useState(false);
   if(r.status==='hidden')return null;
   const added=srAdded(rec.patterns),of=id=>added.filter(a=>a.slot===id);
   /* Liste durduğunda da eklenmiş satırlar görünür kalır: işaretleri okunur, geri alınabilirler. */
@@ -61123,7 +61201,9 @@ function StrengthRecs({rec,act}){
   const wait=r.notes.some(n=>n.code==='no_survey');
   return(<section className="srx" aria-label={L('Önerilen Egzersizler','Suggested Exercises')}>
     <div className="srx-hd"><h3>{L('Önerilen Egzersizler','Suggested Exercises')}</h3>
-      {wait&&<span className="srx-wait">{L('anket bekliyor','survey pending')}</span>}</div>
+      {wait&&<span className="srx-wait">{L('anket bekliyor','survey pending')}</span>}
+      {act&&act.setTarget&&<button type="button" className="srx-tog" aria-expanded={goals} onClick={()=>setGoals(g=>!g)}>{goals?L('Hedefi kapat','Close targets'):L('Haftalık hedef','Weekly target')}</button>}</div>
+    {goals&&<SrTargets rec={rec} act={act}/>}
     {r.status==='focus'&&<p className="srx-stop">{L('Önce seans odağını seçin. Öneri yalnız kuvvet seansında verilir.','Pick the session focus first. Suggestions are given for strength sessions only.')}</p>}
     {r.status==='stopped'&&<p className="srx-stop">{srSay(r.stop)}</p>}
     {act&&act.locked&&r.status==='ok'&&<p className="srx-stop">{L('Program takvime yazıldı. Eklemek için önce onayı geri alın.','The programme is on the calendar. Undo the approval to add to it.')}</p>}
@@ -61132,6 +61212,63 @@ function StrengthRecs({rec,act}){
     {rows.length>0&&own.length>0&&<p className="srx-note">{L('Tabloda var: ','In the table: ')}{own.map(s=>mvCatLabel(s.k)).join(', ')}</p>}
     {r.notes.filter(n=>n.code!=='no_survey').map((n,i)=><p key={i} className="srx-note">{srSay(n)}</p>)}
   </section>);
+}
+/* ---- Önerilen Egzersizler: haftalık hedef tablosu (605 → srTargets) ------------------------------
+   Yön başına haftalık set hedefi ve üst sınırı. Takıma yazılan sayı bütün sporculara uygulanır;
+   sporcuya yazılan, o sporcuda takımınkinin yerine geçer. Yanında bu sporcunun haftası durur. */
+function SrTargetBox({value,placeholder,label,onChange}){
+  const[v,set]=useLiveValue(value==null?'':String(value),onChange);
+  return(<input className="srg-in" inputMode="numeric" autoComplete="off" value={v} placeholder={placeholder} aria-label={label}
+    onFocus={e=>e.target.select()} onChange={e=>set(e.target.value.replace(/\D/g,'').slice(0,2))}/>);
+}
+/* "6 yapıldı · 3 tabloda · 2 kaldı": yalnız sıfırdan büyük sayılar yazılır. */
+function srWeekTxt(c,st){
+  const p=[c.done&&L(`${c.done} yapıldı`,`${c.done} done`),c.missing&&L(`${c.missing} kaydı yok`,`${c.missing} unrecorded`),
+    c.draft&&L(`${c.draft} tabloda`,`${c.draft} in the table`),c.later&&L(`${c.later} sonraki günlerde`,`${c.later} on later days`)].filter(Boolean);
+  const left=st&&st.target?Math.min(st.target,st.max==null?99:st.max)-st.known:0;
+  const end=!st?'':st.full==='zero'?'':st.full==='target'?L('hedef dolu','target full'):st.full==='max'?L('üst sınır dolu','limit reached')
+    :left>0?(st.missing?L(`en çok ${left} kaldı`,`at most ${left} left`):L(`${left} kaldı`,`${left} left`)):'';
+  return[p.length?p.join(' · '):L('bu hafta set yok','no sets this week'),end];
+}
+function SrTargets({rec,act}){
+  const[mine,setMine]=useState(false),[core,setCore]=useState(false);
+  const libVer=useLibVersion();
+  const week=useMemo(()=>srWeekCount(rec),[rec,libVer]);
+  const T=act.goals.team||{},A=act.goals.ath||{},raw=mine?A:T,all=rec.targets||{};
+  const nm=(rec.ath&&rec.ath.name)||L('Sporcu','Athlete');
+  const put=(key,field)=>v=>act.setTarget(mine?'ath':'team',key,field,v);
+  const row=(s,d)=>{
+    const key=s.id+'|'+d.id,own=raw[key]||{},team=T[key]||{},c=week.of(s.id,d.id),st=all[key]?srWeekState(c,all[key]):null;
+    const label=`${mvCatLabel(s.k)} ${srDirName(s.id,d.id)}`,[txt,end]=srWeekTxt(c,st);
+    /* Sporcunun boş kutusunda takımın sayısı soluk durur; hedefi kendine yazılmışsa üst sınır da onundur. */
+    const ghost=f=>mine&&srTargetNum(team[f])!=null&&!(f==='max'&&srTargetNum(own.sets)!=null)?String(team[f]):'–';
+    const typed=srTargetNum(own.sets),sets=typed==null&&mine?srTargetNum(team.sets):typed,max=srTargetNum(own.max);
+    return(<div key={key} className="srg-dir">
+      <div className="srg-nm"><b>{srDirName(s.id,d.id)}</b><span>{txt}{end&&<> · <em>{end}</em></>}</span></div>
+      <SrTargetBox key={'s'+mine} value={own.sets} placeholder={ghost('sets')} onChange={put(key,'sets')} label={L(`${label}: haftalık hedef, set`,`${label}: weekly target, sets`)}/>
+      <SrTargetBox key={'m'+mine} value={own.max} placeholder={ghost('max')} onChange={put(key,'max')} label={L(`${label}: haftalık üst sınır, set`,`${label}: weekly limit, sets`)}/>
+      {max!=null&&sets!=null&&max<sets&&<p className="srx-warn">{L(`Üst sınır hedeften küçük: öneri ${max} sette durur`,`The limit is below the target: suggestions stop at ${max} sets`)}</p>}
+    </div>);
+  };
+  return(<div className="srg">
+    <div className="srg-seg" role="group" aria-label={L('Hedef kimin','Whose target')}>
+      <button type="button" className={mine?'':'on'} aria-pressed={!mine} onClick={()=>setMine(false)}>{L('Takım','Team')}</button>
+      <button type="button" className={mine?'on':''} aria-pressed={mine} onClick={()=>setMine(true)}>{nm}</button>
+    </div>
+    <p className="srg-say">{mine?L('Yalnız bu sporcuya uygulanır. Boş kutu takımın sayısını kullanır.','For this athlete only. An empty box uses the team\'s number.')
+      :L('Takımdaki bütün sporculara uygulanır. Boş kutu hedef yok demektir, 0 o yönü önerilerden çıkarır.','For every athlete on the team. An empty box means no target; 0 takes the direction out of the suggestions.')}</p>
+    <div className="srg-cols"><span>{L(`${nm}, ${ldDay(week.monday)} – ${ldDay(week.sunday)}`,`${nm}, ${ldDay(week.monday)} – ${ldDay(week.sunday)}`)}</span>
+      <span>{L('Hedef','Target')}</span><span>{L('Üst sınır','Limit')}</span></div>
+    <div className="srx-tbl">{SR_SLOTS.map(s=>{
+      /* Core'un sekiz türü: hedefi yazılmış olanlar hep görünür, kalanı düğmenin arkasında. */
+      const dirs=s.id!=='core'||core?s.dirs:s.dirs.filter(d=>all[s.id+'|'+d.id]||T[s.id+'|'+d.id]);
+      return(<div key={s.id} className="srg-pat" style={{'--c':ML_PIE_COLS[s.k]}}>
+        <b className="srg-k">{mvCatLabel(s.k)}</b>
+        <div className="srg-dirs">{dirs.map(d=>row(s,d))}
+          {s.id==='core'&&<button type="button" className="srx-tog" aria-expanded={core} onClick={()=>setCore(o=>!o)}>
+            {core?L('Kapat','Close'):L(`Core türleri (${s.dirs.length})`,`Core types (${s.dirs.length})`)}</button>}</div>
+      </div>);})}</div>
+  </div>);
 }
 /* ---- The card panel -------------------------------------------------------
    Reads top to bottom the way a coach decides: what the athlete's day looks like
@@ -61897,9 +62034,10 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
   /* Whose load the table's "Haftalık Yük Dağılımı" opens — this athlete's, around this day — and,
      in the same window, what the suggested exercises are computed from: the table as it stands,
      the athlete's own history and today's check-in. */
-  const rec=useMemo(()=>({ath:plan.ath,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
+  const targets=useMemo(()=>srTargets(team,plan.ath),[team.weekTargets,plan.ath]);
+  const rec=useMemo(()=>({ath:plan.ath,targets,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
       cards:exercises,setup,bundle,mates:team.athletes}),
-    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes]);
+    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes,targets]);
   /* The rows a suggestion put in the table, held against what is known now: a new pain or a new
      constraint does not delete a row, it is marked and asked about at the approval. */
   const recMarks=useMemo(()=>strengthRecheck(rec),[rec]);
@@ -61919,8 +62057,14 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
         if(!p)return r.stop||{code:'moved'};
         recPut(cur=>srPut(cur,p));
         return null;},
-      undo:id=>recPut(cur=>srTake(cur,id))}}),
-    [plan.ath,date,rec,recMarks,locked]);
+      undo:id=>recPut(cur=>srTake(cur,id)),
+      /* The weekly set targets (607), on the team or on this athlete alone, written onto whatever the
+         store holds at that moment. */
+      goals:{team:team.weekTargets,ath:plan.ath.weekTargets},
+      setTarget:(who,key,field,v)=>{const L0=live.current,id=L0.plan.ath.id;
+        L0.updateTeam(L0.team.id,t=>who==='team'?{weekTargets:srSetTarget(t.weekTargets,key,field,v)}
+          :{athletes:t.athletes.map(a=>a.id===id?{...a,weekTargets:srSetTarget(a.weekTargets,key,field,v)}:a)});}}}),
+    [plan.ath,date,rec,recMarks,locked,team.weekTargets]);
   const saveInstr=next=>diWriteReview(team,updateTeam,srcKey,plan.ath.id,date,{instr:next});
   /* The adjustment in force: the coach's volume from the brief when set, else the engine's. */
   const adj=diVolumeAdj(bundle.adjustment,instr);

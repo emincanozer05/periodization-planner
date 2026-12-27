@@ -26,9 +26,10 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
   /* Whose load the table's "Haftalık Yük Dağılımı" opens — this athlete's, around this day — and,
      in the same window, what the suggested exercises are computed from: the table as it stands,
      the athlete's own history and today's check-in. */
-  const rec=useMemo(()=>({ath:plan.ath,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
+  const targets=useMemo(()=>srTargets(team,plan.ath),[team.weekTargets,plan.ath]);
+  const rec=useMemo(()=>({ath:plan.ath,targets,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
       cards:exercises,setup,bundle,mates:team.athletes}),
-    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes]);
+    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes,targets]);
   /* The rows a suggestion put in the table, held against what is known now: a new pain or a new
      constraint does not delete a row, it is marked and asked about at the approval. */
   const recMarks=useMemo(()=>strengthRecheck(rec),[rec]);
@@ -48,8 +49,14 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
         if(!p)return r.stop||{code:'moved'};
         recPut(cur=>srPut(cur,p));
         return null;},
-      undo:id=>recPut(cur=>srTake(cur,id))}}),
-    [plan.ath,date,rec,recMarks,locked]);
+      undo:id=>recPut(cur=>srTake(cur,id)),
+      /* The weekly set targets (607), on the team or on this athlete alone, written onto whatever the
+         store holds at that moment. */
+      goals:{team:team.weekTargets,ath:plan.ath.weekTargets},
+      setTarget:(who,key,field,v)=>{const L0=live.current,id=L0.plan.ath.id;
+        L0.updateTeam(L0.team.id,t=>who==='team'?{weekTargets:srSetTarget(t.weekTargets,key,field,v)}
+          :{athletes:t.athletes.map(a=>a.id===id?{...a,weekTargets:srSetTarget(a.weekTargets,key,field,v)}:a)});}}}),
+    [plan.ath,date,rec,recMarks,locked,team.weekTargets]);
   const saveInstr=next=>diWriteReview(team,updateTeam,srcKey,plan.ath.id,date,{instr:next});
   /* The adjustment in force: the coach's volume from the brief when set, else the engine's. */
   const adj=diVolumeAdj(bundle.adjustment,instr);
