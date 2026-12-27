@@ -80,3 +80,78 @@ assert.deepEqual(
   ),
   ['initial0', 'off5', 'on15'],
 );
+// Kinematic table. A runner built from known segment angles, upright is 0 and forward is positive.
+{
+  const rad = Math.PI / 180;
+  const pose = (dir, { trunk, legs }) => {
+    const q = Array.from({ length: 33 }, () => [0, 0, 1]),
+      go = ([x, y], a, len) => [x + dir * len * Math.sin(a * rad), y + len * Math.cos(a * rad), 1];
+    for (const k of [0, 1]) {
+      const [thigh, shin] = legs[k];
+      q[23 + k] = [500, 300, 1];
+      q[11 + k] = go(q[23 + k], 180 - trunk, 100);
+      q[25 + k] = go(q[23 + k], thigh, 100);
+      q[27 + k] = go(q[25 + k], -shin, 100);
+      q[29 + k] = [q[27 + k][0] - dir * 10, q[27 + k][1] + 10, 1];
+      q[31 + k] = [q[27 + k][0] + dir * 10, q[27 + k][1] + 10, 1];
+    }
+    return q;
+  };
+  const near = (a, b, tol = 0.01) => assert(Math.abs(a - b) < tol, a + ' ≠ ' + b);
+  for (const dir of [1, -1]) {
+    // Each leg swings as a sine, half a cycle apart: 40 frames, flexion 15 ± 45.
+    const wave = (i, k) => 15 + 45 * Math.sin((2 * Math.PI * (i + 20 * k)) / 40);
+    const run = Array.from({ length: 121 }, (_, i) => ({
+      t: i / 240,
+      p: pose(dir, { trunk: 38, legs: [0, 1].map((k) => [wave(i, k), k ? 24 : 33]) }),
+    }));
+    const marks = [0, 1, 2].flatMap((n) => [
+      { i: 20 + 40 * n - 5, type: 'on', foot: 0 },
+      { i: 30 + 40 * n - 5, type: 'off', foot: 0 },
+      { i: 40 + 40 * n - 5, type: 'on', foot: 1 },
+      { i: 50 + 40 * n - 5, type: 'off', foot: 1 },
+    ]).filter((e) => e.i <= 120);
+    const v = { frames: run, events: marks, ground: [900, 0], dir };
+    const kin = M.kinematics(v);
+    near(kin.fps, 240);
+    for (const k of [0, 1]) {
+      near(kin.trunk[k].v, 38);
+      near(kin.shin[k].v, k ? 24 : 33);
+      const off = marks.find((e) => e.type === 'off' && e.foot === k).i;
+      near(kin.split[k].v, Math.abs(wave(off, 0) - wave(off, 1)));
+      // The right leg swings between its second and later landings, the left one from the start.
+      near(kin.drive[k].v, 60, 0.6);
+      const landing = marks.find((e) => e.type === 'on' && e.foot === 1 - k).i;
+      near(kin.swing[k].v, 180 - wave(landing, k) - (k ? 24 : 33));
+      assert(kin.reach[k].v > -40 && kin.reach[k].v < 60);
+    }
+    assert.deepEqual(JSON.parse(JSON.stringify(M.report({ ...v, scale: 1, exact: true }).kin)), JSON.parse(JSON.stringify(kin)));
+    // Ambiguous people or sides give no reading instead of a wrong one.
+    run[marks[0].i].swap = true;
+    assert.equal(M.kinematics(v).trunk[0], null);
+    assert.equal(M.kinematics({ ...v, events: [] }).trunk[1], null);
+  }
+  // The foot under the centre of mass reads 0, ahead of it is positive in both directions.
+  for (const dir of [1, -1]) {
+    const upright = pose(dir, { trunk: 0, legs: [[0, 0], [0, 0]] });
+    const at = (dx) => {
+      const q = upright.map((x) => x.slice());
+      for (const j of [27, 29, 31]) q[j][0] += dir * dx;
+      return M.kinematics({ frames: [{ t: 0, p: q }], events: [{ i: 0, type: 'on', foot: 0 }], ground: [900, 0], dir }).reach[0].v;
+    };
+    near(at(0), 0);
+    assert(at(60) > 5 && at(-60) < -5);
+  }
+  const judge = (r, l, ...rest) => M.judge([l, r].map((v) => (v == null ? null : { v })), ...rest);
+  const levels = (x) => [x.diff, x.level, x.side];
+  assert.deepEqual(levels(judge(38, 39, [56, 56], -1)).slice(0, 2), [1, 1]);
+  assert.deepEqual(levels(judge(24, 33, [41, 41], -1)), [9, 2, 1]);
+  assert.deepEqual(levels(judge(78, 90, undefined, -1)), [12, 1, 1]);
+  assert.deepEqual(levels(judge(19, 30, [16, 18], 1)), [11, 2, 0]);
+  assert.equal(judge(19, 18, [16, 18], 1).level, 0);
+  assert.equal(judge(60, 60, [16, 18], -1).level, 0);
+  assert.deepEqual(levels(judge(30, null, [41, 41], -1)), [null, 1, null]);
+  assert.equal(judge(78, null, undefined, -1).level, null);
+  assert.equal(judge(null, null, [41, 41], -1).level, null);
+}
+console.log('Sprint kinematics OK');

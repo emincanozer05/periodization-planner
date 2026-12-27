@@ -1432,3 +1432,60 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 @media(max-width:760px){.mn-dt-g{grid-template-columns:1fr 1fr}.mn-dt-g.six{grid-template-columns:repeat(3,minmax(0,1fr))}.calw-cf{min-height:40px}.mn-now{grid-template-columns:1fr 1fr}
   .mn-ctl,.mn-ctl .lb-seg{width:100%}.mn-ctl .lb-seg button{flex:1}}
 @media(prefers-reduced-motion:reduce){.calw-cf{transition:none}}
+
+/* ═════════════ SPRINT ANALİZİ — Kinematik Tablo (`sp-kin*`, 409) ═════════════
+   Her hücre bir kutucuk; ölçülen açı düğmedir, videoyu o kareye götürür. Dar alanda (yan yana iki video,
+   telefon) satır kendi içinde kutucuklara bölünür ve başlıklar hücrenin içine iner (data-l).
+   19zzzz-sprint.css bundan sonra yüklenir: önek onun tablo/düğme kurallarını geçer. */
+.sp-kin{container:spkin / inline-size;margin:14px 0}
+.sp-kin-top{display:flex;flex-wrap:wrap;align-items:stretch;gap:var(--tile-gap);margin-bottom:var(--tile-gap)}
+:is(:root,:root[data-theme]) .sp-kin-top h4{flex:1 1 150px;align-self:center;margin:0;font-size:16px;font-weight:700}
+.sp-kin-top>div{min-width:78px;padding:7px 12px;background:var(--tile-bg-h);font-size:11px;color:var(--tile-lbl)}
+.sp-kin-top b{display:block;font-size:13px;font-weight:700;color:var(--text)}
+:is(:root,:root[data-theme]) .sp-kin table{display:block;width:100%;white-space:normal;font-size:12.5px;line-height:1.35}
+:is(:root,:root[data-theme]) .sp-kin :is(thead,tbody){display:grid;gap:var(--tile-gap);margin-bottom:var(--tile-gap)}
+:is(:root,:root[data-theme]) .sp-kin tr{display:grid;gap:var(--tile-gap);cursor:default;
+  grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,.62fr)) minmax(0,.55fr) minmax(0,.86fr) minmax(0,.98fr) minmax(0,1.4fr) minmax(0,1.55fr)}
+:is(:root,:root[data-theme]) .sp-kin :is(td,th){display:flex;flex-direction:column;justify-content:center;min-width:0;padding:9px 10px;
+  border:0;border-radius:0;background:var(--tile-bg-h);color:var(--text);text-align:left;letter-spacing:0;text-transform:none;overflow-wrap:break-word}
+:is(:root,:root[data-theme]) .sp-kin tr:hover>:is(td,th){background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .sp-kin table thead tr:nth-child(n) th:nth-child(n){padding:7px 10px;border-radius:0;background:var(--tile-bg-h);
+  font-size:11px;font-weight:600;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .sp-kin tbody th{font-size:12.5px;font-weight:700}
+:is(:root,:root[data-theme]) .sp-kin small{font-size:11px;font-weight:400;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .sp-kin>small{margin-top:6px}
+:is(:root,:root[data-theme]) .sp-kin tr.sp-kin-g{display:block}
+:is(:root,:root[data-theme]) .sp-kin .sp-kin-g th{flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:4px 12px;padding:0 0 0 10px;min-height:34px;
+  background:none;box-shadow:inset 4px 0 0 var(--tile-num-dim);font-size:13px}
+.sp-kin-g em{font-size:11.5px;font-style:normal;font-weight:500;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .sp-kin .sp-kin-g button{margin-left:auto;font-size:11.5px}
+:is(:root,:root[data-theme]) .sp-kin td.n{padding:0;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .sp-kin td.n:not(:has(button)){padding:9px 10px;color:var(--tile-num-dim)}
+:is(:root,:root[data-theme]) .sp-kin td.n button{flex:1;width:100%;padding:9px 10px;background:none;text-align:left;font:inherit}
+:is(:root,:root[data-theme]) .sp-kin td.n button:is(:hover,:focus-visible){outline:2px solid var(--tile-lime);outline-offset:-2px}
+:is(:root,:root[data-theme]) .sp-kin td.d{padding-right:2px;white-space:nowrap;font-weight:600;color:var(--tile-num);font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .sp-kin td.d.first{color:var(--red)}
+:is(:root,:root[data-theme]) .sp-kin td.c{font-weight:600}
+:is(:root,:root[data-theme]) .sp-kin td.f{color:var(--text2)}
+.sp-kin td.s i{--c:var(--tile-lbl);align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:3px 7px;font-size:11px;font-style:normal;
+  font-weight:700;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.sp-kin td.s i::before{content:"";flex:none;width:6px;height:6px;background:var(--c)}
+.sp-kin td.s i.ok{--c:var(--green)}
+.sp-kin td.s i.watch{--c:var(--yellow)}
+.sp-kin td.s i.first{--c:var(--red)}
+:root[data-theme="light"] .sp-kin td.s i:not(.none){color:color-mix(in srgb,var(--c) 58%,#000)}
+:root[data-theme="light"] .sp-kin td.d.first{color:color-mix(in srgb,var(--red) 75%,#000)}
+.sp-kin td.s i.none{padding:0;background:none}
+.sp-kin td.s i.none::before{display:none}
+@container spkin (max-width:659px){
+  :is(:root,:root[data-theme]) .sp-kin thead{display:none}
+  :is(:root,:root[data-theme]) .sp-kin tbody{gap:8px;margin-bottom:12px}
+  :is(:root,:root[data-theme]) .sp-kin tr{grid-template-columns:repeat(4,minmax(0,1fr))}
+  :is(:root,:root[data-theme]) .sp-kin tbody th[scope="row"]{grid-area:1/1/2/4}
+  :is(:root,:root[data-theme]) .sp-kin td.s{grid-area:1/4/2/5;padding:9px 6px;align-items:center}
+  :is(:root,:root[data-theme]) .sp-kin td.s i{align-self:center;padding:3px 5px}
+  :is(:root,:root[data-theme]) .sp-kin td[data-l]::before{content:attr(data-l);font-size:11px;font-weight:500;color:var(--tile-lbl)}
+  :is(:root,:root[data-theme]) .sp-kin td.n:has(button)::before{padding:7px 10px 0}
+  :is(:root,:root[data-theme]) .sp-kin td.n button{padding:0 10px 7px}
+  :is(:root,:root[data-theme]) .sp-kin td:is(.c,.f){grid-column:span 2}
+}

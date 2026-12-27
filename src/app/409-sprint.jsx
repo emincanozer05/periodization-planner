@@ -136,7 +136,218 @@ function SprintTable({ report, seek }) {
     </>
   );
 }
-function SprintReview({ v, side, update, archived = false, jump, align }) {
+// Kinematic table. `weak` is the direction that needs work, `note` the source of the reference,
+// `unevenText` reads (weaker side, other side). References and exercises come from the coach's own template.
+const sprintKinGroups = [
+  {
+    phase: 'start',
+    title: 'İvmelenme · 1. ve 2. adım',
+    rows: [
+      {
+        key: 'trunk',
+        title: 'Gövde açısı',
+        at: 'Temas',
+        help: 'Kalçadan omuza, dikeyden',
+        ref: [56, 56],
+        note: '¹',
+        weak: -1,
+        farText: 'Erken dikleşiyor',
+        unevenText: (a) => a + 'da belirgin daha dik',
+        fix: 'Kızak itiş, duvar drill',
+      },
+      {
+        key: 'shin',
+        title: 'Tibia açısı',
+        at: 'Temas',
+        help: 'Bilekten dize, dikeyden',
+        ref: [41, 41],
+        note: '¹',
+        weak: -1,
+        farText: 'Tibia dik kalıyor',
+        unevenText: (a) => a + 'da belirgin daha dik',
+        fix: 'Ayak bileği mobilitesi, tek bacak kuvvet testi',
+        fixSide: (a) => a + ' ayak bileği mobilitesi, tek bacak kuvvet testi',
+      },
+      {
+        key: 'split',
+        title: 'Uyluklar arası açı',
+        at: 'Ayrılma',
+        help: 'İki uyluk arasındaki açı, taraf iten bacaktır',
+        weak: -1,
+        unevenText: (a, b) => a + ' itişte ' + b.toLowerCase() + ' uyluk geç',
+        fix: 'A-march, dirençli diz sürme',
+      },
+    ],
+  },
+  {
+    phase: 'max',
+    title: 'Maksimum hız',
+    rows: [
+      {
+        key: 'reach',
+        title: 'KM–ayak açısı',
+        at: 'Temas',
+        help: 'Kütle merkezinden basan ayağın ortasına, dikeyden',
+        ref: [16, 18],
+        note: '²',
+        weak: 1,
+        farText: 'Overstride eğilimi',
+        unevenText: (a) => a + ' ayak daha önde basıyor',
+        fix: 'Wicket koşuları',
+      },
+      {
+        key: 'swing',
+        title: 'Serbest diz açısı',
+        at: 'Karşı temas',
+        help: 'Kalça–diz–bilek iç açısı, taraf havadaki bacaktır',
+        ref: [62, 68],
+        note: '²',
+        weak: 1,
+        farText: 'Toparlanma geç',
+        unevenText: (a) => a + ' bacakta toparlanma geç',
+        fix: 'Dribble, wicket',
+      },
+      {
+        key: 'drive',
+        title: 'Maks. uyluk fleksiyonu',
+        at: 'Salınım',
+        help: 'Uyluğun dikeyden öne en büyük açısı',
+        ref: [63, 65],
+        note: '²',
+        weak: -1,
+        farText: 'Ön mekanik sınırlı',
+        unevenText: (a) => a + ' uyluk daha az yükseliyor',
+        fix: 'Kalça fleksör kuvveti, A-skip',
+      },
+    ],
+  },
+];
+const sprintLevels = [
+  ['ok', 'Uygun'],
+  ['watch', 'İzle'],
+  ['first', 'Öncelik'],
+];
+// Top speed is not reached in short sprints, so its references only apply from 20 m unless the coach says so.
+const sprintPhases = (meta) => ({ start: true, max: meta.distance >= 20, ...meta.phases });
+function SprintKinematics({ report, scale, seek, who = [], phases, setPhases }) {
+  const kin = report.kin;
+  const groups = sprintKinGroups.map((g) => ({
+    ...g,
+    on: !!phases?.[g.phase],
+    rows: g.rows.map((r) => ({ ...r, ...SprintMath.judge(kin?.[r.key], r.ref, r.weak) })),
+  }));
+  if (!groups.some((g) => g.rows.some((r) => r.v.some((x) => x != null)))) return null;
+  const first = groups.flatMap((g) => (g.on ? g.rows : [])).filter((r) => r.level === 2).length;
+  const [name, team] = who;
+  return (
+    <section className="sp-kin" aria-label="Kinematik Tablo">
+      <div className="sp-kin-top">
+        <h4>Kinematik Tablo</h4>
+        {[
+          ['Sporcu', name],
+          ['Takım', team],
+          ['Kayıt', kin.fps ? Math.round(kin.fps * (scale || 1)) + ' fps · 2D' : '2D'],
+          ['Öncelik', first ? first + ' parametre' : 'Yok'],
+        ].map(
+          ([k, x]) =>
+            x && (
+              <div key={k}>
+                {k}
+                <b>{x}</b>
+              </div>
+            ),
+        )}
+      </div>
+      <table>
+        <thead>
+          <tr>
+            {['Parametre', 'Sağ', 'Sol', 'Fark', 'Referans', 'Durum', 'Yorum', 'Müdahale'].map((x) => (
+              <th key={x} scope="col">
+                {x}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {groups.map((g) => (
+          <tbody key={g.phase}>
+            <tr className="sp-kin-g">
+              <th colSpan="8" scope="colgroup">
+                <span>{g.title}</span>
+                {!g.on && <em>Bu kayıtta yok, kıyaslanmadı</em>}
+                {setPhases && (
+                  <button
+                    type="button"
+                    aria-pressed={g.on}
+                    aria-label={g.title + ' bu videoda var'}
+                    onClick={() => setPhases({ [g.phase]: !g.on })}
+                  >
+                    Videoda {g.on ? 'var' : 'yok'}
+                  </button>
+                )}
+              </th>
+            </tr>
+            {g.on &&
+              g.rows.map((r) => {
+                const [weak, other] = [r.side, 1 - r.side].map(sprintFoot);
+                const [tone, label] = sprintLevels[r.level] || ['none', '—'];
+                const text = r.uneven
+                  ? r.unevenText(weak, other)
+                  : r.far
+                    ? r.farText
+                    : r.v.every((x) => x == null)
+                      ? 'Nokta veya olay eksik'
+                      : r.diff == null
+                        ? 'Tek taraf ölçüldü'
+                        : 'Belirgin sapma yok';
+                return (
+                  <tr key={r.key}>
+                    <th scope="row" title={r.help}>
+                      {r.title}
+                      <small>{r.at}</small>
+                    </th>
+                    {[1, 0].map((k) => (
+                      <td key={k} data-l={sprintFoot(k)} className="n">
+                        {r.v[k] == null ? (
+                          '—'
+                        ) : (
+                          <button type="button" title="Videoda göster" onClick={() => seek(kin[r.key][k].t)}>
+                            {r.v[k]}°
+                          </button>
+                        )}
+                      </td>
+                    ))}
+                    <td data-l="Fark" className={'d' + (r.level === 2 ? ' first' : '')}>
+                      {r.diff == null ? '—' : r.diff + '°'}
+                    </td>
+                    <td data-l="Referans" className="d">
+                      {r.ref ? [...new Set(r.ref)].join('–') + '° ' + r.note : '—'}
+                    </td>
+                    <td className="s">
+                      <i className={tone}>{label}</i>
+                    </td>
+                    <td className="c">{text}</td>
+                    <td className="f">
+                      {r.level ? (r.uneven && r.fixSide ? r.fixSide(weak) : r.fix) : '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        ))}
+      </table>
+      <small>
+        ¹ 5 elit sprinter, atalet sensörü, dikeyden ölçüm. ² Erkek üniversite takım sporcuları, 2D video.
+        Referanslar norm değil, karşılaştırma noktasıdır.
+      </small>
+      <small>
+        Gövde ve tibia dikeye göredir: 90° eksi videodaki gövde / kaval açısı. Sağ / sol: ölçülen, temas eden
+        veya itiş yapan bacak. Maksimum hız değerleri her tarafın son 3 ölçümünün ortancasıdır. Sağ–sol farkı ya da referanstan sapma {SprintMath.margin}°'yi aşarsa İzle,
+        ikisi birden aşarsa Öncelik. Yorum ve müdahale otomatik öneridir, karar antrenörün.
+      </small>
+    </section>
+  );
+}
+function SprintReview({ v, side, update, archived = false, jump, align, who, phases, setPhases }) {
   const video = useRef(),
     canvas = useRef(),
     drag = useRef(),
@@ -492,6 +703,16 @@ function SprintReview({ v, side, update, archived = false, jump, align }) {
           )}
         </>
       )}
+      {report && (
+        <SprintKinematics
+          report={report}
+          scale={v.scale}
+          seek={seek}
+          who={who}
+          phases={phases}
+          setPhases={setPhases}
+        />
+      )}
       {report && <SprintTable report={report} seek={seek} />}
       {!side && v.frames && (
         <>
@@ -564,7 +785,11 @@ function sprintPack(v, side) {
     observations,
   } = v;
   const events = v.events.map(({ i, ...e }) => ({ ...e, t: v.frames[i].t }));
+  const report = side ? SprintMath.report(v) : undefined;
   const wanted = new Set(events.map((e) => e.t));
+  // Frames behind the kinematic table keep their skeleton in the archive.
+  for (const pair of Object.values(report?.kin || {}))
+    if (Array.isArray(pair)) pair.forEach((x) => x && wanted.add(x.t));
   for (const change of edits || []) {
     if (change.fields.includes('frames') && v.frames.length)
       wanted.add(v.frames[sprintNearest(v.frames, change.time)].t);
@@ -609,10 +834,10 @@ function sprintPack(v, side) {
     sourceDuration: v.duration,
     model: v.manual ? null : v.model,
     source: v.manual ? 'manual' : edits?.length ? 'edited' : 'automatic',
-    report: side ? SprintMath.report(v) : undefined,
+    report,
   };
 }
-function SprintDraft({ api, rights, done, cancel }) {
+function SprintDraft({ api, rights, done, cancel, who }) {
   const [views, setViews] = useState({}),
     [meta, setMeta] = useState({
       date: fmt(new Date()),
@@ -791,6 +1016,7 @@ function SprintDraft({ api, rights, done, cancel }) {
     }
     const data = {
       ...meta,
+      phases: sprintPhases(meta),
       approved,
       model: views.side.model || views.front?.model || null,
       algorithm: 'sprint-2d/1',
@@ -1015,6 +1241,12 @@ function SprintDraft({ api, rights, done, cancel }) {
                       side={side}
                       update={update}
                       jump={jump[k]}
+                      who={who}
+                      phases={sprintPhases(meta)}
+                      setPhases={(p) => {
+                        approve(false);
+                        setMeta((m) => ({ ...m, phases: { ...m.phases, ...p } }));
+                      }}
                       align={
                         meta.same && meta.checked && v.anchor != null
                           ? (t) => {
@@ -1156,7 +1388,7 @@ function SprintDraft({ api, rights, done, cancel }) {
     </div>
   );
 }
-function SprintArchive({ api, items, refresh, saved, loaded }) {
+function SprintArchive({ api, items, refresh, saved, loaded, who }) {
   const [pair, setPair] = useState([]),
     [open, setOpen] = useState([]),
     [error, setError] = useState(''),
@@ -1362,6 +1594,8 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
               archived
               v={v}
               side={!!v.report}
+              who={who}
+              phases={sprintPhases(data)}
               jump={first ? v.report.rows.find((r) => r.foot === first.foot && r.valid)?.t : v.anchor}
             />
             <small>
@@ -1421,7 +1655,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
     </>
   );
 }
-function SprintPanel({ ws, team, athlete }) {
+function SprintPanel({ ws, team, athlete, who }) {
   const [draft, setDraft] = useState(false),
     [items, setItems] = useState([]),
     [rights, setRights] = useState({}),
@@ -1527,6 +1761,7 @@ function SprintPanel({ ws, team, athlete }) {
         <SprintDraft
           api={api}
           rights={rights}
+          who={who}
           cancel={() => setDraft(false)}
           done={(id) => {
             setDraft(false);
@@ -1537,7 +1772,14 @@ function SprintPanel({ ws, team, athlete }) {
       ) : (
         <>
           {saved && <p>Analiz kaydedildi · Arşiv hazır</p>}
-          <SprintArchive api={api} items={items} refresh={refresh} saved={saved} loaded={!!rights.items} />
+          <SprintArchive
+            api={api}
+            items={items}
+            refresh={refresh}
+            saved={saved}
+            loaded={!!rights.items}
+            who={who}
+          />
           {more && <button onClick={() => refresh(items.at(-1).sort)}>Daha eski kayıtlar</button>}
         </>
       )}
