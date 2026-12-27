@@ -14147,6 +14147,63 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 @media(max-width:760px){.mn-dt-g{grid-template-columns:1fr 1fr}.mn-dt-g.six{grid-template-columns:repeat(3,minmax(0,1fr))}.calw-cf{min-height:40px}.mn-now{grid-template-columns:1fr 1fr}
   .mn-ctl,.mn-ctl .lb-seg{width:100%}.mn-ctl .lb-seg button{flex:1}}
 @media(prefers-reduced-motion:reduce){.calw-cf{transition:none}}
+
+/* ═════════════ SPRINT ANALİZİ — Kinematik Tablo (`sp-kin*`, 409) ═════════════
+   Her hücre bir kutucuk; ölçülen açı düğmedir, videoyu o kareye götürür. Dar alanda (yan yana iki video,
+   telefon) satır kendi içinde kutucuklara bölünür ve başlıklar hücrenin içine iner (data-l).
+   19zzzz-sprint.css bundan sonra yüklenir: önek onun tablo/düğme kurallarını geçer. */
+.sp-kin{container:spkin / inline-size;margin:14px 0}
+.sp-kin-top{display:flex;flex-wrap:wrap;align-items:stretch;gap:var(--tile-gap);margin-bottom:var(--tile-gap)}
+:is(:root,:root[data-theme]) .sp-kin-top h4{flex:1 1 150px;align-self:center;margin:0;font-size:16px;font-weight:700}
+.sp-kin-top>div{min-width:78px;padding:7px 12px;background:var(--tile-bg-h);font-size:11px;color:var(--tile-lbl)}
+.sp-kin-top b{display:block;font-size:13px;font-weight:700;color:var(--text)}
+:is(:root,:root[data-theme]) .sp-kin table{display:block;width:100%;white-space:normal;font-size:12.5px;line-height:1.35}
+:is(:root,:root[data-theme]) .sp-kin :is(thead,tbody){display:grid;gap:var(--tile-gap);margin-bottom:var(--tile-gap)}
+:is(:root,:root[data-theme]) .sp-kin tr{display:grid;gap:var(--tile-gap);cursor:default;
+  grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,.62fr)) minmax(0,.55fr) minmax(0,.86fr) minmax(0,.98fr) minmax(0,1.4fr) minmax(0,1.55fr)}
+:is(:root,:root[data-theme]) .sp-kin :is(td,th){display:flex;flex-direction:column;justify-content:center;min-width:0;padding:9px 10px;
+  border:0;border-radius:0;background:var(--tile-bg-h);color:var(--text);text-align:left;letter-spacing:0;text-transform:none;overflow-wrap:break-word}
+:is(:root,:root[data-theme]) .sp-kin tr:hover>:is(td,th){background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .sp-kin table thead tr:nth-child(n) th:nth-child(n){padding:7px 10px;border-radius:0;background:var(--tile-bg-h);
+  font-size:11px;font-weight:600;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .sp-kin tbody th{font-size:12.5px;font-weight:700}
+:is(:root,:root[data-theme]) .sp-kin small{font-size:11px;font-weight:400;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .sp-kin>small{margin-top:6px}
+:is(:root,:root[data-theme]) .sp-kin tr.sp-kin-g{display:block}
+:is(:root,:root[data-theme]) .sp-kin .sp-kin-g th{flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:4px 12px;padding:0 0 0 10px;min-height:34px;
+  background:none;box-shadow:inset 4px 0 0 var(--tile-num-dim);font-size:13px}
+.sp-kin-g em{font-size:11.5px;font-style:normal;font-weight:500;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .sp-kin .sp-kin-g button{margin-left:auto;font-size:11.5px}
+:is(:root,:root[data-theme]) .sp-kin td.n{padding:0;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .sp-kin td.n:not(:has(button)){padding:9px 10px;color:var(--tile-num-dim)}
+:is(:root,:root[data-theme]) .sp-kin td.n button{flex:1;width:100%;padding:9px 10px;background:none;text-align:left;font:inherit}
+:is(:root,:root[data-theme]) .sp-kin td.n button:is(:hover,:focus-visible){outline:2px solid var(--tile-lime);outline-offset:-2px}
+:is(:root,:root[data-theme]) .sp-kin td.d{padding-right:2px;white-space:nowrap;font-weight:600;color:var(--tile-num);font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .sp-kin td.d.first{color:var(--red)}
+:is(:root,:root[data-theme]) .sp-kin td.c{font-weight:600}
+:is(:root,:root[data-theme]) .sp-kin td.f{color:var(--text2)}
+.sp-kin td.s i{--c:var(--tile-lbl);align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:3px 7px;font-size:11px;font-style:normal;
+  font-weight:700;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.sp-kin td.s i::before{content:"";flex:none;width:6px;height:6px;background:var(--c)}
+.sp-kin td.s i.ok{--c:var(--green)}
+.sp-kin td.s i.watch{--c:var(--yellow)}
+.sp-kin td.s i.first{--c:var(--red)}
+:root[data-theme="light"] .sp-kin td.s i:not(.none){color:color-mix(in srgb,var(--c) 58%,#000)}
+:root[data-theme="light"] .sp-kin td.d.first{color:color-mix(in srgb,var(--red) 75%,#000)}
+.sp-kin td.s i.none{padding:0;background:none}
+.sp-kin td.s i.none::before{display:none}
+@container spkin (max-width:659px){
+  :is(:root,:root[data-theme]) .sp-kin thead{display:none}
+  :is(:root,:root[data-theme]) .sp-kin tbody{gap:8px;margin-bottom:12px}
+  :is(:root,:root[data-theme]) .sp-kin tr{grid-template-columns:repeat(4,minmax(0,1fr))}
+  :is(:root,:root[data-theme]) .sp-kin tbody th[scope="row"]{grid-area:1/1/2/4}
+  :is(:root,:root[data-theme]) .sp-kin td.s{grid-area:1/4/2/5;padding:9px 6px;align-items:center}
+  :is(:root,:root[data-theme]) .sp-kin td.s i{align-self:center;padding:3px 5px}
+  :is(:root,:root[data-theme]) .sp-kin td[data-l]::before{content:attr(data-l);font-size:11px;font-weight:500;color:var(--tile-lbl)}
+  :is(:root,:root[data-theme]) .sp-kin td.n:has(button)::before{padding:7px 10px 0}
+  :is(:root,:root[data-theme]) .sp-kin td.n button{padding:0 10px 7px}
+  :is(:root,:root[data-theme]) .sp-kin td:is(.c,.f){grid-column:span 2}
+}
 .sprint-panel {
   font-size: 13px;
   line-height: 1.5;
@@ -40749,14 +40806,16 @@ const SprintMath = (() => {
     const n = Math.hypot(u, v) * Math.hypot(x, y);
     return n ? deg * Math.acos(Math.min(1, Math.max(-1, (u * x + v * y) / n))) : null;
   }
+  // Line from a up to b against the ground ahead of the runner. Upright is 90.
+  function rise(a, b, dir, slope) {
+    if (!a || !b) return null;
+    const x = b[0] - a[0],
+      y = b[1] - a[1];
+    return x || y ? deg * Math.atan2(x * slope - y, dir * (x + slope * y)) : null;
+  }
   function angles(f, k, dir, slope) {
     const [shoulder, hip, knee, ankle] = [11, 23, 25, 27].map((i) => point(f, i + k));
-    const angle = (a, b) => {
-      if (!a || !b) return null;
-      const x = b[0] - a[0],
-        y = b[1] - a[1];
-      return x || y ? deg * Math.atan2(x * slope - y, dir * (x + slope * y)) : null;
-    };
+    const angle = (a, b) => rise(a, b, dir, slope);
     const trunk = angle(hip, shoulder),
       shin = angle(ankle, knee);
     return {
@@ -40775,6 +40834,112 @@ const SprintMath = (() => {
       shoulders: tilt(a, b),
       pelvis: tilt(c, d),
       lean: deg * Math.atan2(a[0] + b[0] - c[0] - d[0], c[1] + d[1] - a[1] - b[1]),
+    };
+  }
+  // Seven segments (feet, shanks, thighs, head-arms-trunk) with Winter's mass and length fractions.
+  function mass(f) {
+    const mid = (a, b) => (a && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a || b);
+    const [shoulder, hip] = [11, 23].map((i) => mid(point(f, i), point(f, i + 1)));
+    const parts = [[shoulder && hip ? [hip, shoulder] : null, 0.626, 0.678]];
+    for (const k of [0, 1]) {
+      const [h, n, a] = [23, 25, 27].map((i) => point(f, i + k));
+      if (!h || !n || !a) return null;
+      const foot = mid(point(f, 29 + k), point(f, 31 + k)) || a;
+      parts.push([[h, n], 0.433, 0.1], [[n, a], 0.433, 0.0465], [[foot, foot], 0, 0.0145]);
+    }
+    if (!parts[0][0]) return null;
+    return [0, 1].map((c) => parts.reduce((s, [[a, b], at, m]) => s + m * (a[c] + at * (b[c] - a[c])), 0));
+  }
+  // [left, right] pairs for the kinematic table. Segment angles are taken from the vertical.
+  function kinematics({ frames, events, ground, dir }) {
+    const tilt = (low, high) => {
+      const x = rise(low, high, dir, ground[1]);
+      return x == null ? null : x < -90 ? -270 - x : 90 - x;
+    };
+    const thigh = (f, k) => {
+      const x = tilt(point(f, 25 + k), point(f, 23 + k));
+      return x == null ? null : -x;
+    };
+    const read = (f, fn) => {
+      const v = f && !f.multi && !f.swap ? fn(f) : null;
+      return Number.isFinite(v) ? { t: f.t, v } : null;
+    };
+    const on = (k) => events.filter((e) => e.type === 'on' && e.foot === k);
+    const pair = (fn) => [0, 1].map((k) => fn(k) || null);
+    const first = (fn) => pair((k) => on(k).length && read(frames[on(k)[0].i], (f) => fn(f, k)));
+    // Median of the last three readings, linked to the reading closest to it.
+    const late = (list) => {
+      const last = list.filter(Boolean).slice(-3),
+        s = last.map((x) => x.v).sort((a, b) => a - b);
+      if (!s.length) return null;
+      const v = s.length === 2 ? (s[0] + s[1]) / 2 : s[s.length >> 1];
+      return { v, t: last.reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a)).t };
+    };
+    // Swing peak between the last event of the leg and its landing. Three-frame medians drop single bad
+    // poses, a peak at either edge means that the swing was not fully seen.
+    const peak = (k, e) => {
+      const from = events.filter((x) => x.foot === k && x.i < e.i).at(-1)?.i ?? 0;
+      const swing = frames
+        .slice(from, e.i + 1)
+        .map((f) => read(f, (g) => thigh(g, k)))
+        .filter(Boolean);
+      const smooth = swing.slice(1, -1).map((x, i) => ({ t: x.t, v: median([swing[i].v, x.v, swing[i + 2].v]) }));
+      const best = smooth.reduce((a, x, i) => (a < 0 || x.v > smooth[a].v ? i : a), -1);
+      return best > 0 && best < smooth.length - 1 ? smooth[best] : null;
+    };
+    return {
+      fps: frames.length > 2 ? 1 / median(frames.slice(1).map((f, i) => f.t - frames[i].t)) : null,
+      trunk: first((f, k) => tilt(point(f, 23 + k), point(f, 11 + k))),
+      shin: first((f, k) => tilt(point(f, 27 + k), point(f, 25 + k))),
+      split: pair((k) => {
+        const e = on(k)[0],
+          off = e && events.find((x) => x.foot === k && x.i > e.i);
+        return (
+          off?.type === 'off' &&
+          read(frames[off.i], (f) => {
+            const [a, b] = [thigh(f, k), thigh(f, 1 - k)];
+            return a == null || b == null ? null : Math.abs(a - b);
+          })
+        );
+      }),
+      reach: pair((k) =>
+        late(
+          on(k).map((e) =>
+            read(frames[e.i], (f) => {
+              const [heel, toe, com] = [point(f, 29 + k), point(f, 31 + k), mass(f)];
+              if (!heel || !toe || !com) return null;
+              return -tilt([(heel[0] + toe[0]) / 2, (heel[1] + toe[1]) / 2], com);
+            }),
+          ),
+        ),
+      ),
+      swing: pair((k) =>
+        late(
+          on(1 - k).map((e) =>
+            read(frames[e.i], (f) => inner(point(f, 23 + k), point(f, 25 + k), point(f, 27 + k))),
+          ),
+        ),
+      ),
+      drive: pair((k) => late(on(k).map((e) => peak(k, e)))),
+    };
+  }
+  // Pose angles are a few degrees off, so smaller differences are not called a finding.
+  const margin = 5;
+  // `weak` is the direction that needs work: -1 below the reference, 1 above it.
+  function judge(values, ref, weak) {
+    const v = [0, 1].map((k) => (Number.isFinite(values?.[k]?.v) ? Math.round(values[k].v) : null)),
+      seen = v.filter((x) => x != null);
+    const both = seen.length === 2,
+      diff = both ? Math.abs(v[0] - v[1]) : null;
+    const far = !!ref && seen.some((x) => (weak < 0 ? ref[0] - x : x - ref[1]) > margin),
+      uneven = both && diff > margin;
+    return {
+      v,
+      diff,
+      far,
+      uneven,
+      side: both ? +(weak * (v[1] - v[0]) > 0) : null,
+      level: both || (ref && seen.length) ? far + uneven : null,
     };
   }
   function report({ frames, events, scale, ground, dir, metresPerPixel, exact }) {
@@ -40847,6 +41012,7 @@ const SprintMath = (() => {
     const contacts = rows.map((r) => r.contact).filter(Number.isFinite);
     return {
       rows,
+      kin: kinematics({ frames, events: sorted, ground, dir }),
       count: rows.length,
       valid: rows.filter((r) => r.valid).length,
       mean: contacts.length ? contacts.reduce((a, b) => a + b) / contacts.length : null,
@@ -40856,7 +41022,7 @@ const SprintMath = (() => {
           : null,
     };
   }
-  return { detect, angles, inner, report, front, quality, floor, direction };
+  return { detect, angles, inner, report, kinematics, judge, margin, front, quality, floor, direction };
 })();
 const sprintNum = (v, n = 1) => (Number.isFinite(v) ? v.toFixed(n).replace('.', ',') : '—');
 const sprintSize = (b) => sprintNum(b / 1048576, 2) + ' MiB';
@@ -40996,7 +41162,218 @@ function SprintTable({ report, seek }) {
     </>
   );
 }
-function SprintReview({ v, side, update, archived = false, jump, align }) {
+// Kinematic table. `weak` is the direction that needs work, `note` the source of the reference,
+// `unevenText` reads (weaker side, other side). References and exercises come from the coach's own template.
+const sprintKinGroups = [
+  {
+    phase: 'start',
+    title: 'İvmelenme · 1. ve 2. adım',
+    rows: [
+      {
+        key: 'trunk',
+        title: 'Gövde açısı',
+        at: 'Temas',
+        help: 'Kalçadan omuza, dikeyden',
+        ref: [56, 56],
+        note: '¹',
+        weak: -1,
+        farText: 'Erken dikleşiyor',
+        unevenText: (a) => a + 'da belirgin daha dik',
+        fix: 'Kızak itiş, duvar drill',
+      },
+      {
+        key: 'shin',
+        title: 'Tibia açısı',
+        at: 'Temas',
+        help: 'Bilekten dize, dikeyden',
+        ref: [41, 41],
+        note: '¹',
+        weak: -1,
+        farText: 'Tibia dik kalıyor',
+        unevenText: (a) => a + 'da belirgin daha dik',
+        fix: 'Ayak bileği mobilitesi, tek bacak kuvvet testi',
+        fixSide: (a) => a + ' ayak bileği mobilitesi, tek bacak kuvvet testi',
+      },
+      {
+        key: 'split',
+        title: 'Uyluklar arası açı',
+        at: 'Ayrılma',
+        help: 'İki uyluk arasındaki açı, taraf iten bacaktır',
+        weak: -1,
+        unevenText: (a, b) => a + ' itişte ' + b.toLowerCase() + ' uyluk geç',
+        fix: 'A-march, dirençli diz sürme',
+      },
+    ],
+  },
+  {
+    phase: 'max',
+    title: 'Maksimum hız',
+    rows: [
+      {
+        key: 'reach',
+        title: 'KM–ayak açısı',
+        at: 'Temas',
+        help: 'Kütle merkezinden basan ayağın ortasına, dikeyden',
+        ref: [16, 18],
+        note: '²',
+        weak: 1,
+        farText: 'Overstride eğilimi',
+        unevenText: (a) => a + ' ayak daha önde basıyor',
+        fix: 'Wicket koşuları',
+      },
+      {
+        key: 'swing',
+        title: 'Serbest diz açısı',
+        at: 'Karşı temas',
+        help: 'Kalça–diz–bilek iç açısı, taraf havadaki bacaktır',
+        ref: [62, 68],
+        note: '²',
+        weak: 1,
+        farText: 'Toparlanma geç',
+        unevenText: (a) => a + ' bacakta toparlanma geç',
+        fix: 'Dribble, wicket',
+      },
+      {
+        key: 'drive',
+        title: 'Maks. uyluk fleksiyonu',
+        at: 'Salınım',
+        help: 'Uyluğun dikeyden öne en büyük açısı',
+        ref: [63, 65],
+        note: '²',
+        weak: -1,
+        farText: 'Ön mekanik sınırlı',
+        unevenText: (a) => a + ' uyluk daha az yükseliyor',
+        fix: 'Kalça fleksör kuvveti, A-skip',
+      },
+    ],
+  },
+];
+const sprintLevels = [
+  ['ok', 'Uygun'],
+  ['watch', 'İzle'],
+  ['first', 'Öncelik'],
+];
+// Top speed is not reached in short sprints, so its references only apply from 20 m unless the coach says so.
+const sprintPhases = (meta) => ({ start: true, max: meta.distance >= 20, ...meta.phases });
+function SprintKinematics({ report, scale, seek, who = [], phases, setPhases }) {
+  const kin = report.kin;
+  const groups = sprintKinGroups.map((g) => ({
+    ...g,
+    on: !!phases?.[g.phase],
+    rows: g.rows.map((r) => ({ ...r, ...SprintMath.judge(kin?.[r.key], r.ref, r.weak) })),
+  }));
+  if (!groups.some((g) => g.rows.some((r) => r.v.some((x) => x != null)))) return null;
+  const first = groups.flatMap((g) => (g.on ? g.rows : [])).filter((r) => r.level === 2).length;
+  const [name, team] = who;
+  return (
+    <section className="sp-kin" aria-label="Kinematik Tablo">
+      <div className="sp-kin-top">
+        <h4>Kinematik Tablo</h4>
+        {[
+          ['Sporcu', name],
+          ['Takım', team],
+          ['Kayıt', kin.fps ? Math.round(kin.fps * (scale || 1)) + ' fps · 2D' : '2D'],
+          ['Öncelik', first ? first + ' parametre' : 'Yok'],
+        ].map(
+          ([k, x]) =>
+            x && (
+              <div key={k}>
+                {k}
+                <b>{x}</b>
+              </div>
+            ),
+        )}
+      </div>
+      <table>
+        <thead>
+          <tr>
+            {['Parametre', 'Sağ', 'Sol', 'Fark', 'Referans', 'Durum', 'Yorum', 'Müdahale'].map((x) => (
+              <th key={x} scope="col">
+                {x}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {groups.map((g) => (
+          <tbody key={g.phase}>
+            <tr className="sp-kin-g">
+              <th colSpan="8" scope="colgroup">
+                <span>{g.title}</span>
+                {!g.on && <em>Bu kayıtta yok, kıyaslanmadı</em>}
+                {setPhases && (
+                  <button
+                    type="button"
+                    aria-pressed={g.on}
+                    aria-label={g.title + ' bu videoda var'}
+                    onClick={() => setPhases({ [g.phase]: !g.on })}
+                  >
+                    Videoda {g.on ? 'var' : 'yok'}
+                  </button>
+                )}
+              </th>
+            </tr>
+            {g.on &&
+              g.rows.map((r) => {
+                const [weak, other] = [r.side, 1 - r.side].map(sprintFoot);
+                const [tone, label] = sprintLevels[r.level] || ['none', '—'];
+                const text = r.uneven
+                  ? r.unevenText(weak, other)
+                  : r.far
+                    ? r.farText
+                    : r.v.every((x) => x == null)
+                      ? 'Nokta veya olay eksik'
+                      : r.diff == null
+                        ? 'Tek taraf ölçüldü'
+                        : 'Belirgin sapma yok';
+                return (
+                  <tr key={r.key}>
+                    <th scope="row" title={r.help}>
+                      {r.title}
+                      <small>{r.at}</small>
+                    </th>
+                    {[1, 0].map((k) => (
+                      <td key={k} data-l={sprintFoot(k)} className="n">
+                        {r.v[k] == null ? (
+                          '—'
+                        ) : (
+                          <button type="button" title="Videoda göster" onClick={() => seek(kin[r.key][k].t)}>
+                            {r.v[k]}°
+                          </button>
+                        )}
+                      </td>
+                    ))}
+                    <td data-l="Fark" className={'d' + (r.level === 2 ? ' first' : '')}>
+                      {r.diff == null ? '—' : r.diff + '°'}
+                    </td>
+                    <td data-l="Referans" className="d">
+                      {r.ref ? [...new Set(r.ref)].join('–') + '° ' + r.note : '—'}
+                    </td>
+                    <td className="s">
+                      <i className={tone}>{label}</i>
+                    </td>
+                    <td className="c">{text}</td>
+                    <td className="f">
+                      {r.level ? (r.uneven && r.fixSide ? r.fixSide(weak) : r.fix) : '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        ))}
+      </table>
+      <small>
+        ¹ 5 elit sprinter, atalet sensörü, dikeyden ölçüm. ² Erkek üniversite takım sporcuları, 2D video.
+        Referanslar norm değil, karşılaştırma noktasıdır.
+      </small>
+      <small>
+        Gövde ve tibia dikeye göredir: 90° eksi videodaki gövde / kaval açısı. Sağ / sol: ölçülen, temas eden
+        veya itiş yapan bacak. Maksimum hız değerleri her tarafın son 3 ölçümünün ortancasıdır. Sağ–sol farkı ya da referanstan sapma {SprintMath.margin}°'yi aşarsa İzle,
+        ikisi birden aşarsa Öncelik. Yorum ve müdahale otomatik öneridir, karar antrenörün.
+      </small>
+    </section>
+  );
+}
+function SprintReview({ v, side, update, archived = false, jump, align, who, phases, setPhases }) {
   const video = useRef(),
     canvas = useRef(),
     drag = useRef(),
@@ -41352,6 +41729,16 @@ function SprintReview({ v, side, update, archived = false, jump, align }) {
           )}
         </>
       )}
+      {report && (
+        <SprintKinematics
+          report={report}
+          scale={v.scale}
+          seek={seek}
+          who={who}
+          phases={phases}
+          setPhases={setPhases}
+        />
+      )}
       {report && <SprintTable report={report} seek={seek} />}
       {!side && v.frames && (
         <>
@@ -41424,7 +41811,11 @@ function sprintPack(v, side) {
     observations,
   } = v;
   const events = v.events.map(({ i, ...e }) => ({ ...e, t: v.frames[i].t }));
+  const report = side ? SprintMath.report(v) : undefined;
   const wanted = new Set(events.map((e) => e.t));
+  // Frames behind the kinematic table keep their skeleton in the archive.
+  for (const pair of Object.values(report?.kin || {}))
+    if (Array.isArray(pair)) pair.forEach((x) => x && wanted.add(x.t));
   for (const change of edits || []) {
     if (change.fields.includes('frames') && v.frames.length)
       wanted.add(v.frames[sprintNearest(v.frames, change.time)].t);
@@ -41469,10 +41860,10 @@ function sprintPack(v, side) {
     sourceDuration: v.duration,
     model: v.manual ? null : v.model,
     source: v.manual ? 'manual' : edits?.length ? 'edited' : 'automatic',
-    report: side ? SprintMath.report(v) : undefined,
+    report,
   };
 }
-function SprintDraft({ api, rights, done, cancel }) {
+function SprintDraft({ api, rights, done, cancel, who }) {
   const [views, setViews] = useState({}),
     [meta, setMeta] = useState({
       date: fmt(new Date()),
@@ -41651,6 +42042,7 @@ function SprintDraft({ api, rights, done, cancel }) {
     }
     const data = {
       ...meta,
+      phases: sprintPhases(meta),
       approved,
       model: views.side.model || views.front?.model || null,
       algorithm: 'sprint-2d/1',
@@ -41875,6 +42267,12 @@ function SprintDraft({ api, rights, done, cancel }) {
                       side={side}
                       update={update}
                       jump={jump[k]}
+                      who={who}
+                      phases={sprintPhases(meta)}
+                      setPhases={(p) => {
+                        approve(false);
+                        setMeta((m) => ({ ...m, phases: { ...m.phases, ...p } }));
+                      }}
                       align={
                         meta.same && meta.checked && v.anchor != null
                           ? (t) => {
@@ -42016,7 +42414,7 @@ function SprintDraft({ api, rights, done, cancel }) {
     </div>
   );
 }
-function SprintArchive({ api, items, refresh, saved, loaded }) {
+function SprintArchive({ api, items, refresh, saved, loaded, who }) {
   const [pair, setPair] = useState([]),
     [open, setOpen] = useState([]),
     [error, setError] = useState(''),
@@ -42222,6 +42620,8 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
               archived
               v={v}
               side={!!v.report}
+              who={who}
+              phases={sprintPhases(data)}
               jump={first ? v.report.rows.find((r) => r.foot === first.foot && r.valid)?.t : v.anchor}
             />
             <small>
@@ -42281,7 +42681,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
     </>
   );
 }
-function SprintPanel({ ws, team, athlete }) {
+function SprintPanel({ ws, team, athlete, who }) {
   const [draft, setDraft] = useState(false),
     [items, setItems] = useState([]),
     [rights, setRights] = useState({}),
@@ -42387,6 +42787,7 @@ function SprintPanel({ ws, team, athlete }) {
         <SprintDraft
           api={api}
           rights={rights}
+          who={who}
           cancel={() => setDraft(false)}
           done={(id) => {
             setDraft(false);
@@ -42397,7 +42798,14 @@ function SprintPanel({ ws, team, athlete }) {
       ) : (
         <>
           {saved && <p>Analiz kaydedildi · Arşiv hazır</p>}
-          <SprintArchive api={api} items={items} refresh={refresh} saved={saved} loaded={!!rights.items} />
+          <SprintArchive
+            api={api}
+            items={items}
+            refresh={refresh}
+            saved={saved}
+            loaded={!!rights.items}
+            who={who}
+          />
           {more && <button onClick={() => refresh(items.at(-1).sort)}>Daha eski kayıtlar</button>}
         </>
       )}
@@ -42707,7 +43115,7 @@ function AtpTestStrip({ath}){
     </div>
   </div>);
 }
-function TrainingProfileTab({sprintWs,teamId,ath,athletes,updAth,exercises}){
+function TrainingProfileTab({sprintWs,teamId,teamName,ath,athletes,updAth,exercises}){
   const tp=atpRead(ath);
   const raw=(ath.trainingProfile&&typeof ath.trainingProfile==='object')?ath.trainingProfile:{};
   /* A save always writes the profile in the template's shape; the two sections it
@@ -42740,7 +43148,7 @@ function TrainingProfileTab({sprintWs,teamId,ath,athletes,updAth,exercises}){
   };
   return(<div className="atp-wrap">
     <AthleticReport ath={ath} athletes={athletes}/>
-    <SprintPanel key={JSON.stringify([sprintWs,teamId,ath.id])} ws={sprintWs} team={teamId} athlete={ath.id}/>
+    <SprintPanel key={JSON.stringify([sprintWs,teamId,ath.id])} ws={sprintWs} team={teamId} athlete={ath.id} who={[ath.name,teamName]}/>
     <details className="arp-more"><summary>{L("Tüm test sonuçları","All test results")}</summary><AtpTestStrip ath={ath}/></details>
     <FvSummaryCard ath={ath}/>
     <AtpProfile q={tp.qualities} onSet={setQ} onClear={clearQ}/>
@@ -43072,7 +43480,7 @@ function AthleteDetail({sprintWs,ath,onBack,updAth,setup,teamDays,weeks,exercise
     </div>
     <div className="ath-tabs ath-tabs2" role="tablist">{ATH_TABS.map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} className={tab===t.id?'on':''} onClick={()=>setTab(t.id)}><AthIc k={t.id} size={19}/><span>{t.l}</span></button>)}</div>
     {tab==='profile'&&<><ProfileTab ath={ath} updAth={updAth} setup={setup}/><AthJournal ath={ath}/></>}
-    {tab==='training'&&<TrainingProfileTab sprintWs={sprintWs} teamId={teamId} athletes={athletes} ath={ath} updAth={updAth} exercises={exercises}/>}
+    {tab==='training'&&<TrainingProfileTab sprintWs={sprintWs} teamId={teamId} teamName={(setup.teamName||'').trim()||ath.team||''} athletes={athletes} ath={ath} updAth={updAth} exercises={exercises}/>}
 
     {/* Profili Düzenle: ekranı neredeyse dolduran, bölümlere ayrılmış pencere (`AthEditProfile`). */}
     {editProfileOpen&&<AthEditProfile ath={ath} updAth={updAth} setup={setup} teamId={teamId}
