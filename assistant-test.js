@@ -15,7 +15,8 @@ const { loadApp } = require('./tools/load-app.js');
 const A = loadApp(['agSplit','agProposal','agEditable','agCommitAll','agCommandItem','agSystem','agNeedsData','agQuickChat','agModelOrder','agDialogue','agFailure','agCommand','agCommit','agDate','agReport','agMask','agentTopics','asActiveInjuries','makeDefaultTeam','agDays',
   'asEvaluateDay', 'asDailyReport', 'asSesLoad', 'asMdOf', 'asMatches', 'asLoadStats', 'asCodebook',
   'asDailyFacts', 'asEvalFacts', 'asVerdict', 'asLoader', 'asSquadState', 'asEvaluateWeek', 'asWeekFacts',
-  'asSesBrief', 'asMatchPlay', 'asAthDay', 'asRegionOf', 'asSesTests', 'asDayHardness', 'asSystemDaily', 'asSystemWeek', 'asSystemEval']);
+  'asSesBrief', 'asMatchPlay', 'asAthDay', 'asRegionOf', 'asSesTests', 'asDayHardness', 'asSystemDaily', 'asSystemWeek', 'asSystemEval',
+  'asDropPastAdvice', 'asRetroChecks']);
 A.setLang('tr');
 
 let pass = 0, fail = 0;
@@ -362,6 +363,55 @@ group('Geçmiş gün: öneri yok');
   check('günler zamanlamasını taşır', w.days[4].timing === 'past' && w.days[5].timing === 'today' && w.days[6].timing === 'upcoming');
   const wf = A.asWeekFacts(w, team(days), A.asCodebook([]), '2026-12-12');
   check('haftalık gerçeklerde her gün "timing" var', wf.days.every(d => ['past', 'today', 'upcoming'].includes(d.timing)));
+
+  /* Geçmiş günün bulguları kayıttır: "şunu yap" açıklaması yok. */
+  const past = w.days.find(d => d.date === add(M, -1));
+  const pastWarn = past.checks.filter(c => c.level === 'high' || c.level === 'watch');
+  check('geçmiş günde uyarı var ama öneri metni yok', pastWarn.length > 0 && pastWarn.every(c => c.retro && c.detail === ''), JSON.stringify(past.checks));
+  const evUp = A.asEvaluateDay(team(days), add(M, -1), { todayKey: '2026-12-01' });
+  check('aynı gün ileride iken öneri metni durur', evUp.checks.some(c => (c.level === 'high' || c.level === 'watch') && c.detail && !c.retro), JSON.stringify(evUp.checks));
+
+  /* Yapay zekâya geçmiş gün için düzeltilecek bulgu gitmez; yalnızca ne olduğu gider. */
+  const pastF = wf.days.filter(d => d.timing === 'past');
+  check('geçmiş günlerde findings yok', pastF.every(d => d.findings === undefined));
+  check('geçmiş programlı günde what_happened var', (wf.days.find(d => d.date === add(M, -1)).what_happened || []).length > 0);
+  check('ileri günlerde findings durur', wf.days.filter(d => d.timing !== 'past' && d.fit_score != null).every(d => Array.isArray(d.findings)));
+  check('öneri açık günler yalnızca bugün ve sonrası', JSON.stringify(wf.days_open_for_suggestions) === JSON.stringify(['2026-12-12', '2026-12-13']), JSON.stringify(wf.days_open_for_suggestions));
+}
+
+group('Geçmiş hafta: hafta bulguları kayda döner');
+{
+  const ws = '2026-11-30';
+  const days = {};
+  for (let i = 0; i < 7; i++) days[add(ws, i)] = day(strength({ sRPE: '8' }));
+  const t = team(days);
+  const wPast = A.asEvaluateWeek(t, ws, { todayKey: '2026-12-15' });
+  const r0 = wPast.checks.find(c => c.id === 'rest0'), hr = wPast.checks.find(c => c.id === 'hardrun');
+  check('bitmiş haftada "dinlenme yok" kayıt olarak yazılır', r0 && r0.retro && !/gerekli/.test(r0.detail), JSON.stringify(r0));
+  check('bitmiş haftada art arda zor günler kayıt', hr && hr.retro && !/koymak/.test(hr.detail), JSON.stringify(hr));
+  const wNow = A.asEvaluateWeek(t, ws, { todayKey: '2026-12-02' });
+  const r1 = wNow.checks.find(c => c.id === 'rest0');
+  check('hafta sürerken "dinlenme yok" önerisi durur', r1 && !r1.retro && /gerekli/.test(r1.detail), JSON.stringify(r1));
+  const wf = A.asWeekFacts(wPast, t, A.asCodebook([]), '2026-12-15');
+  check('bitmiş haftada öneri açık gün yok', wf.days_open_for_suggestions.length === 0);
+  check('kayıt bulgusu yapay zekâya record_only gider', wf.week_findings.filter(f => f.record_only).length >= 2, JSON.stringify(wf.week_findings));
+  check('günlük rapor bugünü geçmiş saymaz', !A.asRetroChecks([]).length && A.asDailyReport(t, '2026-12-02').fit.checks.every(c => !c.retro));
+}
+
+group('Kod bekçisi: önerilerde geçmiş gün yok');
+{
+  const past = ['2026-12-07', '2026-12-08'];   // Pazartesi, Salı
+  const txt = ['Hafta maça göre kurulmuş.', '', '**Geçen günler**', '- Pazartesi ve Salı yük yüksekti.', '',
+    '**Öneriler**', '- **Pazartesi (MD-5):** hacmi azalt.', '- Salı yerine hafif gün olsaydı daha iyiydi.',
+    '- **Cumartesi (MD-1):** kısa hız bloğu.', '- Cuma (MD-2): kuvveti hafiflet.', '', 'Haftanın odağı: tazelik.'].join('\n');
+  const out = A.asDropPastAdvice(txt, past);
+  check('geçmiş güne öneri maddesi düşer', !/MD-5/.test(out) && !/Salı yerine/.test(out), out);
+  check('ileri günlerin önerileri kalır', /Cumartesi \(MD-1\)/.test(out) && /Cuma \(MD-2\)/.test(out), out);
+  check('"Geçen günler" özeti dokunulmaz', /Pazartesi ve Salı yük yüksekti/.test(out), out);
+  const only = A.asDropPastAdvice('**Öneriler**\n- Pazartesi: azalt.\nHaftanın odağı: x', past);
+  check('hepsi düşerse "ek öneri yok" yazar', /Kalan günler için ek öneri yok/.test(only) && !/azalt/.test(only), only);
+  check('geçmiş gün yoksa metin aynen kalır', A.asDropPastAdvice(txt, []) === txt);
+  check('"Cumartesi" "cuma" sanılmaz', /Cumartesi/.test(A.asDropPastAdvice('**Öneriler**\n- Cumartesi: hafif.', ['2026-12-11'])));
 }
 
 group('Asistanın kuralları (istemler)');
@@ -369,6 +419,9 @@ group('Asistanın kuralları (istemler)');
   const all = A.asSystemDaily() + A.asSystemEval() + A.asSystemWeek();
   check('üç istem de kuralları taşır', [A.asSystemDaily(), A.asSystemEval(), A.asSystemWeek()].every(x => x.includes('NEVER suggest removing an injured athlete')));
   check('geçmiş gün kuralı', /past day cannot be changed/.test(all));
+  check('geçmiş gün kayıttır, öneri yalnızca açık günlere', /Past days are a record/.test(all) && /days_open_for_suggestions/.test(A.asSystemWeek()));
+  check('haftalık istem haftayı bütün değerlendirir ve geçen günleri özetler', /Evaluate the week as a whole/.test(A.asSystemWeek()) && /Geçen günler/.test(A.asSystemWeek()));
+  check('gün istemi geçmiş güne öneri vermez', /give no suggestions/.test(A.asSystemEval()));
   check('maçta takım süresi/RPE yok kuralı', /A match has no team duration, RPE or load/.test(all));
   check('test günü kuralı', /test session has no meaningful duration or RPE/.test(all));
   check('bireysel program kuralı', /individual_programs/.test(all));
