@@ -116,11 +116,12 @@ ta('hesabın her kaydı gider, başkasınınki kalır', async () => {
   assert.deepStrictEqual(left('ai_usage'), ['bob']);
   assert.deepStrictEqual(left('billing'), ['bob']);
   assert.deepStrictEqual(left('group:members'), ['ws_bob__carol'], 'başka kulüpteki üyeliği de gitmeli');
-  assert.deepStrictEqual(calls.recursive, ['users/alice', 'workspaces/alice']);
+  assert.deepStrictEqual(calls.recursive, ['users/alice', 'workspaces/alice', 'sprintVault/alice']);
   assert.strictEqual(calls.files, 'users/alice/');
   assert.strictEqual(calls.deletedUser, 'alice');
   assert.deepStrictEqual(calls.deregistered, ['p1'], 'Polar kaydı Polar tarafında da kaldırılmalı');
   assert.strictEqual(r.counts.files, 2);
+  assert.strictEqual(r.counts.sprintFiles, 2);
 });
 ta('iz kaydı kişisel veri taşımaz (uid değil özeti)', async () => {
   const db = fakeDb(SEED);

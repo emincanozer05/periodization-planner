@@ -1,0 +1,136 @@
+const { chromium } = require('playwright'),
+  fs = require('fs');
+// Run from repo root. Dependencies and synthetic clip are described in docs/sprint.md.
+const dir = process.env.SPRINT_TEST_DIR;
+if (!dir) throw Error('SPRINT_TEST_DIR is required');
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: '/usr/bin/chromium',
+    args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
+  });
+  try {
+    const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    p.setDefaultTimeout(15000);
+    const local = require(process.cwd() + '/functions/test/sprint-local')(),
+      actions = [];
+    const assert = require('node:assert/strict');
+    p.on('console', (msg) => console.log(msg.text().slice(0, 180)));
+    p.on('pageerror', (e) => console.log(e.message));
+    await p.route('**/*', async (r) => {
+      const u = new URL(r.request().url()),
+        name = u.pathname.split('/').at(-1);
+      if (u.hostname.endsWith('cloudfunctions.net')) {
+        const req = r.request(),
+          args = JSON.parse(req.headers()['x-sprint']);
+        actions.push(args.action);
+        if (
+          process.env.TWO_VIEWS &&
+          args.slot === 'front' &&
+          args.action === 'put' &&
+          actions.filter((a) => a === 'put').length === 2
+        )
+          return r.abort();
+        if (args.action === 'finish') {
+          const report = req.postDataJSON();
+          assert(!JSON.stringify(report).includes('blob:'));
+          assert(!report.same);
+          assert(!report.views.front?.report);
+        }
+        const data = await local.call(
+          args,
+          args.action === 'put' ? req.postDataBuffer() : req.postDataJSON(),
+        );
+        console.log(args.action, data.error || 'ok');
+        return r.fulfill({
+          status: data.error ? 400 : 200,
+          headers: { 'Access-Control-Allow-Origin': '*' },
+          ...(Buffer.isBuffer(data) ? { body: data, contentType: 'video/mp4' } : { json: data }),
+        });
+      }
+      if (u.hostname === 'localhost')
+        return r.fulfill(
+          name === 'sprint-worker.js'
+            ? { path: 'sprint-worker.js' }
+            : { contentType: 'text/html', body: '<div id="app"></div>' },
+        );
+      const path =
+        name === 'pose_landmarker_lite.task'
+          ? dir + '/pose.task'
+          : name.startsWith('mediabunny')
+            ? dir + '/node_modules/mediabunny/dist/bundles/' + name
+            : dir +
+              '/node_modules/@mediapipe/tasks-vision/' +
+              (name.startsWith('vision_bundle') ? '' : 'wasm/') +
+              name;
+      return r.fulfill({ path, headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await p.goto('http://localhost/');
+    const babel = require(process.cwd() + '/node_modules/@babel/standalone');
+    async function mount() {
+      await p.addScriptTag({ path: dir + '/node_modules/react/umd/react.production.min.js' });
+      await p.addScriptTag({ path: dir + '/node_modules/react-dom/umd/react-dom.production.min.js' });
+      await p.addStyleTag({ path: 'src/19zzzz-sprint.css' });
+      const code =
+        'const {useRef,useState,useEffect,useMemo}=React,fmt=()=>"2026-01-01",FB=()=>({auth:()=>({currentUser:{getIdToken:async()=>"u"}})});' +
+        ['math', 'ui']
+          .map((k) => fs.readFileSync('src/app/409-sprint' + (k === 'math' ? '-math' : '') + '.jsx', 'utf8'))
+          .join('\n') +
+        ';ReactDOM.createRoot(document.getElementById("app")).render(<SprintPanel ws="w" team="t" athlete="a"/>)';
+      await p.addScriptTag({ content: babel.transform(code, { presets: ['react'] }).code });
+    }
+    await mount();
+    const btn = (name) => p.getByRole('button', { name, exact: true }).first().click();
+    await btn('Yeni Analiz');
+    const input = p.locator('input[type=file]');
+    if (process.env.TWO_VIEWS) await input.last().setInputFiles(dir + '/test.mp4');
+    await btn('Analiz Et');
+    await p.getByText('Yandan video seçin.').waitFor();
+    await p
+      .locator('input[type=file]')
+      .first()
+      .setInputFiles(dir + '/test.mp4');
+    await p.waitForFunction(() => document.querySelector('video').readyState >= 1);
+    await btn('Analiz Et');
+    await p
+      .getByText(/Sessiz MP4/)
+      .first()
+      .waitFor();
+    if (process.env.TWO_VIEWS)
+      await p
+        .getByText(/Sessiz MP4/)
+        .nth(1)
+        .waitFor();
+    assert.deepEqual(actions, ['list']);
+    await btn('Sol · İlk temas ekle');
+    await btn('Videoları ve Analizi Kaydet');
+    if (process.env.TWO_VIEWS) {
+      await p.getByText(/Arşiv tamamlanmadı/).waitFor();
+      await btn('Videoları ve Analizi Kaydet');
+    }
+    await p.getByText(/Analiz kaydedildi/).waitFor();
+    await p.waitForFunction(() => document.querySelector('video')?.readyState >= 1);
+    if (process.env.TWO_VIEWS) assert.equal(actions.filter((a) => a === 'put').length, 3);
+    console.log(
+      'bytes',
+      [...local.files.values()][0].length,
+      JSON.stringify([...local.store.values()].find((d) => d.sort)).length,
+    );
+    await p.reload();
+    await mount();
+    await p.getByText('2026-01-01').waitFor();
+    assert.equal(actions.at(-1), 'list');
+    await btn('İzle');
+    await p.waitForFunction(() => document.querySelector('video')?.readyState >= 1);
+    console.log('Mobile overflow', await p.evaluate(() => document.body.scrollWidth - innerWidth));
+    p.on('dialog', (d) => d.accept());
+    await btn('Videoyu sil, ölçümleri koru');
+    await p.getByText(/Yalnız ölçümler/).waitFor();
+    assert(!local.files.size);
+    await btn('İncele');
+    await btn('Tüm analizi sil');
+    await p.getByText(/henüz sprint/).waitFor();
+    console.log('OK', actions);
+  } finally {
+    await browser.close();
+  }
+})();
