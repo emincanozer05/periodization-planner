@@ -191,7 +191,7 @@ function StrengthRecs({rec,act}){
   const own=r.slots.filter(s=>s.state==='filled'&&!of(s.id).length);
   const wait=r.notes.some(n=>n.code==='no_survey');
   return(<section className="srx" aria-label={L('Önerilen Egzersizler','Suggested Exercises')}>
-    <div className="srx-hd"><h3>{L('Önerilen Egzersizler','Suggested Exercises')}</h3>
+    <div className="srx-hd"><h3>{[ldDay(rec.date),rec.session&&rec.session.name].filter(Boolean).join(' · ')}</h3>
       {wait&&<span className="srx-wait">{L('anket bekliyor','survey pending')}</span>}
       {act&&act.setTarget&&<button type="button" className="srx-tog" aria-expanded={goals} onClick={()=>setGoals(g=>!g)}>{goals?L('Hedefi kapat','Close targets'):L('Haftalık hedef','Weekly target')}</button>}</div>
     {goals&&<SrTargets rec={rec} act={act}/>}

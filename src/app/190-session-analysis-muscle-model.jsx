@@ -527,7 +527,10 @@ function LoadDistLine({line,cols,refDate,max,sub,open,onToggle,onClose,k,title,t
     {open&&<LoadDistPop title={title} types={types} k={k} onClose={onClose}/>}
   </div>);
 }
-function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week'}){
+/* `alt={label,body}`: a second face behind one button of the bar, in place of the table (the brief's
+   window puts the suggested exercises there). The panel always opens on the distribution. */
+function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week',alt}){
+  const[side,setSide]=useState(false),other=!!(alt&&side);
   const ref=refDate||fmt(today);
   const[mode,setMode]=useState(initialMode);
   const[anchor,setAnchor]=useState(ref);
@@ -557,13 +560,15 @@ function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week'}){
     <div className="ldx-head">
       {title!==null&&<h2>{title||L('Yük Dağılımı','Load Distribution')}</h2>}
       <div className="ldx-seg">{[['week',L('Hafta','Week')],['4w',L('Son 4 hafta','Last 4 weeks')],['month',L('Ay','Month')]].map(([k,t])=>
-        <button key={k} type="button" className={mode===k?'on':''} aria-pressed={mode===k} onClick={()=>setMode(k)}>{t}</button>)}</div>
-      <div className="ldx-nav">
+        <button key={k} type="button" className={!other&&mode===k?'on':''} aria-pressed={!other&&mode===k} onClick={()=>{setMode(k);setSide(false);}}>{t}</button>)}</div>
+      {alt&&<button type="button" className={'ldx-alt'+(other?' on':'')} aria-pressed={other} onClick={()=>setSide(o=>!o)}>{alt.label}</button>}
+      <div className={'ldx-nav'+(other?' off':'')} aria-hidden={other||undefined}>
         <button type="button" onClick={()=>shift(-1)} aria-label={L('Önceki','Previous')}>‹</button>
         <span>{per.label}</span>
         <button type="button" onClick={()=>shift(1)} aria-label={L('Sonraki','Next')}>›</button>
       </div>
     </div>
+    {other?alt.body:<>
     {!rows.length
       ?<div className="ldx-empty">{L('Bu dönemde kategorisi olan egzersiz yok.','No categorised exercise in this period.')}</div>
       :<>
@@ -590,6 +595,7 @@ function MuscleLoadDistribution({days,title,refDate,footer,initialMode='week'}){
       {gone.length>0&&<div className="ldx-gone">{gone.map(c=><div key={c.k} style={{'--c':ML_PIE_COLS[c.k]}}><b>{mvCatLabel(c.k)}</b><span>{ldAgo(c.last,ref)}</span></div>)}</div>}
       {never.length>0&&<p>{L('Önceki kaydı yok: ','No earlier record: ')}{never.map(c=>mvCatLabel(c.k)).join(', ')}</p>}
     </div>}
+    </>}
     {/* What the owner puts under the table, at the panel's bottom right (the athlete's RPE Scores). */}
     {footer&&<div className="mld-foot">{footer}</div>}
   </div>);

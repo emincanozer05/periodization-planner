@@ -504,7 +504,7 @@ function IndividualizationView({data,team,updateTeam,weeks}){
     {src&&plans.map(p=>{const b=bundles[p.ath.id];return(<IndivAthleteCard key={p.ath.id} plan={p}
       open={!!open[p.ath.id]} setOpen={v=>setOpen(o=>({...o,[p.ath.id]:v}))}
       panel={b?<DailyIndivPanel plan={p} bundle={b}
-        team={team} updateTeam={updateTeam} srcKey={activeKey} date={date}
+        team={team} updateTeam={updateTeam} srcKey={activeKey} srcName={src.session.name||''} date={date}
         exercises={exercises} setup={team.setup||{}} libMap={libMap}
         customTests={data.customTests}
         writeOne={(id,program)=>applyTo([id],{force:{id,program}})}
