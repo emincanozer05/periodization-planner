@@ -607,6 +607,7 @@ function sprintPack(v, side) {
     mirrored: !!v.mirrored,
     externalCopy: !!v.externalCopy,
     sourceDuration: v.duration,
+    model: v.manual ? null : v.model,
     source: v.manual ? 'manual' : edits?.length ? 'edited' : 'automatic',
     report: side ? SprintMath.report(v) : undefined,
   };
@@ -676,7 +677,7 @@ function SprintDraft({ api, rights, done, cancel }) {
   const keys = ['side', 'front'].filter((k) => views[k]);
   function run(k, v) {
     return new Promise((resolve) => {
-      const w = new Worker('sprint-worker.js');
+      const w = new Worker('sprint-worker.js?model=heavy-v1');
       function end(data) {
         w.terminate();
         worker.current = null;
@@ -791,7 +792,7 @@ function SprintDraft({ api, rights, done, cancel }) {
     const data = {
       ...meta,
       approved,
-      model: 'Pose Landmarker Lite float16/1',
+      model: views.side.model || views.front?.model || null,
       algorithm: 'sprint-2d/1',
       views: Object.fromEntries(keys.map((k) => [k, sprintPack(views[k], k === 'side')])),
     };
@@ -846,6 +847,7 @@ function SprintDraft({ api, rights, done, cancel }) {
   return (
     <div>
       <p>Analiz cihazında yapılır. Kaydettiğinde izleme kopyası ve ölçümler yetkili ekip üyelerine açılır.</p>
+      <small>MediaPipe Heavy · İlk kullanımda yaklaşık 31 MB indirilir. İşlem süresi cihaza göre değişir.</small>
       <details>
         <summary>Çekim rehberi</summary>Telefonu sabitleyin. Yandan koşu hattına dik, önden güvenli mesafede
         hatla hizalı çekin. Tek sporcu, tüm vücut ve ayakkabılar görünmeli. İyi ışık ve sabit yakınlaştırma
@@ -1363,6 +1365,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
               jump={first ? v.report.rows.find((r) => r.foot === first.foot && r.valid)?.t : v.anchor}
             />
             <small>
+              {v.source !== 'manual' && (v.model || data.model) && <span>{v.model || data.model} · </span>}
               {v.source === 'automatic'
                 ? 'Otomatik'
                 : v.source === 'manual'

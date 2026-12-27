@@ -10,7 +10,7 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
   });
   try {
     const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    p.setDefaultTimeout(15000);
+    p.setDefaultTimeout(45000);
     const local = require(process.cwd() + '/functions/test/sprint-local')(),
       actions = [];
     const assert = require('node:assert/strict');
@@ -33,6 +33,8 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
         if (args.action === 'finish') {
           const report = req.postDataJSON();
           assert(!JSON.stringify(report).includes('blob:'));
+          assert.equal(report.model, 'Pose Landmarker Heavy float16/1');
+          for (const view of Object.values(report.views)) assert.equal(view.model, report.model);
           assert(!report.same);
           assert(!report.views.front?.report);
         }
@@ -54,8 +56,8 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
             : { contentType: 'text/html', body: '<div id="app"></div>' },
         );
       const path =
-        name === 'pose_landmarker_lite.task'
-          ? dir + '/pose.task'
+        name === 'pose_landmarker_heavy.task'
+          ? dir + '/heavy.task'
           : name.startsWith('mediabunny')
             ? dir + '/node_modules/mediabunny/dist/bundles/' + name
             : dir +
@@ -161,6 +163,7 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
     assert.equal(actions.at(-1), 'list');
     await btn('İzle');
     await p.waitForFunction(() => document.querySelector('video')?.readyState >= 1);
+    await p.getByText(/Pose Landmarker Heavy/).waitFor();
     console.log('Mobile overflow', await p.evaluate(() => document.body.scrollWidth - innerWidth));
     p.on('dialog', (d) => d.accept());
     await btn('Videoyu sil, ölçümleri koru');
