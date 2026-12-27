@@ -1489,3 +1489,24 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   :is(:root,:root[data-theme]) .sp-kin td.n button{padding:0 10px 7px}
   :is(:root,:root[data-theme]) .sp-kin td:is(.c,.f){grid-column:span 2}
 }
+
+/* ═════════════ SPRINT ANALİZİ — taslaklar ve açılır bölümler (`sp-drafts`, `sp-more`, `sp-file`, 409) ═════════════
+   Taslak satırı tek düğme: bilgi solda, "Devam et" sağda, silme ayrı kutucuk. Açılır bölümler kapalıyken
+   tek satırlık kutucuk. Video seçici, tarayıcının "dosya seçilmedi" yazısı yerine düğme gibi görünür. */
+.sp-drafts{display:grid;gap:var(--tile-gap);margin:12px 0}
+:is(:root,:root[data-theme]) .sp-drafts h4{margin:0 0 4px;font-size:14px;font-weight:700}
+.sp-drafts>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .sp-drafts button{padding:10px 12px;background:var(--tile-bg-h);text-align:left}
+:is(:root,:root[data-theme]) .sp-drafts button:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px}
+.sp-drafts button:first-child span{margin-left:auto;font-weight:700}
+:is(:root,:root[data-theme]) .sp-drafts button:first-child:hover{background:var(--tile-lime);color:#101114;outline:0}
+:is(:root,:root[data-theme]) .sp-drafts button:first-child:hover small{color:inherit}
+.sprint-panel .sp-more{margin:var(--tile-gap) 0}
+.sprint-panel .sp-more>summary{padding:9px 12px;background:var(--tile-bg-h);font-weight:600}
+.sprint-panel .sp-more>summary:hover{outline:1px solid var(--tile-lime)}
+.sprint-panel .sp-more[open]>:not(summary){margin-top:8px}
+:is(:root,:root[data-theme]) .sprint-panel .sp-file{position:relative;margin:0;padding:8px;overflow:hidden;
+  background:var(--tile-bg-h);color:inherit;font:inherit;letter-spacing:0;text-transform:none;cursor:pointer}
+.sprint-panel .sp-file:is(:hover,:focus-within){outline:1px solid var(--tile-lime)}
+:is(:root,:root[data-theme]) .sprint-panel .sp-file input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+:is(:root,:root[data-theme]) .sprint-panel :is(input,select,textarea){border-radius:0!important}

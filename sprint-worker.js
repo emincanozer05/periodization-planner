@@ -1,6 +1,12 @@
 // One worker per clip. Only the runtime and model are fetched, never upload frames.
 const cdn = 'https://cdn.jsdelivr.net/npm/';
-const vision = cdn + '@mediapipe/tasks-vision@0.10.22-rc.20250304';
+const vision = cdn + '@mediapipe/tasks-vision@1.5.0';
+// Since 1.x the runtime reports usage statistics to Google. Drop them: nothing about a clip leaves the device.
+const load = self.fetch.bind(self);
+self.fetch = (url, ...rest) =>
+  new URL(url.url || url, location).hostname === 'odml.pa.googleapis.com'
+    ? Promise.resolve(new Response())
+    : load(url, ...rest);
 async function analyze({ file, start, end, bitrate = 4000000, maxSide = 1280, fps = 60 }) {
   let input,
     pose,

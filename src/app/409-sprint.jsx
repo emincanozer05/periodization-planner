@@ -13,12 +13,15 @@ function SprintStats({ report: r }) {
         ['Geçerli temas', r.valid],
         ['Ort. temas · ms', sprintNum(r.mean)],
         ['Ort. adım/sn', sprintNum(r.freq, 2)],
-      ].map(([title, value]) => (
-        <div key={title}>
-          {title}
-          <strong>{value}</strong>
-        </div>
-      ))}
+      ].map(
+        ([title, value]) =>
+          value !== '—' && (
+            <div key={title}>
+              {title}
+              <strong>{value}</strong>
+            </div>
+          ),
+      )}
     </div>
   );
 }
@@ -30,31 +33,23 @@ const sprintAngleCols = [
   ['hip', 'Kalça °', 'Omuz–kalça–diz iç açısı', 23],
 ];
 const sprintDegrees = (x) => Number.isFinite(x) ? sprintNum(x) + '°' : '—';
+const sprintStepCols = [
+  ['contact', 'Temas ms', 'Aynı ayağın ayrılması − teması', 0],
+  ['flight', 'Uçuş ms', 'Karşı temas − ayrılma', 0],
+  ['hz', 'Adım/sn', '1 / adım aralığı (sn)', 2],
+  ['length', 'Adım m', 'Ardışık ön ayak basışları arası', 2],
+  ['placement', 'Basış m', 'Ön ayak − kalça izdüşümü', 2],
+];
+// Closed by default. Columns without a single value are left out.
 function SprintTable({ report, seek }) {
-  const [tab, setTab] = useState(0);
-  const cols = tab
-    ? sprintAngleCols
-    : [
-        ['contact', 'Temas ms', 'Aynı ayağın ayrılması − teması'],
-        ['flight', 'Uçuş ms', 'Karşı temas − ayrılma'],
-        ['interval', 'Aralık ms', 'Ardışık karşı temaslar arası'],
-        ['hz', 'Adım/sn', '1 / adım aralığı (sn)'],
-        ['length', 'Adım m', 'Ardışık ön ayak basışları arası'],
-        ['placement', 'Basış m', 'Ön ayak − kalça izdüşümü'],
-      ];
+  if (!report.count) return <p>Görünür ilk temas bulunamadı. Olayları elle işaretleyebilirsin.</p>;
+  const cols = sprintStepCols.filter(([key]) => report.rows.some((r) => r[key] != null));
+  // Without a time scale every step carries the same reason, the scale field already says so.
+  const note = (r) => (r.reason === 'Zaman doğrulanmadı' ? '' : r.reason);
+  const notes = report.rows.some(note);
   return (
-    <>
-      <div className="sp-line">
-        {['Adımlar', 'Açılar'].map((x, i) => (
-          <button key={x} aria-pressed={tab === i} onClick={() => setTab(i)}>
-            {x}
-          </button>
-        ))}
-      </div>
-      <small>
-        Görünen ilk temas 1 olarak numaralanır. Açılar ilk temasta destek tarafına aittir. Orta an, desteğin
-        zamansal ortasıdır.
-      </small>
+    <details className="sp-more">
+      <summary>Adım tablosu · {report.count} adım</summary>
       <div className="sp-scroll">
         <table>
           <thead>
@@ -62,14 +57,12 @@ function SprintTable({ report, seek }) {
               <th>Adım</th>
               <th>Ayak</th>
               <th title="Kaynak video zamanı">Temas sn</th>
-              <th>Orta sn</th>
-              <th>Ayrılma sn</th>
               {cols.map(([key, label, help]) => (
                 <th key={key} title={help}>
                   {label}
                 </th>
               ))}
-              <th>Kontrol</th>
+              {notes && <th>Kontrol</th>}
             </tr>
           </thead>
           <tbody>
@@ -79,61 +72,17 @@ function SprintTable({ report, seek }) {
                   <button>{j + 1}</button>
                 </td>
                 <td>{sprintFoot(r.foot)}</td>
-                {[r.t, r.mid, r.end].map((t, i) => (
-                  <td
-                    key={i}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      seek(t ?? r.t);
-                    }}
-                  >
-                    {sprintNum(t, 3)}
-                  </td>
+                <td>{sprintNum(r.t, 3)}</td>
+                {cols.map(([key, , , digits]) => (
+                  <td key={key}>{sprintNum(r[key], digits)}</td>
                 ))}
-                {cols.map(([key]) => (
-                  <td
-                    key={key}
-                    title={
-                      r[key] == null
-                        ? ['placement', 'length'].includes(key)
-                          ? 'Kalibrasyon veya görünür basış eksik'
-                          : r.reason || 'Nokta görünmüyor'
-                        : ''
-                    }
-                  >
-                    {sprintNum(r[key], 2)}
-                  </td>
-                ))}
-                <td>{r.reason || 'İncele'}</td>
+                {notes && <td>{note(r)}</td>}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {!report.count && <p>Görünür ilk temas bulunamadı. Olayları elle işaretleyebilirsin.</p>}
-      {report.mean != null && (
-        <div className="sp-line">
-          {report.rows.map(
-            (r, i) =>
-              r.contact != null && (
-                <button
-                  key={i}
-                  onClick={() => seek(r.t)}
-                  style={{
-                    borderBottom: '4px solid var(--tile-lime)',
-                    width: Math.max(
-                      65,
-                      (160 * r.contact) / Math.max(...report.rows.map((x) => x.contact || 0)),
-                    ),
-                  }}
-                >
-                  {i + 1} · {sprintNum(r.contact, 0)} ms
-                </button>
-              ),
-          )}
-        </div>
-      )}
-    </>
+    </details>
   );
 }
 // Kinematic table. `weak` is the direction that needs work, `note` the source of the reference,
@@ -335,19 +284,22 @@ function SprintKinematics({ report, scale, seek, who = [], phases, setPhases }) 
           </tbody>
         ))}
       </table>
-      <small>
+      <details className="sp-more">
+        <summary>Kaynak ve ölçüm notları</summary>
+        <small>
         ¹ 5 elit sprinter, atalet sensörü, dikeyden ölçüm. ² Erkek üniversite takım sporcuları, 2D video.
         Referanslar norm değil, karşılaştırma noktasıdır.
-      </small>
-      <small>
+        </small>
+        <small>
         Gövde ve tibia dikeye göredir: 90° eksi videodaki gövde / kaval açısı. Sağ / sol: ölçülen, temas eden
         veya itiş yapan bacak. Maksimum hız değerleri her tarafın son 3 ölçümünün ortancasıdır. Sağ–sol farkı ya da referanstan sapma {SprintMath.margin}°'yi aşarsa İzle,
         ikisi birden aşarsa Öncelik. Yorum ve müdahale otomatik öneridir, karar antrenörün.
-      </small>
+        </small>
+      </details>
     </section>
   );
 }
-function SprintReview({ v, side, update, archived = false, jump, align, who, phases, setPhases }) {
+function SprintReview({ v, side, update, archived = false, jump, align, who, phases, setPhases, shared }) {
   const video = useRef(),
     canvas = useRef(),
     drag = useRef(),
@@ -357,6 +309,7 @@ function SprintReview({ v, side, update, archived = false, jump, align, who, pha
     [zoom, setZoom] = useState(1),
     [bones, setBones] = useState(true),
     [showAngles, setAngles] = useState(true),
+    [fix, setFix] = useState(false),
     [metric, setMetric] = useState('trunk');
   const frames = v.frames || [],
     offset = archived ? v.offset : 0;
@@ -398,6 +351,10 @@ function SprintReview({ v, side, update, archived = false, jump, align, who, pha
       events: [...events, { foot, type, i: next.findIndex((x) => x.t === t) }].sort((a, b) => a.i - b.i),
     });
   }
+  // Without a pose the marking tools are the whole job, so they start open.
+  useEffect(() => {
+    if (v.manual) setFix(true);
+  }, [v.manual]);
   const near = f && Math.abs(time - f.t) < (archived ? 0.04 : 0.08);
   const currentAngles = useMemo(() => {
     if (!side || !showAngles || !near || f.multi || f.swap) return null;
@@ -569,7 +526,7 @@ function SprintReview({ v, side, update, archived = false, jump, align, who, pha
                   </button>
                 ))}
               </div>
-              <small>{selected[2]} · Fark = gövde − kaval. Videoda göstermek için ölçümü seçin.</small>
+              <small>{selected[2]}</small>
               {(!currentAngles || currentAngles.some(row => sprintAngleCols.some(([key]) => !Number.isFinite(row[key])))) &&
                 <small>{!near ? 'Bu anda kayıtlı ölçüm yok.' : f.multi || f.swap
                   ? 'Kişi veya taraf belirsiz. Bu kareyi kontrol edin.'
@@ -610,8 +567,21 @@ function SprintReview({ v, side, update, archived = false, jump, align, who, pha
               yaklaşık olabilir.
             </small>
           )}
+          {shared && v.frames && (
+            <button disabled={!near} onClick={() => update({ anchor: f.t })}>
+              Ortak olay · {sprintNum(v.anchor, 3)} sn
+            </button>
+          )}
           {!archived && v.frames && (
-            <>
+            <details
+              className="sp-more"
+              open={fix}
+              onToggle={(e) => {
+                setFix(e.currentTarget.open);
+                if (!e.currentTarget.open) setMode('');
+              }}
+            >
+              <summary>Elle düzelt</summary>
               <div className="sp-line">
                 <button aria-pressed={mode === 'drag'} onClick={() => setMode(mode === 'drag' ? '' : 'drag')}>
                   Nokta sürükle
@@ -635,12 +605,11 @@ function SprintReview({ v, side, update, archived = false, jump, align, who, pha
                 >
                   Geri al
                 </button>
-                <button disabled={!v.auto} onClick={() => edit(v.auto)}>
-                  Otomatik tahmine dön
-                </button>
-                <button disabled={!near} onClick={() => update({ anchor: f.t })}>
-                  Ortak olay · {sprintNum(v.anchor, 3)} sn
-                </button>
+                {v.auto && (
+                  <button disabled={!v.edits?.length} onClick={() => edit(v.auto)}>
+                    Otomatik tahmine dön
+                  </button>
+                )}
               </div>
               {side && (
                 <>
@@ -663,11 +632,7 @@ function SprintReview({ v, side, update, archived = false, jump, align, who, pha
                   <div className="sp-line">
                     {[0, 1].flatMap((foot) =>
                       ['on', 'off'].map((type) => (
-                        <button
-                          key={foot + type}
-                          disabled={!near && !v.manual}
-                          onClick={() => mark(foot, type)}
-                        >
+                        <button key={foot + type} disabled={!near && !v.manual} onClick={() => mark(foot, type)}>
                           {sprintFoot(foot)} · {sprintEvent[type]} ekle
                         </button>
                       )),
@@ -681,9 +646,7 @@ function SprintReview({ v, side, update, archived = false, jump, align, who, pha
                         </button>
                         <button
                           title="Taraf değiştir"
-                          onClick={() =>
-                            change(v.events.map((x) => (x === e ? { ...x, foot: 1 - x.foot } : x)))
-                          }
+                          onClick={() => change(v.events.map((x) => (x === e ? { ...x, foot: 1 - x.foot } : x)))}
                         >
                           {sprintFoot(e.foot)}
                         </button>
@@ -697,9 +660,19 @@ function SprintReview({ v, side, update, archived = false, jump, align, who, pha
                       </div>
                     ))}
                   </div>
+                  <label>
+                    Adım uzunluğu için zemin ölçeği · metre/piksel, sabit kamera (isteğe bağlı)
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      defaultValue={v.metresPerPixel || ''}
+                      onChange={(e) => update({ metresPerPixel: Math.max(0, +e.target.value) })}
+                    />
+                  </label>
                 </>
               )}
-            </>
+            </details>
           )}
         </>
       )}
@@ -837,39 +810,121 @@ function sprintPack(v, side) {
     report,
   };
 }
-function SprintDraft({ api, rights, done, cancel, who }) {
-  const [views, setViews] = useState({}),
-    [meta, setMeta] = useState({
-      date: fmt(new Date()),
-      trial: 1,
-      distance: 5,
-      protocol: 'Ayakta',
-      same: false,
-      notes: '',
-    });
-  const [busy, setBusy] = useState(''),
-    [message, msg] = useState(''),
-    [approved, approve] = useState(false);
-  const [status, setStatus] = useState({}),
-    [jump, setJump] = useState({});
+function SprintDraft({ api, rights, done, cancel, who, owner, draft }) {
   const worker = useRef(),
     urls = useRef({}),
     lock = useRef(false),
     record = useRef(),
     sent = useRef({}),
     alive = useRef(true);
+  const [views, setViews] = useState(() => {
+      const open = {};
+      for (const [k, v] of Object.entries(draft?.state.views || {})) {
+        const file = draft.clips[k + '.file'];
+        open[k] = { ...v, file, copy: draft.clips[k + '.copy'], url: URL.createObjectURL(file) };
+        urls.current[k] = open[k].url;
+      }
+      return open;
+    }),
+    [meta, setMeta] = useState(
+      draft?.state.meta || {
+        date: fmt(new Date()),
+        trial: 1,
+        distance: 5,
+        protocol: 'Ayakta',
+        same: false,
+        notes: '',
+      },
+    );
+  const [busy, setBusy] = useState(''),
+    [message, msg] = useState(''),
+    [approved, approve] = useState(!!draft?.state.approved);
+  const [jump, setJump] = useState({});
   const stop = () => {
     worker.current?.();
     worker.current = null;
   };
+  // Everything on screen is saved to this browser as it changes, see SprintDrafts.
+  const id = useRef(draft?.id || crypto.randomUUID()),
+    latest = useRef(),
+    stored = useRef(draft?.clips || {}),
+    dirty = useRef(false),
+    saving = useRef(Promise.resolve()),
+    [disk, setDisk] = useState(draft ? 'ok' : '');
+  latest.current = { views, meta, approved };
+  const keep = () => (saving.current = saving.current.then(store));
+  async function store() {
+    const { views, meta, approved } = latest.current,
+      open = Object.entries(views).filter(([, v]) => v);
+    if (!dirty.current || !open.length) return;
+    dirty.current = false;
+    const state = { meta, approved, views: {} },
+      now = {};
+    for (const [k, { file, copy, url, ...v }] of open) {
+      state.views[k] = v;
+      now[k + '.file'] = file;
+      if (copy) now[k + '.copy'] = copy;
+    }
+    // Clips are large, only those that changed are written.
+    const clips = {};
+    for (const slot of new Set([...Object.keys(now), ...Object.keys(stored.current)]))
+      if (now[slot] !== stored.current[slot]) clips[slot] = now[slot] || null;
+    const before = stored.current;
+    stored.current = now;
+    try {
+      await SprintDrafts.save(
+        {
+          ...owner,
+          id: id.current,
+          updated: Date.now(),
+          date: meta.date,
+          distance: meta.distance,
+          trial: meta.trial,
+          ready: open.every(([, v]) => v.frames),
+          size: Object.values(now).reduce((sum, clip) => sum + clip.size, 0),
+        },
+        state,
+        clips,
+      );
+      setDisk('ok');
+    } catch {
+      stored.current = before;
+      dirty.current = true;
+      setDisk('fail');
+    }
+  }
+  const fresh = useRef(true);
+  useEffect(() => {
+    if (fresh.current) {
+      fresh.current = false;
+      return;
+    }
+    dirty.current = true;
+    const wait = setTimeout(keep, 500);
+    return () => clearTimeout(wait);
+  }, [views, meta, approved]);
   useEffect(() => {
     alive.current = true;
+    const leave = () => document.visibilityState === 'hidden' && keep();
+    document.addEventListener('visibilitychange', leave);
     return () => {
       alive.current = false;
+      document.removeEventListener('visibilitychange', leave);
+      keep();
       stop();
       Object.values(urls.current).forEach(URL.revokeObjectURL.bind(URL));
     };
   }, []);
+  async function close() {
+    await keep();
+    if (
+      dirty.current &&
+      ['side', 'front'].some((k) => latest.current.views[k]) &&
+      !confirm('Taslak bu cihaza kaydedilemedi. Kapatırsan video ve analiz silinir. Kapatılsın mı?')
+    )
+      return;
+    cancel();
+  }
   const patch = (key, p) => {
     approve(false);
     setViews((old) => ({ ...old, [key]: { ...old[key], ...p } }));
@@ -877,7 +932,6 @@ function SprintDraft({ api, rights, done, cancel, who }) {
   const resetUpload = () => {
     record.current = null;
     sent.current = {};
-    setStatus({});
   };
   function choose(k, file) {
     if (
@@ -898,11 +952,24 @@ function SprintDraft({ api, rights, done, cancel, who }) {
       [k]: file ? { file, url, start: 0, dir: 1, threshold: 0.055, scale: 0 } : null,
     }));
     setMeta((m) => ({ ...m, same: false, checked: false }));
+    // Ask the browser not to evict the clip, best effort.
+    if (file) lmPersist().catch(() => {});
+  }
+  // Back to the range and direction fields with the same clip.
+  function redo(k) {
+    const v = views[k];
+    if (v.edits?.length && !confirm('Elle yapılan düzeltmeler silinecek. Devam edilsin mi?')) return;
+    resetUpload();
+    approve(false);
+    const { file, url, start, end, duration, w, h, dir, dirChosen, scale, mirrored } = v;
+    const again = { file, url, start, end, duration, w, h, dir, dirChosen, scale, mirrored, threshold: 0.055 };
+    setViews((old) => ({ ...old, [k]: again }));
+    setMeta((m) => ({ ...m, same: false, checked: false }));
   }
   const keys = ['side', 'front'].filter((k) => views[k]);
   function run(k, v) {
     return new Promise((resolve) => {
-      const w = new Worker('sprint-worker.js?model=heavy-v1');
+      const w = new Worker('sprint-worker.js?v=tasks-1.5.0');
       function end(data) {
         w.terminate();
         worker.current = null;
@@ -1028,27 +1095,25 @@ function SprintDraft({ api, rights, done, cancel, who }) {
     }
     lock.current = true;
     msg('');
-    const id = (record.current ||= crypto.randomUUID());
-    let slot;
+    const upload = (record.current ||= crypto.randomUUID());
     try {
-      for (const [key, file] of Object.entries(files)) {
-        if (sent.current[key]) continue;
-        slot = key;
-        setBusy('Yükleniyor');
-        setStatus((s) => ({ ...s, [key]: 'Yükleniyor' }));
-        const original = file === views[key.startsWith('side') ? 'side' : 'front'].file;
-        await api('put', { record: id, slot, original }, file, () =>
-          setStatus((s) => ({ ...s, [key]: 'Doğrulanıyor' })),
+      for (const [slot, file] of Object.entries(files)) {
+        if (sent.current[slot]) continue;
+        const k = slot.startsWith('side') ? 'side' : 'front',
+          name = sprintSide(k) + ' · ';
+        setBusy(name + 'Yükleniyor');
+        await api('put', { record: upload, slot, original: file === views[k].file }, file, () =>
+          setBusy(name + 'Doğrulanıyor'),
         );
-        sent.current[key] = true;
-        setStatus((s) => ({ ...s, [key]: 'Hazır' }));
+        sent.current[slot] = true;
       }
-      slot = null;
       setBusy('Doğrulanıyor');
-      await api('finish', { record: id }, data);
-      if (alive.current) done(id);
+      await api('finish', { record: upload }, data);
+      // Archived, so the copy on this device has done its job.
+      dirty.current = false;
+      await SprintDrafts.remove(id.current).catch(() => {});
+      if (alive.current) done(upload);
     } catch (e) {
-      if (slot) setStatus((s) => ({ ...s, [slot]: 'Başarısız' }));
       msg('Arşiv tamamlanmadı. ' + e.message);
     } finally {
       lock.current = false;
@@ -1072,13 +1137,20 @@ function SprintDraft({ api, rights, done, cancel, who }) {
   }
   return (
     <div>
-      <p>Analiz cihazında yapılır. Kaydettiğinde izleme kopyası ve ölçümler yetkili ekip üyelerine açılır.</p>
-      <small>MediaPipe Heavy · İlk kullanımda yaklaşık 31 MB indirilir. İşlem süresi cihaza göre değişir.</small>
-      <details>
-        <summary>Çekim rehberi</summary>Telefonu sabitleyin. Yandan koşu hattına dik, önden güvenli mesafede
-        hatla hizalı çekin. Tek sporcu, tüm vücut ve ayakkabılar görünmeli. İyi ışık ve sabit yakınlaştırma
-        kullanın. Tercihen 120–240 FPS orijinal kayıt seçin. Kare hızı doğruluğu garanti etmez.
-      </details>
+      {!ready && (
+        <>
+          <p>
+            Analiz cihazında yapılır, video ve ölçümler bu cihazda taslak olarak saklanır. Video yalnızca arşive
+            kaydedersen ekibine açılır.
+          </p>
+          <small>MediaPipe Heavy · İlk kullanımda yaklaşık 31 MB indirilir. İşlem süresi cihaza göre değişir.</small>
+          <details>
+            <summary>Çekim rehberi</summary>Telefonu sabitleyin. Yandan koşu hattına dik, önden güvenli mesafede
+            hatla hizalı çekin. Tek sporcu, tüm vücut ve ayakkabılar görünmeli. İyi ışık ve sabit yakınlaştırma
+            kullanın. Tercihen 120–240 FPS orijinal kayıt seçin. Kare hızı doğruluğu garanti etmez.
+          </details>
+        </>
+      )}
       <fieldset disabled={!!busy}>
         <div className="sp-grid">
           {field('date', 'Tarih', 'date')}
@@ -1102,33 +1174,40 @@ function SprintDraft({ api, rights, done, cancel, who }) {
             ))}
           </div>
         )}
+        <div className="sp-line">
+          {['side', 'front'].map((k) => (
+            <label key={k} className="sp-file">
+              {sprintSide(k)} video{' '}
+              {views[k] ? 'değiştir' : k === 'side' ? 'seç · zorunlu' : 'seç · isteğe bağlı'}
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime"
+                onChange={(e) => {
+                  if (e.target.files[0]) choose(k, e.target.files[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          ))}
+          {views.front && <button onClick={() => choose('front', null)}>Ön videoyu kaldır</button>}
+        </div>
         <div className="sp-pair">
-          {['side', 'front'].map((k) => {
+          {keys.map((k) => {
             const v = views[k],
               side = k === 'side',
+              analysed = v.frames && !v.manual,
               update = (p) => {
                 patch(k, p);
                 if ('anchor' in p || 'scale' in p) setMeta((m) => ({ ...m, checked: false }));
               };
             return (
               <div key={k}>
-                <label>
-                  {sprintSide(k)} video seç {side ? '· zorunlu' : '· isteğe bağlı'}
-                  <input
-                    type="file"
-                    accept="video/mp4,video/webm,video/quicktime"
-                    onChange={(e) => {
-                      if (e.target.files[0]) choose(k, e.target.files[0]);
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
-                {v && (
+                {views.front && <h4>{sprintSide(k)}</h4>}
+                {analysed && <button onClick={() => redo(k)}>Yeniden analiz et</button>}
+                {!analysed && (
                   <>
-                    {!side && <button onClick={() => choose(k, null)}>Ön videoyu kaldır</button>}
                     <small>
-                      {v.file.type} · {sprintSize(v.file.size)} · {v.w} × {v.h} · {sprintNum(v.duration, 2)}{' '}
-                      sn
+                      {sprintSize(v.file.size)} · {v.w} × {v.h} · {sprintNum(v.duration, 2)} sn
                     </small>
                     <label>
                       <input
@@ -1139,185 +1218,165 @@ function SprintDraft({ api, rights, done, cancel, who }) {
                       />{' '}
                       Aynalanmış görüntü · anatomik sağı ve solu değiştir
                     </label>
-                    <div className="sp-grid">
-                      {['start', 'end'].map((x, i) => (
-                        <label key={x}>
-                          {i ? 'Bitiş' : 'Başlangıç'} · sn
-                          <input
-                            type="number"
-                            min="0"
-                            step=".01"
-                            value={v[x] ?? ''}
-                            disabled={!!v.frames}
-                            onChange={(e) => update({ [x]: +e.target.value })}
-                          />
-                        </label>
-                      ))}
-                      {side && (
-                        <label>
-                          Koşu yönünü kontrol edin
-                          <select
-                            value={v.dir}
-                            onChange={(e) => update({ dir: +e.target.value, dirChosen: true })}
-                          >
-                            <option value="1">Sağa</option>
-                            <option value="-1">Sola</option>
-                          </select>
-                        </label>
-                      )}
-                      <label>
-                        Doğrulanmış oynatma / gerçek süre
-                        <select value={v.scale} onChange={(e) => update({ scale: +e.target.value })}>
-                          {[0, 1, 2, 4, 8].map((x) => (
-                            <option key={x} value={x}>
-                              {x ? x + '×' : 'Bilinmiyor'}
-                            </option>
-                          ))}
-                        </select>
+                  </>
+                )}
+                <div className="sp-grid">
+                  {!analysed &&
+                    ['start', 'end'].map((x, i) => (
+                      <label key={x}>
+                        {i ? 'Bitiş' : 'Başlangıç'} · sn
+                        <input
+                          type="number"
+                          min="0"
+                          step=".01"
+                          value={v[x] ?? ''}
+                          disabled={!!v.frames}
+                          onChange={(e) => update({ [x]: +e.target.value })}
+                        />
                       </label>
-                    </div>
-                    <small>
-                      Normal hız 1×. Örneğin sabit 240 FPS çekim 30 FPS olarak saklandıysa 8×. Emin değilseniz
-                      bilinmiyor seçin.
-                    </small>
-                    {v.error && (
+                    ))}
+                  {side && (
+                    <label>
+                      Koşu yönünü kontrol edin
+                      <select
+                        value={v.dir}
+                        onChange={(e) => update({ dir: +e.target.value, dirChosen: true })}
+                      >
+                        <option value="1">Sağa</option>
+                        <option value="-1">Sola</option>
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    Videonun yavaşlatma oranı
+                    <select value={v.scale} onChange={(e) => update({ scale: +e.target.value })}>
+                      {[0, 1, 2, 4, 8].map((x) => (
+                        <option key={x} value={x}>
+                          {x ? x + '×' + (x === 1 ? ' · normal hız' : '') : 'Bilinmiyor'}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {!v.scale ? (
+                  <small>
+                    Temas süresi ve adım/sn için oranı seçin. Normal hız 1×, 240 FPS çekilip 30 FPS saklanan
+                    ağır çekim 8×.
+                  </small>
+                ) : (
+                  analysed && !v.exact && <small>Kareler eksik veya tekrarlı, süreler hesaplanmadı.</small>
+                )}
+                {v.error && (
+                  <p role="alert">
+                    {v.error}{' '}
+                    {v.duration && !v.frames && (
+                      <button
+                        onClick={() =>
+                          update({
+                            frames: [],
+                            events: [],
+                            manual: true,
+                            exact: false,
+                            ground: [v.h, 0],
+                            offset: 0,
+                          })
+                        }
+                      >
+                        Elle incele
+                      </button>
+                    )}
+                  </p>
+                )}
+                {v.frames && (
+                  <>
+                    {v.frames.length > 0 && !v.frames.some((f) => f.p.length) && (
                       <p role="alert">
-                        {v.error}{' '}
-                        {v.duration && !v.frames && (
-                          <button
-                            onClick={() =>
-                              update({
-                                frames: [],
-                                events: [],
-                                manual: true,
-                                exact: false,
-                                ground: [v.h, 0],
-                                offset: 0,
-                              })
-                            }
-                          >
-                            Elle incele
-                          </button>
-                        )}
+                        Sporcu algılanamadı. Anatomik ölçüm yok. Olayları elle işaretleyin veya kaydı
+                        değiştirin.
                       </p>
                     )}
-                    {v.frames && (
-                      <>
-                        {v.frames.length > 0 && !v.frames.some((f) => f.p.length) && (
-                          <p role="alert">
-                            Sporcu algılanamadı. Anatomik ölçüm yok. Olayları elle işaretleyin veya kaydı
-                            değiştirin.
-                          </p>
-                        )}
-                        {v.frames.some((f) => f.multi || f.overlap || f.swap) && (
-                          <p>
-                            Kontrol gerekli · Kişi sayısını, ayak örtüşmesini ve sağ-sol eşleşmesini kontrol
-                            edin.
-                          </p>
-                        )}
-                        <small>
-                          {v.manual ? 'Elle inceleme' : v.edits?.length ? 'Elle düzeltilmiş' : 'Otomatik'} ·{' '}
-                          {approved ? 'Antrenör onaylı' : 'Kontrol gerekli'} ·{' '}
-                          {v.exact && v.scale
-                            ? 'Sabit zaman ölçeği'
-                            : 'Süreler kapalı · belirsiz hız, eksik veya tekrarlanan kare'}
-                        </small>
-                        {side && (
-                          <label>
-                            Sabit kamera ve doğrulanmış zemin ölçeği · metre/piksel (isteğe bağlı)
-                            <input
-                              type="number"
-                              step="any"
-                              min="0"
-                              onChange={(e) => update({ metresPerPixel: Math.max(0, +e.target.value) })}
-                            />
-                          </label>
-                        )}
-                      </>
+                    {v.frames.some((f) => f.multi || f.overlap || f.swap) && (
+                      <p>
+                        Kontrol gerekli · Kişi sayısını, ayak örtüşmesini ve sağ-sol eşleşmesini kontrol
+                        edin.
+                      </p>
                     )}
-                    <SprintReview
-                      key={v.url}
-                      v={v}
-                      side={side}
-                      update={update}
-                      jump={jump[k]}
-                      who={who}
-                      phases={sprintPhases(meta)}
-                      setPhases={(p) => {
-                        approve(false);
-                        setMeta((m) => ({ ...m, phases: { ...m.phases, ...p } }));
-                      }}
-                      align={
-                        meta.same && meta.checked && v.anchor != null
-                          ? (t) => {
-                              const other = side ? 'front' : 'side',
-                                target = views[other];
-                              if (
-                                target.anchor == null ||
-                                !target.exact ||
-                                !v.exact ||
-                                !target.scale ||
-                                !v.scale
-                              )
-                                return;
-                              const synced = target.anchor + ((t - v.anchor) * target.scale) / v.scale;
-                              if (synced >= target.start && synced <= target.end)
-                                setJump({ [other]: { t: synced } });
+                  </>
+                )}
+                <SprintReview
+                  key={v.url}
+                  v={v}
+                  side={side}
+                  update={update}
+                  jump={jump[k]}
+                  who={who}
+                  phases={sprintPhases(meta)}
+                  shared={meta.same}
+                  setPhases={(p) => {
+                    approve(false);
+                    setMeta((m) => ({ ...m, phases: { ...m.phases, ...p } }));
+                  }}
+                  align={
+                    meta.same && meta.checked && v.anchor != null
+                      ? (t) => {
+                          const other = side ? 'front' : 'side',
+                            target = views[other];
+                          if (
+                            target.anchor == null ||
+                            !target.exact ||
+                            !v.exact ||
+                            !target.scale ||
+                            !v.scale
+                          )
+                            return;
+                          const synced = target.anchor + ((t - v.anchor) * target.scale) / v.scale;
+                          if (synced >= target.start && synced <= target.end)
+                            setJump({ [other]: { t: synced } });
+                        }
+                      : null
+                  }
+                />
+                {v.frames && rights.allowed && (
+                  <>
+                    {(!v.copy || v.externalCopy) && (
+                      <label>
+                        {v.copy ? '' : 'İzleme kopyası üretilemedi. '}Aynı kaydın kesilmemiş, aynı hızda, sessiz
+                        H.264 MP4 kopyası · en fazla 720p
+                        <input
+                          type="file"
+                          accept="video/mp4"
+                          onChange={(e) => {
+                            const copy = e.target.files[0];
+                            if (!copy) return;
+                            if (copy.type !== 'video/mp4' || copy.size > 28 * 1048576) {
+                              msg('En fazla 28 MiB MP4 seçin.');
+                              return;
                             }
-                          : null
-                      }
-                    />
-                    {v.frames && (
-                      <>
-                        <p>
-                          {v.copy
-                            ? 'Sessiz MP4 · ' + sprintSize(v.copy.size)
-                            : 'İzleme kopyası üretilemedi. Uyumlu video seçin veya izinli orijinali saklayın.'}
-                        </p>
-                        {(!v.copy || v.externalCopy) && (
-                          <label>
-                            Aynı kaydın kesilmemiş, aynı hızda, sessiz H.264 MP4 kopyası · en fazla 720p
-                            <input
-                              type="file"
-                              accept="video/mp4"
-                              onChange={(e) => {
-                                const copy = e.target.files[0];
-                                if (!copy) return;
-                                if (copy.type !== 'video/mp4' || copy.size > 28 * 1048576) {
-                                  msg('En fazla 28 MiB MP4 seçin.');
-                                  return;
-                                }
-                                if (
-                                  !confirm(
-                                    'Kopyanın başlangıcı ve oynatma hızı kaynakla aynı mı? Zaman eşleşmesi buna bağlıdır.',
-                                  )
-                                )
-                                  return;
-                                resetUpload();
-                                update({ copy, offset: 0, externalCopy: true, original: false });
-                              }}
-                            />
-                          </label>
-                        )}
-                        <label>
-                          <input
-                            type="checkbox"
-                            disabled={!rights.original}
-                            checked={!!v.original}
-                            onChange={(e) => {
-                              resetUpload();
-                              update({ original: e.target.checked });
-                            }}
-                          />
-                          {v.copy ? 'Orijinali de sakla' : 'Orijinali sakla'} (+{sprintSize(v.file.size)}, ses
-                          ve üstveri içerebilir)
-                        </label>
-                        {!v.original && (
-                          <small>
-                            Orijinal kayıt olmadan daha sonra aynı hassasiyette yeniden analiz yapılamaz.
-                          </small>
-                        )}
-                      </>
+                            if (
+                              !confirm(
+                                'Kopyanın başlangıcı ve oynatma hızı kaynakla aynı mı? Zaman eşleşmesi buna bağlıdır.',
+                              )
+                            )
+                              return;
+                            resetUpload();
+                            update({ copy, offset: 0, externalCopy: true, original: false });
+                          }}
+                        />
+                      </label>
+                    )}
+                    {rights.original && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={!!v.original}
+                          onChange={(e) => {
+                            resetUpload();
+                            update({ original: e.target.checked });
+                          }}
+                        />
+                        {v.copy ? 'Orijinali de arşivle' : 'Orijinali arşivle'} (+{sprintSize(v.file.size)}, ses
+                        ve üstveri içerebilir)
+                      </label>
                     )}
                   </>
                 )}
@@ -1361,30 +1420,34 @@ function SprintDraft({ api, rights, done, cancel, who }) {
                 onChange={(e) => setMeta({ ...meta, notes: e.target.value })}
               />
             </label>
-            <label>
-              <input type="checkbox" checked={approved} onChange={(e) => approve(e.target.checked)} />{' '}
-              İşaretleri ve ölçümleri inceledim, onaylıyorum
-            </label>
-            <p>Arşiv · {sprintSize(Object.values(files).reduce((s, b) => s + b.size, 0))}</p>
-            {Object.entries(status).map(([k, x]) => (
-              <p key={k}>
-                {sprintSide(k.startsWith('side') ? 'side' : 'front')}{' '}
-                {k.endsWith('Original') ? 'orijinal' : ''} · {x}
-              </p>
-            ))}
-            <button className="sp-main" onClick={save}>
-              Videoları ve Analizi Kaydet
-            </button>
+            {rights.allowed && (
+              <>
+                <label>
+                  <input type="checkbox" checked={approved} onChange={(e) => approve(e.target.checked)} />{' '}
+                  İşaretleri ve ölçümleri inceledim, onaylıyorum
+                </label>
+                <button className="sp-main" onClick={save}>
+                  Videoları ve Analizi Kaydet
+                </button>
+              </>
+            )}
           </>
         )}
       </fieldset>
       <div className="sp-line" aria-live="polite">
         {busy || message}
         {busy && worker.current && <button onClick={stop}>İptal</button>}
-        <button disabled={!!busy} onClick={cancel}>
+        <button disabled={!!busy} onClick={close}>
           Taslağı kapat
         </button>
+        {disk === 'ok' && <small>Taslak bu cihazda kayıtlı</small>}
       </div>
+      {disk === 'fail' && (
+        <p role="alert">
+          Taslak bu cihaza kaydedilemedi. Boş alan yetersiz olabilir veya tarayıcı gizli penceredir. Sayfadan
+          çıkarsan video yeniden gerekir.
+        </p>
+      )}
     </div>
   );
 }
@@ -1656,7 +1719,9 @@ function SprintArchive({ api, items, refresh, saved, loaded, who }) {
   );
 }
 function SprintPanel({ ws, team, athlete, who }) {
-  const [draft, setDraft] = useState(false),
+  const [draft, setDraft] = useState(null),
+    [drafts, setDrafts] = useState([]),
+    [note, setNote] = useState(''),
     [items, setItems] = useState([]),
     [rights, setRights] = useState({}),
     [error, setError] = useState(''),
@@ -1725,9 +1790,34 @@ function SprintPanel({ ws, team, athlete, who }) {
       setRights({});
     }
   }
+  const uid = FB()?.auth()?.currentUser?.uid || '',
+    owner = { uid, scope: JSON.stringify([uid, ws, team, athlete].map(String)) };
+  const listDrafts = () =>
+    SprintDrafts.list(owner.scope).then(
+      (l) => abort.current.signal.aborted || setDrafts(l),
+      () => {},
+    );
+  async function resume(id) {
+    setNote('Taslak açılıyor…');
+    try {
+      const found = await SprintDrafts.load(id);
+      if (abort.current.signal.aborted) return;
+      setSaved('');
+      setDraft(found);
+      setNote('');
+    } catch (e) {
+      setNote(e.message || 'Taslak açılamadı.');
+    }
+  }
+  async function discard(id) {
+    if (!confirm('Taslak, videosu ve ölçümleriyle bu cihazdan silinsin mi?')) return;
+    await SprintDrafts.remove(id).catch(() => setNote('Taslak silinemedi.'));
+    listDrafts();
+  }
   useEffect(() => {
     abort.current = new AbortController();
     refresh();
+    listDrafts();
     return () => {
       rev.current++;
       abort.current.abort();
@@ -1737,13 +1827,13 @@ function SprintPanel({ ws, team, athlete, who }) {
     <section className="sprint-panel">
       <div className="sp-line">
         <h3>Sprint Analizi</h3>
-        <small>Video Analizi · Sprint Biyomekaniği</small>
         {!draft && (
           <button
             className="sp-main"
             onClick={() => {
               setSaved('');
-              setDraft(true);
+              setNote('');
+              setDraft({});
             }}
           >
             Yeni Analiz
@@ -1755,22 +1845,50 @@ function SprintPanel({ ws, team, athlete, who }) {
           {error} <button onClick={() => refresh()}>Tekrar dene</button>
         </p>
       ) : (
-        rights.allowed === false && <p>Video arşivleme izni yok. Yalnızca yerel analiz yapılabilir.</p>
+        rights.allowed === false && <p>Takım arşivi bu sporcu için kapalı. Analizler bu cihazda taslak olarak saklanır.</p>
       )}
       {draft ? (
         <SprintDraft
           api={api}
           rights={rights}
           who={who}
-          cancel={() => setDraft(false)}
+          owner={owner}
+          draft={draft.id ? draft : null}
+          cancel={() => {
+            setDraft(null);
+            listDrafts();
+          }}
           done={(id) => {
-            setDraft(false);
+            setDraft(null);
             setSaved(id);
             refresh();
+            listDrafts();
           }}
         />
       ) : (
         <>
+          {drafts.length > 0 && (
+            <div className="sp-drafts">
+              <h4>Bu cihazdaki taslaklar</h4>
+              {drafts.map((d) => (
+                <div key={d.id}>
+                  <button onClick={() => resume(d.id)}>
+                    <b>
+                      {d.date} · {d.distance} m · Deneme {d.trial}
+                    </b>
+                    <small>
+                      {d.ready ? 'Analiz hazır' : 'Analiz bekliyor'} · {sprintSize(d.size)}
+                    </small>
+                    <span>Devam et</span>
+                  </button>
+                  <button aria-label={d.date + ' taslağını sil'} onClick={() => discard(d.id)}>
+                    Sil
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {note && <p role="status">{note}</p>}
           {saved && <p>Analiz kaydedildi · Arşiv hazır</p>}
           <SprintArchive
             api={api}

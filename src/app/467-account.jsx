@@ -52,6 +52,7 @@ async function deleteMyAccount(user,confirm,password){
   const uid=user.uid;
   // Senkron dursun: oturumu kapat (bekleyen yazımı göndermeden), cihazdaki kopyaları temizle.
   try{localStorage.removeItem(LS_KEY(uid));}catch(e){}
+  try{await SprintDrafts.clear(uid);}catch(e){}   // sprint taslaklarındaki videolar
   try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(sw)sw.postMessage({coachos:'clear-media'});}catch(e){}
   await FB().auth().signOut();
   let r,j=null;
