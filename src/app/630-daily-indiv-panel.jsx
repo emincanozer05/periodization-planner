@@ -1,9 +1,6 @@
 function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setup,libMap,writeOne,customTests,calSes,calendar}){
   const panelRef=useRef(null);
   const[err,setErr]=useState('');
-  /* Whose load the table's "Haftalık Yük Dağılımı" opens — this athlete's, around this day. */
-  const loadCtx=useMemo(()=>({days:(plan&&plan.ath&&plan.ath.days)||{},name:(plan&&plan.ath&&plan.ath.name)||'',date}),
-    [plan&&plan.ath&&plan.ath.days,plan&&plan.ath&&plan.ath.name,date]);
   /* Open or folded. Remembered per device, so a coach who works with the panel folded
      away does not have to fold it again on every card. */
   const[open,setOpenRaw]=useState(()=>{try{return localStorage.getItem('coachos_di_open')!=='0';}catch(e){return true;}});
@@ -26,6 +23,13 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
   const review=diReadReview(team,srcKey,plan.ath.id,date);
   const program=diReviewProgram(review);
   const instr=useMemo(()=>diBrief(review&&review.instr,plan.meta),[review,plan.meta]);
+  /* Whose load the table's "Haftalık Yük Dağılımı" opens — this athlete's, around this day — and,
+     in the same window, what the suggested exercises are computed from: the table as it stands,
+     the athlete's own history and today's check-in. */
+  const loadCtx=useMemo(()=>({days:(plan.ath&&plan.ath.days)||{},name:(plan.ath&&plan.ath.name)||'',date,
+    rec:{ath:plan.ath,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
+      cards:exercises,setup,bundle,mates:team.athletes}}),
+    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes]);
   const saveInstr=next=>diWriteReview(team,updateTeam,srcKey,plan.ath.id,date,{instr:next});
   /* The adjustment in force: the coach's volume from the brief when set, else the engine's. */
   const adj=diVolumeAdj(bundle.adjustment,instr);

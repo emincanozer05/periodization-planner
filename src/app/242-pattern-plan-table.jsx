@@ -138,15 +138,7 @@ function ptFileExercise(name,{pattern,plane,dir,image,link,force}={}){
 }
 /* What the library says an exercise is: its Kategori (`k`), and the Tür (`t`) and Yön (`d`) the
    card names outright — never a guess. null when the card has no category (or there is no card). */
-function ptLibFiling(name){
-  const hit=exLibHit(name);
-  const k=mvLibCat(hit);
-  if(!k)return null;
-  const okT=mvTypes(k);
-  const t=okT.includes(hit.subType)?hit.subType:((MV_TYPE_ALIAS[k]||{})[hit.subType]
-    ||(hit.exPattern===k&&okT.includes(hit.exPlane)?hit.exPlane:''));
-  return{k,t,d:mvDirs(k).includes(hit.dir)?hit.dir:''};
-}
+const ptLibFiling=name=>mvLibFiling(exLibHit(name));
 /* A row's Kategori · Tür · Yön (k, t, d) brought to what the library says about its exercise, so
    the coach never fills them in again: an exercise is filed once, in the library (or by setting
    them on any row, which files them there), and every program row writing it follows. What the
@@ -413,7 +405,8 @@ function PlanTable({groups,handlers,max,detail,hasDetail,empty,onAdd,addLabel,ch
    distribution at its right, the header of each phase (fold, name typed over, how many
    exercises, ✕), and the tray of rows not placed in a phase. */
 /* Whose weekly load distribution the bar's button opens: the calendar (team or athlete) and the
-   brief provide it; without a provider there is no button. */
+   brief provide it; without a provider there is no button. The brief also hands over `rec`, what the
+   suggested exercises (605) are computed from; without it the window is the distribution alone. */
 const PlanLoadCtx=React.createContext(null);
 function LoadDistButton(){
   const ctx=React.useContext(PlanLoadCtx);
@@ -436,6 +429,7 @@ function LoadDistButton(){
         <button type="button" className="x-btn" onClick={()=>setOpen(false)} aria-label={L('Kapat','Close')}>✕</button>
       </div>
       <div className="di-loadwin-body">
+        {ctx.rec&&<StrengthRecs rec={ctx.rec}/>}
         <MuscleLoadDistribution days={ctx.days||{}} refDate={ctx.date} title={null} initialMode="4w"/>
       </div>
     </aside>,document.body)}
