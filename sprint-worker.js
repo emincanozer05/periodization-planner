@@ -17,12 +17,12 @@ async function analyze({ file, start, end, bitrate = 4000000, maxSide = 1280, fp
     const ratio = Math.min(1, maxSide / Math.max(w, h), 720 / Math.min(w, h));
     const canvas = new OffscreenCanvas(Math.floor((w * ratio) / 2) * 2, Math.floor((h * ratio) / 2) * 2);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    stage = 'Poz modeli yüklenemedi';
+    stage = 'MediaPipe Heavy modeli yüklenemedi';
     const { FilesetResolver, PoseLandmarker } = await import(vision + '/vision_bundle.mjs');
     pose = await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(vision + '/wasm'), {
       baseOptions: {
         modelAssetPath:
-          'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+          'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task',
       },
       runningMode: 'VIDEO',
       numPoses: 2,
@@ -88,7 +88,7 @@ async function analyze({ file, start, end, bitrate = 4000000, maxSide = 1280, fp
         await output.finalize();
         copy = new Blob([output.target.buffer], { type: 'video/mp4' });
       } catch {}
-    postMessage({ frames, w, h, copy, offset: copy ? offset : 0 });
+    postMessage({ model: 'Pose Landmarker Heavy float16/1', frames, w, h, copy, offset: copy ? offset : 0 });
   } catch {
     postMessage({ error: stage });
   } finally {
