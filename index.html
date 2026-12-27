@@ -60436,6 +60436,7 @@ const SR_CFG={
   repeat:3,       // aynı hareket bu kadar kez yapılana dek ilk sırada kalır …
   window:28,      // … bu kadar günlük pencerede; takım dozu ve ertesi gün ağrısı da bu pencereden
   alternatives:2,
+  ahead:14,       // sıradaki kuvvet seansı bu kadar gün ileriye kadar aranır
 };
 /* Paternlerin yönleri. `types` kütüphanenin türleridir (185); her tür tek bir yöndedir. */
 const SR_SLOTS=[
@@ -60941,7 +60942,19 @@ function srSession(session){
   if(s.kind&&s.kind!=='sc')return'hidden';
   const f=s.focus||[];
   if(f.includes('Strength'))return'ok';
-  return!f.length&&/kuvvet|strength/.test(phNorm(s.name))?'focus':'hidden';
+  return!f.length&&/kuvvet|strength/.test(phNorm(s.name))?'focus':'other';
+}
+/* Açık seans kuvvet değilken gösterilecek kuvvet seansı: aynı günün, yoksa sonraki `SR_CFG.ahead` günün
+   ilki. Takımın takvimi (kimseye atanmamış ya da bu sporcuya atanmış) ve sporcunun kendi takvimi. */
+function srNextStrength(teamDays,ath,date){
+  const of=(days,d,mine)=>((((days||{})[d])||{}).sessions||[]).filter(s=>s&&srSession(s)==='ok'
+    &&(mine||!(s.athletes||[]).length||s.athletes.includes(ath.id)));
+  for(let i=0;i<=SR_CFG.ahead;i++){
+    const d=srShift(date,i),hit=[...of(teamDays,d),...of(ath&&ath.days,d,true)]
+      .sort((a,b)=>String(a.time||'99')<String(b.time||'99')?-1:1)[0];
+    if(hit)return{date:d,name:hit.name||'',time:hit.time||''};
+  }
+  return null;
 }
 
 /* THE LIST. Girdi: ath, date, session {kind,focus,name}, patterns/phases (taslak tablo), cards (kütüphane
@@ -61188,6 +61201,15 @@ function SrSlot({k,s,added,act}){
 }
 /* Penceredeki bölüm. Girdiler `PlanLoadCtx.rec` ile, ekleme ve geri alma `recAct` ile gelir (630);
    takvimden açılan aynı pencerede ikisi de yoktur ve bölüm çizilmez. */
+/* Kuvvet olmayan seansta bölüm kaybolmaz: neden boş olduğunu ve kuvvet seansının yerini söyler. */
+function srOtherSay({session,date,next}){
+  const nm=(session&&session.name)||'',to=next&&(next.name||L('Kuvvet','Strength'));
+  const why=L(`Açık olan seansın odağı Kuvvet değil${nm?`: ${nm}`:''}. Öneri yalnız kuvvet odaklı seansta verilir.`,`The open session is not focused on Strength${nm?`: ${nm}`:''}. Suggestions are given for strength sessions only.`);
+  const go=!next?L('Önümüzdeki iki haftada kuvvet seansı yok.','There is no strength session in the next two weeks.')
+    :next.date===date?L(`Aynı gün ${to} seansı var: sayfanın başındaki Kaynak program kutusundan onu seçin.`,`${to} is on the same day: pick it in the Source program box at the top of the page.`)
+    :L(`Sıradaki kuvvet seansı: ${ldDay(next.date)}, ${to}.`,`Next strength session: ${ldDay(next.date)}, ${to}.`);
+  return why+' '+go;
+}
 function StrengthRecs({rec,act}){
   const libVer=useLibVersion();
   const r=useMemo(()=>strengthRecommend(rec),[rec,libVer]);
@@ -61204,6 +61226,7 @@ function StrengthRecs({rec,act}){
       {wait&&<span className="srx-wait">{L('anket bekliyor','survey pending')}</span>}
       {act&&act.setTarget&&<button type="button" className="srx-tog" aria-expanded={goals} onClick={()=>setGoals(g=>!g)}>{goals?L('Hedefi kapat','Close targets'):L('Haftalık hedef','Weekly target')}</button>}</div>
     {goals&&<SrTargets rec={rec} act={act}/>}
+    {r.status==='other'&&<p className="srx-stop">{srOtherSay(rec)}</p>}
     {r.status==='focus'&&<p className="srx-stop">{L('Önce seans odağını seçin. Öneri yalnız kuvvet seansında verilir.','Pick the session focus first. Suggestions are given for strength sessions only.')}</p>}
     {r.status==='stopped'&&<p className="srx-stop">{srSay(r.stop)}</p>}
     {act&&act.locked&&r.status==='ok'&&<p className="srx-stop">{L('Program takvime yazıldı. Eklemek için önce onayı geri alın.','The programme is on the calendar. Undo the approval to add to it.')}</p>}
@@ -62035,9 +62058,10 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
      in the same window, what the suggested exercises are computed from: the table as it stands,
      the athlete's own history and today's check-in. */
   const targets=useMemo(()=>srTargets(team,plan.ath),[team.weekTargets,plan.ath]);
-  const rec=useMemo(()=>({ath:plan.ath,targets,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
+  const next=useMemo(()=>srNextStrength(team.days,plan.ath,date),[team.days,plan.ath,date]);
+  const rec=useMemo(()=>({ath:plan.ath,targets,next,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
       cards:exercises,setup,bundle,mates:team.athletes}),
-    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes,targets]);
+    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes,targets,next]);
   /* The rows a suggestion put in the table, held against what is known now: a new pain or a new
      constraint does not delete a row, it is marked and asked about at the approval. */
   const recMarks=useMemo(()=>strengthRecheck(rec),[rec]);

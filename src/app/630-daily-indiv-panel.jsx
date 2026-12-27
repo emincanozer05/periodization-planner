@@ -27,9 +27,10 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,date,exercises,setu
      in the same window, what the suggested exercises are computed from: the table as it stands,
      the athlete's own history and today's check-in. */
   const targets=useMemo(()=>srTargets(team,plan.ath),[team.weekTargets,plan.ath]);
-  const rec=useMemo(()=>({ath:plan.ath,targets,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
+  const next=useMemo(()=>srNextStrength(team.days,plan.ath,date),[team.days,plan.ath,date]);
+  const rec=useMemo(()=>({ath:plan.ath,targets,next,date,session:{focus:plan.meta.focus,name:plan.meta.name},patterns:instr.patterns,phases:instr.phases,
       cards:exercises,setup,bundle,mates:team.athletes}),
-    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes,targets]);
+    [plan.ath,plan.meta,date,instr,exercises,setup,bundle,team.athletes,targets,next]);
   /* The rows a suggestion put in the table, held against what is known now: a new pain or a new
      constraint does not delete a row, it is marked and asked about at the approval. */
   const recMarks=useMemo(()=>strengthRecheck(rec),[rec]);
