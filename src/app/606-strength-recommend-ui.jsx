@@ -46,10 +46,14 @@ function srSay(w,slotId){
     case'in_draft':return L('Zaten tabloda','Already in the table');
     case'no_card':return L('Kütüphanede bu türde etiketli kart yok','No library card is tagged with this type');
     case'only_review':return L(`${w.n} kartın bilgisi eksik`,`${w.n} cards lack the information`);
-    case'target_full':return L(`Haftalık hedef dolu (${w.done+w.draft+w.later}/${w.target} set)`,`Weekly target is full (${w.done+w.draft+w.later}/${w.target} sets)`);
+    case'target_full':return L(`Haftalık hedef dolu (${w.sets}/${w.of} set)`,`Weekly target is full (${w.sets}/${w.of} sets)`);
+    case'max_full':return L(`Haftalık üst sınır dolu (${w.sets}/${w.of} set)`,`Weekly limit is reached (${w.sets}/${w.of} sets)`);
+    case'target_zero':return L('Haftalık hedefi 0 set','Weekly target is 0 sets');
+    case'gap_unknown':return L(`Bu hafta ${w.n} setin yapıldığına dair kayıt yok; haftalık hedef bu sırada kullanılmadı`,`${w.n} sets this week have no record of being done; the weekly target was not used for this order`);
     /* doz ve satır notları */
     case'over_tier':return L(`${w.sets} set, kademe sınırı ${w.cap}: set boş eklenir`,`${w.sets} sets, tier limit ${w.cap}: added with sets blank`);
-    case'over_max':return L(`${w.sets} set haftalık üst sınırı (${w.max}) aşar: set boş eklenir`,`${w.sets} sets exceed the weekly limit (${w.max}): added with sets blank`);
+    case'over_max':return L(`${w.sets} set haftalık üst sınırı (${w.max}) aşar${w.missing?`, kaydı olmayan ${w.missing} set yapılmış sayıldı`:''}: set boş eklenir`,
+      `${w.sets} sets exceed the weekly limit (${w.max})${w.missing?`, counting ${w.missing} unrecorded sets as done`:''}: added with sets blank`);
     case'heavy':return L('Bu doz ağır yüklenme yasağına uymuyor: doz boş eklenir','This dose breaks the no-heavy-loading rule: added without a dose');
     case'pain_after':return L(`Önceki uygulamanın ertesi günü ${srRegion(w.region)} ağrısı yazılmış (${day})`,`${srRegion(w.region)} pain was logged the day after it was last done (${day})`);
     case'no_equipment':return L('Kartta ekipman yazmıyor','No equipment on the card');
@@ -147,6 +151,7 @@ function SrSlot({k,s,added,act}){
         {pick?<SrPick p={s.picks[0]} onAdd={add} focusRef={focusOn('add')}/>:<p className="srx-none">{s.state==='full'?L('Haftalık hedef dolu','Weekly target is full'):L('Uygun hareket yok','No suitable exercise')}</p>}
         {pick&&s.superset&&<p className="srx-skip">{L(`Süperset ${s.superset.letter}: son programdaki gibi `,`Superset ${s.superset.letter}: as in the last programme, with `)}
           {s.superset.with.map(id=>mvCatLabel(SR_SLOTS.find(x=>x.id===id).k)).join(', ')}{L(' ile','')}</p>}
+        {s.unsure&&<p className="srx-skip">{srSay(s.unsure)}</p>}
         {srSkipped(s).map(x=><p key={x.say} className="srx-skip"><b>{x.dirs.join(', ')}</b>: {x.say}</p>)}
         {open&&<div className="srx-more">
           {alts.map(p=><SrPick key={p.id} p={p} alt onAdd={add}/>)}
@@ -168,6 +173,7 @@ function SrSlot({k,s,added,act}){
 function StrengthRecs({rec,act}){
   const libVer=useLibVersion();
   const r=useMemo(()=>strengthRecommend(rec),[rec,libVer]);
+  const[goals,setGoals]=useState(false);
   if(r.status==='hidden')return null;
   const added=srAdded(rec.patterns),of=id=>added.filter(a=>a.slot===id);
   /* Liste durduğunda da eklenmiş satırlar görünür kalır: işaretleri okunur, geri alınabilirler. */
@@ -177,7 +183,9 @@ function StrengthRecs({rec,act}){
   const wait=r.notes.some(n=>n.code==='no_survey');
   return(<section className="srx" aria-label={L('Önerilen Egzersizler','Suggested Exercises')}>
     <div className="srx-hd"><h3>{L('Önerilen Egzersizler','Suggested Exercises')}</h3>
-      {wait&&<span className="srx-wait">{L('anket bekliyor','survey pending')}</span>}</div>
+      {wait&&<span className="srx-wait">{L('anket bekliyor','survey pending')}</span>}
+      {act&&act.setTarget&&<button type="button" className="srx-tog" aria-expanded={goals} onClick={()=>setGoals(g=>!g)}>{goals?L('Hedefi kapat','Close targets'):L('Haftalık hedef','Weekly target')}</button>}</div>
+    {goals&&<SrTargets rec={rec} act={act}/>}
     {r.status==='focus'&&<p className="srx-stop">{L('Önce seans odağını seçin. Öneri yalnız kuvvet seansında verilir.','Pick the session focus first. Suggestions are given for strength sessions only.')}</p>}
     {r.status==='stopped'&&<p className="srx-stop">{srSay(r.stop)}</p>}
     {act&&act.locked&&r.status==='ok'&&<p className="srx-stop">{L('Program takvime yazıldı. Eklemek için önce onayı geri alın.','The programme is on the calendar. Undo the approval to add to it.')}</p>}
