@@ -88,6 +88,27 @@ jobs:
           --non-interactive
           --force
 
+      # Sprint arşivi. --force kullanma, mevcut dizinleri silme.
+      - name: Deploy Firestore indexes
+        if: env.HAS_CREDENTIALS == 'true'
+        id: sprint_indexes
+        continue-on-error: true
+        run: >
+          npx --yes firebase-tools@15 deploy
+          --only firestore:indexes
+          --project periodization-planner
+          --non-interactive
+
+      - name: Deploy sprint archive and cleanup
+        if: env.HAS_CREDENTIALS == 'true'
+        id: sprint_functions
+        continue-on-error: true
+        run: >
+          npx --yes firebase-tools@15 deploy
+          --only functions:sprintArchive,functions:sprintCleanup
+          --project periodization-planner
+          --non-interactive
+
       # Deploy chat separately so a new region cannot block the existing endpoint.
       - name: Deploy European coach chat
         id: deploy_chat
@@ -222,28 +243,10 @@ jobs:
         run: |
           echo "::warning::purgeTrash deploy edilemedi (Cloud Scheduler / faturalandırma). Çöpteki kayıtlar 30 gün sonra silinmez, birikir; uygulama etkilenmez."
 
-      # Sprint arşivi. --force kullanma, mevcut dizinleri silme.
-      - name: Deploy Firestore indexes
-        if: env.HAS_CREDENTIALS == 'true'
-        id: sprint_indexes
-        continue-on-error: true
-        run: >
-          npx --yes firebase-tools@15 deploy
-          --only firestore:indexes
-          --project periodization-planner
-          --non-interactive
-
-      - name: Deploy sprint archive and cleanup
-        if: env.HAS_CREDENTIALS == 'true'
-        run: >
-          npx --yes firebase-tools@15 deploy
-          --only functions:sprintArchive,functions:sprintCleanup
-          --project periodization-planner
-          --non-interactive
-
       - name: Verify sprint dependencies
         if: env.HAS_CREDENTIALS == 'true'
         run: |
+          test "${{ steps.sprint_functions.outcome }}" = success
           test "${{ steps.sprint_indexes.outcome }}" = success
           test "${{ steps.deploy_account.outcome }}" = success
 
