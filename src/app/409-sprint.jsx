@@ -92,8 +92,8 @@ const sprintKinGroups = [
     phase: 'start',
     title: 'İvmelenme · 1. ve 2. adım',
     rows: [
-      ['trunk', 'Gövde açısı', 'Temas', 'Kalçadan omuza, dikeyden'],
-      ['shin', 'Kaval açısı', 'Temas', 'Bilekten dize, dikeyden'],
+      ['trunk', 'Gövde açısı', 'Temas · eski yöntem', 'Kalçadan omuza, dikeyden. Sonuç tablosunda kopuş anı kullanılır'],
+      ['shin', 'Kaval açısı', 'Temas · eski yöntem', 'Bilekten dize, dikeyden. Sonuç tablosunda yataydan ölçülür'],
       ['split', 'Uyluklar arası açı', 'Ayrılma', 'İki uyluk arasındaki açı, taraf iten bacaktır'],
     ],
   },
@@ -173,13 +173,13 @@ function SprintKinematics({ report, seek, phases, setPhases }) {
         })}
       </table>
       <small>
-        Bilgi amaçlıdır, karar tablosuna girmez. 2B açılarda ±3–5° altındaki farklar belirsizdir. Uçan bölge
+        Bilgi amaçlıdır, sonuç tablosuna girmez. 2B açılarda ±3–5° altındaki farklar belirsizdir. Uçan bölge
         değerleri her tarafın son 3 ölçümünün ortancasıdır.
       </small>
     </details>
   );
 }
-function SprintReview({ v, side, update, archived = false, jump, align, phases, setPhases, shared }) {
+function SprintReview({ v, side, update, archived = false, jump, now, align, phases, setPhases, shared }) {
   const video = useRef(),
     frame = useRef(),
     canvas = useRef(),
@@ -196,6 +196,7 @@ function SprintReview({ v, side, update, archived = false, jump, align, phases, 
     offset = archived ? v.offset : 0;
   const idx = frames.length ? sprintNearest(frames, time) : 0,
     f = frames[idx];
+  if (now) now.current = idx;
   const report = useMemo(
     () => (side && v.frames ? (archived ? v.report : SprintMath.report(v)) : null),
     [v, side, archived],
@@ -643,6 +644,9 @@ function sprintPack(v, side) {
   const events = v.events.map(({ i, ...e }) => ({ ...e, t: v.frames[i].t }));
   const report = side ? SprintMath.report(v) : undefined;
   const wanted = new Set(events.map((e) => e.t));
+  const steps = side ? SprintMath.start(v) : null,
+    marks = steps?.complete ? steps.list.map((m) => ({ i: m.i, t: v.frames[m.i].t, ok: !!m.ok })) : undefined;
+  for (const m of marks || []) wanted.add(m.t);
   // Frames behind the kinematic table keep their skeleton in the archive.
   for (const pair of Object.values(report?.kin || {}))
     if (Array.isArray(pair)) pair.forEach((x) => x && wanted.add(x.t));
@@ -682,6 +686,9 @@ function sprintPack(v, side) {
     end,
     frames,
     events,
+    marks,
+    front: steps?.front,
+    fps: steps?.fps ? Math.round(steps.fps) : v.fps || null,
     observations,
     quality,
     frontSamples,
@@ -693,7 +700,13 @@ function sprintPack(v, side) {
     report,
   };
 }
-function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) {
+// Playback seconds per real second. Null while the file or the camera rate is unknown, 0 when they contradict.
+function sprintScale(fps, frames) {
+  const file = frames?.length ? SprintMath.rate(frames) : null;
+  if (!(fps > 0) || !file) return null;
+  return fps < file * 0.9 ? 0 : fps / file;
+}
+function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, proto }) {
   const worker = useRef(),
     urls = useRef({}),
     lock = useRef(false),
@@ -715,6 +728,8 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
         trial: 1 + (runs || []).filter((r) => r.date === fmt(new Date())).length,
         distance: 5,
         protocol: runs?.at(-1)?.protocol || 'Ayakta',
+        start: proto?.start ?? '',
+        surface: proto?.surface || '',
         same: false,
         notes: '',
       },
@@ -722,7 +737,8 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
   const [busy, setBusy] = useState(''),
     [message, msg] = useState(''),
     [approved, approve] = useState(!!draft?.state.approved);
-  const [jump, setJump] = useState({});
+  const [jump, setJump] = useState({}),
+    now = useRef(0);
   const stop = () => {
     worker.current?.();
     worker.current = null;
@@ -844,15 +860,15 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
     if (v.edits?.length && !confirm('Elle yapılan düzeltmeler silinecek. Devam edilsin mi?')) return;
     resetUpload();
     approve(false);
-    const { file, url, start, end, duration, w, h, dir, dirChosen, scale, mirrored } = v;
-    const again = { file, url, start, end, duration, w, h, dir, dirChosen, scale, mirrored, threshold: 0.055 };
+    const { file, url, start, end, duration, w, h, dir, dirChosen, scale, fps, mirrored } = v;
+    const again = { file, url, start, end, duration, w, h, dir, dirChosen, scale, fps, mirrored, threshold: 0.055 };
     setViews((old) => ({ ...old, [k]: again }));
     setMeta((m) => ({ ...m, same: false, checked: false }));
   }
   const keys = ['side', 'front'].filter((k) => views[k]);
   function run(k, v) {
     return new Promise((resolve) => {
-      const w = new Worker('sprint-worker.js?v=people-1');
+      const w = new Worker('sprint-worker.js?v=people-2');
       function end(data) {
         w.terminate();
         worker.current = null;
@@ -878,6 +894,9 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
       threshold: 0.055,
     };
     return {
+      marks: null,
+      front: null,
+      scale: sprintScale(v.fps, frames) ?? v.scale,
       ...auto,
       auto,
       raw,
@@ -1025,7 +1044,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
         {label}
         <input
           type={type}
-          value={meta[key]}
+          value={meta[key] ?? ''}
           onChange={(e) => {
             approve(false);
             setMeta({ ...meta, [key]: type === 'number' ? +e.target.value : e.target.value });
@@ -1052,6 +1071,8 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
           {field('trial', 'Deneme', 'number')}
           {field('distance', 'Mesafe · m (5, 10 veya özel)', 'number')}
           {field('protocol', 'Başlangıç duruşu')}
+          {field('start', 'Çizginin ilk kapıya uzaklığı · m')}
+          {field('surface', 'Zemin')}
         </div>
         {views.front && (
           <div className="sp-line">
@@ -1152,23 +1173,33 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
                     </label>
                   )}
                   <label>
-                    Videonun yavaşlatma oranı
-                    <select value={v.scale} onChange={(e) => update({ scale: +e.target.value })}>
-                      {[0, 1, 2, 4, 8].map((x) => (
-                        <option key={x} value={x}>
-                          {x ? x + '×' + (x === 1 ? ' · normal hız' : '') : 'Bilinmiyor'}
-                        </option>
-                      ))}
-                    </select>
+                    Gerçek çekim hızı · fps
+                    <input
+                      type="number"
+                      min="1"
+                      inputMode="numeric"
+                      placeholder="240"
+                      value={v.fps ?? (v.scale && v.frames?.length ? Math.round(v.scale * SprintMath.rate(v.frames)) : '')}
+                      onChange={(e) => {
+                        const fps = +e.target.value || 0;
+                        update({ fps, scale: sprintScale(fps, v.frames) ?? 0 });
+                      }}
+                    />
                   </label>
                 </div>
-                {!v.scale ? (
+                {!v.fps && !v.scale ? (
                   <small>
-                    Temas süresi ve adım/sn için oranı seçin. Normal hız 1×, 240 FPS çekilip 30 FPS saklanan
-                    ağır çekim 8×.
+                    Kameranın kayıt ayarındaki değeri gir. Ağır çekim dosyası 30 fps oynasa da 240 fps çekildiyse 240
+                    yaz. Girilmezse temas süresi ve frekans hesaplanmaz.
                   </small>
+                ) : v.fps > 0 && v.fps < SPRINT_CFG.fps.good ? (
+                  <p role="alert">
+                    {v.fps < SPRINT_CFG.fps.min
+                      ? SPRINT_CFG.fps.min + ' fps altında temas süresi ve frekans hesaplanmaz.'
+                      : 'Temas süresi için ' + SPRINT_CFG.fps.good + ' fps önerilir, sonuç daha kaba olur.'}
+                  </p>
                 ) : (
-                  analysed && !v.exact && <small>Kareler eksik veya tekrarlı, süreler hesaplanmadı.</small>
+                  analysed && !v.exact && <small>Videonun bir bölümünde kareler eksik veya tekrarlı.</small>
                 )}
                 {v.error && (
                   <p role="alert">
@@ -1195,8 +1226,8 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
                   <>
                     {v.frames.length > 0 && !v.frames.some((f) => f.p.length) && (
                       <p role="alert">
-                        Sporcu algılanamadı. Anatomik ölçüm yok. Olayları elle işaretleyin veya kaydı
-                        değiştirin.
+                        Sporcu algılanamadı ya da poz modeli yüklenemedi. Açı ölçülmez, temas ve kopuş kareleri aşağıdan
+                        elle işaretlenebilir.
                       </p>
                     )}
                     {v.frames.some((f) => f.multi || f.overlap || f.swap) && (
@@ -1213,6 +1244,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
                   side={side}
                   update={update}
                   jump={jump[k]}
+                  now={side ? now : null}
                   phases={sprintPhases(meta)}
                   shared={meta.same}
                   setPhases={(p) => {
@@ -1246,6 +1278,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
                     setMeta={(p) => setMeta((m) => ({ ...m, ...p }))}
                     update={update}
                     show={(t) => setJump({ side: { t } })}
+                    now={now}
                     runs={runs}
                     id={id.current}
                     add={addRun}
@@ -1800,6 +1833,7 @@ function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
               owner={owner}
               draft={draft.id ? draft : null}
               runs={ath?.sprintRuns || []}
+              proto={SprintRules.lastProtocol(ath)}
               addRun={
                 ath &&
                 ((run) =>

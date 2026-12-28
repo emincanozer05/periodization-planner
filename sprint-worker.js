@@ -23,16 +23,20 @@ async function analyze({ file, start, end, bitrate = 4000000, maxSide = 1280, fp
     const ratio = Math.min(1, maxSide / Math.max(w, h), 720 / Math.min(w, h));
     const canvas = new OffscreenCanvas(Math.floor((w * ratio) / 2) * 2, Math.floor((h * ratio) / 2) * 2);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    stage = 'MediaPipe Heavy modeli yüklenemedi';
-    const { FilesetResolver, PoseLandmarker } = await import(vision + '/vision_bundle.mjs');
-    pose = await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(vision + '/wasm'), {
-      baseOptions: {
-        modelAssetPath:
-          'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task',
-      },
-      runningMode: 'VIDEO',
-      numPoses: 3,
-    });
+    // Without the model the frames still come back, so the steps can be marked and timed by hand.
+    try {
+      const { FilesetResolver, PoseLandmarker } = await import(vision + '/vision_bundle.mjs');
+      pose = await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(vision + '/wasm'), {
+        baseOptions: {
+          modelAssetPath:
+            'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task',
+        },
+        runningMode: 'VIDEO',
+        numPoses: 3,
+      });
+    } catch {
+      pose = null;
+    }
     stage = 'Kareler işlenemedi';
     let writer;
     try {
@@ -59,9 +63,9 @@ async function analyze({ file, start, end, bitrate = 4000000, maxSide = 1280, fp
         const pixels = thumb.getImageData(0, 0, 32, 18).data;
         const duplicate = !!previous && pixels.every((x, i) => x === previous[i]);
         previous = pixels;
-        const result = pose.detectForVideo(canvas, t * 1000);
+        const found = pose ? pose.detectForVideo(canvas, t * 1000).landmarks : [];
         // Everyone in the picture. SprintMath.track picks the runner once the whole clip is known.
-        const people = result.landmarks.map((body) =>
+        const people = found.map((body) =>
           body.map(({ x, y, visibility }) => [
             x * w,
             y * h,
@@ -90,7 +94,7 @@ async function analyze({ file, start, end, bitrate = 4000000, maxSide = 1280, fp
         await output.finalize();
         copy = new Blob([output.target.buffer], { type: 'video/mp4' });
       } catch {}
-    postMessage({ model: 'Pose Landmarker Heavy float16/1', frames, w, h, copy, offset: copy ? offset : 0 });
+    postMessage({ model: pose ? 'Pose Landmarker Heavy float16/1' : null, frames, w, h, copy, offset: copy ? offset : 0 });
   } catch {
     postMessage({ error: stage });
   } finally {

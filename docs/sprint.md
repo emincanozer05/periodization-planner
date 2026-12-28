@@ -6,34 +6,58 @@ Atletik Profil içinde, Tüm test sonuçları satırının hemen üstünde açı
 
 - Yan görüntü zorunlu. Ön görüntü varsayılan olarak ayrı bir koşudur. Aynı sprintte iki oynatıcıda ortak olayı seçip eşleşmeyi doğrulayın. İki zaman ölçeği de biliniyorsa kare ve olay düğmeleri diğer açının karşılık gelen zamanına gider.
 - En fazla 15 saniye seçin. İlk kullanımda MediaPipe Tasks Vision ve Mediabunny jsDelivr üzerinden, Pose Landmarker Heavy modeli (yaklaşık 31 MB) Google Storage üzerinden alınır. Worker kareleri sunum zamanıyla sırayla çözer. İlk yüklemede internet gerekir. MediaPipe 1.x çalışma zamanı Google'a kullanım istatistiği (işletim sistemi, sürüm, kare sayısı, gecikme) göndermek ister, `sprint-worker.js` bu isteği keser. WebCodecs veya model çalışmazsa görüntü oynatılabildiği ölçüde elle işaretleme kullanılabilir.
-- Zaman ölçeğini ("Videonun yavaşlatma oranı") yalnızca biliniyorsa seçin. Seçilmezse temas süresi ve adım/sn hiç gösterilmez. Sabit 240 → 30 dönüşümünde 8× seçilir. Değişken ağır çekimde bilinmiyor seçilmelidir. Yinelenen görüntü ve zaman aralığı denetimi her hız değişimini saptayamaz. İlk temas ve ayrılma adayları için topuk, ön ayak, ayak bileği, kalça ve zemin kullanılır. Yatay zemin tahminini iki noktayla düzeltmek olayları yeniden bulur. Olaylar ve taraflar gözle doğrulanmalıdır.
+- "Gerçek çekim hızı" kameranın kayıt ayarındaki fps değeridir. Ağır çekim dosyası 30 fps oynasa da 240 fps çekildiyse 240 yazılır. İlk 3 adımın süreleri kare farkı / çekim fps ile hesaplanır, oynatma süresinden değil. 240 altında uyarı çıkar, 120 altında temas ve frekans hesaplanmaz. İlk 3 adımda atlanmış ya da yinelenen kare varsa, dosya hızı çekim hızından yüksekse veya süreler gerçekçi değilse sonuç verilmez. Adım tablosu, dosya hızı ile çekim hızının oranından aynı ölçeği kullanır. İlk temas ve ayrılma adayları için topuk, ön ayak, ayak bileği, kalça ve zemin kullanılır. Yatay zemin tahminini iki noktayla düzeltmek olayları yeniden bulur. Olaylar ve taraflar gözle doğrulanmalıdır.
 - Tüm sonuçlar 2B tahmindir. Klinik yorum veya teknik puan üretilmez. Karar ekranındaki öneriler kurala bağlı hipotezlerdir, karar antrenörün. Ön görüntüde adım genişliği verilmez. Yan mesafeler yalnız sabit kamera ve koşu düzlemindeki bilinen metre/piksel oranıyla anlamlıdır.
 - Düzenleme kayıttan önce yapılır. Arşivde yalnızca olaylar, düzeltmeler ve seyrek ön görünüm örnekleri için iskelet vardır. Arşiv kopyasından yeniden analiz yapılmaz.
 
-## Karar ekranı
+## Sonuç ekranı
 
-Panel açılınca ilk görünen bölüm (`SprintDecision`, `409-sprint-decision.jsx`). Bütün etiketleri `SprintRules` (`409-sprint-rules.jsx`) koyar, ekranda ve yapay zekâda karar yoktur. "Sporcu / Takım" düğmesi takım tablosunu (`SprintTeam`) açar.
+Panel açılınca ilk görünen bölüm (`SprintDecision`, `409-sprint-decision.jsx`). Etiketleri ve yorumları `SprintRules` (`409-sprint-rules.jsx`) koyar, ekranda ve yapay zekâda karar yoktur. Bütün sayılar, kaynakları ve "geçici" durumları `SPRINT_CFG` (`409-sprint-config.jsx`) içindedir. Sıra: tek cümle, en fazla 3 öncelik, tablo (Metrik, Bugün, Önceki, Fark, Gerçek değişim mi?, Durum), kapalı "Detay".
 
-| Ölçüm | Kaynak | Geçici eşik (MDC95) |
+| Ölçüm | Tanım | Değer |
 |---|---|---|
-| 0–5 m, 0–10 m, 10–20 m (t20 − t10) | `tests[]` içindeki fotosel süreleri, günün en iyisi | 0,094 sn |
-| İlk 3 adım temas süresi | onaylı video | deneme başına CV %10, iki denemede değerin %19,6'sı |
-| İlk 3 adım frekansı, 2 / (t₃ − t₁) | onaylı video | temasın değeri **varsayıldı**, güven bu yüzden düşük |
-| Gövde açısı, 1. ve 3. adımın ayrılmasında, dikeyden | onaylı video | 5° |
-| Kaval açısı, 1. ve 2. adımın temasında, yataydan | onaylı video | 5° |
+| 0–5, 0–10, 10–20 m | Fotosel. 10–20 = aynı denemenin 0–20 eksi 0–10 değeri | Günün en iyi geçerli denemesi |
+| Temas süresi | (kopuş karesi − temas karesi) / çekim fps × 1000, ilk 3 adımın ortalaması | En az 2 denemenin ortalaması |
+| Adım frekansı | 2 / (3. temas − 1. temas) | En az 2 denemenin ortalaması |
+| Gövde açısı, 1. ve 3. adım | Kopuş anında omuz–kalça çizgisi, dikeyden. 0 dik, büyüdükçe öne eğik | En az 2 denemenin ortalaması |
+| Tibia açısı, 1. ve 2. adım | Temas anında diz–ayak bileği çizgisi, yataydan. 90 dik, küçükse diz önde | En az 2 denemenin ortalaması |
 
-- Süre eşiği genç sprinterlerin 20 m MDC95 değeridir (Applied Sciences 2026). 5 m, 10 m ve 10–20 m için aynı değer varsayıldı. Temas CV'si üst sınırdır (JSSM 2017). Açı eşiği 2B video için bildirilen ±3–5° aralığının üst ucudur. Kaynaklar antrenörün "Kanıta Dayalı Yeniden Tasarım Planı" belgesinden alındı, özgün yayınlardan ayrıca doğrulanmadı.
-- Takımda 15 veya daha fazla sporcu 2–3 gün arayla iki kez ölçülünce TE = SD(fark) / √2 kendiliğinden hesaplanır ve geçici eşiğin yerini alır. Eşik = en büyük (MDC95, SWC). SWC = 0,2 × grup SD, en az 5 sporcu ister.
-- Etiket: eşiğin altı DEĞİŞİM YOK, üstü GELİŞTİ veya GERİLEDİ. BELİRSİZ yalnız veri kalitesinde çıkar: tek deneme, kamera dikliği onaysız, temas ve frekansta 120 fps altı, farklı başlangıç duruşu. Test günü hazırlık 2,5 altındaysa ya da bacak veya bel ağrısı 2 ve üstündeyse gerileme BAĞLAM olur.
-- ÖNCELİK: iki test üst üste gerileme **ya da** 0–5 / 0–10 m'de olgunlaşma grubunun en yavaş %20'si ile birlikte kişisel aralığın dışına çıkan bir video ölçümü. İZLE: tek gerileme, iki testte birikip eşiği aşan düşüş, sağ–sol farkında üç koşuldan ikisi. İYİ: gelişme ya da grup ortancasının üstünde ve sabit.
-- Sıra: |Δ| / eşik × kanıt ağırlığı (süre 3, video 2) × değiştirilebilirlik (süre 1, video 1,5 — çalışma varsayımı). Aynı öneriye çıkanlar birleşir, en fazla 3 gösterilir.
-- Sağ–sol yalnız temas süresinde okunur. 1. ve 3. adım aynı ayak olduğundan ortalamaları 2. adımla kıyaslanır. Koşullar: fark %10'dan büyük, iki ardışık testte denemelerin en az üçte ikisinde aynı taraf, performans düşüşü, ağrı veya yana sıçrama farkıyla destek.
-- Olgunlaşma: oturma boyu varsa Mirwald (PHV kartı), yoksa Moore 2015 (yaş × boy). Cinsiyet, doğum tarihi veya boy eksikse tahmin edilmez, eksik alan yazılır ve grup kıyası yapılmaz.
-- F0, V0, Pmax, uyluklar arası açı, temas mesafesi, grup ortancası ve dış veri yalnız "Detayı aç" altındadır.
+### Eşik
 
-### Videodan kayda
+Eşik = MDC95 (1,96 × √2 × TE) ile SWC'nin (0,2 × takım SD, en az 8 sporcu) büyüğü. TE sırasıyla şuradan gelir:
 
-Analizden sonra "İlk 3 adımı onayla" bölümü altı olay karesini listeler. Antrenör her kareye gider, gerekirse kaydırır ve onaylar. Altısı da onaylanmadan kayda ekleme açılmaz. Yalnız sayılar `ath.sprintRuns[]` dizisine yazılır, video cihazda kalır. Kayıtta tarih, deneme, duruş, önde basan ayak, fps, kamera dikliği, isteğe bağlı 0–10 m süresi ve işaretleyenin kullanıcı kimliği bulunur. Aynı gün ikiden fazla deneme varsa ve hepsinin süresi girilmişse en iyi ikisinin, yoksa tümünün ortalaması alınır.
+1. Kendi tekrar testimiz: antrenörün "tekrar test" işaretlediği en az 15 sporcu, TE = SD(farklar) / √2. Tarihten tahmin edilmez.
+2. Aynı gün denemeleri: en az 10 sporcu, 2'şer deneme, havuzlanmış sporcu içi SD. **Geçici**, günler arası hatayı düşük gösterebilir.
+3. Literatür: 0–10 m için değerin %2,1'i, 0–20 m için %1,4'ü. Açılarda doğrudan 5°. **Geçici.** Değerler antrenörün görev metninden alındı, özgün yayınları doğrulanmadı.
+4. Hiçbiri yoksa "Eşik yok" yazılır ve değişim hükmü verilmez. Bugün 0–5 m, 10–20 m, temas ve frekans bu durumda.
+
+Atletik Rapor'daki 5, 10 ve 20 m satırları ayrı bir sabit sınır (0,094 sn, `reportNoise`) kullanır. İki bölüm aynı farkı farklı değerlendirebilir.
+
+### Kıyaslama ve etiketler
+
+- Süreler başlangıç mesafesi, fotosel düzeni ve zemin aynıysa; video ölçümleri başlangıç mesafesi, zemin, çekim fps ve başlangıç duruşu aynıysa kıyaslanır. "Önceki", kıyaslanabilir en yeni testtir. Yoksa "Kıyaslanamaz" ve nedeni yazılır. Protokolü olmayan eski testlere "Fotosel süreleri ve test protokolü" bölümünden protokol eklenebilir.
+- Fark eşiğe eşit veya büyükse GELİŞTİ / GERİLEDİ, küçükse NET DEĞİŞİM YOK. Eşik yoksa, deneme yetersizse ya da kamera dik değilse (açılar) BELİRSİZ. İlk test BAŞLANGIÇ DEĞERİ. Açılarda iyi–kötü yoktur: DAHA ÖNE EĞİK / DAHA DİK.
+- Test günü hazırlık 3,5 altındaysa veya ağrı bildirimi varsa gerilemenin yanına "Yorgunluk/ağrı etkisi olabilir" yazılır, etiket değişmez.
+- Durum: önce kendi en iyisi, sonra takım. Aynı protokolle son 180 günde en az 8 sporcu gerekir. En yavaş %25 Zayıf, medyandan hızlı İyi. Video ölçümlerinde iki uçtaki %25 adlandırılır.
+- Olgunlaşma: Moore ve ark. 2015, test günündeki yaş ve en yakın boy. Tahmindir, 18 yaş üstünde gösterilmez. Eksik alan tahmin edilmez. Antropometri kartı Mirwald kullanır, değerler farklı çıkabilir.
+
+### Yorum kuralları
+
+| Koşul | Olası neden | Öneri |
+|---|---|---|
+| 0–5 veya 0–10 zayıf, temas uzun | Yatay itiş kuvveti | Kızak, kuvvet |
+| 0–10 zayıf, gövde ve tibia dik | Teknik veya itiş kuvveti (büyüme atağı öncesinde "teknik" yazılmaz) | Duvar drilleri, hafif–orta kızak |
+| 0–10 iyi, 10–20 zayıf | Geç ivmelenme | 10–20 m videosu, maksimal sprint |
+| 0–10 zayıf, video normal | Kuvvet ya da olgunlaşma | Kuvvet testleri |
+| Temas uzun, frekans düşük, CMJ iyi | Reaktif kuvvet | Pliometri |
+| Zayıf süre, hiçbir kural uymuyor | Henüz söylenemez | Eksik video ve testleri tamamla |
+| Eşiği aşan gerileme | Belirlenemedi | Yeniden test, yük kontrolü |
+
+Süre bulguları önce gelir, tek başına açı bulgusu yalnızca İZLE olur. Nedeni sınayacak test yoksa "Doğrulanmadı, eksik test" yazılır. Yeniden test 6 hafta sonradır.
+
+### Kayıt
+
+Fotosel denemeleri ve protokol o günün test kaydında `sprintLab` alanına, en iyi süreler Test ekranının kendi alanlarına yazılır. Orada farklı bir değer varsa önce sorulur. "İlk 3 adımı onayla" altı kareyi (temas: ayağın değdiği ilk kare, kopuş: ayağın ayrıldığı ilk kare) listeler. Öneriler otomatiktir, kare kare kaydırılır ya da "Bu kare" ile değiştirilir. Altısı onaylanmadan kayıt açılmaz. Yalnız sayılar ve kare numaraları `ath.sprintRuns[]` dizisine yazılır, video cihazda kalır. Poz modeli yüklenmezse kareler yine elle işaretlenebilir, açı ölçülmez.
 
 ### Metinler
 
