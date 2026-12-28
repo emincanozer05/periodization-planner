@@ -1434,7 +1434,7 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 @media(prefers-reduced-motion:reduce){.calw-cf{transition:none}}
 
 /* ═════════════ SPRINT ANALİZİ — karar ekranı ve takım görünümü (`spd-*`, 409) ═════════════
-   Tek ekran: kimlik kutucukları, tek cümle, en fazla üç öncelik, yedi satırlık tablo, üç eylem kutucuğu.
+   Tek ekran: tek cümle, en fazla üç öncelik kutucuğu, tablo, kapalı detay.
    Etiket her zaman simge + söz + renk; renkler mavi, turuncu, gri (kırmızı–yeşil ayrımına dayanmaz).
    Dar alanda satır kendi içinde kutucuklara bölünür, başlıklar hücreye iner (data-l).
    19zzzz-sprint.css bundan sonra yüklenir: önek onun tablo/düğme kurallarını geçer. */
@@ -1448,22 +1448,25 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 :is(:root,:root[data-theme]) .sprint-panel .spd-line{margin:14px 0;max-width:60ch;font-size:18px;font-weight:700;line-height:1.35;text-wrap:pretty}
 .spd-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:var(--tile-gap);margin:0 0 var(--tile-gap);padding:0;list-style:none}
 .spd-top li{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:4px 10px;padding:10px 12px;background:var(--tile-bg-h)}
-.spd-top li>b{font-size:14px;margin-right:auto}
+.spd-top li>b{flex-basis:100%;font-size:14px;line-height:1.35}
+.spd-top dl{flex-basis:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:2px 0}
+.spd-top dt{font-size:11.5px;line-height:1.7;color:var(--tile-lbl)}
+.spd-top dd{margin:0}
 .spd-top li>:is(span,small){flex-basis:100%}
 .spd-tag{--c:var(--spd-same);display:inline-block;padding:2px 7px;font-size:11.5px;font-style:normal;font-weight:700;white-space:nowrap;
   color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
-.spd-tag:is(.up,.s-ok){--c:var(--spd-up)}
-.spd-tag:is(.down,.s-watch){--c:var(--spd-dn)}
+.spd-tag:is(.up,.s-ok,.l-good){--c:var(--spd-up)}
+.spd-tag:is(.down,.s-watch,.l-weak){--c:var(--spd-dn)}
 .spd-tag.s-first{color:#101114;background:var(--spd-dn)}
 :root[data-theme="light"] .spd-tag.s-first{color:#fff}
-.spd-tag:is(.unsure,.first){background:none;box-shadow:inset 0 0 0 1px var(--c)}
+.spd-tag:is(.unsure,.first,.clash){background:none;box-shadow:inset 0 0 0 1px var(--c)}
 .spd-arrow{font-size:10px;font-style:normal;margin-left:5px;color:var(--spd-dn)}
 .spd-arrow.up{color:var(--spd-up)}
 .spd-spark{display:block;color:var(--tile-num)}
 :is(:root,:root[data-theme]) .sprint-panel .spd-table{display:block;width:100%;white-space:normal;font-size:13px;line-height:1.35}
 :is(:root,:root[data-theme]) .spd-table :is(thead,tbody){display:grid;gap:var(--tile-gap);margin-bottom:var(--tile-gap)}
 :is(:root,:root[data-theme]) .spd-table tr{display:grid;gap:var(--tile-gap);cursor:default;
-  grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,.9fr)) minmax(0,.9fr) minmax(0,1.6fr) minmax(0,.85fr) minmax(0,.95fr)}
+  grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,.9fr)) minmax(0,.8fr) minmax(0,1.6fr) minmax(0,1.4fr)}
 :is(:root,:root[data-theme]) .spd-team tr{grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,.9fr)) minmax(0,.8fr) minmax(0,1.3fr) minmax(0,.9fr)}
 :is(:root,:root[data-theme]) .spd-table :is(td,th){display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-width:0;padding:8px 10px;
   border:0;border-radius:0;background:var(--tile-bg-h);color:var(--text);text-align:left;letter-spacing:0;text-transform:none;overflow-wrap:break-word}
@@ -1476,11 +1479,6 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 :is(:root,:root[data-theme]) .spd-team td.n{flex-direction:row;justify-content:flex-start;align-items:center}
 .sprint-panel .spd-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 var(--tile-gap);padding:6px 6px 6px 12px;background:var(--tile-bg-h)}
 :is(:root,:root[data-theme]) .sprint-panel .spd-note button{background:var(--tile-bg)}
-.spd-do{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr));gap:var(--tile-gap)}
-.spd-do section{display:grid;align-content:start;gap:3px;min-width:0;padding:10px 12px;background:var(--tile-bg-h)}
-.spd-do section>div{display:grid;gap:2px}
-.spd-do section>div+div{margin-top:10px}
-:is(:root,:root[data-theme]) .sprint-panel .spd-do h4{margin:0 0 3px;font-size:12px;font-weight:600;color:var(--tile-lbl)}
 .spd-guide{display:grid;gap:var(--tile-gap);margin:0}
 .spd-guide>div{display:grid;grid-template-columns:minmax(92px,.2fr) 1fr;gap:12px;padding:7px 12px;background:var(--tile-bg-h)}
 .spd-guide dt{font-weight:700}
@@ -1491,24 +1489,38 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .spd-runs>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:12px;background:var(--tile-bg-h)}
 .spd-confirm{margin:14px 0}
 .spd-marks{display:grid;gap:var(--tile-gap)}
-.spd-marks>div{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px minmax(76px,auto);gap:var(--tile-gap)}
+.spd-marks>div{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 84px 84px;gap:var(--tile-gap)}
+.spd-marks>div.ok>button:first-child{box-shadow:inset 4px 0 0 var(--tile-lime)}
+.spd-trials{display:grid;gap:var(--tile-gap);margin:8px 0}
+.spd-trials>div{display:grid;grid-template-columns:78px repeat(3,minmax(0,1fr)) auto auto;gap:var(--tile-gap) 6px;align-items:end;padding:6px 12px;background:var(--tile-bg)}
+.spd-trials>div>b{align-self:center}
+.spd-trials>div.bad{box-shadow:inset 4px 0 0 var(--spd-dn)}
+:is(:root,:root[data-theme]) .sprint-panel .spd-trials button{margin:4px 0;min-height:38px}
+.spd-shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:var(--tile-gap);margin:var(--tile-gap) 0 10px}
+.spd-shots figure{margin:0;background:var(--tile-bg-h)}
+.spd-shots img{display:block;width:100%}
+.spd-shots figcaption{padding:7px 10px;font-weight:600}
+.spd-shots>:is(button,small){grid-column:1 / -1}
 :is(:root,:root[data-theme]) .sprint-panel .spd-marks button{min-height:40px}
 .spd-marks button:first-child{text-align:left;font-weight:600}
+@media (max-width:640px){
+  .spd-marks>div{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .spd-marks>div>button:first-child{grid-column:1 / -1}
+  .spd-marks{gap:10px}
+  .spd-trials>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .spd-trials>div>b{grid-column:1 / -1}
+}
 @container spd (max-width:699px){
   :is(:root,:root[data-theme]) .spd-table thead{display:none}
   :is(:root,:root[data-theme]) .spd-table tbody{gap:10px}
   :is(:root,:root[data-theme]) .spd-table tr{grid-template-columns:repeat(6,minmax(0,1fr))}
   :is(:root,:root[data-theme]) .spd-table tbody th{grid-column:span 6}
   :is(:root,:root[data-theme]) .spd-table tbody td{grid-column:span 2}
-  :is(:root,:root[data-theme]) .spd-table tbody td:nth-child(5){grid-column:span 6}
-  :is(:root,:root[data-theme]) .spd-table tbody td:is(:nth-child(6),:nth-child(7)){grid-column:span 3}
-  :is(:root,:root[data-theme]) .spd-team tbody td:is(:nth-child(5),:nth-child(6)){grid-column:span 3}
+  :is(:root,:root[data-theme]) .spd-table tbody td:is(:nth-child(5),:nth-child(6)){grid-column:span 3}
+  :is(:root,:root[data-theme]) .spd-tag{white-space:normal}
   :is(:root,:root[data-theme]) .spd-table td[data-l]::before{content:attr(data-l);font-size:11.5px;font-weight:500;color:var(--tile-lbl)}
   :is(:root,:root[data-theme]) .spd-team td.n{flex-flow:row wrap}
   :is(:root,:root[data-theme]) .spd-team td.n::before{flex-basis:100%}
-  :is(:root,:root[data-theme]) .spd-table tbody td.none{display:none}
-  :is(:root,:root[data-theme]) .spd-table tbody :is(td.none + td:nth-child(7),td:nth-child(6):has(+ td.none)){grid-column:span 6}
-  .spd-do{grid-template-columns:minmax(0,1fr)}
 }
 
 /* ═════════════ SPRINT ANALİZİ — Ayrıntılı açılar (`sp-kin*`, 409) ═════════════

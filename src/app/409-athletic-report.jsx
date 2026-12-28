@@ -10,8 +10,8 @@ const arpMin=(...v)=>{const a=v.filter(x=>x!=null);return a.length?Math.min(...a
 const arpScore=v=>{const n=v===''||v==null?NaN:Number(v);return Number.isFinite(n)?n:null;};
 /* Bir satır = bir ölçüm. lo: düşük iyi · side: [sağ, sol] · pips: 0–3 puan · lim: grupla değil sınırla okunur.
    noise: bundan küçük (ya da eşit) değişime hüküm verilmez. CMJ'ninki yayımlanmış ölçüm hatasıdır (ergen erkek
-   basketbolcu, kuvvet platformu, doi 10.1186/s12887-026-07523-w); 5–20 m sprintinki Sprint Analizi ile
-   aynı eşiktir (SprintRules); ötekiler uygulamanın çalışma varsayımıdır. */
+   basketbolcu, kuvvet platformu, doi 10.1186/s12887-026-07523-w); 5–20 m sprintinki
+   SPRINT_CFG.reportNoise, Sprint Analizi kendi eşiğini ayrıca hesaplar; ötekiler uygulamanın çalışma varsayımıdır. */
 const ARP_GROUPS=[
   {id:'power',tr:'Sıçrama ve Kuvvet',en:'Jump and Strength',items:[
     {id:'cmj',tr:'CMJ',en:'CMJ',u:'cm',info:'cmj',noise:3.66,get:t=>cmpN(t.cmj)},

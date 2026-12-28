@@ -231,7 +231,7 @@ const SprintMath = (() => {
       return best > 0 && best < smooth.length - 1 ? smooth[best] : null;
     };
     return {
-      fps: frames.length > 2 ? 1 / median(frames.slice(1).map((f, i) => f.t - frames[i].t)) : null,
+      fps: rate(frames),
       trunk: first((f, k) => tilt(point(f, 23 + k), point(f, 11 + k))),
       shin: first((f, k) => tilt(point(f, 27 + k), point(f, 25 + k))),
       split: pair((k) => {
@@ -346,49 +346,84 @@ const SprintMath = (() => {
           : null,
     };
   }
-  // Decision-screen measures of the first three steps, see SprintRules. Trunk is taken from the vertical at
-  // toe-off (steps 1 and 3), shin from the ground ahead at touchdown (steps 1 and 2).
-  function start(v) {
-    const { frames, events, ground, dir } = v,
-      sorted = events.slice().sort((a, b) => a.i - b.i),
-      { rows, kin } = report(v);
-    const marks = rows.slice(0, 3).map((r) => {
-      const on = sorted.find((e) => e.type === 'on' && e.i === r.i && e.foot === r.foot),
-        next = sorted[sorted.indexOf(on) + 1];
+  const rate = (frames) => (frames.length > 2 ? 1 / median(frames.slice(1).map((f, i) => f.t - frames[i].t)) : null);
+  // Frame numbers and the camera's real rate, never playback time.
+  const contactMs = (on, off, fps) => ((off - on) / fps) * 1000;
+  const stepHz = (first, third, fps) => 2 / ((third - first) / fps);
+  // Six frames: touchdown and toe-off of steps 1, 2 and 3. A frame the coach set wins over the suggestion.
+  function slots({ events, marks, front }) {
+    const sorted = events.slice().sort((a, b) => a.i - b.i),
+      ons = sorted.filter((e) => e.type === 'on').slice(0, 3),
+      auto = [];
+    for (const [j, on] of ons.entries()) {
+      if (on.foot !== (j === 1 ? 1 - ons[0].foot : ons[0].foot)) break;
       // The other foot can only land after this one has left the ground.
-      return { on, off: next?.type === 'off' && next.foot === r.foot ? next : null };
-    });
-    const complete =
-      marks.length === 3 && marks.every((m) => m.off) && [1, 2].every((j) => marks[j].on.foot !== marks[j - 1].on.foot);
-    const angle = (e, low, high) => {
-      const f = e && frames[e.i];
-      return f && !f.multi && !f.swap ? rise(point(f, low + e.foot), point(f, high + e.foot), dir, ground[1]) : null;
+      const next = sorted[sorted.indexOf(on) + 1];
+      auto.push(on, next?.type === 'off' && next.foot === on.foot ? next : null);
+    }
+    return {
+      front: front ?? ons[0]?.foot ?? null,
+      list: Array.from({ length: 6 }, (_, n) => marks?.[n] || (auto[n] ? { i: auto[n].i, ok: !!auto[n].ok, auto: true } : null)),
     };
-    const trunk = (j) => {
-      const x = angle(marks[j]?.off, 23, 11);
+  }
+  // Decision-screen measures of the first three steps, see SprintRules. Trunk is taken from the vertical at
+  // toe-off (0 upright, larger leans forward), shin from the ground ahead at touchdown (90 upright).
+  function start(v) {
+    const { frames, ground, dir } = v,
+      { front, list } = slots(v),
+      i = list.map((s) => s?.i ?? null);
+    const filled = front != null && i.every((x) => x != null && frames[x]),
+      complete = filled && i[0] < i[1] && i[1] <= i[2] && i[2] < i[3] && i[3] <= i[4] && i[4] < i[5];
+    const { rows, kin } = report(v),
+      file = rate(frames),
+      fps = v.fps > 0 ? v.fps : file && v.scale > 0 ? file * v.scale : null;
+    const angle = (n, foot, low, high) => {
+      const f = complete ? frames[i[n]] : null;
+      return f && !f.multi && !f.swap ? rise(point(f, low + foot), point(f, high + foot), dir, ground[1]) : null;
+    };
+    const trunk = (n) => {
+      const x = angle(n, front, 23, 11);
       return x == null ? null : x < -90 ? -270 - x : 90 - x;
     };
-    const shin = (j) => angle(marks[j]?.on, 27, 25);
-    const contacts = [0, 1, 2].map((j) => rows[j]?.contact ?? null),
-      all = complete && contacts.every(Number.isFinite),
-      time = v.exact && v.scale > 0 && complete ? (rows[2].t - rows[0].t) / v.scale : 0;
+    const { fps: lim, plausible } = SPRINT_CFG,
+      inside = (x, [a, b]) => x >= a && x <= b;
+    let why = !filled
+      ? 'Altı kare de işaretlenmeli'
+      : !complete
+        ? 'Karelerin sırası yanlış: her adımda temas, sonra kopuş gelmeli'
+        : v.manual
+          ? 'Video kare kare çözülemedi, süre hesaplanamaz'
+          : !fps
+            ? 'Gerçek çekim fps değerini gir'
+            : fps < lim.min
+              ? lim.min + ' fps altında temas süresi ve frekans hesaplanmaz'
+              : file > fps * 1.1
+                ? 'Dosya ' + Math.round(file) + ' fps, çekim fps değeri bundan düşük olamaz'
+                : !quality(frames.slice(i[0], i[5] + 1))
+                  ? 'İlk 3 adımda kareler eksik veya tekrarlı'
+                  : '';
+    let c = [null, null, null],
+      hz = null;
+    if (!why) {
+      const steps = [0, 2, 4].map((n) => contactMs(i[n], i[n + 1], fps)),
+        found = stepHz(i[0], i[4], fps);
+      if (steps.every((x) => inside(x, plausible.contact)) && inside(found, plausible.hz)) [c, hz] = [steps, found];
+      else why = 'Süreler gerçekçi değil. İşaretleri ve çekim fps değerini kontrol et, video kopyalanırken kare atlanmış olabilir';
+    }
+    const own = complete && rows[0]?.i === i[0] ? rows[0] : null;
     return {
-      marks,
-      complete,
-      front: marks[0]?.on.foot ?? null,
-      fps: kin.fps && v.scale > 0 ? kin.fps * v.scale : null,
-      c: contacts,
+      list, front, complete, fps, file, why, c,
       v: {
-        contact: all ? contacts.reduce((a, b) => a + b) / 3 : null,
-        hz: time > 0 ? 2 / time : null,
-        trunk1: complete ? trunk(0) : null,
-        trunk3: complete ? trunk(2) : null,
-        shin1: complete ? shin(0) : null,
-        shin2: complete ? shin(1) : null,
-        split: complete ? (kin.split[marks[0].on.foot]?.v ?? null) : null,
-        reach: complete ? (rows[0].placement ?? null) : null,
+        contact: hz ? c.reduce((a, b) => a + b) / 3 : null,
+        hz,
+        trunk1: trunk(1),
+        trunk3: trunk(5),
+        shin1: angle(0, front, 27, 25),
+        shin2: angle(2, 1 - front, 27, 25),
+        split: own ? (kin.split[front]?.v ?? null) : null,
+        reach: own?.placement ?? null,
       },
     };
   }
-  return { detect, angles, inner, report, start, kinematics, front, quality, floor, direction, track };
+  return { detect, angles, inner, report, start, kinematics, front, quality, floor, direction, track, rate, contactMs, stepHz };
 })();
