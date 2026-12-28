@@ -44272,9 +44272,8 @@ function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
 /* ═══ ATHLETIC PROFILE — the tab beside Profile ═══
    The athletic report, the sprint analysis, the FMS results (411), every test's latest
    result and the F-V summary. The Athletic Development Priorities and Exercise Exposure
-   were taken off the tab: priorities saved earlier stay on `ath.trainingProfile` and are
-   still read by atpRead(), and the exposure is still computed for the individualization
-   JSON (atpSnapshot, 570). */
+   were taken off the tab: priorities saved earlier stay on `ath.trainingProfile` but nothing
+   reads them into a programme. */
 /* ---- The latest test results, at the top of the tab ----
    Movement Quality, Jump & Reactivity and Speed & Agility, each test as one small box
    with its most recent result, the date it was taken and how it moved against the
@@ -60458,8 +60457,8 @@ function diTolerance(ath,name,ref,days){
 
    It DESCRIBES the athlete. Nothing in the app writes a session from it; it is handed to
    the individualization JSON beside the rest of the athlete's data, as ground for whoever
-   writes the session. The suggested exercises (605) read two things off it: the strength
-   priorities, to order what they show, and the constraints, to leave exercises out. The first two parts are the coach's,
+   writes the session. The suggested exercises (605) read the constraints off it, to leave
+   exercises out; the priorities are kept on the record but steer nothing. The first two parts are the coach's,
    stored under `ath.trainingProfile`; the third is read off the athlete's own calendar
    every time it is shown, so it cannot go stale.
 
@@ -61281,20 +61280,11 @@ function atpExposure(ath,end,opts){
 }
 /* The profile as the individualization JSON carries it. The day being programmed is
    not exposure yet, so the window ends the day before it — the same rule the daily
-   engine's own exposure read keeps. `filled` says whether the coach has written any of
-   the first three parts; an empty profile is named in missing_data rather than read
-   as "no priorities, no constraints". */
+   engine's own exposure read keeps. The priorities, Joint by Joint and Constraints are no
+   longer on the profile tab, so what an older profile saved under them is not sent: the
+   JSON only carries what the coach can see and change. */
 function atpSnapshot(ath,ref,libMap,setup){
   const tp=atpRead(ath);
-  const en=(list,id)=>((list.find(x=>x.id===id)||{}).en)||null;
-  /* Every rated quality with its group and priority, High first — the order the
-     session is to be written in — and within one priority in the template's own order.
-     The three priority lists repeat the names alone, so the emphasis reads at a glance. */
-  const rank=x=>Math.max(0,ATP_PRIORITY.findIndex(p=>p.id===x.r.priority))+(x.r.priority?0:ATP_PRIORITY.length);
-  const rated=ATP_QUALITIES.filter(it=>tp.qualities[it.id]).map(it=>({it,r:tp.qualities[it.id]}));
-  const ordered=rated.map((x,i)=>({...x,i})).sort((a,b)=>(rank(a)-rank(b))||(a.i-b.i));
-  const byPri=id=>rated.filter(x=>x.r.priority===id).map(x=>x.it.en);
-  const unrated=ATP_QUALITIES.filter(it=>!tp.qualities[it.id]).map(it=>it.en);
   const end=fmt(addD(parseD(ref),-1));
   const ex=atpExposure(ath,end,{libMap});
   /* Every record is one name with its sets over the last 7 and 28 days — the two
@@ -61316,25 +61306,13 @@ function atpSnapshot(ath,ref,libMap,setup){
     (ATP_EQ_ID[v]?eqIds.has(ATP_EQ_ID[v]):(eqIds.has(EQ_CUSTOM+diExName(v))||eqNames.has(diExName(v))));
   const gapOf=f=>f.label==='Equipment'?(t=>inGym(t.label)):(()=>true);
   const cut=ATP_EXP_CUT;
-  /* Joint by Joint and Constraints are no longer on the profile tab, so what an older
-     profile saved under them is not sent either: the JSON only carries what the coach can
-     see and change. */
-  const filled=rated.length>0;
   /* With no S&C session on the calendar in 28 days every list below would only say
      "none" at length, so the block is cut to the count and the scope that explains it. */
   const anyEx=ex.sessions.d28>0;
-  return{filled,out:{
-    definition:'The athlete\'s training profile. athletic_profile is entered by the coach; '+
+  return{out:{
+    definition:'The athlete\'s training profile. '+
       'exercise_exposure is computed automatically from the training sessions on the calendar. The profile describes the athlete — it is not an exercise selection on its own.',
     last_updated:tp.updated,
-    athletic_profile:rated.length?{
-      description:`Priority of each physical quality — how much it is to be developed in this period: High (main development area, at most ${ATP_HIGH_MAX} qualities) > Medium (to be developed, after High) > Low (maintained, no development priority). `+
-        'not_rated lists the qualities the coach set no priority for: keep them at a maintenance dose, the same as Low.',
-      groups:ATP_GROUPS.map(g=>g.en),
-      priority:{high:byPri('high'),medium:byPri('medium'),low:byPri('low')},
-      ...(unrated.length?{not_rated:unrated}:{}),
-      qualities:ordered.map(({it,r})=>({quality:it.en,group:it.group,priority:en(ATP_PRIORITY,r.priority)})),
-    }:null,
     exercise_exposure:!anyEx?{
       scope:'Counts only the S&C exercises written on the athlete\'s calendar. Team practice and games are not in it — their load is in rpe; zero sessions here does not mean the athlete did not train.',
       window_end:end,
@@ -62246,23 +62224,17 @@ function diDifferentiators(ath,bundle,deficits,ref){
       `team practice the same day${whenEn?` (${whenEn})`:''} — the day's total fatigue counts both`);
   }
 
-  // 5. The development priorities the coach set for this period (High only).
-  const tq=atpRead(ath).qualities;
-  const high=ATP_QUALITIES.filter(it=>tq[it.id]&&tq[it.id].priority==='high').map(it=>it.en);
-  if(high.length)add('priority',`gelişim öncelikleri (Yüksek): ${high.map(atpT).join(', ')}`,
-    `development priorities (High): ${high.join(', ')}`);
-
-  // 6. Today's readiness, only where it is actually low enough to change anything.
+  // 5. Today's readiness, only where it is actually low enough to change anything.
   const rd=bundle.readiness||{};
   if(rd.score!=null&&rd.score<DI_RD_REDUCE)
     add('readiness',`hazır oluş ${rd.score}/5 (${rd.status||'—'})`,`readiness ${rd.score}/5 (${rd.status||'—'})`);
 
-  // 7. Acute load standing clearly outside its zone.
+  // 6. Acute load standing clearly outside its zone.
   const acwr=bundle.load&&bundle.load.acwr;
   if(acwr!=null&&(acwr>1.5||acwr<0.8))
     add('load',`ACWR ${acwr} — ${acwr>1.5?'yüksek':'düşük'}`,`ACWR ${acwr} — ${acwr>1.5?'high':'low'}`);
 
-  // 8. The structural tier and the screen that set it (weakest link, rule 28).
+  // 7. The structural tier and the screen that set it (weakest link, rule 28).
   const t=bundle.tier||{};
   if(t.yapisal!=null){
     const weak=(t.zayif_halka||[])[0]||null;
@@ -62273,11 +62245,11 @@ function diDifferentiators(ath,bundle,deficits,ref){
         `temporary tier downgrade — ${(t.gecici_dusus_gerekcesi||[])[0]||'multi-day trend'}`);
   }
 
-  // 9. The battery's own high-priority findings, as measured — the observation only.
+  // 8. The battery's own high-priority findings, as measured — the observation only.
   ((deficits&&deficits.findings)||[]).filter(f=>f.oncelik==='yüksek').slice(0,1)
     .forEach(f=>add('finding',`ölçüm: ${f.bolge} — ${f.bulgu}`,`measured: ${f.bolge} — ${f.bulgu}`));
 
-  // 10. A performance test that has moved against the athlete's OWN baseline.
+  // 9. A performance test that has moved against the athlete's OWN baseline.
   (bundle.test_baselines||[])
     .filter(x=>x.deviation_pct!=null&&x.deviation_pct<=-DI_DIFF_TEST_DEV)
     .sort((a,b)=>a.deviation_pct-b.deviation_pct).slice(0,1)
@@ -64002,7 +63974,7 @@ function diWriteGate(review){
 
    Sonuç kod + değer taşır ({code,…}); cümleye 606 çevirir. Sıra: seans uygun mu → güvenlik
    kapısı → geçmiş → boş paternler → yön → egzersiz → doz. */
-const SR_VERSION='sr1';
+const SR_VERSION='sr2';
 const SR_CFG={
   repeat:3,       // aynı hareket bu kadar kez yapılana dek ilk sırada kalır …
   window:28,      // … bu kadar günlük pencerede; takım dozu ve ertesi gün ağrısı da bu pencereden
@@ -64011,21 +63983,21 @@ const SR_CFG={
 };
 /* Paternlerin yönleri. `types` kütüphanenin türleridir (185); her tür tek bir yöndedir. */
 const SR_SLOTS=[
-  {id:'knee',k:'Knee Dominant',pri:'lower_body_strength',dirs:[
+  {id:'knee',k:'Knee Dominant',dirs:[
     {id:'bi',types:['Squat'],label:['Çift bacak','Bilateral']},
     {id:'uni',types:['Split Squat','Lunge','Step-up','Step-down'],label:['Tek bacak','Unilateral']}]},
-  {id:'hip',k:'Hip Dominant',pri:'lower_body_strength',dirs:[
+  {id:'hip',k:'Hip Dominant',dirs:[
     {id:'hinge',types:['Deadlift','RDL','Good Morning','Pull-through'],label:['Kalça menteşesi','Hinge']},
     {id:'bridge',types:['Hip Thrust','Glute Bridge'],label:['Kalça köprüsü','Bridge']}]},
-  {id:'push',k:'Upper Body Push',pri:'upper_body_strength',dirs:[
+  {id:'push',k:'Upper Body Push',dirs:[
     {id:'h',types:['Horizontal Push'],label:['Yatay','Horizontal']},
     {id:'v',types:['Vertical Push'],label:['Dikey','Vertical']}]},
-  {id:'pull',k:'Upper Body Pull',pri:'upper_body_strength',dirs:[
+  {id:'pull',k:'Upper Body Pull',dirs:[
     {id:'h',types:['Horizontal Pull'],label:['Yatay','Horizontal']},
     {id:'v',types:['Vertical Pull'],label:['Dikey','Vertical']}]},
   /* Core'un türleri kendi aralarında döner. Kaydı hiç olmayan tür sona kalır (`knownFirst`):
      koçun kullanmadığı bir türü "en uzun süredir yapılmayan" diye öne almak öneri değil gürültü. */
-  {id:'core',k:'Core',pri:'',knownFirst:true,
+  {id:'core',k:'Core',knownFirst:true,
     dirs:mvCat('Core').types.map(([t,tr,en])=>({id:t,types:[t],label:[tr,en]}))},
 ];
 const srSlotOf=k=>SR_SLOTS.find(s=>s.k===k)||null;
@@ -64201,7 +64173,8 @@ function srGate(ath,ref,bundle){
   return g;
 }
 
-/* ---- Atletik Profil: öncelik ve kısıtlar ---- */
+/* ---- Atletik Profil: kısıtlar. Eskiden kaydedilmiş gelişim öncelikleri okunmaz: ekrandan
+   kalktılar, koçun göremediği bir öncelik öneriyi yönlendirmesin. ---- */
 /* Kuvvet seansını ilgilendirmeyen kısıtlar; gerisi ya uygulanır ya da "siz bakın" diye listelenir. */
 const SR_CON_OTHER=['no_max_sprint','submax_sprint','limited_accel','no_jumping','no_high_impact_jump','limited_jumping',
   'low_impact_only','limit_high_impact','no_contact','limited_contact'];
@@ -64209,9 +64182,7 @@ const SR_CON_APPLIED=['no_overhead','no_barbell','no_machine','no_cable','no_hea
   'prefer_unilateral','prefer_dumbbell'];
 function srProfile(ath){
   const p=atpRead(ath),hard=new Set(p.constraints.hard.map(c=>c.id)),soft=new Set(p.constraints.soft.map(c=>c.id));
-  const high=id=>(p.qualities[id]||{}).priority==='high';
-  return{hard,uni:high('unilateral_strength')||soft.has('prefer_unilateral'),dumbbell:soft.has('prefer_dumbbell'),
-    slotHigh:s=>!!s.pri&&high(s.pri),
+  return{hard,uni:soft.has('prefer_unilateral'),dumbbell:soft.has('prefer_dumbbell'),
     manual:[...p.constraints.hard,...p.constraints.soft].filter(c=>!SR_CON_OTHER.includes(c.id)&&!SR_CON_APPLIED.includes(c.id))
       .map(c=>({code:'manual',con:c,text:String(c.note||c.value||'').trim()}))};
 }
@@ -64403,7 +64374,7 @@ function srWeekState(c,t){
 }
 
 /* ---- Yön -------------------------------------------------------------------------
-   Sıra: koç önceliği (tek taraflı) → haftalık açık oranı (hedefi olan yönler; hedefsiz yön açık
+   Sıra: koçun tek taraflı tercihi (kısıt) → haftalık açık oranı (hedefi olan yönler; hedefsiz yön açık
    sayılmaz; hedefli bir yönün setlerinde kayıt eksikse ölçüt atlanır) → son kuvvet seansında
    yapılmayan → en uzun süredir yapılmayan → sabit sıra. Belirleyen ölçüt `why` ile söylenir. */
 function srDirs(slot,cx){
@@ -64560,9 +64531,9 @@ function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,
     mates:()=>mateHist||(mateHist=(mates||[]).filter(a=>a&&a.id!==ath.id)
       .flatMap(a=>srHistory(a,srShift(date,-SR_CFG.window),srShift(date,-1),lib.list)))};
 
-  const slots=SR_SLOTS.map((slot,i)=>({slot,i,high:prof.slotHigh(slot)})).sort((a,b)=>(b.high-a.high)||a.i-b.i).map(({slot,high})=>{
+  const slots=SR_SLOTS.map(slot=>{
     const mine=rows.filter(r=>r.slot===slot.id),blank=mine.find(r=>!r.name),filled=mine.filter(r=>r.name);
-    const o={id:slot.id,k:slot.k,high,untyped:lib.untyped[slot.id]||0,skipped:[],review:[],picks:[]};
+    const o={id:slot.id,k:slot.k,untyped:lib.untyped[slot.id]||0,skipped:[],review:[],picks:[]};
     if(filled.length&&!blank)return{...o,state:'filled',names:filled.map(r=>r.name)};
     const D=srDirs(slot,cx);
     let order=D.open;
@@ -64622,7 +64593,7 @@ function srSay(w,slotId){
     case'no_history':return L('Geçmiş kaydı yok; sabit sıra','No history; fixed order');
     case'draft_dir':return L('Yönü tabloda siz seçtiniz','You picked the direction in the table');
     /* egzersiz */
-    case'pri_uni':return L('Tek taraflı kuvvet öncelikli','Unilateral strength is a priority');
+    case'pri_uni':return L('Tek taraflı çalışma tercihi kayıtlı','A preference for unilateral work is on record');
     case'continue':return L(`Bu yöndeki son hareket, 28 günde ${w.times} kez`,`The last exercise in this direction, ${w.times}× in 28 days`);
     case'known':return L(`Daha önce yaptı, en son ${day}`,`Done before, last ${day}`);
     case'new':return L('Sporcuda kaydı yok','No record for this athlete');

@@ -1545,6 +1545,9 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     const tpAth = athlete({ trainingProfile: { qualities: { acceleration: { priority: 'high' }, reactive_strength: { priority: 'high' } } },
       wellness: [wellness(TODAY, 4, { pain: { knee: 1 } })],
       days: { [TODAY]: { date: TODAY, sessions: [{ name: 'Takım Antrenmanı', kind: 'tp', time: '18:00', duration: 90, blocks: [] }] } } });
+    const dif = a => JSON.stringify(A.diDifferentiators(a, A.diBundle(a, md1Setup, TODAY, { libMap }), A.diDeficits(a, TODAY), TODAY));
+    check('eskiden kaydedilmiş gelişim öncelikleri programın gerekçelerine girmiyor',
+      dif(tpAth) === dif(Object.assign({}, tpAth, { trainingProfile: {} })) && !/öncelikleri|priorities/.test(dif(tpAth)), dif(tpAth));
     // Doğrulayıcı: düşük bütçeli günde pahalı iş ve yüksek RPE uyarılıyor ama engellemiyor.
     const vMd = A.validateProgram(A.diParseProgram(aiReply([ex({ ad: 'Nordic Hamstring Curl', hareket_paterni: 'Hinge', ekipman: 'bodyweight', yuk: 'bodyweight', rpe: '8' })])),
       Object.assign(ctxFor(tpAth), { bundle: A.diBundle(tpAth, md1Setup, TODAY, { libMap }) }));

@@ -1,9 +1,8 @@
 /* ═══ ATHLETIC PROFILE — the tab beside Profile ═══
    The athletic report, the sprint analysis, the FMS results (411), every test's latest
    result and the F-V summary. The Athletic Development Priorities and Exercise Exposure
-   were taken off the tab: priorities saved earlier stay on `ath.trainingProfile` and are
-   still read by atpRead(), and the exposure is still computed for the individualization
-   JSON (atpSnapshot, 570). */
+   were taken off the tab: priorities saved earlier stay on `ath.trainingProfile` but nothing
+   reads them into a programme. */
 /* ---- The latest test results, at the top of the tab ----
    Movement Quality, Jump & Reactivity and Speed & Agility, each test as one small box
    with its most recent result, the date it was taken and how it moved against the

@@ -20,7 +20,7 @@ function srSay(w,slotId){
     case'no_history':return L('Geçmiş kaydı yok; sabit sıra','No history; fixed order');
     case'draft_dir':return L('Yönü tabloda siz seçtiniz','You picked the direction in the table');
     /* egzersiz */
-    case'pri_uni':return L('Tek taraflı kuvvet öncelikli','Unilateral strength is a priority');
+    case'pri_uni':return L('Tek taraflı çalışma tercihi kayıtlı','A preference for unilateral work is on record');
     case'continue':return L(`Bu yöndeki son hareket, 28 günde ${w.times} kez`,`The last exercise in this direction, ${w.times}× in 28 days`);
     case'known':return L(`Daha önce yaptı, en son ${day}`,`Done before, last ${day}`);
     case'new':return L('Sporcuda kaydı yok','No record for this athlete');

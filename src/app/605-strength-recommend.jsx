@@ -12,7 +12,7 @@
 
    Sonuç kod + değer taşır ({code,…}); cümleye 606 çevirir. Sıra: seans uygun mu → güvenlik
    kapısı → geçmiş → boş paternler → yön → egzersiz → doz. */
-const SR_VERSION='sr1';
+const SR_VERSION='sr2';
 const SR_CFG={
   repeat:3,       // aynı hareket bu kadar kez yapılana dek ilk sırada kalır …
   window:28,      // … bu kadar günlük pencerede; takım dozu ve ertesi gün ağrısı da bu pencereden
@@ -21,21 +21,21 @@ const SR_CFG={
 };
 /* Paternlerin yönleri. `types` kütüphanenin türleridir (185); her tür tek bir yöndedir. */
 const SR_SLOTS=[
-  {id:'knee',k:'Knee Dominant',pri:'lower_body_strength',dirs:[
+  {id:'knee',k:'Knee Dominant',dirs:[
     {id:'bi',types:['Squat'],label:['Çift bacak','Bilateral']},
     {id:'uni',types:['Split Squat','Lunge','Step-up','Step-down'],label:['Tek bacak','Unilateral']}]},
-  {id:'hip',k:'Hip Dominant',pri:'lower_body_strength',dirs:[
+  {id:'hip',k:'Hip Dominant',dirs:[
     {id:'hinge',types:['Deadlift','RDL','Good Morning','Pull-through'],label:['Kalça menteşesi','Hinge']},
     {id:'bridge',types:['Hip Thrust','Glute Bridge'],label:['Kalça köprüsü','Bridge']}]},
-  {id:'push',k:'Upper Body Push',pri:'upper_body_strength',dirs:[
+  {id:'push',k:'Upper Body Push',dirs:[
     {id:'h',types:['Horizontal Push'],label:['Yatay','Horizontal']},
     {id:'v',types:['Vertical Push'],label:['Dikey','Vertical']}]},
-  {id:'pull',k:'Upper Body Pull',pri:'upper_body_strength',dirs:[
+  {id:'pull',k:'Upper Body Pull',dirs:[
     {id:'h',types:['Horizontal Pull'],label:['Yatay','Horizontal']},
     {id:'v',types:['Vertical Pull'],label:['Dikey','Vertical']}]},
   /* Core'un türleri kendi aralarında döner. Kaydı hiç olmayan tür sona kalır (`knownFirst`):
      koçun kullanmadığı bir türü "en uzun süredir yapılmayan" diye öne almak öneri değil gürültü. */
-  {id:'core',k:'Core',pri:'',knownFirst:true,
+  {id:'core',k:'Core',knownFirst:true,
     dirs:mvCat('Core').types.map(([t,tr,en])=>({id:t,types:[t],label:[tr,en]}))},
 ];
 const srSlotOf=k=>SR_SLOTS.find(s=>s.k===k)||null;
@@ -211,7 +211,8 @@ function srGate(ath,ref,bundle){
   return g;
 }
 
-/* ---- Atletik Profil: öncelik ve kısıtlar ---- */
+/* ---- Atletik Profil: kısıtlar. Eskiden kaydedilmiş gelişim öncelikleri okunmaz: ekrandan
+   kalktılar, koçun göremediği bir öncelik öneriyi yönlendirmesin. ---- */
 /* Kuvvet seansını ilgilendirmeyen kısıtlar; gerisi ya uygulanır ya da "siz bakın" diye listelenir. */
 const SR_CON_OTHER=['no_max_sprint','submax_sprint','limited_accel','no_jumping','no_high_impact_jump','limited_jumping',
   'low_impact_only','limit_high_impact','no_contact','limited_contact'];
@@ -219,9 +220,7 @@ const SR_CON_APPLIED=['no_overhead','no_barbell','no_machine','no_cable','no_hea
   'prefer_unilateral','prefer_dumbbell'];
 function srProfile(ath){
   const p=atpRead(ath),hard=new Set(p.constraints.hard.map(c=>c.id)),soft=new Set(p.constraints.soft.map(c=>c.id));
-  const high=id=>(p.qualities[id]||{}).priority==='high';
-  return{hard,uni:high('unilateral_strength')||soft.has('prefer_unilateral'),dumbbell:soft.has('prefer_dumbbell'),
-    slotHigh:s=>!!s.pri&&high(s.pri),
+  return{hard,uni:soft.has('prefer_unilateral'),dumbbell:soft.has('prefer_dumbbell'),
     manual:[...p.constraints.hard,...p.constraints.soft].filter(c=>!SR_CON_OTHER.includes(c.id)&&!SR_CON_APPLIED.includes(c.id))
       .map(c=>({code:'manual',con:c,text:String(c.note||c.value||'').trim()}))};
 }
@@ -413,7 +412,7 @@ function srWeekState(c,t){
 }
 
 /* ---- Yön -------------------------------------------------------------------------
-   Sıra: koç önceliği (tek taraflı) → haftalık açık oranı (hedefi olan yönler; hedefsiz yön açık
+   Sıra: koçun tek taraflı tercihi (kısıt) → haftalık açık oranı (hedefi olan yönler; hedefsiz yön açık
    sayılmaz; hedefli bir yönün setlerinde kayıt eksikse ölçüt atlanır) → son kuvvet seansında
    yapılmayan → en uzun süredir yapılmayan → sabit sıra. Belirleyen ölçüt `why` ile söylenir. */
 function srDirs(slot,cx){
@@ -570,9 +569,9 @@ function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,
     mates:()=>mateHist||(mateHist=(mates||[]).filter(a=>a&&a.id!==ath.id)
       .flatMap(a=>srHistory(a,srShift(date,-SR_CFG.window),srShift(date,-1),lib.list)))};
 
-  const slots=SR_SLOTS.map((slot,i)=>({slot,i,high:prof.slotHigh(slot)})).sort((a,b)=>(b.high-a.high)||a.i-b.i).map(({slot,high})=>{
+  const slots=SR_SLOTS.map(slot=>{
     const mine=rows.filter(r=>r.slot===slot.id),blank=mine.find(r=>!r.name),filled=mine.filter(r=>r.name);
-    const o={id:slot.id,k:slot.k,high,untyped:lib.untyped[slot.id]||0,skipped:[],review:[],picks:[]};
+    const o={id:slot.id,k:slot.k,untyped:lib.untyped[slot.id]||0,skipped:[],review:[],picks:[]};
     if(filled.length&&!blank)return{...o,state:'filled',names:filled.map(r=>r.name)};
     const D=srDirs(slot,cx);
     let order=D.open;

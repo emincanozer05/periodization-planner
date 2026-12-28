@@ -145,13 +145,14 @@ group('Güvenlik kapısı');
 group('Profil: öncelik ve kısıt');
 {
   const squatDue = { [D1]: ses([R('Rear Foot Split Squat', K, 'Split Squat')]) };
-  const pri = run(ath(squatDue, prof([], [], { unilateral_strength: 'high' })));
-  check('[9] tek taraflı öncelik: Split Squat önde', slot(pri, 'knee').picks[0].name === 'Rear Foot Split Squat' && slot(pri, 'knee').why.code === 'pri_uni', slot(pri, 'knee'));
-  const ban = run(ath(squatDue, prof(['no_unilateral_load'], [], { unilateral_strength: 'high' })));
+  const pri = run(ath(squatDue, prof([], ['prefer_unilateral'])));
+  check('[9] tek taraflı tercih: Split Squat önde', slot(pri, 'knee').picks[0].name === 'Rear Foot Split Squat' && slot(pri, 'knee').why.code === 'pri_uni', slot(pri, 'knee'));
+  const ban = run(ath(squatDue, prof(['no_unilateral_load'], ['prefer_unilateral'])));
   check('[9] tek taraflı yüklenme yasağı eklenince düşer', slot(ban, 'knee').dir === 'bi' && !names(slot(ban, 'knee')).includes('Rear Foot Split Squat'), slot(ban, 'knee'));
   check('taraf bilgisi olmayan kart yasak varken incelemeye ayrılır', slot(ban, 'hip').state === 'none' && slot(ban, 'hip').review.length > 0, slot(ban, 'hip'));
-  const up = run(ath(hLast, prof([], [], { upper_body_strength: 'high' })));
-  check('üst vücut önceliği itiş ve çekişi üste alır', up.slots.map(s => s.id).join() === 'push,pull,knee,hip,core', up.slots.map(s => s.id));
+  const old = { lower_body_strength: 'high', upper_body_strength: 'high', unilateral_strength: 'high' };
+  check('eskiden kaydedilmiş öncelikler öneriyi değiştirmez', [hLast, squatDue].every(h =>
+    JSON.stringify(run(ath(h, prof([], [], old)))) === JSON.stringify(run(ath(h, prof([], []))))));
   const tests = v => ({ tests: [{ id: 't', date: add(DAY, -20), cmj: v, rsi: v / 20 }] });
   check('[10] yalnız CMJ / RSI değişince sonuç aynı', JSON.stringify(run(ath(hLast, tests(28)))) === JSON.stringify(run(ath(hLast, tests(45)))));
   const bb = run(ath(hLast, prof(['no_barbell'])));

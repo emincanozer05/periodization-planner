@@ -5,8 +5,8 @@
 
    It DESCRIBES the athlete. Nothing in the app writes a session from it; it is handed to
    the individualization JSON beside the rest of the athlete's data, as ground for whoever
-   writes the session. The suggested exercises (605) read two things off it: the strength
-   priorities, to order what they show, and the constraints, to leave exercises out. The first two parts are the coach's,
+   writes the session. The suggested exercises (605) read the constraints off it, to leave
+   exercises out; the priorities are kept on the record but steer nothing. The first two parts are the coach's,
    stored under `ath.trainingProfile`; the third is read off the athlete's own calendar
    every time it is shown, so it cannot go stale.
 
@@ -828,20 +828,11 @@ function atpExposure(ath,end,opts){
 }
 /* The profile as the individualization JSON carries it. The day being programmed is
    not exposure yet, so the window ends the day before it — the same rule the daily
-   engine's own exposure read keeps. `filled` says whether the coach has written any of
-   the first three parts; an empty profile is named in missing_data rather than read
-   as "no priorities, no constraints". */
+   engine's own exposure read keeps. The priorities, Joint by Joint and Constraints are no
+   longer on the profile tab, so what an older profile saved under them is not sent: the
+   JSON only carries what the coach can see and change. */
 function atpSnapshot(ath,ref,libMap,setup){
   const tp=atpRead(ath);
-  const en=(list,id)=>((list.find(x=>x.id===id)||{}).en)||null;
-  /* Every rated quality with its group and priority, High first — the order the
-     session is to be written in — and within one priority in the template's own order.
-     The three priority lists repeat the names alone, so the emphasis reads at a glance. */
-  const rank=x=>Math.max(0,ATP_PRIORITY.findIndex(p=>p.id===x.r.priority))+(x.r.priority?0:ATP_PRIORITY.length);
-  const rated=ATP_QUALITIES.filter(it=>tp.qualities[it.id]).map(it=>({it,r:tp.qualities[it.id]}));
-  const ordered=rated.map((x,i)=>({...x,i})).sort((a,b)=>(rank(a)-rank(b))||(a.i-b.i));
-  const byPri=id=>rated.filter(x=>x.r.priority===id).map(x=>x.it.en);
-  const unrated=ATP_QUALITIES.filter(it=>!tp.qualities[it.id]).map(it=>it.en);
   const end=fmt(addD(parseD(ref),-1));
   const ex=atpExposure(ath,end,{libMap});
   /* Every record is one name with its sets over the last 7 and 28 days — the two
@@ -863,25 +854,13 @@ function atpSnapshot(ath,ref,libMap,setup){
     (ATP_EQ_ID[v]?eqIds.has(ATP_EQ_ID[v]):(eqIds.has(EQ_CUSTOM+diExName(v))||eqNames.has(diExName(v))));
   const gapOf=f=>f.label==='Equipment'?(t=>inGym(t.label)):(()=>true);
   const cut=ATP_EXP_CUT;
-  /* Joint by Joint and Constraints are no longer on the profile tab, so what an older
-     profile saved under them is not sent either: the JSON only carries what the coach can
-     see and change. */
-  const filled=rated.length>0;
   /* With no S&C session on the calendar in 28 days every list below would only say
      "none" at length, so the block is cut to the count and the scope that explains it. */
   const anyEx=ex.sessions.d28>0;
-  return{filled,out:{
-    definition:'The athlete\'s training profile. athletic_profile is entered by the coach; '+
+  return{out:{
+    definition:'The athlete\'s training profile. '+
       'exercise_exposure is computed automatically from the training sessions on the calendar. The profile describes the athlete — it is not an exercise selection on its own.',
     last_updated:tp.updated,
-    athletic_profile:rated.length?{
-      description:`Priority of each physical quality — how much it is to be developed in this period: High (main development area, at most ${ATP_HIGH_MAX} qualities) > Medium (to be developed, after High) > Low (maintained, no development priority). `+
-        'not_rated lists the qualities the coach set no priority for: keep them at a maintenance dose, the same as Low.',
-      groups:ATP_GROUPS.map(g=>g.en),
-      priority:{high:byPri('high'),medium:byPri('medium'),low:byPri('low')},
-      ...(unrated.length?{not_rated:unrated}:{}),
-      qualities:ordered.map(({it,r})=>({quality:it.en,group:it.group,priority:en(ATP_PRIORITY,r.priority)})),
-    }:null,
     exercise_exposure:!anyEx?{
       scope:'Counts only the S&C exercises written on the athlete\'s calendar. Team practice and games are not in it — their load is in rpe; zero sessions here does not mean the athlete did not train.',
       window_end:end,
