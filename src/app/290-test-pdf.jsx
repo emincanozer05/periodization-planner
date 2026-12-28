@@ -524,13 +524,7 @@ function generateTestPDF(test,ath,setup,customTests,athletes){
     let has=false;try{has=TI_HAS[id](test);}catch(e){}
     if(!has)return{empty:true,name:it.en};
     const pp=(fmsF.photos||{})[mid]||{};
-    const cms=fmsCommentsOf(mid);
-    const probs=cms.flatMap(k=>fmsProblemLabels(fmsF,k));
-    const notes=cms.map(k=>String((fmsF.comments||{})[k]||'').trim()).filter(Boolean);
-    if(it.clear&&it.cleared==='pos')probs.push(`${it.clearEn}: ${L('Pozitif (ağrı)','Positive (pain)')}`);
-    if(mid==='inlineLunge'){const m=fmsF.ankleMob||{};const g=x=>({r:L('Kırmızı','Red'),y:L('Sarı','Yellow'),g:L('Yeşil','Green')})[x];
-      if(m.right||m.left)probs.push(`${L('Ayak bileği mobilitesi','Ankle mobility')}: ${L('Sağ','Right')} ${g(m.right)||'—'} / ${L('Sol','Left')} ${g(m.left)||'—'}`);}
-    notes.forEach(n=>probs.push(n));
+    const probs=fmsFindings(fmsF,it);
     const own=FMS_PHOTO_MOVES.includes(mid)&&(hasMedia(pp.front)||hasMedia(pp.side));
     const img=own?`<div class="tc-im ph">${[['front',L('Önden','Front')],['side',L('Yandan','Side')]].map(([k,l])=>
       `<figure>${hasMedia(pp[k])?`<img src="${psrc(pp[k])}" alt=""/>`:'<div class="shx">—</div>'}<figcaption>${l}</figcaption></figure>`).join('')}</div>`:stockImg(id);

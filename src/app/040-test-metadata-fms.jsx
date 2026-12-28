@@ -222,6 +222,15 @@ const fmsProblemLabels=(f,id)=>{
   const sel=((f||{}).problems||{})[id];
   return(FMS_PROBLEMS[id]||[]).filter(o=>Array.isArray(sel)&&sel.includes(o[0])).map(o=>L(o[1],o[2]));
 };
+/* Everything found on one movement (`it` from fmsCalc), as lines of text: the ticked problems,
+   a painful clearing test, the ankle mobility call and the typed comments. */
+const fmsFindings=(f,it)=>{
+  const o=f||{},cms=fmsCommentsOf(it.id),out=cms.flatMap(k=>fmsProblemLabels(o,k));
+  if(it.clear&&it.cleared==='pos')out.push(`${it.clearEn}: ${L('Pozitif (ağrı)','Positive (pain)')}`);
+  if(it.id==='inlineLunge'){const m=o.ankleMob||{};const g=x=>({r:L('Kırmızı','Red'),y:L('Sarı','Yellow'),g:L('Yeşil','Green')})[x];
+    if(m.right||m.left)out.push(`${L('Ayak bileği mobilitesi','Ankle mobility')}: ${L('Sağ','Right')} ${g(m.right)||'—'} / ${L('Sol','Left')} ${g(m.left)||'—'}`);}
+  return[...out,...cms.map(k=>String((o.comments||{})[k]||'').trim()).filter(Boolean)];
+};
 const FMS_HAS=t=>{const f=t&&t.fms;return fmsCalc(f).any||!!(f&&f.pdf);};
 
 /* The sheet's own layout — one entry per line of the official score sheet, top to

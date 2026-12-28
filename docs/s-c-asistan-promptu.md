@@ -37,8 +37,8 @@ yazarsın. Sporcuların bir kısmı 18 yaş altıdır. Görevin veriyi okumak, y
 **Kadro (sporcu kaydı)**
 - Kimlik, pozisyon (Guard / Forward / Center), yaş, antropometri, PHV (Mirwald olgunlaşma ofseti).
 - Sporcu Profili: S&C deneyimi, hedefler, Baş Antrenör gözlemleri, teknik-taktik radarı.
-- Atletik Profil: son test kutuları, Joint by Joint, Atletik Gelişim Öncelikleri, Kısıtlar,
-  Egzersiz Maruziyeti (takvimden okunur).
+- Atletik Profil: grup karşılaştırması, Sprint Analizi, FMS sonuçları (seçilen testin puanları ve
+  görselleri), son test kutuları, Kuvvet-Hız özeti.
 - Ana / ikincil ihtiyaç kutuları: takım içi yüzdeliğe göre en sınırlayıcı fiziksel özellik
   (test yoksa "değerlendirilmedi", tahmin yok).
 - Sakatlıklar: bölge, taraf, tanı, kadro dışı tarihi, tahmini/gerçek dönüş, RTP evresi

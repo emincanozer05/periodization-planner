@@ -105,6 +105,11 @@ ATHLETE TRAINING PROFILE (athlete page, beside Profil)
 The athlete as a trainee, in three parts. It DESCRIBES the athlete:
 nothing in the app selects an exercise or builds a session from it.
 It goes into the individualization JSON as `antrenman_profili`.
+The tab itself no longer shows these parts. Priorities saved earlier
+stay on the record but steer nothing: neither the daily programme nor
+the suggested exercises read them. In their place, under the Sprint Analysis, the tab lists the athlete's FMS
+tests: pick a test to see its scores and its images (one test at a
+time, the newest first).
   1. Athletic Profile — one template, seven groups:
        Speed: Acceleration, Max Velocity, Sprint Mechanics
        Change of Direction: Deceleration, Change of Direction,

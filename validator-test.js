@@ -100,7 +100,7 @@ function loadApp() {
     'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMult', 'liftExStats', 'liftKgRange', 'liftBestMap', 'wrLifted', 'wrLiftDetail', 'liftMultFor', 'liftEditEntry', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
     'guardSessions', 'restoreSessionsFrom', 'sesCount', 'liftLocalMedia', 'swapStrings', 'indivSig', 'indivSigRaw', 'indivSigCompact', 'indivHandEdited', 'syncSessionsToAthletes', 'moveSessionCopies', 'moveIndivStore', 'moveOwnSession', 'agCommitAll',  'hasPendingMedia', 'syncSizeReport', 'fmsReadPdf',
     'MV_CATS', 'mvGuessType', 'mvGuessDir', 'mvNormType', 'mvNormDir', 'mvMigrateLibCard', 'mvLibCat', 'aggSessions', 'ldPeriod', 'exTagsFromLib', 'EX_TYPES', 'SUB_TYPES', 'EX_EXTRA_FILTERS', 'ptLibFiling', 'ptAlignToLib', 'setExerciseTags', 'registerLibTags', 'getLibItems', 'tdItems', 'TEST_CATALOG', 'CMP_METRICS', 'CMP_METRIC_TEST',
-    'tryoutTestRecord', 'tryoutPicked', 'tryoutHas', 'tryoutReadout', 'tryoutValText', 'tryoutTestCatalog', 'tryoutTestDef', 'testTook', 'tryoutFmsObj', 'fmsCalc'];
+    'tryoutTestRecord', 'tryoutPicked', 'tryoutHas', 'tryoutReadout', 'tryoutValText', 'tryoutTestCatalog', 'tryoutTestDef', 'testTook', 'tryoutFmsObj', 'fmsCalc', 'fmsRecords'];
   /* Arayüz dilini sınama süresince Türkçeye çevirmek için: JSON'un arayüz dilinden
      bağımsız İngilizce olduğunu ancak Türkçe açıkken bakarak görebiliriz. */
   const tail = '\n;' + expose.map(n => `try{bag.${n}=${n};}catch(e){}`).join('') +
@@ -1545,6 +1545,9 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     const tpAth = athlete({ trainingProfile: { qualities: { acceleration: { priority: 'high' }, reactive_strength: { priority: 'high' } } },
       wellness: [wellness(TODAY, 4, { pain: { knee: 1 } })],
       days: { [TODAY]: { date: TODAY, sessions: [{ name: 'Takım Antrenmanı', kind: 'tp', time: '18:00', duration: 90, blocks: [] }] } } });
+    const dif = a => JSON.stringify(A.diDifferentiators(a, A.diBundle(a, md1Setup, TODAY, { libMap }), A.diDeficits(a, TODAY), TODAY));
+    check('eskiden kaydedilmiş gelişim öncelikleri programın gerekçelerine girmiyor',
+      dif(tpAth) === dif(Object.assign({}, tpAth, { trainingProfile: {} })) && !/öncelikleri|priorities/.test(dif(tpAth)), dif(tpAth));
     // Doğrulayıcı: düşük bütçeli günde pahalı iş ve yüksek RPE uyarılıyor ama engellemiyor.
     const vMd = A.validateProgram(A.diParseProgram(aiReply([ex({ ad: 'Nordic Hamstring Curl', hareket_paterni: 'Hinge', ekipman: 'bodyweight', yuk: 'bodyweight', rpe: '8' })])),
       Object.assign(ctxFor(tpAth), { bundle: A.diBundle(tpAth, md1Setup, TODAY, { libMap }) }));
@@ -1579,6 +1582,16 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     check('Atletik Profil: son test kutuları yalnızca alınan testler, en son değer ve fark',
       cmj && cmj.v === 43 && Math.abs(cmj.delta - 1.8) < 1e-9 && cmj.good === true && adf && adf.v[0] === 40 && adf.gap === 4 &&
       spr && spr.v === 3.14 && !lt.some(b => b.id === 'tTest'), JSON.stringify(lt.map(b => [b.id, b.v, b.delta])));
+    // FMS sonuçları: her kayıt kendi görselleriyle, yeniden eskiye; FMS'i olmayan kayıt ve kayıttan çıkarılan hareket yok.
+    const img = n => `https://x/${n}.jpg`;
+    const fr = A.fmsRecords({ tests: [
+      { id: 'eski', date: back(90), battery: ['fms'], fms: { deepSquat: '1', pdf: { pages: [img('p1'), img('p2')] } } },
+      { id: 'yok', date: back(50), cmj: '40' },
+      { id: 'yeni', date: back(5), battery: ['fms_deepSquat', 'fms_hurdleStep'], fms: { deepSquat: '2', hurdleStep: { right: '3', left: '2' }, trunkPushup: '3',
+        photos: { deepSquat: { front: img('f'), side: 'local:kayip' } } } }] });
+    check('FMS sonuçları: kayıtlar yeniden eskiye, görseller kendi testinde kalıyor, çıkarılan hareket toplama girmiyor',
+      fr.map(r => r.id).join() === 'yeni,eski' && fr[0].total === 4 && fr[0].n === 2 && fr[0].shots.map(s => s.src).join() === img('f') && fr[0].lost === 1 &&
+      fr[1].total === 1 && fr[1].shots.map(s => s.src).join() === [img('p1'), img('p2')].join(), JSON.stringify(fr.map(r => [r.id, r.total, r.n, r.shots.length, r.lost])));
     const rd = A.scRead(A.SC_TECH, { handling: { s: 4 }, shooting: { s: 2 }, passing: { s: 3 }, defOn: { s: '' } });
     check('Teknik-Taktik: ortalama, güçlü yönler (3–4) ve gelişim alanları (1–2)',
       rd.avg === 3 && rd.strong.map(r => r.it.k).join() === 'handling,passing' && rd.develop.map(r => r.it.k).join() === 'shooting');

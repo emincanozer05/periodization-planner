@@ -436,23 +436,17 @@ function diDifferentiators(ath,bundle,deficits,ref){
       `team practice the same day${whenEn?` (${whenEn})`:''} — the day's total fatigue counts both`);
   }
 
-  // 5. The development priorities the coach set for this period (High only).
-  const tq=atpRead(ath).qualities;
-  const high=ATP_QUALITIES.filter(it=>tq[it.id]&&tq[it.id].priority==='high').map(it=>it.en);
-  if(high.length)add('priority',`gelişim öncelikleri (Yüksek): ${high.map(atpT).join(', ')}`,
-    `development priorities (High): ${high.join(', ')}`);
-
-  // 6. Today's readiness, only where it is actually low enough to change anything.
+  // 5. Today's readiness, only where it is actually low enough to change anything.
   const rd=bundle.readiness||{};
   if(rd.score!=null&&rd.score<DI_RD_REDUCE)
     add('readiness',`hazır oluş ${rd.score}/5 (${rd.status||'—'})`,`readiness ${rd.score}/5 (${rd.status||'—'})`);
 
-  // 7. Acute load standing clearly outside its zone.
+  // 6. Acute load standing clearly outside its zone.
   const acwr=bundle.load&&bundle.load.acwr;
   if(acwr!=null&&(acwr>1.5||acwr<0.8))
     add('load',`ACWR ${acwr} — ${acwr>1.5?'yüksek':'düşük'}`,`ACWR ${acwr} — ${acwr>1.5?'high':'low'}`);
 
-  // 8. The structural tier and the screen that set it (weakest link, rule 28).
+  // 7. The structural tier and the screen that set it (weakest link, rule 28).
   const t=bundle.tier||{};
   if(t.yapisal!=null){
     const weak=(t.zayif_halka||[])[0]||null;
@@ -463,11 +457,11 @@ function diDifferentiators(ath,bundle,deficits,ref){
         `temporary tier downgrade — ${(t.gecici_dusus_gerekcesi||[])[0]||'multi-day trend'}`);
   }
 
-  // 9. The battery's own high-priority findings, as measured — the observation only.
+  // 8. The battery's own high-priority findings, as measured — the observation only.
   ((deficits&&deficits.findings)||[]).filter(f=>f.oncelik==='yüksek').slice(0,1)
     .forEach(f=>add('finding',`ölçüm: ${f.bolge} — ${f.bulgu}`,`measured: ${f.bolge} — ${f.bulgu}`));
 
-  // 10. A performance test that has moved against the athlete's OWN baseline.
+  // 9. A performance test that has moved against the athlete's OWN baseline.
   (bundle.test_baselines||[])
     .filter(x=>x.deviation_pct!=null&&x.deviation_pct<=-DI_DIFF_TEST_DEV)
     .sort((a,b)=>a.deviation_pct-b.deviation_pct).slice(0,1)

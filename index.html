@@ -14290,6 +14290,46 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .sprint-panel .sp-file:is(:hover,:focus-within){outline:1px solid var(--tile-lime)}
 :is(:root,:root[data-theme]) .sprint-panel .sp-file input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 :is(:root,:root[data-theme]) .sprint-panel :is(input,select,textarea){border-radius:0!important}
+
+/* ═════════════ ATLETİK PROFİL — FMS sonuçları (`fmr`, 411) ═════════════
+   Üstte test seçici (seçili test limon), altında yalnız o testin hareket satırları ve görselleri. */
+.fmr{container:fmr / inline-size;min-width:0;background:var(--tile-bg);padding:clamp(10px,2vw,22px);font-size:13px;line-height:1.5;
+  --fmr-good:#47d8a5;--fmr-mid:#ffc438;--fmr-low:#ff796d}
+[data-theme=light] .fmr{--fmr-good:#007552;--fmr-mid:#8e6000;--fmr-low:#bd392c}
+.fmr-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
+:is(:root,:root[data-theme]) .fmr-top h3{margin:0;font-size:19px}
+.fmr-top small,.fmr-none{color:var(--tile-lbl);font-size:12px}
+.fmr-none{margin:10px 0 0}
+.fmr-pick{display:flex;flex-wrap:wrap;gap:var(--tile-gap);margin-bottom:12px}
+:is(:root,:root[data-theme]) .fmr-pick button{display:grid;gap:2px;margin:0;padding:9px 14px;border:0;border-radius:0;background:var(--tile-bg-h);
+  color:var(--text);font:inherit;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
+.fmr-pick button span{font-size:12px;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .fmr-pick button[aria-pressed=true]{background:var(--tile-lime);color:#111}
+.fmr-pick button[aria-pressed=true] span{color:inherit}
+:is(:root,:root[data-theme]) :is(.fmr-pick,.fmr-shots) button:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+.fmr-rows{display:grid;gap:var(--tile-gap)}
+.fmr-row{display:grid;grid-template-columns:minmax(0,1.2fr) 52px minmax(0,1fr) minmax(0,2fr);gap:4px 12px;align-items:center;padding:9px 12px;background:var(--tile-bg-h)}
+.fmr-row .n{font-weight:600}
+.fmr-row .v{font-size:15px;font-weight:750;white-space:nowrap}
+.fmr-row .v small{font-size:11px;font-weight:500;color:var(--tile-lbl)}
+.fmr-row .v.good{color:var(--fmr-good)}.fmr-row .v.mid{color:var(--fmr-mid)}.fmr-row .v.low{color:var(--fmr-low)}
+.fmr-row .s{font-size:12px;color:var(--text2)}
+.fmr-row .s em{margin-left:8px;font-style:normal;color:var(--fmr-mid)}
+.fmr-row .f{font-size:12px;color:var(--text2);overflow-wrap:anywhere}
+.fmr-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:var(--tile-gap);margin-top:12px}
+.fmr-shots figure{margin:0;min-width:0;background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .fmr-shots button{display:grid;place-items:center;width:100%;height:300px;margin:0;padding:0;border:0;border-radius:0;
+  background:none;color:var(--tile-lbl);font:inherit;cursor:zoom-in}
+.fmr-shots img{display:block;width:100%;height:300px;object-fit:contain}
+.fmr-shots figcaption{padding:7px 12px 9px;font-size:12px;color:var(--text2)}
+:is(:root,:root[data-theme]) .fmr-lb :is(.mk-lb-img,.mk-lb-frame,.mk-lb-close){border-radius:0}
+@container fmr (max-width:640px){
+  .fmr-row{grid-template-columns:minmax(0,1fr) auto}
+  .fmr-row :is(.s,.f){grid-column:1/-1}
+  .fmr-row :is(.s,.f):empty{display:none}
+  .fmr-shots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(:root,:root[data-theme]) .fmr-shots button,.fmr-shots img{height:220px}
+}
 .sprint-panel {
   font-size: 13px;
   line-height: 1.5;
@@ -15924,6 +15964,15 @@ const FMS_PROBLEMS={
 const fmsProblemLabels=(f,id)=>{
   const sel=((f||{}).problems||{})[id];
   return(FMS_PROBLEMS[id]||[]).filter(o=>Array.isArray(sel)&&sel.includes(o[0])).map(o=>L(o[1],o[2]));
+};
+/* Everything found on one movement (`it` from fmsCalc), as lines of text: the ticked problems,
+   a painful clearing test, the ankle mobility call and the typed comments. */
+const fmsFindings=(f,it)=>{
+  const o=f||{},cms=fmsCommentsOf(it.id),out=cms.flatMap(k=>fmsProblemLabels(o,k));
+  if(it.clear&&it.cleared==='pos')out.push(`${it.clearEn}: ${L('Pozitif (ağrı)','Positive (pain)')}`);
+  if(it.id==='inlineLunge'){const m=o.ankleMob||{};const g=x=>({r:L('Kırmızı','Red'),y:L('Sarı','Yellow'),g:L('Yeşil','Green')})[x];
+    if(m.right||m.left)out.push(`${L('Ayak bileği mobilitesi','Ankle mobility')}: ${L('Sağ','Right')} ${g(m.right)||'—'} / ${L('Sol','Left')} ${g(m.left)||'—'}`);}
+  return[...out,...cms.map(k=>String((o.comments||{})[k]||'').trim()).filter(Boolean)];
 };
 const FMS_HAS=t=>{const f=t&&t.fms;return fmsCalc(f).any||!!(f&&f.pdf);};
 
@@ -32522,13 +32571,7 @@ function generateTestPDF(test,ath,setup,customTests,athletes){
     let has=false;try{has=TI_HAS[id](test);}catch(e){}
     if(!has)return{empty:true,name:it.en};
     const pp=(fmsF.photos||{})[mid]||{};
-    const cms=fmsCommentsOf(mid);
-    const probs=cms.flatMap(k=>fmsProblemLabels(fmsF,k));
-    const notes=cms.map(k=>String((fmsF.comments||{})[k]||'').trim()).filter(Boolean);
-    if(it.clear&&it.cleared==='pos')probs.push(`${it.clearEn}: ${L('Pozitif (ağrı)','Positive (pain)')}`);
-    if(mid==='inlineLunge'){const m=fmsF.ankleMob||{};const g=x=>({r:L('Kırmızı','Red'),y:L('Sarı','Yellow'),g:L('Yeşil','Green')})[x];
-      if(m.right||m.left)probs.push(`${L('Ayak bileği mobilitesi','Ankle mobility')}: ${L('Sağ','Right')} ${g(m.right)||'—'} / ${L('Sol','Left')} ${g(m.left)||'—'}`);}
-    notes.forEach(n=>probs.push(n));
+    const probs=fmsFindings(fmsF,it);
     const own=FMS_PHOTO_MOVES.includes(mid)&&(hasMedia(pp.front)||hasMedia(pp.side));
     const img=own?`<div class="tc-im ph">${[['front',L('Önden','Front')],['side',L('Yandan','Side')]].map(([k,l])=>
       `<figure>${hasMedia(pp[k])?`<img src="${psrc(pp[k])}" alt=""/>`:'<div class="shx">—</div>'}<figcaption>${l}</figcaption></figure>`).join('')}</div>`:stockImg(id);
@@ -44756,237 +44799,11 @@ function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
     </section>
   );
 }
-/* ═══ ATHLETE PROFILE (Athlete Training Profile) — the tab beside Profile ═══
-   The latest tests, the F-V summary and two sections on the same cards the scouting sheet
-   uses: the Athletic Development Priorities, the coach's, written straight onto
-   `ath.trainingProfile`; and Exercise Exposure, drawn from the calendar and never edited,
-   only read. (Joint by Joint and Constraints were taken off the tab; a profile saved with
-   them keeps them on the record, unread.) Nothing here selects an exercise
-   or builds a session — the profile reaches programming through the individualization
-   JSON (atpSnapshot), as context.
-
-   Every term is stored in English and drawn through atpT(), so the tab reads in the app
-   language while the JSON keeps one vocabulary. Much of it is set in capitals by CSS,
-   and <html lang> follows the app language — so a Turkish label gets its dotted
-   capitals ("İVMELENME") and an English one stays "TRAINING". */
-const atpBars=n=><i className={`atp-bars b${n}`} aria-hidden="true"><s/><s/><s/></i>;
-function AtpSecHead({n,title,desc,children}){
-  return(<div className="sc-sec-h">
-    <div className="sc-sec-n">{n}</div>
-    <div className="sc-sec-tx"><div className="sc-sec-t">{title}</div><div className="sc-sec-d">{desc}</div></div>
-    {children&&<div className="atp-hcnt">{children}</div>}
-  </div>);
-}
-function AtpGrpHead({title,n,of}){
-  return(<div className="atp-grp-h">
-    <div className="atp-grp-t">{title}</div>
-    <span className="atp-grp-c"><b>{n}</b>/{of}</span>
-  </div>);
-}
-/* A quality's name in the app language. In Turkish the English term it is stored and
-   sent as is kept on hover — it is the word the JSON carries. */
-const AtpName=({en})=><span className="atp-it-l" title={REPORT_LANG==='tr'?en:undefined}>{atpT(en)}</span>;
-/* The seven groups in two columns of near-equal height: Speed, Change of Direction,
-   Plyometric / Reactive and Power (10 qualities under four headers) beside Strength,
-   Movement Quality and Conditioning (9 under three). The last card of each column
-   takes up the few pixels between them; on a narrow screen the columns fold into one
-   list in the template's own order. */
-const ATP_COLS=[['speed','cod','plyo','power'],['strength','movement','conditioning']];
-function AtpProfile({q,onSet,onClear}){
-  const rated=ATP_QUALITIES.filter(it=>q[it.id]);
-  const byPri=id=>rated.filter(it=>q[it.id].priority===id);
-  /* High is capped (ATP_HIGH_MAX): once it is full, High is offered on no other
-     quality until one is taken off. A profile saved over the cap before it existed is
-     drawn as it is and says so; it cannot take another. */
-  const nHigh=byPri('high').length,highFull=nHigh>=ATP_HIGH_MAX;
-  const highTip=L(`Yüksek öncelik en fazla ${ATP_HIGH_MAX} kalitede olabilir — önce birini kaldır.`,
-    `High can be set on at most ${ATP_HIGH_MAX} qualities — take one off first.`);
-  const chip=it=>(
-    <span key={it.id} className="atp-chip"
-      title={`${atpT(it.group)}${REPORT_LANG==='tr'?` · ${it.en}`:''}`}>
-      <i className="atp-chip-dot"/>{atpT(it.en)}
-      <button onClick={()=>onSet(it.id,'priority',q[it.id].priority)} title={L('Önceliği kaldır','Clear priority')}
-        aria-label={L(`${atpT(it.en)} önceliğini kaldır`,`Clear ${it.en} priority`)}>✕</button></span>);
-  const group=g=>{const n=g.items.filter(it=>q[it.id]).length;return(
-    <div key={g.id} className="atp-grp" style={{order:ATP_GROUPS.indexOf(g)}}>
-      <AtpGrpHead title={atpT(g.en)} n={n} of={g.items.length}/>
-      <div className="atp-its">{g.items.map(it=>{const r=q[it.id]||{};return(
-        <div key={it.id} className={`atp-it mv${r.priority?` set pr-${r.priority}`:''}`}>
-          <span className="atp-it-n"><AtpName en={it.en}/></span>
-          <div className="atp-seg" role="group" aria-label={`${atpT(it.en)} — ${atpT('Priority')}`}>{ATP_PRIORITY.map(p=>{
-            const shut=p.id==='high'&&highFull&&r.priority!=='high';
-            return(<button key={p.id} className={`pr-${p.id}${r.priority===p.id?' on':''}`} aria-pressed={r.priority===p.id} aria-label={atpT(p.en)}
-              disabled={shut} title={shut?highTip:`${atpT('Priority')}: ${atpT(p.en)} — ${L(p.dTr,p.dEn)}`}
-              onClick={()=>onSet(it.id,'priority',p.id)}>{atpBars(p.bars)}{atpAb(p)}</button>);})}</div>
-        </div>);})}</div>
-    </div>);};
-  return(<div className="sc-sec" id="atp-s1">
-    <AtpSecHead n={1} title={atpT('Athletic Development Priorities')}
-      desc={L(`Her fiziksel kalite için bu dönemde ne kadar geliştirileceği. Test sonuçları, antrenman geçmişi ve antrenör değerlendirmesiyle belirlenir. Yüksek öncelik en fazla ${ATP_HIGH_MAX} kalitede olabilir; öncelik verilmeyen kalite korunur.`,
-        `How much this period develops every physical quality. Set from test results, training history and the coach’s judgement. High can be set on at most ${ATP_HIGH_MAX} qualities; a quality left unrated is maintained.`)}>
-      {ATP_PRIORITY.map(p=><span key={p.id} className={`atp-hc pr-${p.id}`}><i/>{atpT(p.en)}<b>{byPri(p.id).length}{p.id==='high'?`/${ATP_HIGH_MAX}`:''}</b></span>)}
-    </AtpSecHead>
-    <div className="sc-sec-b">
-      <div className="atp-key">
-        <div className="atp-key-g"><span className="atp-key-k">{atpT('Priority')}</span>
-          {ATP_PRIORITY.map(p=><span key={p.id} className="atp-key-i"><span className={`atp-tag pr-${p.id}`}>{atpBars(p.bars)}{atpT(p.en)}</span>{L(p.dTr,p.dEn)}</span>)}</div>
-        <button className="atp-clear" disabled={!rated.length} onClick={onClear}
-          title={L('Seçili tüm öncelikleri kaldır','Remove every selected priority')}>{L('Temizle','Clear')}</button>
-      </div>
-      <div className="atp-lanes">{ATP_PRIORITY.map(p=>{const its=byPri(p.id);return(
-        <div key={p.id} className={`atp-lane pr-${p.id}`}>
-          <div className="atp-lane-h"><span className="atp-lane-t">{atpBars(p.bars)}{atpT(p.en)}</span>
-            <span className="atp-lane-n" title={p.id==='high'?highTip:undefined}>{its.length}{p.id==='high'&&<small>/{ATP_HIGH_MAX}</small>}</span></div>
-          {p.id==='high'&&nHigh>ATP_HIGH_MAX&&<div className="atp-lane-warn">{L(`En fazla ${ATP_HIGH_MAX} Yüksek öncelik kabul edilir — ${nHigh-ATP_HIGH_MAX} tanesini Orta'ya indir.`,
-            `At most ${ATP_HIGH_MAX} High priorities are accepted — move ${nHigh-ATP_HIGH_MAX} down to Medium.`)}</div>}
-          <div className="atp-chips">{its.length?its.map(chip)
-            :<span className="atp-empty">{L('Henüz yok — aşağıdan seç.','Nothing yet — pick from below.')}</span>}</div>
-        </div>);})}</div>
-      <div className="atp-gwrap"><div className="atp-mgrid">{ATP_COLS.map((col,ci)=>
-        <div key={ci} className="atp-mcol">{col.map(id=>group(ATP_GROUPS.find(g=>g.id===id)))}</div>)}</div></div>
-    </div>
-  </div>);
-}
-/* The four ways a set is filed besides the exercise itself, one at a time on a tab. */
-const ATP_EXP_LAYERS=[
-  {id:'patterns',en:'Movement Pattern',      dTr:'Hareketin çalıştırdığı patern',dEn:'What the movement trains',fixed:true},
-  {id:'stimuli', en:'Athletic Stimulus',     dTr:'Verilen atletik talep',dEn:'The athletic demand delivered',fixed:true},
-  {id:'loading', en:'Loading Characteristic',dTr:'Vücudun nasıl yüklendiği',dEn:'How the body was loaded',fixed:true},
-  {id:'families',en:'Exercise Family',       dTr:'Birbiriyle ilişkili egzersiz grupları',dEn:'Groups of related exercises',fixed:false},
-];
-/* Exercise Exposure on screen. Above the two lists, the window's sets spread over the
-   pattern table's own categories (Kategori, 185) as one bar — a category is a filter: a click
-   keeps only its exercises in the list. Each count is read beside the same window just
-   before it (the 7 days before these 7 …), so a jump or a drop in volume shows at once. */
-const atpAgo=(d,end)=>{if(!d)return'—';const n=Math.round((parseD(end)-parseD(d))/864e5);
-  return n<=0?L('bugün','today'):n===1?L('dün','yesterday'):L(`${n} gün önce`,`${n} days ago`);};
-const atpCatCol=k=>(mvCat(k)||{}).color||'var(--dim)';
-const atpCatName=k=>k?mvCatLabel(k):L('Kategorisiz','No category');
-function AtpExposure({exp,prev,refDate,setRefDate}){
-  const[win,setWin]=useState('d7');
-  const[all,setAll]=useState(false);
-  const[lay,setLay]=useState('patterns');
-  const[cat,setCat]=useState(null);       // a Kategori picked on the bar: the exercise list keeps only it
-  const[q,setQ]=useState('');
-  const lv=id=>ATP_EXP_LEVELS.find(x=>x.id===id)||ATP_EXP_LEVELS[0];
-  const pill=id=><span className={`atp-lv x-${id}`} title={L(lv(id).dTr,lv(id).dEn)}>{atpAb(lv(id))}</span>;
-  const byWin=list=>list.filter(t=>t.sets[win]>0)
-    .sort((a,b)=>(b.sets[win]-a.sets[win])||String(b.lastUsed||'').localeCompare(String(a.lastUsed||'')));
-  const exAll=byWin(exp.exercises);
-  const cats=byWin(exp.categories||[]);
-  const catOn=cat!=null&&cats.some(c=>c.key===cat)?cat:null;
-  const ql=q.trim().toLocaleLowerCase('tr');
-  const exRows=exAll.filter(t=>(catOn==null||(t.mvCat||'')===catOn)&&(!ql||String(t.label).toLocaleLowerCase('tr').includes(ql)));
-  const shown=all?exRows:exRows.slice(0,10);
-  const W=ATP_EXP_WINDOWS.find(w=>w.id===win);
-  const sum=list=>list.reduce((n,t)=>n+(t.sets[win]||0),0);
-  const totalSets=sum(exAll);
-  /* The same window just before this one; the last session has none. */
-  const pv=win!=='last'&&prev&&prev[win]?prev[win]:null;
-  const pvSets=pv?pv.exercises.reduce((n,t)=>n+(t.sets[win]||0),0):null;
-  const pvSess=pv?pv.sessions[win]:null;
-  const pvEx=pv?pv.exercises.filter(t=>t.sets[win]>0).length:null;
-  const delta=(v,p)=>{if(p==null)return null;const d=v-p;
-    return<span className={`atp-xd ${d>0?'up':d<0?'dn':''}`} title={L('Bir önceki aynı uzunluktaki döneme göre','Against the window of the same length just before')}>
-      {d>0?'▲ +':d<0?'▼ ':'= '}{d===0?'':d}<small>{L(` önceki: ${p}`,` prev: ${p}`)}</small></span>;};
-  const bar=(t,max)=><span className={`atp-ly-bar x-${t.level[win]}`}><i style={{width:`${Math.max(6,Math.round(t.sets[win]/max*100))}%`}}/></span>;
-  const L0=ATP_EXP_LAYERS.find(x=>x.id===lay);
-  const lList=exp[lay]||[];
-  const lOn=byWin(lList),lMax=Math.max(1,...lOn.map(t=>t.sets[win]));
-  const lOff=L0.fixed?lList.filter(t=>!(t.sets[win]>0)):[];
-  const exMax=Math.max(1,...exAll.map(t=>t.sets[win]));
-  const stats=win==='last'
-    ?[{k:L('Seans','Session'),v:exp.last?fd(exp.last.date):'—',s:exp.last&&[exp.last.name,atpAgo(exp.last.date,exp.end)].filter(Boolean).join(' · ')},
-      {k:L('Egzersiz','Exercises'),v:exAll.length},{k:L('Toplam set','Total sets'),v:totalSets}]
-    :[{k:L('Aralık','Window'),v:`${fd(exp.from[win]).slice(0,5)} – ${fd(exp.end).slice(0,5)}`,s:L(`${W.days} gün`,`${W.days} days`)},
-      {k:L('Seans','Sessions'),v:exp.sessions[win],d:delta(exp.sessions[win],pvSess)},
-      {k:L('Egzersiz','Exercises'),v:exAll.length,d:delta(exAll.length,pvEx)},
-      {k:L('Toplam set','Total sets'),v:totalSets,d:delta(totalSets,pvSets),s:W.days>7?L(`haftada ≈ ${Math.round(totalSets*7/W.days)} set`,`≈ ${Math.round(totalSets*7/W.days)} sets / week`):null}];
-  const isToday=refDate===fmt(today);
-  return(<div className="sc-sec atp-xp" id="atp-s3">
-    <AtpSecHead n={2} title={atpT('Exercise Exposure')}
-      desc={L('Sporcunun takvimindeki antrenman kayıtlarından (takım seansları dahil) otomatik oluşur: seçilen aralıkta hangi kategoriye ve egzersize kaç set maruz kaldığı. Kategori, patern tablosundaki Kategori · Tür etiketinden okunur; düzey set sayısından.',
-        'Built automatically from the training records on the athlete’s calendar (team sessions included): how many sets of which category and exercise in the chosen window. The category is read from the pattern table’s Kategori · Tür tag; the level from the set count.')}>
-      <span className="atp-hc atp-auto">{L('Otomatik','Automatic')}</span>
-    </AtpSecHead>
-    <div className="sc-sec-b">
-      <div className="atp-xbar">
-        <div className="atp-wseg" role="tablist">{ATP_EXP_WINDOWS.map(w=>
-          <button key={w.id} role="tab" aria-selected={win===w.id} className={win===w.id?'on':''} onClick={()=>setWin(w.id)}>{atpT(w.en)}</button>)}</div>
-        <div className="atp-ref">
-          <span>{L('Referans günü','Reference day')}</span>
-          <button className="atp-ref-step" onClick={()=>setRefDate(fmt(addD(parseD(refDate),-7)))} title={L('Bir hafta geri','One week back')} aria-label={L('Bir hafta geri','One week back')}>‹</button>
-          <input type="date" value={refDate} onChange={e=>setRefDate(e.target.value)}/>
-          <button className="atp-ref-step" onClick={()=>setRefDate(fmt(addD(parseD(refDate),7)))} title={L('Bir hafta ileri','One week forward')} aria-label={L('Bir hafta ileri','One week forward')}>›</button>
-          {!isToday&&<button className="atp-ref-today" onClick={()=>setRefDate(fmt(today))}>{L('Bugün','Today')}</button>}
-        </div>
-      </div>
-      {!exp.last?<div className="atp-xempty">{L('Takvimde egzersiz kaydı yok. Egzersiz maruziyeti, sporcunun takvimine yazılan seanslardan — takım seansları dahil — kendiliğinden oluşur.',
-          'No exercise on the calendar yet. Exercise Exposure builds itself from the sessions on the athlete’s calendar, team sessions included.')}</div>
-      :<>
-        <div className="atp-xstats">{stats.map(x=>
-          <div key={x.k} className={`atp-xstat${String(x.v).length>12?' wide':''}`}><div className="k">{x.k}</div>
-            <div className="v">{x.v}</div>{x.d&&<div className="s">{x.d}</div>}{x.s&&<div className="s">{x.s}</div>}</div>)}
-        </div>
-        {cats.length>0&&<div className="atp-xcat">
-          <div className="atp-xcat-h"><b>{L('Kategori dağılımı','Spread by category')}</b>
-            <span>{catOn!=null?<button className="atp-xcat-clr" onClick={()=>setCat(null)}>{L('Filtreyi kaldır','Clear filter')} ✕</button>
-              :L('kategoriye tıkla → egzersiz listesi süzülür','click a category → filters the exercise list')}</span></div>
-          <div className="atp-xcat-bar" role="group" aria-label={L('Kategori dağılımı','Spread by category')}>{cats.map(c=>
-            <button key={c.key||'none'} className={catOn===c.key?'on':catOn!=null?'dim':''} style={{flexGrow:c.sets[win],background:atpCatCol(c.key)}}
-              onClick={()=>setCat(x=>x===c.key?null:c.key)} title={`${atpCatName(c.key)} · ${c.sets[win]} set · %${Math.round(c.sets[win]/Math.max(1,totalSets)*100)}`}
-              aria-pressed={catOn===c.key}/>)}</div>
-          <div className="atp-xcat-leg">{cats.map(c=>
-            <button key={c.key||'none'} className={catOn===c.key?'on':catOn!=null?'dim':''} onClick={()=>setCat(x=>x===c.key?null:c.key)} aria-pressed={catOn===c.key}>
-              <i style={{background:atpCatCol(c.key)}}/>{atpCatName(c.key)}<b>{c.sets[win]}</b><em>%{Math.round(c.sets[win]/Math.max(1,totalSets)*100)}</em></button>)}</div>
-        </div>}
-        <div className="atp-xleg-row" title={L('Düzey, seçilen aralıktaki set sayısından okunur (gün aralıkları haftalık ortalamayla).','The level is read from the set count in the window (day windows as a weekly average).')}>
-          <span className="k">{L('Maruziyet düzeyi','Exposure level')}</span>
-          {ATP_EXP_LEVELS.slice(1).map(l=><span key={l.id}><i className={`atp-sw x-${l.id}`}/>{atpT(l.en)}</span>)}
-        </div>
-        <div className="atp-xcols">
-          <div className="atp-grp">
-            <div className="atp-grp-h">
-              <div><div className="atp-grp-t">{atpT('Exercise')}{catOn!=null&&<span className="atp-xf"><i style={{background:atpCatCol(catOn)}}/>{atpCatName(catOn)}</span>}</div>
-                <div className="atp-grp-s">{atpT(W.en)}</div></div>
-              <input className="atp-xsearch" value={q} onChange={e=>setQ(e.target.value)} placeholder={L('Egzersiz ara…','Search exercise…')} aria-label={L('Egzersiz ara','Search exercise')}/>
-              <span className="atp-grp-c"><b>{exRows.length}</b></span>
-            </div>
-            {exRows.length===0?<div className="atp-ly-empty">{exAll.length?L('Bu süzgeçle egzersiz yok.','No exercise matches this filter.'):L('Bu aralıkta egzersiz kaydı yok.','No exercise in this window.')}</div>
-            :shown.map(t=>{const l=t.level[win];const k=t.mvCat||'';return(
-              <div key={t.key} className="atp-ex-r">
-                <div className="atp-ex-tx">
-                  <div className="atp-ex-n" title={t.label}><i className="atp-ex-dot" style={{background:atpCatCol(k)}}/>{t.label}</div>
-                  <div className="atp-ex-m">{k?<>{mvCatLabel(k)}{t.mvType?` · ${mvTermOr(k,t.mvType)}`:''}</>:atpT(t.family)}
-                    {' · '}<span title={fd(t.lastUsed)}>{atpAgo(t.lastUsed,exp.end)}</span>
-                    {' · '}<span title={L('Son 28 günde yer aldığı seans sayısı','Sessions it appeared in over the last 28 days')}>{t.freq28}× / {L('28 gün','28 d')}</span></div>
-                </div>
-                {bar(t,exMax)}
-                <span className="atp-ly-s">{t.sets[win]} set</span>
-                {pill(l)}
-              </div>);})}
-            {exRows.length>10&&<button className="atp-xt-more" onClick={()=>setAll(a=>!a)}>{all?L('Daralt','Collapse'):L(`Tümünü göster (${exRows.length})`,`Show all (${exRows.length})`)}</button>}
-          </div>
-          <div className="atp-grp">
-            <div className="atp-xtabs" role="tablist">{ATP_EXP_LAYERS.map(x=>
-              <button key={x.id} role="tab" aria-selected={lay===x.id} className={lay===x.id?'on':''} onClick={()=>setLay(x.id)}>{atpT(x.en)}</button>)}</div>
-            <div className="atp-xtab-d"><span>{L(L0.dTr,L0.dEn)}</span><span className="atp-grp-c"><b>{lOn.length}</b>{L0.fixed?`/${lList.length}`:''}</span></div>
-            {lOn.length===0&&<div className="atp-ly-empty">{L('Bu aralıkta maruziyet yok.','No exposure in this window.')}</div>}
-            {lOn.map(t=>
-              <div key={t.key} className="atp-ly-r">
-                <span className="atp-ly-n" title={atpT(t.label)}>{atpT(t.label)}</span>
-                {bar(t,lMax)}
-                <span className="atp-ly-s">{t.sets[win]} set</span>
-                {pill(t.level[win])}
-              </div>)}
-            {lOff.length>0&&<div className="atp-ly-none"><div className="k">{L('Bu aralıkta yok','Not in this window')}</div>
-              <div className="l">{lOff.map(t=><span key={t.key}>{atpT(t.label)}</span>)}</div></div>}
-          </div>
-        </div>
-      </>}
-    </div>
-  </div>);
-}
+/* ═══ ATHLETIC PROFILE — the tab beside Profile ═══
+   The athletic report, the sprint analysis, the FMS results (411), every test's latest
+   result and the F-V summary. The Athletic Development Priorities and Exercise Exposure
+   were taken off the tab: priorities saved earlier stay on `ath.trainingProfile` but nothing
+   reads them into a programme. */
 /* ---- The latest test results, at the top of the tab ----
    Movement Quality, Jump & Reactivity and Speed & Agility, each test as one small box
    with its most recent result, the date it was taken and how it moved against the
@@ -45059,45 +44876,84 @@ function AtpTestStrip({ath}){
     </div>
   </div>);
 }
-function TrainingProfileTab({sprintWs,teamId,ath,athletes,updAth,exercises}){
-  const tp=atpRead(ath);
-  const raw=(ath.trainingProfile&&typeof ath.trainingProfile==='object')?ath.trainingProfile:{};
-  /* A save always writes the profile in the template's shape; the two sections it
-     replaced (priorities, movement) are read into it by atpRead and not kept. */
-  const save=patch=>{const{priorities,movement,...rest}=raw;
-    updAth(ath.id,{trainingProfile:{...rest,qualities:tp.qualities,joints:tp.joints,...patch,updated:fmt(new Date())}});};
-  const libMap=useMemo(()=>atpLibMap(exercises),[exercises]);
-  const[refDate,setRefDate]=useState(()=>fmt(today));
-  const refOk=/^\d{4}-\d{2}-\d{2}$/.test(refDate||'')?refDate:fmt(today);
-  const exp=useMemo(()=>atpExposure(ath,refOk,{libMap}),[ath.days,libMap,refOk]);
-  /* Each window read beside the one of the same length just before it. */
-  const prev=useMemo(()=>{const o={};ATP_EXP_WINDOWS.filter(w=>w.days).forEach(w=>{
-    o[w.id]=atpExposure(ath,fmt(addD(parseD(refOk),-w.days)),{libMap});});return o;},[ath.days,libMap,refOk]);
-  /* Clicking the priority that is already on takes it off again. */
-  const setQ=(id,field,v)=>{
-    const cur={...(tp.qualities[id]||{})};
-    /* A sixth High is refused (ATP_HIGH_MAX), whatever path the click came by. */
-    if(field==='priority'&&v==='high'&&cur.priority!=='high'&&
-      Object.values(tp.qualities).filter(x=>x&&x.priority==='high').length>=ATP_HIGH_MAX)return;
-    if(cur[field]===v)delete cur[field];else cur[field]=v;
-    const nx={...tp.qualities};
-    if(cur.priority)nx[id]=cur;else delete nx[id];
-    save({qualities:nx});
-  };
-  /* Clear: every priority set on the Athletic Profile is taken off (asked first — there is no undo). */
-  const clearQ=()=>{
-    if(!Object.keys(tp.qualities).length)return;
-    if(!confirm(L('Atletik Gelişim Öncelikleri\'ndeki tüm öncelikler kaldırılsın mı?','Remove every priority from the Athletic Development Priorities?')))return;
-    save({qualities:{}});
-  };
+function TrainingProfileTab({sprintWs,teamId,ath,athletes,updAth}){
   return(<div className="atp-wrap">
     <AthleticReport ath={ath} athletes={athletes}/>
     <SprintPanel key={JSON.stringify([sprintWs,teamId,ath.id])} ws={sprintWs} team={teamId} athlete={ath.id} ath={ath} athletes={athletes} updAth={updAth}/>
+    <FmsResults key={ath.id} ath={ath}/>
     <details className="arp-more"><summary>{L("Tüm test sonuçları","All test results")}</summary><AtpTestStrip ath={ath}/></details>
     <FvSummaryCard ath={ath}/>
-    <AtpProfile q={tp.qualities} onSet={setQ} onClear={clearQ}/>
-    <AtpExposure exp={exp} prev={prev} refDate={refOk} setRefDate={setRefDate}/>
   </div>);
+}
+/* ═══ FMS SONUÇLARI — Atletik Profil sekmesinde, Sprint Analizi'nin altında ═══
+   Sporcunun her FMS kaydı bir düğme; ekranda yalnız seçilen kaydın puanları ve görselleri
+   durur (açılışta en yenisi). Görseller: hareketlerin fotoğrafları (`fms.photos`) ve eski
+   kayıtlara yüklenmiş sonuç PDF'inin sayfaları (`fms.pdf.pages`). Yalnızca okur; giriş
+   Test ve Değerlendirme ekranında. */
+
+/* FMS'i olan kayıtlar, yeniden eskiye. Kayıttan çıkarılmış hareket sayılmaz (testTook), bu
+   yüzden toplam da yalnız kayıttaki hareketlerden kurulur. */
+function fmsRecords(ath){
+  return(ath.tests||[]).filter(t=>t&&t.date&&t.fms).map((t,i)=>{
+    const f=t.fms,took=FMS_ITEMS.filter(it=>testTook(t,'fms_'+it.id)).map(it=>it.id);
+    const items=fmsCalc(f).items.filter(it=>took.includes(it.id)&&TI_HAS['fms_'+it.id](t));
+    const scored=items.filter(it=>it.filled);
+    const shots=[
+      ...items.flatMap(it=>{const p=(f.photos||{})[it.id]||{};
+        return[['front',L('Önden','Front')],['side',L('Yandan','Side')]].filter(([k])=>p[k]).map(([k,l])=>({src:p[k],label:`${it.en} · ${l}`}));}),
+      ...(took.length&&f.pdf&&Array.isArray(f.pdf.pages)?f.pdf.pages:[]).map((src,n)=>({src,label:`${L('Sonuç kâğıdı','Result sheet')} · ${L('Sayfa','Page')} ${n+1}`}))];
+    return{id:t.id||t.date+'_'+i,date:t.date,f,items,n:scored.length,total:scored.length?scored.reduce((a,it)=>a+it.score,0):null,
+      shots:shots.filter(s=>hasMedia(s.src)),lost:shots.filter(s=>!hasMedia(s.src)).length};
+  }).filter(r=>r.items.length||r.shots.length||r.lost).sort((a,b)=>b.date.localeCompare(a.date));
+}
+/* Tek görsel: tıklayınca büyür. Drive bağlantısı video da olabilir; çizilemezse adı yazar,
+   büyütünce Drive'ın kendi görüntüleyicisi açılır. */
+function FmsShot({s}){
+  const[open,setOpen]=useState(false),[err,setErr]=useState(false);
+  useEffect(()=>{if(!open)return;const h=e=>{if(e.key==='Escape')setOpen(false);};window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h);},[open]);
+  const drive=s.src.indexOf('drive:')===0;
+  return(<figure>
+    <button type="button" onClick={()=>setOpen(true)} aria-label={`${s.label} — ${L('Büyüt','Enlarge')}`}>
+      {err?<span>{drive?L('Drive medyası','Drive media'):L('Görsel açılamadı','Image could not be loaded')}</span>
+        :<img src={mediaSrc(s.src)} alt={s.label} onError={()=>setErr(true)}/>}</button>
+    <figcaption>{s.label}</figcaption>
+    {open&&ReactDOM.createPortal(<div className="mk-lb fmr-lb" role="dialog" aria-modal="true" aria-label={s.label} onClick={()=>setOpen(false)}>
+      <div className="mk-lb-inner" onClick={e=>e.stopPropagation()}>
+        {drive?<iframe className="mk-lb-frame" src={`https://drive.google.com/file/d/${s.src.slice(6)}/preview`} allow="autoplay; fullscreen" allowFullScreen title={s.label}/>
+          :<img className="mk-lb-img" src={mediaSrc(s.src)} alt={s.label}/>}
+        <button type="button" className="mk-lb-close" autoFocus onClick={()=>setOpen(false)}>{L('Kapat','Close')}</button>
+      </div>
+    </div>,document.body)}
+  </figure>);
+}
+function FmsResults({ath}){
+  const recs=useMemo(()=>fmsRecords(ath),[ath.tests,REPORT_LANG]);
+  const[pick,setPick]=useState(null);
+  const r=recs.find(x=>x.id===pick)||recs[0];
+  const score=x=>x.total==null?'—':x.n===FMS_ITEMS.length?`${x.total}/21`:`${x.n}/7 ${L('hareket','movements')}`;
+  const tone=v=>v==null?'':v<=1?' low':v===2?' mid':' good';
+  return(<section className="fmr">
+    <div className="fmr-top"><h3>{L('FMS Sonuçları','FMS Results')}</h3>
+      {recs.length>0&&<small>{L(`${recs.length} test · görmek istediğin testi seç`,`${recs.length} test${recs.length===1?'':'s'} · pick the one to view`)}</small>}</div>
+    {!r?<p className="fmr-none">{L('Kayıtlı FMS testi yok. Testler Test ve Değerlendirme ekranından girilir.','No FMS test on record. Tests are entered on the Testing & Assessment screen.')}</p>:<>
+      <div className="fmr-pick" role="group" aria-label={L('FMS testi seç','Pick an FMS test')}>{recs.map(x=>
+        <button key={x.id} type="button" aria-pressed={x===r} onClick={()=>setPick(x.id)}><b>{fd(x.date)}</b><span>{score(x)}</span></button>)}</div>
+      {r.items.length>0&&<div className="fmr-rows">
+        {r.items.map(it=>{const found=fmsFindings(r.f,it);return(<div key={it.id} className="fmr-row">
+          <span className="n" lang="en">{it.en}</span>
+          <span className={'v'+tone(it.score)}>{it.score!=null?it.score:'—'}<small>/3</small></span>
+          <span className="s">{it.bi?`${L('Sağ','R')} ${it.right!=null?it.right:'—'} · ${L('Sol','L')} ${it.left!=null?it.left:'—'}`:''}
+            {it.asym!=null&&<em>{L('asimetri','asymmetry')} {it.asym}</em>}</span>
+          <span className="f">{found.join(' · ')}</span>
+        </div>);})}
+        <div className="fmr-row tot"><span className="n">{L('Toplam','Total')}</span><span className="v">{r.total!=null?r.total:'—'}<small>/21</small></span>
+          <span className="s">{r.n<FMS_ITEMS.length?L(`${r.n}/7 hareket puanlandı`,`${r.n}/7 movements scored`):''}</span></div>
+      </div>}
+      {r.shots.length>0&&<div className="fmr-shots" key={r.id}>{r.shots.map((s,i)=><FmsShot key={i} s={s}/>)}</div>}
+      {r.lost>0&&<p className="fmr-none">{L(`${r.lost} görsel bu cihazda açılamıyor; yüklendiği cihazdan henüz buluta geçmemiş olabilir.`,`${r.lost} image(s) cannot be opened on this device; they may not have reached the cloud from the device they were added on.`)}</p>}
+      {!r.shots.length&&!r.lost&&<p className="fmr-none">{L('Bu testte görsel yok.','This test has no images.')}</p>}
+    </>}
+  </section>);
 }
 /* The athlete's tabs, as line icons: a figure for the profile, a pulse for the athletic
    profile, a calendar, a ruler for the tape measure, a heart crossed by a pulse for the
@@ -45425,7 +45281,7 @@ function AthleteDetail({sprintWs,ath,onBack,updAth,setup,teamDays,weeks,exercise
     </div>
     <div className="ath-tabs ath-tabs2" role="tablist">{ATH_TABS.map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} className={tab===t.id?'on':''} onClick={()=>setTab(t.id)}><AthIc k={t.id} size={19}/><span>{t.l}</span></button>)}</div>
     {tab==='profile'&&<><ProfileTab ath={ath} updAth={updAth} setup={setup}/><AthJournal ath={ath}/></>}
-    {tab==='training'&&<TrainingProfileTab sprintWs={sprintWs} teamId={teamId} athletes={athletes} ath={ath} updAth={updAth} exercises={exercises}/>}
+    {tab==='training'&&<TrainingProfileTab sprintWs={sprintWs} teamId={teamId} athletes={athletes} ath={ath} updAth={updAth}/>}
 
     {/* Profili Düzenle: ekranı neredeyse dolduran, bölümlere ayrılmış pencere (`AthEditProfile`). */}
     {editProfileOpen&&<AthEditProfile ath={ath} updAth={updAth} setup={setup} teamId={teamId}
@@ -61131,8 +60987,8 @@ function diTolerance(ath,name,ref,days){
 
    It DESCRIBES the athlete. Nothing in the app writes a session from it; it is handed to
    the individualization JSON beside the rest of the athlete's data, as ground for whoever
-   writes the session. The suggested exercises (605) read two things off it: the strength
-   priorities, to order what they show, and the constraints, to leave exercises out. The first two parts are the coach's,
+   writes the session. The suggested exercises (605) read the constraints off it, to leave
+   exercises out; the priorities are kept on the record but steer nothing. The first two parts are the coach's,
    stored under `ath.trainingProfile`; the third is read off the athlete's own calendar
    every time it is shown, so it cannot go stale.
 
@@ -61228,8 +61084,6 @@ function atpT(en){
   const f=/^(.+) Family$/.exec(en);
   return f?`${exLabel(f[1])} Ailesi`:en;
 }
-/* The short form a level carries on its button. */
-const atpAb=l=>REPORT_LANG==='tr'?l.abTr:l.ab;
 /* The one template the profile is written on: seven groups, every quality in them rated
    on the same scale — Priority (how much the current period develops it). The ids are the English words, so a quality keeps its id
    whatever the screen is read in. Only physical qualities are on it: how the work is
@@ -61956,20 +61810,11 @@ function atpExposure(ath,end,opts){
 }
 /* The profile as the individualization JSON carries it. The day being programmed is
    not exposure yet, so the window ends the day before it — the same rule the daily
-   engine's own exposure read keeps. `filled` says whether the coach has written any of
-   the first three parts; an empty profile is named in missing_data rather than read
-   as "no priorities, no constraints". */
+   engine's own exposure read keeps. The priorities, Joint by Joint and Constraints are no
+   longer on the profile tab, so what an older profile saved under them is not sent: the
+   JSON only carries what the coach can see and change. */
 function atpSnapshot(ath,ref,libMap,setup){
   const tp=atpRead(ath);
-  const en=(list,id)=>((list.find(x=>x.id===id)||{}).en)||null;
-  /* Every rated quality with its group and priority, High first — the order the
-     session is to be written in — and within one priority in the template's own order.
-     The three priority lists repeat the names alone, so the emphasis reads at a glance. */
-  const rank=x=>Math.max(0,ATP_PRIORITY.findIndex(p=>p.id===x.r.priority))+(x.r.priority?0:ATP_PRIORITY.length);
-  const rated=ATP_QUALITIES.filter(it=>tp.qualities[it.id]).map(it=>({it,r:tp.qualities[it.id]}));
-  const ordered=rated.map((x,i)=>({...x,i})).sort((a,b)=>(rank(a)-rank(b))||(a.i-b.i));
-  const byPri=id=>rated.filter(x=>x.r.priority===id).map(x=>x.it.en);
-  const unrated=ATP_QUALITIES.filter(it=>!tp.qualities[it.id]).map(it=>it.en);
   const end=fmt(addD(parseD(ref),-1));
   const ex=atpExposure(ath,end,{libMap});
   /* Every record is one name with its sets over the last 7 and 28 days — the two
@@ -61991,25 +61836,13 @@ function atpSnapshot(ath,ref,libMap,setup){
     (ATP_EQ_ID[v]?eqIds.has(ATP_EQ_ID[v]):(eqIds.has(EQ_CUSTOM+diExName(v))||eqNames.has(diExName(v))));
   const gapOf=f=>f.label==='Equipment'?(t=>inGym(t.label)):(()=>true);
   const cut=ATP_EXP_CUT;
-  /* Joint by Joint and Constraints are no longer on the profile tab, so what an older
-     profile saved under them is not sent either: the JSON only carries what the coach can
-     see and change. */
-  const filled=rated.length>0;
   /* With no S&C session on the calendar in 28 days every list below would only say
      "none" at length, so the block is cut to the count and the scope that explains it. */
   const anyEx=ex.sessions.d28>0;
-  return{filled,out:{
-    definition:'The athlete\'s training profile. athletic_profile is entered by the coach; '+
+  return{out:{
+    definition:'The athlete\'s training profile. '+
       'exercise_exposure is computed automatically from the training sessions on the calendar. The profile describes the athlete — it is not an exercise selection on its own.',
     last_updated:tp.updated,
-    athletic_profile:rated.length?{
-      description:`Priority of each physical quality — how much it is to be developed in this period: High (main development area, at most ${ATP_HIGH_MAX} qualities) > Medium (to be developed, after High) > Low (maintained, no development priority). `+
-        'not_rated lists the qualities the coach set no priority for: keep them at a maintenance dose, the same as Low.',
-      groups:ATP_GROUPS.map(g=>g.en),
-      priority:{high:byPri('high'),medium:byPri('medium'),low:byPri('low')},
-      ...(unrated.length?{not_rated:unrated}:{}),
-      qualities:ordered.map(({it,r})=>({quality:it.en,group:it.group,priority:en(ATP_PRIORITY,r.priority)})),
-    }:null,
     exercise_exposure:!anyEx?{
       scope:'Counts only the S&C exercises written on the athlete\'s calendar. Team practice and games are not in it — their load is in rpe; zero sessions here does not mean the athlete did not train.',
       window_end:end,
@@ -62921,23 +62754,17 @@ function diDifferentiators(ath,bundle,deficits,ref){
       `team practice the same day${whenEn?` (${whenEn})`:''} — the day's total fatigue counts both`);
   }
 
-  // 5. The development priorities the coach set for this period (High only).
-  const tq=atpRead(ath).qualities;
-  const high=ATP_QUALITIES.filter(it=>tq[it.id]&&tq[it.id].priority==='high').map(it=>it.en);
-  if(high.length)add('priority',`gelişim öncelikleri (Yüksek): ${high.map(atpT).join(', ')}`,
-    `development priorities (High): ${high.join(', ')}`);
-
-  // 6. Today's readiness, only where it is actually low enough to change anything.
+  // 5. Today's readiness, only where it is actually low enough to change anything.
   const rd=bundle.readiness||{};
   if(rd.score!=null&&rd.score<DI_RD_REDUCE)
     add('readiness',`hazır oluş ${rd.score}/5 (${rd.status||'—'})`,`readiness ${rd.score}/5 (${rd.status||'—'})`);
 
-  // 7. Acute load standing clearly outside its zone.
+  // 6. Acute load standing clearly outside its zone.
   const acwr=bundle.load&&bundle.load.acwr;
   if(acwr!=null&&(acwr>1.5||acwr<0.8))
     add('load',`ACWR ${acwr} — ${acwr>1.5?'yüksek':'düşük'}`,`ACWR ${acwr} — ${acwr>1.5?'high':'low'}`);
 
-  // 8. The structural tier and the screen that set it (weakest link, rule 28).
+  // 7. The structural tier and the screen that set it (weakest link, rule 28).
   const t=bundle.tier||{};
   if(t.yapisal!=null){
     const weak=(t.zayif_halka||[])[0]||null;
@@ -62948,11 +62775,11 @@ function diDifferentiators(ath,bundle,deficits,ref){
         `temporary tier downgrade — ${(t.gecici_dusus_gerekcesi||[])[0]||'multi-day trend'}`);
   }
 
-  // 9. The battery's own high-priority findings, as measured — the observation only.
+  // 8. The battery's own high-priority findings, as measured — the observation only.
   ((deficits&&deficits.findings)||[]).filter(f=>f.oncelik==='yüksek').slice(0,1)
     .forEach(f=>add('finding',`ölçüm: ${f.bolge} — ${f.bulgu}`,`measured: ${f.bolge} — ${f.bulgu}`));
 
-  // 10. A performance test that has moved against the athlete's OWN baseline.
+  // 9. A performance test that has moved against the athlete's OWN baseline.
   (bundle.test_baselines||[])
     .filter(x=>x.deviation_pct!=null&&x.deviation_pct<=-DI_DIFF_TEST_DEV)
     .sort((a,b)=>a.deviation_pct-b.deviation_pct).slice(0,1)
@@ -64677,7 +64504,7 @@ function diWriteGate(review){
 
    Sonuç kod + değer taşır ({code,…}); cümleye 606 çevirir. Sıra: seans uygun mu → güvenlik
    kapısı → geçmiş → boş paternler → yön → egzersiz → doz. */
-const SR_VERSION='sr1';
+const SR_VERSION='sr2';
 const SR_CFG={
   repeat:3,       // aynı hareket bu kadar kez yapılana dek ilk sırada kalır …
   window:28,      // … bu kadar günlük pencerede; takım dozu ve ertesi gün ağrısı da bu pencereden
@@ -64686,21 +64513,21 @@ const SR_CFG={
 };
 /* Paternlerin yönleri. `types` kütüphanenin türleridir (185); her tür tek bir yöndedir. */
 const SR_SLOTS=[
-  {id:'knee',k:'Knee Dominant',pri:'lower_body_strength',dirs:[
+  {id:'knee',k:'Knee Dominant',dirs:[
     {id:'bi',types:['Squat'],label:['Çift bacak','Bilateral']},
     {id:'uni',types:['Split Squat','Lunge','Step-up','Step-down'],label:['Tek bacak','Unilateral']}]},
-  {id:'hip',k:'Hip Dominant',pri:'lower_body_strength',dirs:[
+  {id:'hip',k:'Hip Dominant',dirs:[
     {id:'hinge',types:['Deadlift','RDL','Good Morning','Pull-through'],label:['Kalça menteşesi','Hinge']},
     {id:'bridge',types:['Hip Thrust','Glute Bridge'],label:['Kalça köprüsü','Bridge']}]},
-  {id:'push',k:'Upper Body Push',pri:'upper_body_strength',dirs:[
+  {id:'push',k:'Upper Body Push',dirs:[
     {id:'h',types:['Horizontal Push'],label:['Yatay','Horizontal']},
     {id:'v',types:['Vertical Push'],label:['Dikey','Vertical']}]},
-  {id:'pull',k:'Upper Body Pull',pri:'upper_body_strength',dirs:[
+  {id:'pull',k:'Upper Body Pull',dirs:[
     {id:'h',types:['Horizontal Pull'],label:['Yatay','Horizontal']},
     {id:'v',types:['Vertical Pull'],label:['Dikey','Vertical']}]},
   /* Core'un türleri kendi aralarında döner. Kaydı hiç olmayan tür sona kalır (`knownFirst`):
      koçun kullanmadığı bir türü "en uzun süredir yapılmayan" diye öne almak öneri değil gürültü. */
-  {id:'core',k:'Core',pri:'',knownFirst:true,
+  {id:'core',k:'Core',knownFirst:true,
     dirs:mvCat('Core').types.map(([t,tr,en])=>({id:t,types:[t],label:[tr,en]}))},
 ];
 const srSlotOf=k=>SR_SLOTS.find(s=>s.k===k)||null;
@@ -64876,7 +64703,8 @@ function srGate(ath,ref,bundle){
   return g;
 }
 
-/* ---- Atletik Profil: öncelik ve kısıtlar ---- */
+/* ---- Atletik Profil: kısıtlar. Eskiden kaydedilmiş gelişim öncelikleri okunmaz: ekrandan
+   kalktılar, koçun göremediği bir öncelik öneriyi yönlendirmesin. ---- */
 /* Kuvvet seansını ilgilendirmeyen kısıtlar; gerisi ya uygulanır ya da "siz bakın" diye listelenir. */
 const SR_CON_OTHER=['no_max_sprint','submax_sprint','limited_accel','no_jumping','no_high_impact_jump','limited_jumping',
   'low_impact_only','limit_high_impact','no_contact','limited_contact'];
@@ -64884,9 +64712,7 @@ const SR_CON_APPLIED=['no_overhead','no_barbell','no_machine','no_cable','no_hea
   'prefer_unilateral','prefer_dumbbell'];
 function srProfile(ath){
   const p=atpRead(ath),hard=new Set(p.constraints.hard.map(c=>c.id)),soft=new Set(p.constraints.soft.map(c=>c.id));
-  const high=id=>(p.qualities[id]||{}).priority==='high';
-  return{hard,uni:high('unilateral_strength')||soft.has('prefer_unilateral'),dumbbell:soft.has('prefer_dumbbell'),
-    slotHigh:s=>!!s.pri&&high(s.pri),
+  return{hard,uni:soft.has('prefer_unilateral'),dumbbell:soft.has('prefer_dumbbell'),
     manual:[...p.constraints.hard,...p.constraints.soft].filter(c=>!SR_CON_OTHER.includes(c.id)&&!SR_CON_APPLIED.includes(c.id))
       .map(c=>({code:'manual',con:c,text:String(c.note||c.value||'').trim()}))};
 }
@@ -65078,7 +64904,7 @@ function srWeekState(c,t){
 }
 
 /* ---- Yön -------------------------------------------------------------------------
-   Sıra: koç önceliği (tek taraflı) → haftalık açık oranı (hedefi olan yönler; hedefsiz yön açık
+   Sıra: koçun tek taraflı tercihi (kısıt) → haftalık açık oranı (hedefi olan yönler; hedefsiz yön açık
    sayılmaz; hedefli bir yönün setlerinde kayıt eksikse ölçüt atlanır) → son kuvvet seansında
    yapılmayan → en uzun süredir yapılmayan → sabit sıra. Belirleyen ölçüt `why` ile söylenir. */
 function srDirs(slot,cx){
@@ -65235,9 +65061,9 @@ function strengthRecommend({ath,date,session,patterns,phases,cards,setup,bundle,
     mates:()=>mateHist||(mateHist=(mates||[]).filter(a=>a&&a.id!==ath.id)
       .flatMap(a=>srHistory(a,srShift(date,-SR_CFG.window),srShift(date,-1),lib.list)))};
 
-  const slots=SR_SLOTS.map((slot,i)=>({slot,i,high:prof.slotHigh(slot)})).sort((a,b)=>(b.high-a.high)||a.i-b.i).map(({slot,high})=>{
+  const slots=SR_SLOTS.map(slot=>{
     const mine=rows.filter(r=>r.slot===slot.id),blank=mine.find(r=>!r.name),filled=mine.filter(r=>r.name);
-    const o={id:slot.id,k:slot.k,high,untyped:lib.untyped[slot.id]||0,skipped:[],review:[],picks:[]};
+    const o={id:slot.id,k:slot.k,untyped:lib.untyped[slot.id]||0,skipped:[],review:[],picks:[]};
     if(filled.length&&!blank)return{...o,state:'filled',names:filled.map(r=>r.name)};
     const D=srDirs(slot,cx);
     let order=D.open;
@@ -65297,7 +65123,7 @@ function srSay(w,slotId){
     case'no_history':return L('Geçmiş kaydı yok; sabit sıra','No history; fixed order');
     case'draft_dir':return L('Yönü tabloda siz seçtiniz','You picked the direction in the table');
     /* egzersiz */
-    case'pri_uni':return L('Tek taraflı kuvvet öncelikli','Unilateral strength is a priority');
+    case'pri_uni':return L('Tek taraflı çalışma tercihi kayıtlı','A preference for unilateral work is on record');
     case'continue':return L(`Bu yöndeki son hareket, 28 günde ${w.times} kez`,`The last exercise in this direction, ${w.times}× in 28 days`);
     case'known':return L(`Daha önce yaptı, en son ${day}`,`Done before, last ${day}`);
     case'new':return L('Sporcuda kaydı yok','No record for this athlete');
