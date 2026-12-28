@@ -31,7 +31,7 @@ async function analyze({ file, start, end, bitrate = 4000000, maxSide = 1280, fp
           'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task',
       },
       runningMode: 'VIDEO',
-      numPoses: 2,
+      numPoses: 3,
     });
     stage = 'Kareler işlenemedi';
     let writer;
@@ -60,19 +60,15 @@ async function analyze({ file, start, end, bitrate = 4000000, maxSide = 1280, fp
         const duplicate = !!previous && pixels.every((x, i) => x === previous[i]);
         previous = pixels;
         const result = pose.detectForVideo(canvas, t * 1000);
-        const p = (result.landmarks[0] || []).map(({ x, y, visibility }) => [
-          x * w,
-          y * h,
-          x < 0 || x > 1 || y < 0 || y > 1 ? 0 : visibility,
-        ]);
-        const overlap = p.length > 0 && Math.hypot(p[27][0] - p[28][0], p[27][1] - p[28][1]) < h * 0.035;
-        const prior = frames.at(-1)?.p;
-        let swap = false;
-        if (p.length && prior?.length) {
-          const delta = (a, b) => Math.hypot(p[a][0] - prior[b][0], p[a][1] - prior[b][1]);
-          swap = delta(27, 28) + delta(28, 27) + 0.12 * h < delta(27, 27) + delta(28, 28);
-        }
-        frames.push({ t, p, duplicate, overlap, swap, multi: result.landmarks.length > 1 });
+        // Everyone in the picture. SprintMath.track picks the runner once the whole clip is known.
+        const people = result.landmarks.map((body) =>
+          body.map(({ x, y, visibility }) => [
+            x * w,
+            y * h,
+            x < 0 || x > 1 || y < 0 || y > 1 ? 0 : visibility,
+          ]),
+        );
+        frames.push({ t, people, duplicate });
         if (offset == null) offset = t;
         if (writer && t - last >= 1 / fps - 0.0001) {
           try {
