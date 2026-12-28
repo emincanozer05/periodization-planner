@@ -301,7 +301,7 @@ function AtpTestStrip({ath}){
     </div>
   </div>);
 }
-function TrainingProfileTab({sprintWs,teamId,teamName,ath,athletes,updAth,exercises}){
+function TrainingProfileTab({sprintWs,teamId,ath,athletes,updAth,exercises}){
   const tp=atpRead(ath);
   const raw=(ath.trainingProfile&&typeof ath.trainingProfile==='object')?ath.trainingProfile:{};
   /* A save always writes the profile in the template's shape; the two sections it
@@ -334,7 +334,7 @@ function TrainingProfileTab({sprintWs,teamId,teamName,ath,athletes,updAth,exerci
   };
   return(<div className="atp-wrap">
     <AthleticReport ath={ath} athletes={athletes}/>
-    <SprintPanel key={JSON.stringify([sprintWs,teamId,ath.id])} ws={sprintWs} team={teamId} athlete={ath.id} who={[ath.name,teamName]}/>
+    <SprintPanel key={JSON.stringify([sprintWs,teamId,ath.id])} ws={sprintWs} team={teamId} athlete={ath.id} ath={ath} athletes={athletes} updAth={updAth}/>
     <details className="arp-more"><summary>{L("Tüm test sonuçları","All test results")}</summary><AtpTestStrip ath={ath}/></details>
     <FvSummaryCard ath={ath}/>
     <AtpProfile q={tp.qualities} onSet={setQ} onClear={clearQ}/>
