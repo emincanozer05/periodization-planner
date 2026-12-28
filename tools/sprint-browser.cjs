@@ -74,7 +74,7 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
       for (const css of ['tiles', 'sprint']) await p.addStyleTag({ path: 'src/19zzzz-' + css + '.css' });
       const code =
         'const {useRef,useState,useEffect,useMemo}=React,fmt=()=>"2026-01-01",lmPersist=async()=>{},FB=()=>({auth:()=>({currentUser:{getIdToken:async()=>"u"}})});' +
-        ['-math', '-draft', '-rules', '-decision', '']
+        ['-config', '-math', '-draft', '-rules', '-decision', '']
           .map((k) => fs.readFileSync('src/app/409-sprint' + k + '.jsx', 'utf8'))
           .join('\n') +
         ';ReactDOM.createRoot(document.getElementById("app")).render(<SprintPanel ws="w" team="t" athlete="a"/>)';

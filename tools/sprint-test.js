@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict'),
   fs = require('node:fs');
 const M = require('node:vm').runInNewContext(
-  fs.readFileSync(__dirname + '/../src/app/409-sprint-math.jsx', 'utf8') + ';SprintMath',
+  ['config', 'math'].map((k) => fs.readFileSync(__dirname + `/../src/app/409-sprint-${k}.jsx`, 'utf8')).join('\n') + ';SprintMath',
 );
 const p = Array.from({ length: 33 }, () => [10, 10, 1]);
 const frames = Array.from({ length: 80 }, (_, i) => ({ t: i / 100, p }));
@@ -186,6 +186,39 @@ assert.deepEqual(
       assert(Object.values(x.v).every((y) => y == null));
     }
   }
+// Capture rate, not playback: 240 fps, touchdown 100, toe-off 148 and third touchdown 220.
+near(M.contactMs(100, 148, 240), 200);
+near(M.stepHz(100, 220, 240), 4);
+{
+  const upright = pose(1, { trunk: 20, legs: [[20, 45], [20, 38]] });
+  // The file plays at 30 fps, the camera ran at 240.
+  const clip = Array.from({ length: 260 }, (_, i) => ({ t: i / 30, p: upright }));
+  const marks = [100, 148, 160, 205, 220, 260 - 1].map((i) => ({ i, ok: true }));
+  const v = { frames: clip, events: [], marks, front: 0, fps: 240, scale: 8, ground: [900, 0], dir: 1, exact: true };
+  let s = M.start(v);
+  assert(s.complete && !s.why, s.why);
+  near(s.c[0], 200);
+  near(s.v.hz, 4);
+  near(s.v.trunk1, 20);
+  // Below 120 fps no times, angles stay.
+  s = M.start({ ...v, fps: 100 });
+  assert(/120/.test(s.why) && s.v.contact === null && s.v.hz === null);
+  near(s.v.trunk1, 20);
+  // A real-time 120 fps file cannot come from a 60 fps camera, dropped frames give impossible times.
+  const quick = clip.map((f, i) => ({ ...f, t: i / 240 }));
+  assert(/Dosya/.test(M.start({ ...v, frames: quick, fps: 120 }).why));
+  assert(/gerçekçi/.test(M.start({ ...v, fps: 1000 }).why));
+  // Wrong order and an empty slot stop everything. A skipped frame only matters inside the three steps.
+  const swapMarks = marks.slice(); swapMarks[1] = { i: 170 };
+  assert(!M.start({ ...v, marks: swapMarks }).complete);
+  assert(!M.start({ ...v, marks: [null, ...marks.slice(1)] }).complete);
+  assert.equal(M.start({ ...v, frames: clip.map((f, i) => (i > 40 ? f : { ...f, t: f.t - 1 })) }).why, '');
+  assert(/eksik/.test(M.start({ ...v, frames: clip.map((f, i) => (i > 120 ? f : { ...f, t: f.t - 1 })) }).why));
+  // No pose at all: hand-marked times still work.
+  s = M.start({ ...v, frames: clip.map((f) => ({ ...f, p: [] })) });
+  near(s.v.contact, (48 + 45 + 39) / 3 / 0.24);
+  assert.equal(s.v.trunk1, null);
+}
 }
 console.log('Sprint kinematics OK');
 // The runner is followed, bystanders are not. People: [x, hip y, torso length], a pose swaps list order halfway.
