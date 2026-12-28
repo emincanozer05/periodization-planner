@@ -12,6 +12,75 @@ const SprintMath = (() => {
       gaps.every((g) => Math.abs(g / dt - 1) < 0.22)
     );
   }
+  // Gyms are never empty. Poses are linked into one track per person and the runner is the one who
+  // crosses the picture, size decides when nobody does. `pick` steps to the next candidate.
+  function track(raw, w, h, pick = 0) {
+    const centre = (p, a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2];
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const read = (p) => {
+      const at = centre(p, 23, 24);
+      return { p, at, size: Math.max(1, dist(at, centre(p, 11, 12))) };
+    };
+    const tracks = [];
+    raw.forEach((f, i) => {
+      const seen = [];
+      // The model can return the same person twice.
+      for (const x of (f.people || []).map(read))
+        if (!seen.some((y) => dist(x.at, y.at) < 0.15 * y.size && Math.abs(Math.log(x.size / y.size)) < 0.15))
+          seen.push(x);
+      const links = [];
+      for (const x of seen)
+        for (const k of tracks) {
+          const gap = f.t - k.t;
+          if (gap > 0.5) continue;
+          const guess = [k.at[0] + k.speed[0] * gap, k.at[1] + k.speed[1] * gap],
+            size = Math.abs(Math.log(x.size / k.size)),
+            away = dist(x.at, guess);
+          if (away < w * (0.04 + 1.2 * gap) && size < 0.6) links.push({ x, k, cost: away + 0.15 * w * size });
+        }
+      links.sort((a, b) => a.cost - b.cost);
+      const used = new Set();
+      for (const { x, k } of links) {
+        if (used.has(x) || used.has(k)) continue;
+        used.add(x).add(k);
+        const gap = f.t - k.t,
+          mix = Math.min(1, gap / 0.08);
+        k.speed = [0, 1].map((c) => k.speed[c] + mix * ((x.at[c] - k.at[c]) / gap - k.speed[c]));
+        k.size += 0.2 * (x.size - k.size);
+        Object.assign(k, { t: f.t, at: x.at });
+        k.list.set(i, x);
+      }
+      for (const x of seen)
+        if (!used.has(x)) tracks.push({ t: f.t, at: x.at, size: x.size, speed: [0, 0], list: new Map([[i, x]]) });
+    });
+    const score = ({ list }) => {
+      const all = [...list.values()],
+        x = all.map((s) => s.at[0]).sort((a, b) => a - b);
+      const travel = x[Math.floor(0.95 * (x.length - 1))] - x[Math.ceil(0.05 * (x.length - 1))];
+      return travel / w + median(all.map((s) => s.size)) / h;
+    };
+    const enough = tracks.filter((k) => k.list.size >= Math.min(6, raw.length));
+    const people = (enough.length ? enough : tracks)
+      .map((k) => ({ list: k.list, score: score(k) }))
+      .sort((a, b) => b.score - a.score);
+    const runner = people.length ? people[pick % people.length].list : new Map();
+    let prior;
+    const frames = raw.map(({ t, duplicate }, i) => {
+      const me = runner.get(i),
+        p = me ? me.p : [];
+      const overlap = !!me && dist(p[27], p[28]) < h * 0.035;
+      const swap =
+        !!me &&
+        !!prior &&
+        dist(p[27], prior[28]) + dist(p[28], prior[27]) + 0.12 * h < dist(p[27], prior[27]) + dist(p[28], prior[28]);
+      prior = me ? p : null;
+      // Someone else only spoils a frame when the two bodies are on top of each other.
+      const multi =
+        !!me && people.some(({ list }) => list !== runner && list.has(i) && dist(list.get(i).at, me.at) < me.size);
+      return { t, p, duplicate, overlap, swap, multi };
+    });
+    return { frames, people: people.length };
+  }
   function direction(frames, w) {
     const x = frames
       .filter((f) => !f.multi && point(f, 23) && point(f, 24))
@@ -321,5 +390,5 @@ const SprintMath = (() => {
       },
     };
   }
-  return { detect, angles, inner, report, start, kinematics, front, quality, floor, direction };
+  return { detect, angles, inner, report, start, kinematics, front, quality, floor, direction, track };
 })();

@@ -181,6 +181,7 @@ function SprintKinematics({ report, seek, phases, setPhases }) {
 }
 function SprintReview({ v, side, update, archived = false, jump, align, phases, setPhases, shared }) {
   const video = useRef(),
+    frame = useRef(),
     canvas = useRef(),
     drag = useRef(),
     floorStart = useRef();
@@ -231,6 +232,15 @@ function SprintReview({ v, side, update, archived = false, jump, align, phases, 
       events: [...events, { foot, type, i: next.findIndex((x) => x.t === t) }].sort((a, b) => a.i - b.i),
     });
   }
+  // The player is small, so zooming goes straight to the runner.
+  useEffect(() => {
+    const el = frame.current,
+      hip = f?.p[23];
+    if (!el || zoom === 1) return;
+    const [x, y] = hip ? [hip[0] / v.w, hip[1] / v.h] : [0.5, 0.5];
+    el.scrollLeft = x * el.scrollWidth - el.clientWidth / 2;
+    el.scrollTop = y * el.scrollHeight - el.clientHeight / 2;
+  }, [zoom]);
   // Without a pose the marking tools are the whole job, so they start open.
   useEffect(() => {
     if (v.manual) setFix(true);
@@ -358,7 +368,7 @@ function SprintReview({ v, side, update, archived = false, jump, align, phases, 
       {report && <SprintStats report={report} />}
       {v.url && (
         <>
-          <div className="sp-scroll">
+          <div className="sp-scroll sp-player" ref={frame} style={{ '--ratio': v.w && v.h ? v.w / v.h : 16 / 9 }}>
             <div style={{ position: 'relative', width: zoom * 100 + '%' }}>
               <video
                 ref={video}
@@ -428,8 +438,8 @@ function SprintReview({ v, side, update, archived = false, jump, align, phases, 
                 {x}×
               </button>
             ))}
-            <button onClick={() => setZoom(zoom === 1 ? 2 : 1)}>
-              Yakınlaştır {zoom === 1 ? '2×' : '1×'}
+            <button aria-pressed={zoom > 1} onClick={() => setZoom(zoom === 4 ? 1 : zoom * 2)}>
+              Yakınlaştır {zoom === 4 ? 1 : zoom * 2}×
             </button>
             <button aria-pressed={bones} onClick={() => setBones(!bones)}>
               İskelet
@@ -842,7 +852,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
   const keys = ['side', 'front'].filter((k) => views[k]);
   function run(k, v) {
     return new Promise((resolve) => {
-      const w = new Worker('sprint-worker.js?v=tasks-1.5.0');
+      const w = new Worker('sprint-worker.js?v=people-1');
       function end(data) {
         w.terminate();
         worker.current = null;
@@ -856,6 +866,34 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
       };
       w.postMessage({ file: v.file, start: v.start, end: v.end });
     });
+  }
+  // Everything that follows from who the runner is.
+  function read(k, v, raw, pick) {
+    const { frames, people } = SprintMath.track(raw, v.w, v.h, pick),
+      ground = SprintMath.floor(frames, v.h);
+    const auto = {
+      frames,
+      ground,
+      events: k === 'side' ? SprintMath.detect(frames, ground) : [],
+      threshold: 0.055,
+    };
+    return {
+      ...auto,
+      auto,
+      raw,
+      pick,
+      people,
+      dir: v.dirChosen ? v.dir : SprintMath.direction(frames, v.w) || v.dir,
+      exact: SprintMath.quality(frames),
+      edits: [],
+      undo: [],
+    };
+  }
+  function nextPerson(k) {
+    const v = views[k];
+    if (v.edits?.length && !confirm('Elle yapılan düzeltmeler silinecek. Devam edilsin mi?')) return;
+    resetUpload();
+    patch(k, read(k, v, v.raw, (v.pick + 1) % v.people));
   }
   async function analyze() {
     if (lock.current) return;
@@ -887,31 +925,19 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
           patch(k, { error: data.error + ' · Tekrar deneyin veya görsel incelemeye geçin.' });
           continue;
         }
-        const { frames, h } = data,
-          ground = SprintMath.floor(frames, h);
+        const { frames: raw, ...info } = data;
         if (v.mirrored) {
-          for (const { p } of frames) {
+          for (const p of raw.flatMap((f) => f.people)) {
             for (let i = 11; i + 1 < p.length; i += 2) [p[i], p[i + 1]] = [p[i + 1], p[i]];
           }
         }
-        const auto = {
-          frames,
-          ground,
-          events: k === 'side' ? SprintMath.detect(frames, ground) : [],
-          threshold: 0.055,
-        };
         patch(k, {
-          ...data,
-          ...auto,
+          ...info,
+          ...read(k, { ...v, ...info }, raw, 0),
           original: false,
           externalCopy: false,
-          dir: v.dirChosen ? v.dir : SprintMath.direction(frames, data.w) || v.dir,
-          auto,
-          exact: SprintMath.quality(frames),
           error: '',
           manual: false,
-          edits: [],
-          undo: [],
         });
       }
     } catch {
@@ -1072,7 +1098,16 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
             return (
               <div key={k}>
                 {views.front && <h4>{sprintSide(k)}</h4>}
-                {analysed && <button onClick={() => redo(k)}>Yeniden analiz et</button>}
+                {analysed && (
+                  <div className="sp-line">
+                    <button onClick={() => redo(k)}>Yeniden analiz et</button>
+                    {v.raw && v.people > 1 && (
+                      <button onClick={() => nextPerson(k)}>
+                        İskelet yanlış kişide, değiştir ({v.pick + 1}/{v.people})
+                      </button>
+                    )}
+                  </div>
+                )}
                 {!analysed && (
                   <>
                     <small>
@@ -1166,7 +1201,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
                     )}
                     {v.frames.some((f) => f.multi || f.overlap || f.swap) && (
                       <p>
-                        Kontrol gerekli · Kişi sayısını, ayak örtüşmesini ve sağ-sol eşleşmesini kontrol
+                        Kontrol gerekli · Üst üste gelen kişileri, ayak örtüşmesini ve sağ-sol eşleşmesini kontrol
                         edin.
                       </p>
                     )}
