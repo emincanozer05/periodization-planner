@@ -102,8 +102,6 @@ function atpT(en){
   const f=/^(.+) Family$/.exec(en);
   return f?`${exLabel(f[1])} Ailesi`:en;
 }
-/* The short form a level carries on its button. */
-const atpAb=l=>REPORT_LANG==='tr'?l.abTr:l.ab;
 /* The one template the profile is written on: seven groups, every quality in them rated
    on the same scale — Priority (how much the current period develops it). The ids are the English words, so a quality keeps its id
    whatever the screen is read in. Only physical qualities are on it: how the work is

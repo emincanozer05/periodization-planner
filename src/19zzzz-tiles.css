@@ -1563,3 +1563,43 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .sprint-panel .sp-file:is(:hover,:focus-within){outline:1px solid var(--tile-lime)}
 :is(:root,:root[data-theme]) .sprint-panel .sp-file input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 :is(:root,:root[data-theme]) .sprint-panel :is(input,select,textarea){border-radius:0!important}
+
+/* ═════════════ ATLETİK PROFİL — FMS sonuçları (`fmr`, 411) ═════════════
+   Üstte test seçici (seçili test limon), altında yalnız o testin hareket satırları ve görselleri. */
+.fmr{container:fmr / inline-size;min-width:0;background:var(--tile-bg);padding:clamp(10px,2vw,22px);font-size:13px;line-height:1.5;
+  --fmr-good:#47d8a5;--fmr-mid:#ffc438;--fmr-low:#ff796d}
+[data-theme=light] .fmr{--fmr-good:#007552;--fmr-mid:#8e6000;--fmr-low:#bd392c}
+.fmr-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
+:is(:root,:root[data-theme]) .fmr-top h3{margin:0;font-size:19px}
+.fmr-top small,.fmr-none{color:var(--tile-lbl);font-size:12px}
+.fmr-none{margin:10px 0 0}
+.fmr-pick{display:flex;flex-wrap:wrap;gap:var(--tile-gap);margin-bottom:12px}
+:is(:root,:root[data-theme]) .fmr-pick button{display:grid;gap:2px;margin:0;padding:9px 14px;border:0;border-radius:0;background:var(--tile-bg-h);
+  color:var(--text);font:inherit;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
+.fmr-pick button span{font-size:12px;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .fmr-pick button[aria-pressed=true]{background:var(--tile-lime);color:#111}
+.fmr-pick button[aria-pressed=true] span{color:inherit}
+:is(:root,:root[data-theme]) :is(.fmr-pick,.fmr-shots) button:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+.fmr-rows{display:grid;gap:var(--tile-gap)}
+.fmr-row{display:grid;grid-template-columns:minmax(0,1.2fr) 52px minmax(0,1fr) minmax(0,2fr);gap:4px 12px;align-items:center;padding:9px 12px;background:var(--tile-bg-h)}
+.fmr-row .n{font-weight:600}
+.fmr-row .v{font-size:15px;font-weight:750;white-space:nowrap}
+.fmr-row .v small{font-size:11px;font-weight:500;color:var(--tile-lbl)}
+.fmr-row .v.good{color:var(--fmr-good)}.fmr-row .v.mid{color:var(--fmr-mid)}.fmr-row .v.low{color:var(--fmr-low)}
+.fmr-row .s{font-size:12px;color:var(--text2)}
+.fmr-row .s em{margin-left:8px;font-style:normal;color:var(--fmr-mid)}
+.fmr-row .f{font-size:12px;color:var(--text2);overflow-wrap:anywhere}
+.fmr-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:var(--tile-gap);margin-top:12px}
+.fmr-shots figure{margin:0;min-width:0;background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .fmr-shots button{display:grid;place-items:center;width:100%;height:300px;margin:0;padding:0;border:0;border-radius:0;
+  background:none;color:var(--tile-lbl);font:inherit;cursor:zoom-in}
+.fmr-shots img{display:block;width:100%;height:300px;object-fit:contain}
+.fmr-shots figcaption{padding:7px 12px 9px;font-size:12px;color:var(--text2)}
+:is(:root,:root[data-theme]) .fmr-lb :is(.mk-lb-img,.mk-lb-frame,.mk-lb-close){border-radius:0}
+@container fmr (max-width:640px){
+  .fmr-row{grid-template-columns:minmax(0,1fr) auto}
+  .fmr-row :is(.s,.f){grid-column:1/-1}
+  .fmr-row :is(.s,.f):empty{display:none}
+  .fmr-shots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(:root,:root[data-theme]) .fmr-shots button,.fmr-shots img{height:220px}
+}
