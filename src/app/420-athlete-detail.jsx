@@ -213,7 +213,8 @@ function AthEditProfile({ath,updAth,setup,teamId,positions,onClose}){
           <EpSec ic="health" title={L('Sağlık ve İzinler','Health and Consent')} sub={L('Kan grubu, görsel kullanım','Blood type, media use')}>
             <div className="ep-grid ep2-g2">
               <EpF label={L('Kan grubu','Blood type')} id="ep-bloodType" span={2}>{sel('bloodType',EP_BLOOD.map(b=><option key={b} value={b}>{b}</option>))}</EpF>
-              <EpF label={L('Fotoğraf ve video kullanım izni','Photo and video consent')} id="ep-mediaConsent" span={2}>{sel('mediaConsent',EP_CONSENT.map(([v,tr,en])=><option key={v} value={v}>{L(tr,en)}</option>))}</EpF>
+              <EpF label={L('Tanıtım izni: fotoğraf ve video','Promotion consent: photo and video')} id="ep-mediaConsent" span={2}>{sel('mediaConsent',EP_CONSENT.map(([v,tr,en])=><option key={v} value={v}>{L(tr,en)}</option>))}</EpF>
+              <EpF label={L('Analiz izni: sprint videosu','Analysis consent: sprint video')} id="ep-videoConsent" span={2}>{sel('videoConsent',EP_CONSENT.filter(c=>c[0]!=='internal').map(([v,tr,en])=><option key={v} value={v}>{L(tr,en)}</option>))}</EpF>
             </div>
           </EpSec>
           {/* Polar bağlantısı: durum, davet linki, senkron ve bağlantıyı kesme. Bileşenin kendi
@@ -323,7 +324,7 @@ function AthleteDetail({sprintWs,ath,onBack,updAth,setup,teamDays,weeks,exercise
     </div>
     <div className="ath-tabs ath-tabs2" role="tablist">{ATH_TABS.map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} className={tab===t.id?'on':''} onClick={()=>setTab(t.id)}><AthIc k={t.id} size={19}/><span>{t.l}</span></button>)}</div>
     {tab==='profile'&&<><ProfileTab ath={ath} updAth={updAth} setup={setup}/><AthJournal ath={ath}/></>}
-    {tab==='training'&&<TrainingProfileTab sprintWs={sprintWs} teamId={teamId} teamName={(setup.teamName||'').trim()||ath.team||''} athletes={athletes} ath={ath} updAth={updAth} exercises={exercises}/>}
+    {tab==='training'&&<TrainingProfileTab sprintWs={sprintWs} teamId={teamId} athletes={athletes} ath={ath} updAth={updAth} exercises={exercises}/>}
 
     {/* Profili Düzenle: ekranı neredeyse dolduran, bölümlere ayrılmış pencere (`AthEditProfile`). */}
     {editProfileOpen&&<AthEditProfile ath={ath} updAth={updAth} setup={setup} teamId={teamId}

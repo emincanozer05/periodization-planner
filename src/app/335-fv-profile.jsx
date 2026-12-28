@@ -191,26 +191,13 @@ function FvSprintResult({test,ath}){
 
 /* ---- Sporcu Profili → Atletik Profil sekmesi: son F-V sonucu ---- */
 function FvSummaryCard({ath}){
-  const tests=(ath.tests||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  const vt=tests.find(t=>fvVertical(fvBodyMass(t,ath),t.sjHpo,fvVerticalPoints(t)).ok);
-  const st=tests.find(t=>fvSprint(fvBodyMass(t,ath),fvSprintPoints(t)).ok);
-  if(!vt&&!st)return null;
-  const v=vt?fvVertical(fvBodyMass(vt,ath),vt.sjHpo,fvVerticalPoints(vt)):null;
-  const s=st?fvSprint(fvBodyMass(st,ath),fvSprintPoints(st)):null;
+  /* Sprint F0/V0/Pmax'ı Sprint Analizi'nin detayında (SprintDetail). */
+  const vt=(ath.tests||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))
+    .find(t=>fvVertical(fvBodyMass(t,ath),t.sjHpo,fvVerticalPoints(t)).ok);
+  if(!vt)return null;
   return(<div className="panel fv-card">
     <h2 style={{marginTop:0}}>{L('Kuvvet-Hız Profili','Force-Velocity Profile')}</h2>
-    {v&&<div style={{marginBottom:s?14:0}}>
-      <div className="help" style={{marginBottom:6}}>{L('Dikey (yüklü sıçrama)','Vertical (loaded jump)')} · {fd(vt.date)}</div>
-      <FvVerticalResult res={v}/>
-    </div>}
-    {s&&<div>
-      <div className="help" style={{marginBottom:6}}>{L('Sprint','Sprint')} · {fd(st.date)}</div>
-      <div className="ath-stat-row" style={{gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))'}}>
-        <div className="ath-stat"><div className="k">F0</div><div className="v">{s.F0rel.toFixed(2)}<span className="u">N/kg</span></div></div>
-        <div className="ath-stat"><div className="k">V0</div><div className="v">{s.V0.toFixed(2)}<span className="u">m/s</span></div></div>
-        <div className="ath-stat"><div className="k">Pmax</div><div className="v">{s.Pmaxrel.toFixed(1)}<span className="u">W/kg</span></div></div>
-        <div className="ath-stat"><div className="k">τ</div><div className="v">{s.tau.toFixed(2)}<span className="u">s</span></div></div>
-      </div>
-    </div>}
+    <div className="help" style={{marginBottom:6}}>{L('Dikey (yüklü sıçrama)','Vertical (loaded jump)')} · {fd(vt.date)}</div>
+    <FvVerticalResult res={fvVertical(fvBodyMass(vt,ath),vt.sjHpo,fvVerticalPoints(vt))}/>
   </div>);
 }

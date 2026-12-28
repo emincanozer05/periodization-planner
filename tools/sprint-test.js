@@ -142,16 +142,49 @@ assert.deepEqual(
     near(at(0), 0);
     assert(at(60) > 5 && at(-60) < -5);
   }
-  const judge = (r, l, ...rest) => M.judge([l, r].map((v) => (v == null ? null : { v })), ...rest);
-  const levels = (x) => [x.diff, x.level, x.side];
-  assert.deepEqual(levels(judge(38, 39, [56, 56], -1)).slice(0, 2), [1, 1]);
-  assert.deepEqual(levels(judge(24, 33, [41, 41], -1)), [9, 2, 1]);
-  assert.deepEqual(levels(judge(78, 90, undefined, -1)), [12, 1, 1]);
-  assert.deepEqual(levels(judge(19, 30, [16, 18], 1)), [11, 2, 0]);
-  assert.equal(judge(19, 18, [16, 18], 1).level, 0);
-  assert.equal(judge(60, 60, [16, 18], -1).level, 0);
-  assert.deepEqual(levels(judge(30, null, [41, 41], -1)), [null, 1, null]);
-  assert.equal(judge(78, null, undefined, -1).level, null);
-  assert.equal(judge(null, null, [41, 41], -1).level, null);
+  // Decision-screen measures: trunk at toe-off from the vertical, shin at touchdown from the ground ahead.
+  for (const dir of [1, -1]) {
+    const run = Array.from({ length: 121 }, (_, i) => ({
+      t: i / 240,
+      p: pose(dir, { trunk: 50 - i / 5, legs: [[20, i < 40 ? 45 : 30], [20, 38]] }),
+    }));
+    const events = [
+      { i: 0, type: 'initial', foot: 1 },
+      { i: 2, type: 'off', foot: 1 },
+      { i: 10, type: 'on', foot: 0 },
+      { i: 50, type: 'off', foot: 0 },
+      { i: 60, type: 'on', foot: 1 },
+      { i: 95, type: 'off', foot: 1 },
+      { i: 100, type: 'on', foot: 0 },
+      { i: 120, type: 'off', foot: 0 },
+    ];
+    const v = { frames: run, events, ground: [900, 0], dir, scale: 1, exact: true };
+    const s = M.start(v);
+    assert(s.complete);
+    assert.equal(s.front, 0);
+    near(s.v.trunk1, 40);
+    near(s.v.trunk3, 26);
+    near(s.v.shin1, 45);
+    near(s.v.shin2, 52);
+    near(s.c[0], 1000 / 6);
+    near(s.v.contact, (40 + 35 + 20) / 3 / 0.24);
+    near(s.v.hz, 2 / (90 / 240));
+    near(s.fps, 240);
+    // Slow motion: 240 fps stored as 30 has the same times once the ratio is known.
+    const slow = M.start({ ...v, scale: 8, frames: run.map((f) => ({ ...f, t: f.t * 8 })) });
+    near(slow.v.hz, s.v.hz);
+    near(slow.fps, 240);
+    // No ratio, no times. Angles stay.
+    const blind = M.start({ ...v, scale: 0 });
+    assert.equal(blind.v.contact, null);
+    assert.equal(blind.v.hz, null);
+    near(blind.v.trunk1, 40);
+    // A missing toe-off or the same foot twice is not three steps.
+    for (const bad of [events.filter((e) => e.i !== 95), events.map((e) => (e.i >= 60 && e.i < 100 ? { ...e, foot: 0 } : e)), events.slice(0, 6)]) {
+      const x = M.start({ ...v, events: bad });
+      assert(!x.complete);
+      assert(Object.values(x.v).every((y) => y == null));
+    }
+  }
 }
 console.log('Sprint kinematics OK');

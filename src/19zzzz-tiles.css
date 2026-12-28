@@ -1433,19 +1433,91 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   .mn-ctl,.mn-ctl .lb-seg{width:100%}.mn-ctl .lb-seg button{flex:1}}
 @media(prefers-reduced-motion:reduce){.calw-cf{transition:none}}
 
-/* ═════════════ SPRINT ANALİZİ — Kinematik Tablo (`sp-kin*`, 409) ═════════════
-   Her hücre bir kutucuk; ölçülen açı düğmedir, videoyu o kareye götürür. Dar alanda (yan yana iki video,
-   telefon) satır kendi içinde kutucuklara bölünür ve başlıklar hücrenin içine iner (data-l).
+/* ═════════════ SPRINT ANALİZİ — karar ekranı ve takım görünümü (`spd-*`, 409) ═════════════
+   Tek ekran: kimlik kutucukları, tek cümle, en fazla üç öncelik, yedi satırlık tablo, üç eylem kutucuğu.
+   Etiket her zaman simge + söz + renk; renkler mavi, turuncu, gri (kırmızı–yeşil ayrımına dayanmaz).
+   Dar alanda satır kendi içinde kutucuklara bölünür, başlıklar hücreye iner (data-l).
    19zzzz-sprint.css bundan sonra yüklenir: önek onun tablo/düğme kurallarını geçer. */
-.sp-kin{container:spkin / inline-size;margin:14px 0}
-.sp-kin-top{display:flex;flex-wrap:wrap;align-items:stretch;gap:var(--tile-gap);margin-bottom:var(--tile-gap)}
-:is(:root,:root[data-theme]) .sp-kin-top h4{flex:1 1 150px;align-self:center;margin:0;font-size:16px;font-weight:700}
-.sp-kin-top>div{min-width:78px;padding:7px 12px;background:var(--tile-bg-h);font-size:11px;color:var(--tile-lbl)}
-.sp-kin-top b{display:block;font-size:13px;font-weight:700;color:var(--text)}
+.sprint-panel{--spd-up:#5aa9ff;--spd-dn:#ff9d42;--spd-same:var(--tile-lbl)}
+:root[data-theme="light"] .sprint-panel{--spd-up:#1558a8;--spd-dn:#9a4a00;--spd-same:#55575d}
+.spd{container:spd / inline-size;margin:var(--tile-gap) 0 18px}
+.spd-switch{display:flex;gap:var(--tile-gap)}
+.spd-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:var(--tile-gap);margin:var(--tile-gap) 0}
+.spd-head>div{min-width:0;padding:8px 12px;background:var(--tile-bg-h);font-size:11.5px;color:var(--tile-lbl);overflow-wrap:break-word}
+.spd-head b{display:block;font-size:14px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .sprint-panel .spd-line{margin:14px 0;max-width:60ch;font-size:18px;font-weight:700;line-height:1.35;text-wrap:pretty}
+.spd-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:var(--tile-gap);margin:0 0 var(--tile-gap);padding:0;list-style:none}
+.spd-top li{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:4px 10px;padding:10px 12px;background:var(--tile-bg-h)}
+.spd-top li>b{font-size:14px;margin-right:auto}
+.spd-top li>:is(span,small){flex-basis:100%}
+.spd-tag{--c:var(--spd-same);display:inline-block;padding:2px 7px;font-size:11.5px;font-style:normal;font-weight:700;white-space:nowrap;
+  color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.spd-tag:is(.up,.s-ok){--c:var(--spd-up)}
+.spd-tag:is(.down,.s-watch){--c:var(--spd-dn)}
+.spd-tag.s-first{color:#101114;background:var(--spd-dn)}
+:root[data-theme="light"] .spd-tag.s-first{color:#fff}
+.spd-tag:is(.unsure,.first){background:none;box-shadow:inset 0 0 0 1px var(--c)}
+.spd-arrow{font-size:10px;font-style:normal;margin-left:5px;color:var(--spd-dn)}
+.spd-arrow.up{color:var(--spd-up)}
+.spd-spark{display:block;color:var(--tile-num)}
+:is(:root,:root[data-theme]) .sprint-panel .spd-table{display:block;width:100%;white-space:normal;font-size:13px;line-height:1.35}
+:is(:root,:root[data-theme]) .spd-table :is(thead,tbody){display:grid;gap:var(--tile-gap);margin-bottom:var(--tile-gap)}
+:is(:root,:root[data-theme]) .spd-table tr{display:grid;gap:var(--tile-gap);cursor:default;
+  grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,.9fr)) minmax(0,.9fr) minmax(0,1.6fr) minmax(0,.85fr) minmax(0,.95fr)}
+:is(:root,:root[data-theme]) .spd-team tr{grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,.9fr)) minmax(0,.8fr) minmax(0,1.3fr) minmax(0,.9fr)}
+:is(:root,:root[data-theme]) .spd-table :is(td,th){display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-width:0;padding:8px 10px;
+  border:0;border-radius:0;background:var(--tile-bg-h);color:var(--text);text-align:left;letter-spacing:0;text-transform:none;overflow-wrap:break-word}
+:is(:root,:root[data-theme]) .spd-table tr:hover>:is(td,th){background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .sprint-panel .spd-table thead tr:nth-child(n) th:nth-child(n){padding:6px 10px;border-radius:0;background:var(--tile-bg-h);font-size:11.5px;font-weight:600;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .spd-table tbody th{font-size:13px;font-weight:700}
+:is(:root,:root[data-theme]) .sprint-panel .spd-table small{font-size:11.5px;font-weight:400;color:var(--tile-lbl)}
+:is(:root,:root[data-theme]) .spd-table td.n{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .spd-table td.n.dim{font-weight:500;color:var(--tile-num)}
+:is(:root,:root[data-theme]) .spd-team td.n{flex-direction:row;justify-content:flex-start;align-items:center}
+.sprint-panel .spd-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 var(--tile-gap);padding:6px 6px 6px 12px;background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .sprint-panel .spd-note button{background:var(--tile-bg)}
+.spd-do{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr));gap:var(--tile-gap)}
+.spd-do section{display:grid;align-content:start;gap:3px;min-width:0;padding:10px 12px;background:var(--tile-bg-h)}
+.spd-do section>div{display:grid;gap:2px}
+.spd-do section>div+div{margin-top:10px}
+:is(:root,:root[data-theme]) .sprint-panel .spd-do h4{margin:0 0 3px;font-size:12px;font-weight:600;color:var(--tile-lbl)}
+.spd-guide{display:grid;gap:var(--tile-gap);margin:0}
+.spd-guide>div{display:grid;grid-template-columns:minmax(92px,.2fr) 1fr;gap:12px;padding:7px 12px;background:var(--tile-bg-h)}
+.spd-guide dt{font-weight:700}
+.spd-guide dd{margin:0;max-width:75ch}
+:is(:root,:root[data-theme]) .sprint-panel .spd-detail>h4{margin:16px 0 6px;font-size:14px}
+.spd-detail>:is(small,p){max-width:90ch}
+.spd-runs{display:grid;gap:var(--tile-gap)}
+.spd-runs>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:12px;background:var(--tile-bg-h)}
+.spd-confirm{margin:14px 0}
+.spd-marks{display:grid;gap:var(--tile-gap)}
+.spd-marks>div{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px minmax(76px,auto);gap:var(--tile-gap)}
+:is(:root,:root[data-theme]) .sprint-panel .spd-marks button{min-height:40px}
+.spd-marks button:first-child{text-align:left;font-weight:600}
+@container spd (max-width:699px){
+  :is(:root,:root[data-theme]) .spd-table thead{display:none}
+  :is(:root,:root[data-theme]) .spd-table tbody{gap:10px}
+  :is(:root,:root[data-theme]) .spd-table tr{grid-template-columns:repeat(6,minmax(0,1fr))}
+  :is(:root,:root[data-theme]) .spd-table tbody th{grid-column:span 6}
+  :is(:root,:root[data-theme]) .spd-table tbody td{grid-column:span 2}
+  :is(:root,:root[data-theme]) .spd-table tbody td:nth-child(5){grid-column:span 6}
+  :is(:root,:root[data-theme]) .spd-table tbody td:is(:nth-child(6),:nth-child(7)){grid-column:span 3}
+  :is(:root,:root[data-theme]) .spd-team tbody td:is(:nth-child(5),:nth-child(6)){grid-column:span 3}
+  :is(:root,:root[data-theme]) .spd-table td[data-l]::before{content:attr(data-l);font-size:11.5px;font-weight:500;color:var(--tile-lbl)}
+  :is(:root,:root[data-theme]) .spd-team td.n{flex-flow:row wrap}
+  :is(:root,:root[data-theme]) .spd-team td.n::before{flex-basis:100%}
+  :is(:root,:root[data-theme]) .spd-table tbody td.none{display:none}
+  :is(:root,:root[data-theme]) .spd-table tbody :is(td.none + td:nth-child(7),td:nth-child(6):has(+ td.none)){grid-column:span 6}
+  .spd-do{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ═════════════ SPRINT ANALİZİ — Ayrıntılı açılar (`sp-kin*`, 409) ═════════════
+   Kapalı gelir. Ölçülen açı düğmedir, videoyu o kareye götürür. */
+.sp-kin{container:spkin / inline-size}
 :is(:root,:root[data-theme]) .sp-kin table{display:block;width:100%;white-space:normal;font-size:12.5px;line-height:1.35}
 :is(:root,:root[data-theme]) .sp-kin :is(thead,tbody){display:grid;gap:var(--tile-gap);margin-bottom:var(--tile-gap)}
 :is(:root,:root[data-theme]) .sp-kin tr{display:grid;gap:var(--tile-gap);cursor:default;
-  grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,.62fr)) minmax(0,.55fr) minmax(0,.86fr) minmax(0,.98fr) minmax(0,1.4fr) minmax(0,1.55fr)}
+  grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,.6fr)) minmax(0,2.2fr)}
 :is(:root,:root[data-theme]) .sp-kin :is(td,th){display:flex;flex-direction:column;justify-content:center;min-width:0;padding:9px 10px;
   border:0;border-radius:0;background:var(--tile-bg-h);color:var(--text);text-align:left;letter-spacing:0;text-transform:none;overflow-wrap:break-word}
 :is(:root,:root[data-theme]) .sp-kin tr:hover>:is(td,th){background:var(--tile-bg-h)}
@@ -1453,41 +1525,22 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   font-size:11px;font-weight:600;color:var(--tile-lbl)}
 :is(:root,:root[data-theme]) .sp-kin tbody th{font-size:12.5px;font-weight:700}
 :is(:root,:root[data-theme]) .sp-kin small{font-size:11px;font-weight:400;color:var(--tile-lbl)}
-:is(:root,:root[data-theme]) .sp-kin>small{margin-top:6px}
 :is(:root,:root[data-theme]) .sp-kin tr.sp-kin-g{display:block}
 :is(:root,:root[data-theme]) .sp-kin .sp-kin-g th{flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:4px 12px;padding:0 0 0 10px;min-height:34px;
   background:none;box-shadow:inset 4px 0 0 var(--tile-num-dim);font-size:13px}
-.sp-kin-g em{font-size:11.5px;font-style:normal;font-weight:500;color:var(--tile-lbl)}
 :is(:root,:root[data-theme]) .sp-kin .sp-kin-g button{margin-left:auto;font-size:11.5px}
 :is(:root,:root[data-theme]) .sp-kin td.n{padding:0;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 :is(:root,:root[data-theme]) .sp-kin td.n:not(:has(button)){padding:9px 10px;color:var(--tile-num-dim)}
 :is(:root,:root[data-theme]) .sp-kin td.n button{flex:1;width:100%;padding:9px 10px;background:none;text-align:left;font:inherit}
 :is(:root,:root[data-theme]) .sp-kin td.n button:is(:hover,:focus-visible){outline:2px solid var(--tile-lime);outline-offset:-2px}
-:is(:root,:root[data-theme]) .sp-kin td.d{padding-right:2px;white-space:nowrap;font-weight:600;color:var(--tile-num);font-variant-numeric:tabular-nums}
-:is(:root,:root[data-theme]) .sp-kin td.d.first{color:var(--red)}
-:is(:root,:root[data-theme]) .sp-kin td.c{font-weight:600}
 :is(:root,:root[data-theme]) .sp-kin td.f{color:var(--text2)}
-.sp-kin td.s i{--c:var(--tile-lbl);align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:3px 7px;font-size:11px;font-style:normal;
-  font-weight:700;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
-.sp-kin td.s i::before{content:"";flex:none;width:6px;height:6px;background:var(--c)}
-.sp-kin td.s i.ok{--c:var(--green)}
-.sp-kin td.s i.watch{--c:var(--yellow)}
-.sp-kin td.s i.first{--c:var(--red)}
-:root[data-theme="light"] .sp-kin td.s i:not(.none){color:color-mix(in srgb,var(--c) 58%,#000)}
-:root[data-theme="light"] .sp-kin td.d.first{color:color-mix(in srgb,var(--red) 75%,#000)}
-.sp-kin td.s i.none{padding:0;background:none}
-.sp-kin td.s i.none::before{display:none}
-@container spkin (max-width:659px){
+@container spkin (max-width:459px){
   :is(:root,:root[data-theme]) .sp-kin thead{display:none}
-  :is(:root,:root[data-theme]) .sp-kin tbody{gap:8px;margin-bottom:12px}
-  :is(:root,:root[data-theme]) .sp-kin tr{grid-template-columns:repeat(4,minmax(0,1fr))}
-  :is(:root,:root[data-theme]) .sp-kin tbody th[scope="row"]{grid-area:1/1/2/4}
-  :is(:root,:root[data-theme]) .sp-kin td.s{grid-area:1/4/2/5;padding:9px 6px;align-items:center}
-  :is(:root,:root[data-theme]) .sp-kin td.s i{align-self:center;padding:3px 5px}
+  :is(:root,:root[data-theme]) .sp-kin tr{grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr))}
   :is(:root,:root[data-theme]) .sp-kin td[data-l]::before{content:attr(data-l);font-size:11px;font-weight:500;color:var(--tile-lbl)}
   :is(:root,:root[data-theme]) .sp-kin td.n:has(button)::before{padding:7px 10px 0}
   :is(:root,:root[data-theme]) .sp-kin td.n button{padding:0 10px 7px}
-  :is(:root,:root[data-theme]) .sp-kin td:is(.c,.f){grid-column:span 2}
+  :is(:root,:root[data-theme]) .sp-kin td.f{grid-column:1 / -1}
 }
 
 /* ═════════════ SPRINT ANALİZİ — taslaklar ve açılır bölümler (`sp-drafts`, `sp-more`, `sp-file`, 409) ═════════════

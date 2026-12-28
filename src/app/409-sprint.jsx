@@ -85,221 +85,101 @@ function SprintTable({ report, seek }) {
     </details>
   );
 }
-// Kinematic table. `weak` is the direction that needs work, `note` the source of the reference,
-// `unevenText` reads (weaker side, other side). References and exercises come from the coach's own template.
+// Detail layer: angles as measured, no reference and no left–right verdict. A single camera sees one side
+// better than the other, so a difference between the sides is not a finding.
 const sprintKinGroups = [
   {
     phase: 'start',
     title: 'İvmelenme · 1. ve 2. adım',
     rows: [
-      {
-        key: 'trunk',
-        title: 'Gövde açısı',
-        at: 'Temas',
-        help: 'Kalçadan omuza, dikeyden',
-        ref: [56, 56],
-        note: '¹',
-        weak: -1,
-        farText: 'Erken dikleşiyor',
-        unevenText: (a) => a + 'da belirgin daha dik',
-        fix: 'Kızak itiş, duvar drill',
-      },
-      {
-        key: 'shin',
-        title: 'Tibia açısı',
-        at: 'Temas',
-        help: 'Bilekten dize, dikeyden',
-        ref: [41, 41],
-        note: '¹',
-        weak: -1,
-        farText: 'Tibia dik kalıyor',
-        unevenText: (a) => a + 'da belirgin daha dik',
-        fix: 'Ayak bileği mobilitesi, tek bacak kuvvet testi',
-        fixSide: (a) => a + ' ayak bileği mobilitesi, tek bacak kuvvet testi',
-      },
-      {
-        key: 'split',
-        title: 'Uyluklar arası açı',
-        at: 'Ayrılma',
-        help: 'İki uyluk arasındaki açı, taraf iten bacaktır',
-        weak: -1,
-        unevenText: (a, b) => a + ' itişte ' + b.toLowerCase() + ' uyluk geç',
-        fix: 'A-march, dirençli diz sürme',
-      },
+      ['trunk', 'Gövde açısı', 'Temas', 'Kalçadan omuza, dikeyden'],
+      ['shin', 'Kaval açısı', 'Temas', 'Bilekten dize, dikeyden'],
+      ['split', 'Uyluklar arası açı', 'Ayrılma', 'İki uyluk arasındaki açı, taraf iten bacaktır'],
     ],
   },
   {
     phase: 'max',
-    title: 'Maksimum hız',
+    title: 'Uçan bölge · en az 30 m koridor',
     rows: [
-      {
-        key: 'reach',
-        title: 'KM–ayak açısı',
-        at: 'Temas',
-        help: 'Kütle merkezinden basan ayağın ortasına, dikeyden',
-        ref: [16, 18],
-        note: '²',
-        weak: 1,
-        farText: 'Overstride eğilimi',
-        unevenText: (a) => a + ' ayak daha önde basıyor',
-        fix: 'Wicket koşuları',
-      },
-      {
-        key: 'swing',
-        title: 'Serbest diz açısı',
-        at: 'Karşı temas',
-        help: 'Kalça–diz–bilek iç açısı, taraf havadaki bacaktır',
-        ref: [62, 68],
-        note: '²',
-        weak: 1,
-        farText: 'Toparlanma geç',
-        unevenText: (a) => a + ' bacakta toparlanma geç',
-        fix: 'Dribble, wicket',
-      },
-      {
-        key: 'drive',
-        title: 'Maks. uyluk fleksiyonu',
-        at: 'Salınım',
-        help: 'Uyluğun dikeyden öne en büyük açısı',
-        ref: [63, 65],
-        note: '²',
-        weak: -1,
-        farText: 'Ön mekanik sınırlı',
-        unevenText: (a) => a + ' uyluk daha az yükseliyor',
-        fix: 'Kalça fleksör kuvveti, A-skip',
-      },
+      ['reach', 'KM–ayak açısı', 'Temas', 'Kütle merkezinden basan ayağın ortasına, dikeyden'],
+      ['swing', 'Serbest diz açısı', 'Karşı temas', 'Kalça–diz–bilek iç açısı, taraf havadaki bacaktır'],
+      ['drive', 'En büyük uyluk fleksiyonu', 'Salınım', 'Uyluğun dikeyden öne en büyük açısı'],
     ],
   },
 ];
-const sprintLevels = [
-  ['ok', 'Uygun'],
-  ['watch', 'İzle'],
-  ['first', 'Öncelik'],
-];
-// Top speed is not reached in short sprints, so its references only apply from 20 m unless the coach says so.
-const sprintPhases = (meta) => ({ start: true, max: meta.distance >= 20, ...meta.phases });
-function SprintKinematics({ report, scale, seek, who = [], phases, setPhases }) {
+// Top speed is not reached in a short hall, so its rows stay off below 30 m unless the coach says otherwise.
+const sprintPhases = (meta) => ({ start: true, max: meta.distance >= 30, ...meta.phases });
+function SprintKinematics({ report, seek, phases, setPhases }) {
   const kin = report.kin;
-  const groups = sprintKinGroups.map((g) => ({
-    ...g,
-    on: !!phases?.[g.phase],
-    rows: g.rows.map((r) => ({ ...r, ...SprintMath.judge(kin?.[r.key], r.ref, r.weak) })),
-  }));
-  if (!groups.some((g) => g.rows.some((r) => r.v.some((x) => x != null)))) return null;
-  const first = groups.flatMap((g) => (g.on ? g.rows : [])).filter((r) => r.level === 2).length;
-  const [name, team] = who;
+  if (!kin || !sprintKinGroups.some((g) => g.rows.some(([key]) => kin[key]?.some(Boolean)))) return null;
   return (
-    <section className="sp-kin" aria-label="Kinematik Tablo">
-      <div className="sp-kin-top">
-        <h4>Kinematik Tablo</h4>
-        {[
-          ['Sporcu', name],
-          ['Takım', team],
-          ['Kayıt', kin.fps ? Math.round(kin.fps * (scale || 1)) + ' fps · 2D' : '2D'],
-          ['Öncelik', first ? first + ' parametre' : 'Yok'],
-        ].map(
-          ([k, x]) =>
-            x && (
-              <div key={k}>
-                {k}
-                <b>{x}</b>
-              </div>
-            ),
-        )}
-      </div>
+    <details className="sp-more sp-kin">
+      <summary>Ayrıntılı açılar</summary>
       <table>
         <thead>
           <tr>
-            {['Parametre', 'Sağ', 'Sol', 'Fark', 'Referans', 'Durum', 'Yorum', 'Müdahale'].map((x) => (
+            {['Açı', 'Sağ', 'Sol', 'Nasıl ölçüldü'].map((x) => (
               <th key={x} scope="col">
                 {x}
               </th>
             ))}
           </tr>
         </thead>
-        {groups.map((g) => (
-          <tbody key={g.phase}>
-            <tr className="sp-kin-g">
-              <th colSpan="8" scope="colgroup">
-                <span>{g.title}</span>
-                {!g.on && <em>Bu kayıtta yok, kıyaslanmadı</em>}
-                {setPhases && (
-                  <button
-                    type="button"
-                    aria-pressed={g.on}
-                    aria-label={g.title + ' bu videoda var'}
-                    onClick={() => setPhases({ [g.phase]: !g.on })}
-                  >
-                    Videoda {g.on ? 'var' : 'yok'}
-                  </button>
-                )}
-              </th>
-            </tr>
-            {g.on &&
-              g.rows.map((r) => {
-                const [weak, other] = [r.side, 1 - r.side].map(sprintFoot);
-                const [tone, label] = sprintLevels[r.level] || ['none', '—'];
-                const text = r.uneven
-                  ? r.unevenText(weak, other)
-                  : r.far
-                    ? r.farText
-                    : r.v.every((x) => x == null)
-                      ? 'Nokta veya olay eksik'
-                      : r.diff == null
-                        ? 'Tek taraf ölçüldü'
-                        : 'Belirgin sapma yok';
-                return (
-                  <tr key={r.key}>
-                    <th scope="row" title={r.help}>
-                      {r.title}
-                      <small>{r.at}</small>
+        {sprintKinGroups.map((g) => {
+          const on = !!phases?.[g.phase];
+          return (
+            <tbody key={g.phase}>
+              <tr className="sp-kin-g">
+                <th colSpan="4" scope="colgroup">
+                  <span>{g.title}</span>
+                  {setPhases && (
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={g.title + ' bu videoda var'}
+                      onClick={() => setPhases({ [g.phase]: !on })}
+                    >
+                      Videoda {on ? 'var' : 'yok'}
+                    </button>
+                  )}
+                </th>
+              </tr>
+              {on &&
+                g.rows.map(([key, title, at, help]) => (
+                  <tr key={key}>
+                    <th scope="row">
+                      {title}
+                      <small>{at}</small>
                     </th>
-                    {[1, 0].map((k) => (
-                      <td key={k} data-l={sprintFoot(k)} className="n">
-                        {r.v[k] == null ? (
-                          '—'
-                        ) : (
-                          <button type="button" title="Videoda göster" onClick={() => seek(kin[r.key][k].t)}>
-                            {r.v[k]}°
-                          </button>
-                        )}
-                      </td>
-                    ))}
-                    <td data-l="Fark" className={'d' + (r.level === 2 ? ' first' : '')}>
-                      {r.diff == null ? '—' : r.diff + '°'}
-                    </td>
-                    <td data-l="Referans" className="d">
-                      {r.ref ? [...new Set(r.ref)].join('–') + '° ' + r.note : '—'}
-                    </td>
-                    <td className="s">
-                      <i className={tone}>{label}</i>
-                    </td>
-                    <td className="c">{text}</td>
-                    <td className="f">
-                      {r.level ? (r.uneven && r.fixSide ? r.fixSide(weak) : r.fix) : '—'}
-                    </td>
+                    {[1, 0].map((k) => {
+                      const x = kin[key]?.[k];
+                      return (
+                        <td key={k} data-l={sprintFoot(k)} className="n">
+                          {x ? (
+                            <button type="button" title="Videoda göster" onClick={() => seek(x.t)}>
+                              {Math.round(x.v)}°
+                            </button>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className="f">{help}</td>
                   </tr>
-                );
-              })}
-          </tbody>
-        ))}
+                ))}
+            </tbody>
+          );
+        })}
       </table>
-      <details className="sp-more">
-        <summary>Kaynak ve ölçüm notları</summary>
-        <small>
-        ¹ 5 elit sprinter, atalet sensörü, dikeyden ölçüm. ² Erkek üniversite takım sporcuları, 2D video.
-        Referanslar norm değil, karşılaştırma noktasıdır.
-        </small>
-        <small>
-        Gövde ve tibia dikeye göredir: 90° eksi videodaki gövde / kaval açısı. Sağ / sol: ölçülen, temas eden
-        veya itiş yapan bacak. Maksimum hız değerleri her tarafın son 3 ölçümünün ortancasıdır. Sağ–sol farkı ya da referanstan sapma {SprintMath.margin}°'yi aşarsa İzle,
-        ikisi birden aşarsa Öncelik. Yorum ve müdahale otomatik öneridir, karar antrenörün.
-        </small>
-      </details>
-    </section>
+      <small>
+        Bilgi amaçlıdır, karar tablosuna girmez. 2B açılarda ±3–5° altındaki farklar belirsizdir. Uçan bölge
+        değerleri her tarafın son 3 ölçümünün ortancasıdır.
+      </small>
+    </details>
   );
 }
-function SprintReview({ v, side, update, archived = false, jump, align, who, phases, setPhases, shared }) {
+function SprintReview({ v, side, update, archived = false, jump, align, phases, setPhases, shared }) {
   const video = useRef(),
     canvas = useRef(),
     drag = useRef(),
@@ -677,14 +557,7 @@ function SprintReview({ v, side, update, archived = false, jump, align, who, pha
         </>
       )}
       {report && (
-        <SprintKinematics
-          report={report}
-          scale={v.scale}
-          seek={seek}
-          who={who}
-          phases={phases}
-          setPhases={setPhases}
-        />
+        <SprintKinematics report={report} seek={seek} phases={phases} setPhases={setPhases} />
       )}
       {report && <SprintTable report={report} seek={seek} />}
       {!side && v.frames && (
@@ -810,7 +683,7 @@ function sprintPack(v, side) {
     report,
   };
 }
-function SprintDraft({ api, rights, done, cancel, who, owner, draft }) {
+function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) {
   const worker = useRef(),
     urls = useRef({}),
     lock = useRef(false),
@@ -829,9 +702,9 @@ function SprintDraft({ api, rights, done, cancel, who, owner, draft }) {
     [meta, setMeta] = useState(
       draft?.state.meta || {
         date: fmt(new Date()),
-        trial: 1,
+        trial: 1 + (runs || []).filter((r) => r.date === fmt(new Date())).length,
         distance: 5,
-        protocol: 'Ayakta',
+        protocol: runs?.at(-1)?.protocol || 'Ayakta',
         same: false,
         notes: '',
       },
@@ -1144,11 +1017,7 @@ function SprintDraft({ api, rights, done, cancel, who, owner, draft }) {
             kaydedersen ekibine açılır.
           </p>
           <small>MediaPipe Heavy · İlk kullanımda yaklaşık 31 MB indirilir. İşlem süresi cihaza göre değişir.</small>
-          <details>
-            <summary>Çekim rehberi</summary>Telefonu sabitleyin. Yandan koşu hattına dik, önden güvenli mesafede
-            hatla hizalı çekin. Tek sporcu, tüm vücut ve ayakkabılar görünmeli. İyi ışık ve sabit yakınlaştırma
-            kullanın. Tercihen 120–240 FPS orijinal kayıt seçin. Kare hızı doğruluğu garanti etmez.
-          </details>
+          <SprintGuide />
         </>
       )}
       <fieldset disabled={!!busy}>
@@ -1309,7 +1178,6 @@ function SprintDraft({ api, rights, done, cancel, who, owner, draft }) {
                   side={side}
                   update={update}
                   jump={jump[k]}
-                  who={who}
                   phases={sprintPhases(meta)}
                   shared={meta.same}
                   setPhases={(p) => {
@@ -1336,6 +1204,18 @@ function SprintDraft({ api, rights, done, cancel, who, owner, draft }) {
                       : null
                   }
                 />
+                {side && v.frames && addRun && sprintPhases(meta).start && (
+                  <SprintConfirm
+                    v={v}
+                    meta={meta}
+                    setMeta={(p) => setMeta((m) => ({ ...m, ...p }))}
+                    update={update}
+                    show={(t) => setJump({ side: { t } })}
+                    runs={runs}
+                    id={id.current}
+                    add={addRun}
+                  />
+                )}
                 {v.frames && rights.allowed && (
                   <>
                     {(!v.copy || v.externalCopy) && (
@@ -1451,7 +1331,7 @@ function SprintDraft({ api, rights, done, cancel, who, owner, draft }) {
     </div>
   );
 }
-function SprintArchive({ api, items, refresh, saved, loaded, who }) {
+function SprintArchive({ api, items, refresh, saved, loaded }) {
   const [pair, setPair] = useState([]),
     [open, setOpen] = useState([]),
     [error, setError] = useState(''),
@@ -1657,7 +1537,6 @@ function SprintArchive({ api, items, refresh, saved, loaded, who }) {
               archived
               v={v}
               side={!!v.report}
-              who={who}
               phases={sprintPhases(data)}
               jump={first ? v.report.rows.find((r) => r.foot === first.foot && r.valid)?.t : v.anchor}
             />
@@ -1718,7 +1597,12 @@ function SprintArchive({ api, items, refresh, saved, loaded, who }) {
     </>
   );
 }
-function SprintPanel({ ws, team, athlete, who }) {
+function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
+  const day = fmt(new Date()),
+    roster = athletes?.some((a) => a.id === ath?.id) ? athletes : ath ? [ath] : [];
+  const ctx = useMemo(() => (ath ? SprintRules.team(roster, day) : null), [ath, athletes, day]),
+    res = useMemo(() => (ctx ? SprintRules.evaluate(ath, ctx) : null), [ctx]);
+  const [view, setView] = useState('ath');
   const [draft, setDraft] = useState(null),
     [drafts, setDrafts] = useState([]),
     [note, setNote] = useState(''),
@@ -1823,82 +1707,117 @@ function SprintPanel({ ws, team, athlete, who }) {
       abort.current.abort();
     };
   }, []);
+  const refused = ath?.videoConsent === 'no';
+  const begin = () => {
+    setSaved('');
+    setNote('');
+    setView('ath');
+    setDraft({});
+  };
   return (
     <section className="sprint-panel">
       <div className="sp-line">
         <h3>Sprint Analizi</h3>
-        {!draft && (
-          <button
-            className="sp-main"
-            onClick={() => {
-              setSaved('');
-              setNote('');
-              setDraft({});
-            }}
-          >
+        {res && !draft && roster.length > 1 && (
+          <div className="spd-switch" role="group" aria-label="Görünüm">
+            {[
+              ['ath', 'Sporcu'],
+              ['team', 'Takım'],
+            ].map(([k, x]) => (
+              <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>
+                {x}
+              </button>
+            ))}
+          </div>
+        )}
+        {!draft && view === 'ath' && (
+          <button className="sp-main" disabled={refused} onClick={begin}>
             Yeni Analiz
           </button>
         )}
       </div>
-      {error ? (
-        <p>
-          {error} <button onClick={() => refresh()}>Tekrar dene</button>
-        </p>
-      ) : (
-        rights.allowed === false && <p>Takım arşivi bu sporcu için kapalı. Analizler bu cihazda taslak olarak saklanır.</p>
+      {res && !draft && view === 'ath' && (
+        <SprintDecision ath={ath} res={res} updAth={updAth} onVideo={refused ? null : begin} />
       )}
-      {draft ? (
-        <SprintDraft
-          api={api}
-          rights={rights}
-          who={who}
-          owner={owner}
-          draft={draft.id ? draft : null}
-          cancel={() => {
-            setDraft(null);
-            listDrafts();
-          }}
-          done={(id) => {
-            setDraft(null);
-            setSaved(id);
-            refresh();
-            listDrafts();
-          }}
-        />
+      {res && !draft && view === 'team' ? (
+        <SprintTeam ctx={ctx} />
       ) : (
         <>
-          {drafts.length > 0 && (
-            <div className="sp-drafts">
-              <h4>Bu cihazdaki taslaklar</h4>
-              {drafts.map((d) => (
-                <div key={d.id}>
-                  <button onClick={() => resume(d.id)}>
-                    <b>
-                      {d.date} · {d.distance} m · Deneme {d.trial}
-                    </b>
-                    <small>
-                      {d.ready ? 'Analiz hazır' : 'Analiz bekliyor'} · {sprintSize(d.size)}
-                    </small>
-                    <span>Devam et</span>
-                  </button>
-                  <button aria-label={d.date + ' taslağını sil'} onClick={() => discard(d.id)}>
-                    Sil
-                  </button>
-                </div>
-              ))}
-            </div>
+          {res && !draft && <h4>Video analizleri</h4>}
+          {ath && ath.videoConsent !== 'yes' && (
+            <small>
+              {refused
+                ? 'Sprint videosunun analizi için izin verilmemiş, video analizi kapalı.'
+                : 'Sprint videosunun analizi için izin kayıtlı değil. Çekimden önce izni al ve Profili Düzenle › Sağlık ve İzinler bölümüne işle.'}
+            </small>
           )}
-          {note && <p role="status">{note}</p>}
-          {saved && <p>Analiz kaydedildi · Arşiv hazır</p>}
-          <SprintArchive
-            api={api}
-            items={items}
-            refresh={refresh}
-            saved={saved}
-            loaded={!!rights.items}
-            who={who}
-          />
-          {more && <button onClick={() => refresh(items.at(-1).sort)}>Daha eski kayıtlar</button>}
+          {error ? (
+            <p>
+              {error} <button onClick={() => refresh()}>Tekrar dene</button>
+            </p>
+          ) : (
+            rights.allowed === false && <p>Takım arşivi bu sporcu için kapalı. Analizler bu cihazda taslak olarak saklanır.</p>
+          )}
+          {draft ? (
+            <SprintDraft
+              api={api}
+              rights={rights}
+              owner={owner}
+              draft={draft.id ? draft : null}
+              runs={ath?.sprintRuns || []}
+              addRun={
+                ath &&
+                ((run) =>
+                  updAth(ath.id, (a) => ({
+                    sprintRuns: [...(a.sprintRuns || []).filter((r) => r.id !== run.id), { ...run, by: uid || null }],
+                  })))
+              }
+              cancel={() => {
+                setDraft(null);
+                listDrafts();
+              }}
+              done={(id) => {
+                setDraft(null);
+                setSaved(id);
+                refresh();
+                listDrafts();
+              }}
+            />
+          ) : (
+            <>
+              {drafts.length > 0 && (
+                <div className="sp-drafts">
+                  <h4>Bu cihazdaki taslaklar</h4>
+                  {drafts.map((d) => (
+                    <div key={d.id}>
+                      <button onClick={() => resume(d.id)}>
+                        <b>
+                          {d.date} · {d.distance} m · Deneme {d.trial}
+                        </b>
+                        <small>
+                          {d.ready ? 'Analiz hazır' : 'Analiz bekliyor'} · {sprintSize(d.size)}
+                        </small>
+                        <span>Devam et</span>
+                      </button>
+                      <button aria-label={d.date + ' taslağını sil'} onClick={() => discard(d.id)}>
+                        Sil
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {note && <p role="status">{note}</p>}
+              {saved && <p>Analiz kaydedildi · Arşiv hazır</p>}
+              <SprintArchive
+                api={api}
+                items={items}
+                refresh={refresh}
+                saved={saved}
+                loaded={!!rights.items}
+              />
+              {more && <button onClick={() => refresh(items.at(-1).sort)}>Daha eski kayıtlar</button>}
+            </>
+          )}
         </>
       )}
     </section>

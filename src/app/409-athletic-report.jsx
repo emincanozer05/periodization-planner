@@ -10,7 +10,8 @@ const arpMin=(...v)=>{const a=v.filter(x=>x!=null);return a.length?Math.min(...a
 const arpScore=v=>{const n=v===''||v==null?NaN:Number(v);return Number.isFinite(n)?n:null;};
 /* Bir satır = bir ölçüm. lo: düşük iyi · side: [sağ, sol] · pips: 0–3 puan · lim: grupla değil sınırla okunur.
    noise: bundan küçük (ya da eşit) değişime hüküm verilmez. CMJ'ninki yayımlanmış ölçüm hatasıdır (ergen erkek
-   basketbolcu, kuvvet platformu, doi 10.1186/s12887-026-07523-w); ötekiler uygulamanın çalışma varsayımıdır. */
+   basketbolcu, kuvvet platformu, doi 10.1186/s12887-026-07523-w); 5–20 m sprintinki Sprint Analizi ile
+   aynı eşiktir (SprintRules); ötekiler uygulamanın çalışma varsayımıdır. */
 const ARP_GROUPS=[
   {id:'power',tr:'Sıçrama ve Kuvvet',en:'Jump and Strength',items:[
     {id:'cmj',tr:'CMJ',en:'CMJ',u:'cm',info:'cmj',noise:3.66,get:t=>cmpN(t.cmj)},
@@ -31,9 +32,9 @@ const ARP_GROUPS=[
     {id:'fms',tr:'FMS toplam',en:'FMS total',u:'/21',noise:1,info:'fms',
       get:t=>{const f=fmsCalc(t.fms);return f.items.every(i=>i.filled&&(!i.bi||(i.right!=null&&i.left!=null)))?f.total:null;}}]},
   {id:'speed',tr:'Hız ve Çeviklik',en:'Speed and Agility',items:[
-    {id:'five',tr:'5 m sprint',en:'5 m sprint',u:'s',lo:1,info:'sprint',get:t=>sprintGates(t)[0].t},
-    {id:'ten',tr:'10 m sprint',en:'10 m sprint',u:'s',lo:1,info:'sprint',get:t=>sprintGates(t)[1].t},
-    {id:'twenty',tr:'20 m sprint',en:'20 m sprint',u:'s',lo:1,info:'sprint',get:t=>sprintGates(t)[2].t},
+    {id:'five',tr:'5 m sprint',en:'5 m sprint',u:'s',lo:1,noise:SprintRules.timeMDC,info:'sprint',get:t=>sprintGates(t)[0].t},
+    {id:'ten',tr:'10 m sprint',en:'10 m sprint',u:'s',lo:1,noise:SprintRules.timeMDC,info:'sprint',get:t=>sprintGates(t)[1].t},
+    {id:'twenty',tr:'20 m sprint',en:'20 m sprint',u:'s',lo:1,noise:SprintRules.timeMDC,info:'sprint',get:t=>sprintGates(t)[2].t},
     {id:'cod',tr:'505 yön değiştirme',en:'505 change of direction',u:'s',lo:1,info:'fiveZeroFive',get:t=>cod505Calc(t).best,
       side:t=>{const c=cod505Calc(t);return[c.r,c.l];}},
     {id:'ttest',tr:'T-test',en:'T-test',u:'s',lo:1,info:'tTest',get:t=>cmpN(t.tTest)},

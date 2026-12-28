@@ -45,6 +45,9 @@ jobs:
       - run: node strength-recommend-test.js
       # Atletik Profil: gruba göre durum, ölçüm gürültüsü, eski/eksik test ve özet kuralları.
       - run: node athletic-report-test.js
+      # Sprint Analizi: video ölçümleri (ilk 3 adım) ve karar kuralları (eşik, etiket, öncelik, metin denetimi).
+      - run: node tools/sprint-test.js
+      - run: node sprint-rules-test.js
       - run: node store-map-test.js
       # Senkron hız planı R0: gerçekçi hesapta rastgele düzenleme zincirleri; gönderilen fark Firestore'da
       # birebir hedef belgeleri üretir, aday eşleme (R3'ün artımlı eşlemesi) tam eşlemeyle aynıdır.

@@ -197,25 +197,6 @@ const SprintMath = (() => {
       drive: pair((k) => late(on(k).map((e) => peak(k, e)))),
     };
   }
-  // Pose angles are a few degrees off, so smaller differences are not called a finding.
-  const margin = 5;
-  // `weak` is the direction that needs work: -1 below the reference, 1 above it.
-  function judge(values, ref, weak) {
-    const v = [0, 1].map((k) => (Number.isFinite(values?.[k]?.v) ? Math.round(values[k].v) : null)),
-      seen = v.filter((x) => x != null);
-    const both = seen.length === 2,
-      diff = both ? Math.abs(v[0] - v[1]) : null;
-    const far = !!ref && seen.some((x) => (weak < 0 ? ref[0] - x : x - ref[1]) > margin),
-      uneven = both && diff > margin;
-    return {
-      v,
-      diff,
-      far,
-      uneven,
-      side: both ? +(weak * (v[1] - v[0]) > 0) : null,
-      level: both || (ref && seen.length) ? far + uneven : null,
-    };
-  }
   function report({ frames, events, scale, ground, dir, metresPerPixel, exact }) {
     const sorted = events.slice().sort((a, b) => a.i - b.i),
       ons = sorted.filter((e) => e.type === 'on');
@@ -296,5 +277,49 @@ const SprintMath = (() => {
           : null,
     };
   }
-  return { detect, angles, inner, report, kinematics, judge, margin, front, quality, floor, direction };
+  // Decision-screen measures of the first three steps, see SprintRules. Trunk is taken from the vertical at
+  // toe-off (steps 1 and 3), shin from the ground ahead at touchdown (steps 1 and 2).
+  function start(v) {
+    const { frames, events, ground, dir } = v,
+      sorted = events.slice().sort((a, b) => a.i - b.i),
+      { rows, kin } = report(v);
+    const marks = rows.slice(0, 3).map((r) => {
+      const on = sorted.find((e) => e.type === 'on' && e.i === r.i && e.foot === r.foot),
+        next = sorted[sorted.indexOf(on) + 1];
+      // The other foot can only land after this one has left the ground.
+      return { on, off: next?.type === 'off' && next.foot === r.foot ? next : null };
+    });
+    const complete =
+      marks.length === 3 && marks.every((m) => m.off) && [1, 2].every((j) => marks[j].on.foot !== marks[j - 1].on.foot);
+    const angle = (e, low, high) => {
+      const f = e && frames[e.i];
+      return f && !f.multi && !f.swap ? rise(point(f, low + e.foot), point(f, high + e.foot), dir, ground[1]) : null;
+    };
+    const trunk = (j) => {
+      const x = angle(marks[j]?.off, 23, 11);
+      return x == null ? null : x < -90 ? -270 - x : 90 - x;
+    };
+    const shin = (j) => angle(marks[j]?.on, 27, 25);
+    const contacts = [0, 1, 2].map((j) => rows[j]?.contact ?? null),
+      all = complete && contacts.every(Number.isFinite),
+      time = v.exact && v.scale > 0 && complete ? (rows[2].t - rows[0].t) / v.scale : 0;
+    return {
+      marks,
+      complete,
+      front: marks[0]?.on.foot ?? null,
+      fps: kin.fps && v.scale > 0 ? kin.fps * v.scale : null,
+      c: contacts,
+      v: {
+        contact: all ? contacts.reduce((a, b) => a + b) / 3 : null,
+        hz: time > 0 ? 2 / time : null,
+        trunk1: complete ? trunk(0) : null,
+        trunk3: complete ? trunk(2) : null,
+        shin1: complete ? shin(0) : null,
+        shin2: complete ? shin(1) : null,
+        split: complete ? (kin.split[marks[0].on.foot]?.v ?? null) : null,
+        reach: complete ? (rows[0].placement ?? null) : null,
+      },
+    };
+  }
+  return { detect, angles, inner, report, start, kinematics, front, quality, floor, direction };
 })();
