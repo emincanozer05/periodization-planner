@@ -90,6 +90,12 @@
   display: block;
   background: #000;
 }
+/* Oynatıcı ekranın yarısını geçmez, en-boy oranı korunur. Yakınlaştırınca kutunun içinde kaydırılır. */
+.sprint-panel .sp-player {
+  --high: min(46vh, 380px);
+  width: min(100%, calc(var(--high) * var(--ratio)));
+  max-height: var(--high);
+}
 .sprint-panel canvas {
   position: absolute;
   inset: 0;

@@ -49,11 +49,11 @@ Oynatıcının altında kapalı gelir (`SprintKinematics`, hesap `SprintMath.kin
 
 - İvmelenme: gövde ve kaval açısı her ayağın ilk temasında, uyluklar arası açı ayrılmada.
 - Uçan bölge: KM–ayak açısı, serbest diz açısı, en büyük uyluk fleksiyonu, her tarafın son 3 ölçümünün ortancası. 30 m altındaki denemelerde kapalı gelir, antrenör "Videoda var / yok" ile değiştirir. Seçim `phases` alanında saklanır.
-- Birden çok kişi veya taraf karışması olan kareler ölçülmez.
+- Kadrajda başka kişiler olabilir. Worker karede bulduğu en çok 3 kişiyi döndürür, `SprintMath.track` her birini kareler boyunca izler ve en çok yol alanı sporcu sayar. Yanlış kişi seçildiyse "İskelet yanlış kişide, değiştir" sıradakine geçer. Yalnız başka biri sporcuyla üst üste geldiğinde ya da taraf karıştığında kare ölçülmez.
 
 ## Analiz sonrası görünüm
 
-Açık gelenler: özet, oynatıcı, açı okuması, ilk 3 adımın onayı, antrenör notları. Kapalı gelenler: "Ayrıntılı açılar", "Elle düzelt" (nokta, zemin, eşik, olay listesi, metre/piksel), "Adım tablosu". Adım tablosunda değeri olmayan sütun çizilmez. Arşiv alanları yalnız `videoAllowed` açıksa, orijinal seçeneği yalnız `originalAllowed` açıksa görünür.
+Oynatıcı ekran yüksekliğinin %46'sını ve 380 pikseli geçmez, 2× ve 4× yakınlaştırma sporcuya ortalanır. Açık gelenler: özet, oynatıcı, açı okuması, ilk 3 adımın onayı, antrenör notları. Kapalı gelenler: "Ayrıntılı açılar", "Elle düzelt" (nokta, zemin, eşik, olay listesi, metre/piksel), "Adım tablosu". Adım tablosunda değeri olmayan sütun çizilmez. Arşiv alanları yalnız `videoAllowed` açıksa, orijinal seçeneği yalnız `originalAllowed` açıksa görünür.
 
 ## Taslaklar
 

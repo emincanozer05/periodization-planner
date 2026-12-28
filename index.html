@@ -14370,6 +14370,12 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   display: block;
   background: #000;
 }
+/* Oynatıcı ekranın yarısını geçmez, en-boy oranı korunur. Yakınlaştırınca kutunun içinde kaydırılır. */
+.sprint-panel .sp-player {
+  --high: min(46vh, 380px);
+  width: min(100%, calc(var(--high) * var(--ratio)));
+  max-height: var(--high);
+}
 .sprint-panel canvas {
   position: absolute;
   inset: 0;
@@ -41342,6 +41348,75 @@ const SprintMath = (() => {
       gaps.every((g) => Math.abs(g / dt - 1) < 0.22)
     );
   }
+  // Gyms are never empty. Poses are linked into one track per person and the runner is the one who
+  // crosses the picture, size decides when nobody does. `pick` steps to the next candidate.
+  function track(raw, w, h, pick = 0) {
+    const centre = (p, a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2];
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const read = (p) => {
+      const at = centre(p, 23, 24);
+      return { p, at, size: Math.max(1, dist(at, centre(p, 11, 12))) };
+    };
+    const tracks = [];
+    raw.forEach((f, i) => {
+      const seen = [];
+      // The model can return the same person twice.
+      for (const x of (f.people || []).map(read))
+        if (!seen.some((y) => dist(x.at, y.at) < 0.15 * y.size && Math.abs(Math.log(x.size / y.size)) < 0.15))
+          seen.push(x);
+      const links = [];
+      for (const x of seen)
+        for (const k of tracks) {
+          const gap = f.t - k.t;
+          if (gap > 0.5) continue;
+          const guess = [k.at[0] + k.speed[0] * gap, k.at[1] + k.speed[1] * gap],
+            size = Math.abs(Math.log(x.size / k.size)),
+            away = dist(x.at, guess);
+          if (away < w * (0.04 + 1.2 * gap) && size < 0.6) links.push({ x, k, cost: away + 0.15 * w * size });
+        }
+      links.sort((a, b) => a.cost - b.cost);
+      const used = new Set();
+      for (const { x, k } of links) {
+        if (used.has(x) || used.has(k)) continue;
+        used.add(x).add(k);
+        const gap = f.t - k.t,
+          mix = Math.min(1, gap / 0.08);
+        k.speed = [0, 1].map((c) => k.speed[c] + mix * ((x.at[c] - k.at[c]) / gap - k.speed[c]));
+        k.size += 0.2 * (x.size - k.size);
+        Object.assign(k, { t: f.t, at: x.at });
+        k.list.set(i, x);
+      }
+      for (const x of seen)
+        if (!used.has(x)) tracks.push({ t: f.t, at: x.at, size: x.size, speed: [0, 0], list: new Map([[i, x]]) });
+    });
+    const score = ({ list }) => {
+      const all = [...list.values()],
+        x = all.map((s) => s.at[0]).sort((a, b) => a - b);
+      const travel = x[Math.floor(0.95 * (x.length - 1))] - x[Math.ceil(0.05 * (x.length - 1))];
+      return travel / w + median(all.map((s) => s.size)) / h;
+    };
+    const enough = tracks.filter((k) => k.list.size >= Math.min(6, raw.length));
+    const people = (enough.length ? enough : tracks)
+      .map((k) => ({ list: k.list, score: score(k) }))
+      .sort((a, b) => b.score - a.score);
+    const runner = people.length ? people[pick % people.length].list : new Map();
+    let prior;
+    const frames = raw.map(({ t, duplicate }, i) => {
+      const me = runner.get(i),
+        p = me ? me.p : [];
+      const overlap = !!me && dist(p[27], p[28]) < h * 0.035;
+      const swap =
+        !!me &&
+        !!prior &&
+        dist(p[27], prior[28]) + dist(p[28], prior[27]) + 0.12 * h < dist(p[27], prior[27]) + dist(p[28], prior[28]);
+      prior = me ? p : null;
+      // Someone else only spoils a frame when the two bodies are on top of each other.
+      const multi =
+        !!me && people.some(({ list }) => list !== runner && list.has(i) && dist(list.get(i).at, me.at) < me.size);
+      return { t, p, duplicate, overlap, swap, multi };
+    });
+    return { frames, people: people.length };
+  }
   function direction(frames, w) {
     const x = frames
       .filter((f) => !f.multi && point(f, 23) && point(f, 24))
@@ -41651,7 +41726,7 @@ const SprintMath = (() => {
       },
     };
   }
-  return { detect, angles, inner, report, start, kinematics, front, quality, floor, direction };
+  return { detect, angles, inner, report, start, kinematics, front, quality, floor, direction, track };
 })();
 // Unfinished sprint analyses stay in this browser. Clips are far too big for the synced state, and
 // they must not leave the device before the coach archives them. `heads` is the small list shown in
@@ -42584,6 +42659,7 @@ function SprintKinematics({ report, seek, phases, setPhases }) {
 }
 function SprintReview({ v, side, update, archived = false, jump, align, phases, setPhases, shared }) {
   const video = useRef(),
+    frame = useRef(),
     canvas = useRef(),
     drag = useRef(),
     floorStart = useRef();
@@ -42634,6 +42710,15 @@ function SprintReview({ v, side, update, archived = false, jump, align, phases, 
       events: [...events, { foot, type, i: next.findIndex((x) => x.t === t) }].sort((a, b) => a.i - b.i),
     });
   }
+  // The player is small, so zooming goes straight to the runner.
+  useEffect(() => {
+    const el = frame.current,
+      hip = f?.p[23];
+    if (!el || zoom === 1) return;
+    const [x, y] = hip ? [hip[0] / v.w, hip[1] / v.h] : [0.5, 0.5];
+    el.scrollLeft = x * el.scrollWidth - el.clientWidth / 2;
+    el.scrollTop = y * el.scrollHeight - el.clientHeight / 2;
+  }, [zoom]);
   // Without a pose the marking tools are the whole job, so they start open.
   useEffect(() => {
     if (v.manual) setFix(true);
@@ -42761,7 +42846,7 @@ function SprintReview({ v, side, update, archived = false, jump, align, phases, 
       {report && <SprintStats report={report} />}
       {v.url && (
         <>
-          <div className="sp-scroll">
+          <div className="sp-scroll sp-player" ref={frame} style={{ '--ratio': v.w && v.h ? v.w / v.h : 16 / 9 }}>
             <div style={{ position: 'relative', width: zoom * 100 + '%' }}>
               <video
                 ref={video}
@@ -42831,8 +42916,8 @@ function SprintReview({ v, side, update, archived = false, jump, align, phases, 
                 {x}×
               </button>
             ))}
-            <button onClick={() => setZoom(zoom === 1 ? 2 : 1)}>
-              Yakınlaştır {zoom === 1 ? '2×' : '1×'}
+            <button aria-pressed={zoom > 1} onClick={() => setZoom(zoom === 4 ? 1 : zoom * 2)}>
+              Yakınlaştır {zoom === 4 ? 1 : zoom * 2}×
             </button>
             <button aria-pressed={bones} onClick={() => setBones(!bones)}>
               İskelet
@@ -43245,7 +43330,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
   const keys = ['side', 'front'].filter((k) => views[k]);
   function run(k, v) {
     return new Promise((resolve) => {
-      const w = new Worker('sprint-worker.js?v=tasks-1.5.0');
+      const w = new Worker('sprint-worker.js?v=people-1');
       function end(data) {
         w.terminate();
         worker.current = null;
@@ -43259,6 +43344,34 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
       };
       w.postMessage({ file: v.file, start: v.start, end: v.end });
     });
+  }
+  // Everything that follows from who the runner is.
+  function read(k, v, raw, pick) {
+    const { frames, people } = SprintMath.track(raw, v.w, v.h, pick),
+      ground = SprintMath.floor(frames, v.h);
+    const auto = {
+      frames,
+      ground,
+      events: k === 'side' ? SprintMath.detect(frames, ground) : [],
+      threshold: 0.055,
+    };
+    return {
+      ...auto,
+      auto,
+      raw,
+      pick,
+      people,
+      dir: v.dirChosen ? v.dir : SprintMath.direction(frames, v.w) || v.dir,
+      exact: SprintMath.quality(frames),
+      edits: [],
+      undo: [],
+    };
+  }
+  function nextPerson(k) {
+    const v = views[k];
+    if (v.edits?.length && !confirm('Elle yapılan düzeltmeler silinecek. Devam edilsin mi?')) return;
+    resetUpload();
+    patch(k, read(k, v, v.raw, (v.pick + 1) % v.people));
   }
   async function analyze() {
     if (lock.current) return;
@@ -43290,31 +43403,19 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
           patch(k, { error: data.error + ' · Tekrar deneyin veya görsel incelemeye geçin.' });
           continue;
         }
-        const { frames, h } = data,
-          ground = SprintMath.floor(frames, h);
+        const { frames: raw, ...info } = data;
         if (v.mirrored) {
-          for (const { p } of frames) {
+          for (const p of raw.flatMap((f) => f.people)) {
             for (let i = 11; i + 1 < p.length; i += 2) [p[i], p[i + 1]] = [p[i + 1], p[i]];
           }
         }
-        const auto = {
-          frames,
-          ground,
-          events: k === 'side' ? SprintMath.detect(frames, ground) : [],
-          threshold: 0.055,
-        };
         patch(k, {
-          ...data,
-          ...auto,
+          ...info,
+          ...read(k, { ...v, ...info }, raw, 0),
           original: false,
           externalCopy: false,
-          dir: v.dirChosen ? v.dir : SprintMath.direction(frames, data.w) || v.dir,
-          auto,
-          exact: SprintMath.quality(frames),
           error: '',
           manual: false,
-          edits: [],
-          undo: [],
         });
       }
     } catch {
@@ -43475,7 +43576,16 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
             return (
               <div key={k}>
                 {views.front && <h4>{sprintSide(k)}</h4>}
-                {analysed && <button onClick={() => redo(k)}>Yeniden analiz et</button>}
+                {analysed && (
+                  <div className="sp-line">
+                    <button onClick={() => redo(k)}>Yeniden analiz et</button>
+                    {v.raw && v.people > 1 && (
+                      <button onClick={() => nextPerson(k)}>
+                        İskelet yanlış kişide, değiştir ({v.pick + 1}/{v.people})
+                      </button>
+                    )}
+                  </div>
+                )}
                 {!analysed && (
                   <>
                     <small>
@@ -43569,7 +43679,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun }) 
                     )}
                     {v.frames.some((f) => f.multi || f.overlap || f.swap) && (
                       <p>
-                        Kontrol gerekli · Kişi sayısını, ayak örtüşmesini ve sağ-sol eşleşmesini kontrol
+                        Kontrol gerekli · Üst üste gelen kişileri, ayak örtüşmesini ve sağ-sol eşleşmesini kontrol
                         edin.
                       </p>
                     )}

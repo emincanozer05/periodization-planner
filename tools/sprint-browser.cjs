@@ -5,7 +5,7 @@ const dir = process.env.SPRINT_TEST_DIR;
 if (!dir) throw Error('SPRINT_TEST_DIR is required');
 (async () => {
   const browser = await chromium.launch({
-    executablePath: '/usr/bin/chromium',
+    executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
     args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
   });
   try {
@@ -99,13 +99,14 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
           super(...args);
           this.addEventListener('message', ({data}) => {
             for (const frame of data.frames || []) {
-              frame.p = Array.from({length:33}, () => [0,0,0]);
+              const p = Array.from({length:33}, () => [0,0,0]);
+              frame.people = [p];
               for (const k of [0,1]) {
                 const x=90+100*k;
-                frame.p[11+k]=[x+40,60,1];
-                frame.p[23+k]=[x,100,1];
-                frame.p[25+k]=[x,140,1];
-                frame.p[27+k]=[x,180,1];
+                p[11+k]=[x+40,60,1];
+                p[23+k]=[x,100,1];
+                p[25+k]=[x,140,1];
+                p[27+k]=[x,180,1];
               }
             }
           });

@@ -188,3 +188,34 @@ assert.deepEqual(
   }
 }
 console.log('Sprint kinematics OK');
+// The runner is followed, bystanders are not. People: [x, hip y, torso length], a pose swaps list order halfway.
+{
+  const body = (x, y, size) => Array.from({ length: 33 }, (_, i) => [x, i < 13 ? y - size : i < 25 ? y : y + size + i, 1]);
+  const W = 1000, H = 600;
+  const clip = (extra) => Array.from({ length: 60 }, (_, i) => {
+    const run = body(100 + 13 * i, 300, 90), stand = extra(i);
+    return { t: i / 60, duplicate: false, people: i % 2 ? [run, ...stand] : [...stand, run] };
+  });
+  // Two bystanders far behind the hall: nothing is lost.
+  let r = M.track(clip(() => [body(300, 100, 40), body(800, 110, 45)]), W, H);
+  assert.equal(r.people, 3);
+  assert(r.frames.every((f, i) => f.p[23][0] === 100 + 13 * i && !f.multi));
+  // A larger person right behind the running line only spoils the frames where they overlap.
+  r = M.track(clip(() => [body(500, 280, 110)]), W, H);
+  assert(r.frames.every((f, i) => f.p[23][0] === 100 + 13 * i));
+  const bad = r.frames.filter((f) => f.multi).length;
+  assert(bad > 5 && bad < 25);
+  // The next candidate can be chosen by hand.
+  assert(M.track(clip(() => [body(500, 280, 110)]), W, H, 1).frames.every((f) => f.p[23][0] === 500));
+  // A lost frame stays empty and the track goes on, the same person twice is one person.
+  const gap = clip(() => []);
+  gap[20].people = gap[21].people = [];
+  gap[30].people.push(gap[30].people[0].map((p) => p.slice()));
+  r = M.track(gap, W, H);
+  assert.equal(r.people, 1);
+  assert.equal(r.frames[20].p.length, 0);
+  assert.equal(r.frames.filter((f) => f.p.length).length, 58);
+  assert(!r.frames[30].multi);
+  assert.equal(M.track([{ t: 0, people: [] }], W, H).people, 0);
+}
+console.log('Sprint runner tracking OK');
