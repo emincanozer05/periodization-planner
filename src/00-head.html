@@ -130,6 +130,19 @@
     var _TKEY='coachos_fs_transport', _TSW='coachos_fs_transport_switched_at', _TSW_GAP=10*60*1000;
     var _tp=null; try{_tp=localStorage.getItem(_TKEY);}catch(e){}
     if(_tp!=='long'&&_tp!=='auto')_tp='auto';
+    /* SAFARİ (WebKit) → HER ZAMAN LONG-POLLING. Safari 26.4'ten beri WebKit, akışla gelen yanıtın
+       sonunu ~30 sn içeride tutuyor (firebase-js-sdk #9789; Firebase SDK'da düzeltmeyecek).
+       Uygulamanın bütün süreleri bundan kısa (4-25 sn): iPad'de veri gelmeden bağlantı yeniden
+       açılıyor, senkron hiç tamamlanmıyordu. Otomatik algılama bunu yakalamıyor; arada geçen
+       küçük bir yanıt da 'auto'yu bu cihazın seçimi diye saklatıyordu, o yüzden saklı 'auto'
+       burada geçersiz. Tek istisna: long-polling bu ağda hiç geçmediği için gözcü az önce ötekine
+       geçtiyse 'auto' on dakika denenir. iOS/iPadOS'ta Chrome, Edge ve Firefox da WebKit'tir;
+       iPad kendini "Macintosh" diye tanıtır, bu yüzden cihaz adına değil motora bakılıyor. */
+    var _ua=navigator.userAgent||'';
+    if(/AppleWebKit\//.test(_ua)&&!/Chrome\/|Chromium\/|Android/.test(_ua)&&_tp==='auto'){
+      var _sw=0; try{_sw=+localStorage.getItem(_TSW)||0;}catch(e){}
+      if(!(_sw<=Date.now()&&Date.now()-_sw<_TSW_GAP))_tp='long';
+    }
     window.__fsTransport=_tp;
     try{firebase.firestore().settings(_tp==='long'
       ?{experimentalForceLongPolling:true}
