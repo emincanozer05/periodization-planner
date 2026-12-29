@@ -61,5 +61,45 @@ test('sync gözcüsü taşıma değişikliği yenilemesini koç bir alandayken y
   assert.ok(/coachos_reload_why/.test(src) && /coachos_reload_why/.test(fs.readFileSync(__dirname + '/src/app/440-sync-infra-chunking-merge.jsx', 'utf8')));
 });
 
+/* Safari 26.4+ akış yanıtının sonunu ~30 sn tutuyor (firebase-js-sdk #9789): WebKit'te otomatik taşıma
+   seçilirse iPad'de senkron tamamlanmıyor. Sayfadaki Firebase kurulum betiği sahte tarayıcılarla çalıştırılır. */
+test('Firestore taşıması: WebKit\'te (iPad/iPhone/Mac Safari) long-polling, diğerlerinde otomatik', () => {
+  const src = html.split('<script>').map(x => x.split('</script>')[0]).find(x => x.includes('firebase.initializeApp('));
+  assert.ok(src, 'Firebase kurulum betiği bulunamadı');
+  const boot = (userAgent, ls = {}) => {
+    let used = null;
+    const fs_ = { settings: x => { used = x; }, enablePersistence: () => Promise.resolve() };
+    const window = {};
+    new Function('window', 'navigator', 'localStorage', 'firebase', 'console', src)(window, { userAgent },
+      { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } },
+      { initializeApp() {}, firestore: () => fs_ }, { warn(...a) { throw new Error(a.join(' ')); } });
+    return { window, ls, mode: used.experimentalForceLongPolling ? 'long' : used.experimentalAutoDetectLongPolling ? 'auto' : '?' };
+  };
+  const K = 'coachos_fs_transport', AT = K + '_switched_at', WK = 'AppleWebKit/605.1.15 (KHTML, like Gecko) ';
+  const webkit = {
+    'iPad Safari': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ' + WK + 'Version/26.4 Safari/605.1.15',
+    'iPad ana ekran': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ' + WK.trim(),
+    'iPhone Safari': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) ' + WK + 'Version/26.4 Mobile/15E148 Safari/604.1',
+    'iOS Chrome': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) ' + WK + 'CriOS/140.0.0.0 Mobile/15E148 Safari/604.1',
+  };
+  const others = {
+    'Windows Chrome': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+    'Android Chrome': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+    'Firefox': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0',
+  };
+  for (const [n, ua] of Object.entries(webkit)) {
+    assert.strictEqual(boot(ua).mode, 'long', n);
+    assert.strictEqual(boot(ua, { [K]: 'auto' }).mode, 'long', n + ': önceden saklanmış auto geçersiz olmalı');
+    // gözcü long'dan kaçarsa auto denenir, ama on dakika sonra yine long
+    const r = boot(ua); assert.strictEqual(r.window.__fsSwitchTransport(), true);
+    assert.strictEqual(boot(ua, { ...r.ls }).mode, 'auto', n + ': gözcünün geçişi');
+    assert.strictEqual(boot(ua, { ...r.ls, [AT]: String(Date.now() - 11 * 60000) }).mode, 'long', n + ': geçiş kalıcı olmamalı');
+  }
+  for (const [n, ua] of Object.entries(others)) {
+    assert.strictEqual(boot(ua).mode, 'auto', n);
+    assert.strictEqual(boot(ua, { [K]: 'long' }).mode, 'long', n + ': saklı seçim');
+  }
+});
+
 console.log(failed ? `\n${failed} kaldı` : '\nhepsi geçti');
 process.exit(failed ? 1 : 0);
