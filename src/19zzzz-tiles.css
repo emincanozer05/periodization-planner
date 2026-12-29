@@ -1228,6 +1228,40 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .sp-st b{display:block;margin-top:2px;font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums}
 .sp-fl2{display:flex;flex-wrap:wrap;gap:var(--tile-gap);margin-top:var(--tile-gap)}
 .sp-fl2 span{flex:1 1 auto;padding:5px 7px;font-size:11px;font-weight:700;color:#0b0b0c;background:var(--sp-warn)}
+/* Hafta kartı: çerçeve yalnız içinde bulunulan haftada, nokta yalnız yük düzeyinde. Hedef
+   yazılabilir olduğu için kutu; gerçekleşen yalnız okunur, düz yazı. */
+:is(:root,:root[data-theme]) .sp-wk{border:0;padding:11px 12px}
+:is(:root,:root[data-theme]) .sp-wk.cur{box-shadow:inset 0 0 0 2px var(--tile-lime)}
+:is(:root,:root[data-theme]) .sp-wk :is(.sp-now,.sp-game,.sp-rst,.sp-menu,.sp-opt,.sp-prog,.sp-prog i,.sp-dot,.sp-fl i){border-radius:0}
+:is(:root,:root[data-theme]) .sp-wk .sp-now{background:var(--tile-lime)!important;color:#0b0b0c!important}
+.sp-wk .sp-game{border:0;padding:2px 6px}
+.sp-wk .sp-rst{border:0;background:var(--tile-bg-wk)}
+.sp-wk .sp-rst:hover{background:var(--tile-bg-h);color:var(--text)}
+.sp-wk .sp-box{padding:0;border:0;background:none}
+:is(:root,:root[data-theme]) .sp-wk .sp-sel{border-color:transparent;background:var(--tile-bg-wk)}
+:is(:root,:root[data-theme]) .sp-wk .sp-sel:hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .sp-wk :is(.sp-f.open .sp-sel,.sp-sel:focus-visible){outline:2px solid var(--tile-lime);outline-offset:-2px;box-shadow:none}
+.sp-wk .sp-menu{margin-top:var(--tile-gap);padding:0}
+.sp-wk .sp-opt{padding:6px 9px}
+.sp-wk .sp-opt:is(:hover,:focus-visible){background:var(--tile-bg-h)}
+.sp-wk .sp-opt.on{background:var(--tile-lime);color:#0b0b0c}
+.sp-wk .sp-opt.on svg{color:#0b0b0c}
+.sp-wk .sp-opt.on .sp-dot{box-shadow:0 0 0 1px #0b0b0c}
+.sp-wk .sp-menu-d{margin:0;padding:8px 9px;border-left:0}
+.sp-wk .sp-loads{border-top:0;padding-top:0}
+.sp-lc-l i{display:inline-block;width:5px;height:5px;margin-left:6px;vertical-align:middle;background:var(--accent)}
+.sp-tgt-w{display:flex;align-items:center;height:30px;padding-right:8px;background:var(--tile-bg-wk);box-shadow:inset 0 -2px 0 var(--sp-line2);cursor:text}
+.sp-tgt-w:hover{background:var(--tile-bg-h)}
+.sp-tgt-w:focus-within{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.sp-tgt-w small,.sp-wk .sp-act small{font-size:10.5px;font-weight:700;color:var(--text2)}
+.sp-tgt-w .sp-tgt{flex:1;width:0;min-width:0;height:100%;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;outline:none!important}
+.sp-tgt-w .sp-tgt.sug::placeholder{color:var(--text);opacity:.85}
+.sp-wk .sp-act{padding:0;border:0;background:none}
+.sp-est{margin-top:5px;font-size:11px;line-height:1.35;color:var(--tile-lbl)}
+.sp-dl u.est{background:repeating-linear-gradient(135deg,var(--sp-teal) 0 2px,transparent 2px 4px)}
+.sp-dl .md u.est{background:repeating-linear-gradient(135deg,#0b0b0c 0 2px,transparent 2px 4px)}
+.sp-st span.none{flex-grow:2}
+.sp-st .none b{font-weight:600;color:var(--text2)}
 .rp-mix{display:flex;gap:var(--tile-gap);margin-top:var(--tile-gap)}
 .rp-mix span{flex:1 1 0;min-width:0;padding:7px 10px;border-top:3px solid var(--tc);background:var(--tile-bg);font-size:12px;color:var(--text2);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
