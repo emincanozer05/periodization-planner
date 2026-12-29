@@ -13943,6 +13943,40 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
 .sp-st b{display:block;margin-top:2px;font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums}
 .sp-fl2{display:flex;flex-wrap:wrap;gap:var(--tile-gap);margin-top:var(--tile-gap)}
 .sp-fl2 span{flex:1 1 auto;padding:5px 7px;font-size:11px;font-weight:700;color:#0b0b0c;background:var(--sp-warn)}
+/* Hafta kartı: çerçeve yalnız içinde bulunulan haftada, nokta yalnız yük düzeyinde. Hedef
+   yazılabilir olduğu için kutu; gerçekleşen yalnız okunur, düz yazı. */
+:is(:root,:root[data-theme]) .sp-wk{border:0;padding:11px 12px}
+:is(:root,:root[data-theme]) .sp-wk.cur{box-shadow:inset 0 0 0 2px var(--tile-lime)}
+:is(:root,:root[data-theme]) .sp-wk :is(.sp-now,.sp-game,.sp-rst,.sp-menu,.sp-opt,.sp-prog,.sp-prog i,.sp-dot,.sp-fl i){border-radius:0}
+:is(:root,:root[data-theme]) .sp-wk .sp-now{background:var(--tile-lime)!important;color:#0b0b0c!important}
+.sp-wk .sp-game{border:0;padding:2px 6px}
+.sp-wk .sp-rst{border:0;background:var(--tile-bg-wk)}
+.sp-wk .sp-rst:hover{background:var(--tile-bg-h);color:var(--text)}
+.sp-wk .sp-box{padding:0;border:0;background:none}
+:is(:root,:root[data-theme]) .sp-wk .sp-sel{border-color:transparent;background:var(--tile-bg-wk)}
+:is(:root,:root[data-theme]) .sp-wk .sp-sel:hover{background:var(--tile-bg-h)}
+:is(:root,:root[data-theme]) .sp-wk :is(.sp-f.open .sp-sel,.sp-sel:focus-visible){outline:2px solid var(--tile-lime);outline-offset:-2px;box-shadow:none}
+.sp-wk .sp-menu{margin-top:var(--tile-gap);padding:0}
+.sp-wk .sp-opt{padding:6px 9px}
+.sp-wk .sp-opt:is(:hover,:focus-visible){background:var(--tile-bg-h)}
+.sp-wk .sp-opt.on{background:var(--tile-lime);color:#0b0b0c}
+.sp-wk .sp-opt.on svg{color:#0b0b0c}
+.sp-wk .sp-opt.on .sp-dot{box-shadow:0 0 0 1px #0b0b0c}
+.sp-wk .sp-menu-d{margin:0;padding:8px 9px;border-left:0}
+.sp-wk .sp-loads{border-top:0;padding-top:0}
+.sp-lc-l i{display:inline-block;width:5px;height:5px;margin-left:6px;vertical-align:middle;background:var(--accent)}
+.sp-tgt-w{display:flex;align-items:center;height:30px;padding-right:8px;background:var(--tile-bg-wk);box-shadow:inset 0 -2px 0 var(--sp-line2);cursor:text}
+.sp-tgt-w:hover{background:var(--tile-bg-h)}
+.sp-tgt-w:focus-within{outline:2px solid var(--tile-lime);outline-offset:-2px}
+.sp-tgt-w small,.sp-wk .sp-act small{font-size:10.5px;font-weight:700;color:var(--text2)}
+.sp-tgt-w .sp-tgt{flex:1;width:0;min-width:0;height:100%;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;outline:none!important}
+.sp-tgt-w .sp-tgt.sug::placeholder{color:var(--text);opacity:.85}
+.sp-wk .sp-act{padding:0;border:0;background:none}
+.sp-est{margin-top:5px;font-size:11px;line-height:1.35;color:var(--tile-lbl)}
+.sp-dl u.est{background:repeating-linear-gradient(135deg,var(--sp-teal) 0 2px,transparent 2px 4px)}
+.sp-dl .md u.est{background:repeating-linear-gradient(135deg,#0b0b0c 0 2px,transparent 2px 4px)}
+.sp-st span.none{flex-grow:2}
+.sp-st .none b{font-weight:600;color:var(--text2)}
 .rp-mix{display:flex;gap:var(--tile-gap);margin-top:var(--tile-gap)}
 .rp-mix span{flex:1 1 0;min-width:0;padding:7px 10px;border-top:3px solid var(--tc);background:var(--tile-bg);font-size:12px;color:var(--text2);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -22897,25 +22931,47 @@ function wltDefaults(w,firstOfPeriod,finalWeeks){
 const nfAU=n=>Math.round(Number(n)||0).toLocaleString(REPORT_LANG==='tr'?'tr-TR':'en-US');
 const spPct=n=>REPORT_LANG==='tr'?`%${n}`:`${n}%`;
 /* Every week of the season with what it is planned as and what it actually held:
-   the three choices (hand-set or derived), the target load and the realised load. The
-   realised load is the team's daily load the calendar shows under each day
-   (teamDailyLoadMap — session sRPE × minutes, or the squad's own sRPE logs), so the
-   week card, the calendar and the monotony chip all add up the same seven numbers.
+   the choices (hand-set or derived), the target load and the realised load (spActualMap:
+   the squad's own sRPE records first). A finished week whose sessions mostly have no load
+   on record is `thin`: its total says how much was recorded, not how much was done.
    A week's target is the coach's own number, or — until one is typed — the season's
    "normal week" load × the load level's factor. That normal week is set by the coach,
    or read off the weeks already done (median of their load ÷ their level's factor). */
+/* What was actually done, day by day: {v, est}. The calendar's daily load
+   (teamDailyLoadMap) also carries the sRPE / AU a coach typed on a session, which may be a
+   plan, so here:
+     · a day the athletes have records for is their average;
+     · a finished day without any uses the load typed on its sessions, marked `est`;
+     · today and the days to come count the athletes' records only — a plan is not a load. */
+function spActualMap(days,athletes,tk){
+  const all=teamDailyLoadMap(days,athletes),logs=teamDailyLoadMap(null,athletes),out={};
+  Object.keys(all).forEach(k=>{
+    const typed=(((days||{})[k]||{}).sessions||[]).some(s=>s&&(Number(s.au)>0||Number(s.sRPE)>0)&&(s.auManual||!s.srpeFromManual));
+    if(logs[k]!=null)out[k]={v:typed?logs[k]:all[k],est:false};
+    else if(k<tk)out[k]={v:all[k],est:true};
+  });
+  return out;
+}
+/* Below this share of a finished week's training days with a load, the week is `thin`. */
+const SP_COVER=.75;
+/* Weekly targets are met within a band: up to 10% over is not flagged as an overshoot. */
+const SP_OVER=110;
+/* What the coach changed on a week. `focus` is only the label written along with a choice,
+   and a phase equal to the period's own changes nothing. */
+const spEdited=(o,phaseSame)=>Object.keys(o||{}).some(k=>o[k]!=null&&k!=='focus'&&!(k==='phase'&&phaseSame));
 function wltRows(team,weeks){
   const ov=team.weekOverrides||{},days=team.days||{};
   const comps=(team.setup&&team.setup.competitions)||[];
-  const daily=teamDailyLoadMap(days,team.athletes);
   const tk=fmt(today);
+  const daily=spActualMap(days,team.athletes,tk);
   const matches=asMatches(team);
   const rows=weeks.map((w,i)=>{
     const ws=parseD(w.week),end=fmt(addD(ws,6));
-    let ses=0;
-    const dl=Array.from({length:7},(_,d)=>{const k=fmt(addD(ws,d));ses+=((days[k]&&days[k].sessions)||[]).length;
-      return{k,au:Math.round(daily[k]||0),md:asMdOf(matches,k)};});
-    const au=dl.reduce((n,d)=>n+d.au,0);
+    let ses=0,due=0,got=0;
+    const dl=Array.from({length:7},(_,d)=>{const k=fmt(addD(ws,d)),n=((days[k]&&days[k].sessions)||[]).length,x=daily[k],md=asMdOf(matches,k);
+      ses+=n;if((n||md.mdN===0)&&dayStatusOf(days[k])!=='cancelled'){due++;if(x&&x.v>0)got++;}
+      return{k,au:Math.round(x?x.v:0),est:!!(x&&x.est),md};});
+    const au=dl.reduce((n,d)=>n+d.au,0),est=dl.reduce((n,d)=>n+(d.est?d.au:0),0);
     const games=comps.filter(c=>c&&c.date&&c.date>=w.week&&c.date<=end);
     matches.forEach(x=>{if(x.date>=w.week&&x.date<=end&&!games.some(c=>c.date===x.date))games.push(x);});
     const def=wltDefaults(w,i===0||weeks[i-1].period!==w.period,(weeks[i+2]||{}).period!==w.period);
@@ -22925,9 +22981,13 @@ function wltRows(team,weeks){
     const oPhase=WLT_OLD_PHASE[o.phase]||o.phase;
     const steps={phase:has('phase',oPhase)?oPhase:def.phase,emphasis:has('emphasis',o.emphasis)?o.emphasis:def.emphasis,
       emphasis2:has('emphasis2',o.emphasis2)?o.emphasis2:def.emphasis2,load:has('load',oLoad)?oLoad:def.load};
+    /* The two focuses are never the same quality (older saves can hold a pair). */
+    if(steps.emphasis2===steps.emphasis)steps.emphasis2=o.emphasis2!==steps.emphasis&&def.emphasis!==steps.emphasis?def.emphasis:'none';
     const hand=Number(o.target)>0?Math.round(Number(o.target)):null;
-    return{...w,idx:i,end,au,ses,games,dl,steps,set:{phase:has('phase',oPhase),emphasis:has('emphasis',o.emphasis),emphasis2:has('emphasis2',o.emphasis2),load:has('load',oLoad)},
-      hand,current:tk>=w.week&&tk<=end,past:end<tk,edited:!!ov[w.week]};
+    const past=end<tk,phaseSame=steps.phase===def.phase;
+    return{...w,idx:i,end,au,est,ses,games,dl,steps,thin:past&&(due?got/due<SP_COVER:!au&&w.period!=='trans'),
+      set:{phase:has('phase',oPhase)&&!phaseSame,emphasis:has('emphasis',o.emphasis),emphasis2:has('emphasis2',o.emphasis2),load:has('load',oLoad)},
+      hand,current:tk>=w.week&&tk<=end,past,edited:spEdited(o,phaseSame)};
   });
   const ref=Number(team.setup&&team.setup.loadRef)>0?Math.round(Number(team.setup.loadRef)):null;
   const est=rows.filter(r=>r.past&&r.au>0).map(r=>r.au/(wltOpt('load',r.steps.load).f||1)).sort((a,b)=>a-b);
@@ -22943,12 +23003,15 @@ function wltRows(team,weeks){
    What the load-planning literature asks of a weekly plan, read off the same rows. Each
    row gets: `chg` (% against the week before), `mono` (Foster, finished weeks only — an
    unfinished week's empty days would read as rest), `streak` (loading weeks since the last
-   light one) and `flags`. `mono` is the week's ACTUAL monotony from the engine (085). A finished week is judged by the load that was done, any other
-   by its target. The limits are the app's own guard values, not cut-offs from a paper:
+   light one) and `flags`. `mono` is the week's ACTUAL monotony from the engine (085). A finished
+   week is judged by the load that was done, any other by its target. A `thin` week (records
+   missing) stands in with its target when that is higher, so the normal week after it is not
+   read as a spike, and no change is worked out from it. The limits are the app's own guard values, not cut-offs from a paper:
    SP_SPIKE — % above the hardest of the previous three weeks; SP_STREAK — loading weeks in a
-   row; SP_TAPER — peaking weeks in a row (Bosquet 2007: about two). They are prompts for
+   row; SP_TAPER — peaking weeks in a row (Bosquet 2007: about two); SP_GAMES — games that make any
+   week but a light one congested (with High, two are enough). They are prompts for
    the coach; nothing is changed by them. */
-const SP_SPIKE=25,SP_STREAK=6,SP_TAPER=2;
+const SP_SPIKE=25,SP_STREAK=6,SP_TAPER=2,SP_GAMES=3;
 const SP_LIGHT=['low','deload','peaking'];
 const SP_RULES=[
   {id:'spike',l:['Ani yük artışı','Load spike'],d:[`Haftanın yükü, önceki üç haftanın en yükseğini %${SP_SPIKE}'ten fazla aşıyor. Artışı iki haftaya böl.`,
@@ -22957,24 +23020,24 @@ const SP_RULES=[
     `More than ${SP_STREAK} weeks without a light week. Plan a deload.`]},
   {id:'taper',l:['Zirveleme uzadı','Taper too long'],d:[`Zirveleme ${SP_TAPER} haftayı geçti. Uzun süren düşük hacim, kazanılan kapasiteyi geriletebilir.`,
     `Peaking has run past ${SP_TAPER} weeks. Low volume held for long can cost the capacity gained.`]},
-  {id:'dense',l:['Yoğun maç haftası','Congested week'],d:['Haftada 2 ya da daha çok maç var ve yük Yüksek seçili. Maçlar yükün bir kısmını zaten veriyor.',
-    'Two or more games in a week set to High. The games already supply part of the load.']},
+  {id:'dense',l:['Yoğun maç haftası','Congested week'],d:[`Haftada ${SP_GAMES} ya da daha çok maç var ya da 2 maçlı haftada yük Yüksek seçili. Maçlar yükün bir kısmını zaten veriyor; Düşük yükü düşün.`,
+    `${SP_GAMES} or more games in the week, or 2 with the load set to High. The games already supply part of the load; consider Low.`]},
   {id:'mono',l:['Yüksek monotoni','High monotony'],d:['Haftanın gerçekleşen monotonisi takımın kendi 12 haftalık referansının üstünde. Günlük yük dağılımını incele.',
     'The week\'s actual monotony is above the squad\'s own 12-week reference. Review how the daily load is spread.']},
 ];
 function spReview(rows,ctx){
   let streak=0,peak=0;
-  const val=r=>(r.past?r.au:r.target)||0;
+  const val=r=>(r.past?r.au:r.target)||0,refVal=r=>r.thin?Math.max(val(r),r.target||0):val(r);
   rows.forEach((r,i)=>{
     const id=r.steps.load,v=val(r),prev=i?val(rows[i-1]):0;
-    const top=Math.max(0,...rows.slice(Math.max(0,i-3),i).map(val));
+    const top=Math.max(0,...rows.slice(Math.max(0,i-3),i).map(refVal));
     streak=r.period==='trans'||SP_LIGHT.includes(id)?0:streak+1;
     peak=id==='peaking'?peak+1:0;
     const m=r.past&&ctx?monoWeek(ctx,'act',null,r.week):null;
-    r.chg=v&&prev?Math.round((v/prev-1)*100):null;
+    r.chg=v&&prev&&!r.thin&&!rows[i-1].thin?Math.round((v/prev-1)*100):null;
     r.streak=streak;r.mono=m;
     r.flags=[v&&top&&Math.round((v/top-1)*100)>SP_SPIKE&&'spike',streak>SP_STREAK&&'streak',peak>SP_TAPER&&'taper',
-      id==='high'&&r.games.length>1&&'dense',m&&(m.cls.mono.key==='high'||m.cls.mono.key==='vhigh')&&'mono'].filter(Boolean);
+      (r.games.length>=SP_GAMES?!SP_LIGHT.includes(id):id==='high'&&r.games.length>1)&&'dense',m&&(m.cls.mono.key==='high'||m.cls.mono.key==='vhigh')&&'mono'].filter(Boolean);
   });
 }
 /* Mesocycle waves: load levels repeated over the weeks to come. A High week with two or more
@@ -23005,8 +23068,10 @@ const SpChev=()=><svg className="sp-chev" viewBox="0 0 24 24" width="16" height=
 const SpCheck=()=><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>;
 /* One choice of a week card: a field showing the choice; it opens the list of options,
    and the explanation of whichever option is under the pointer (or chosen) shows at the
-   foot of the list — readable on a touch screen too, where nothing hovers. */
-function WltSelect({step,value,onChange,edited}){
+   foot of the list — readable on a touch screen too, where nothing hovers. Only the load
+   levels keep their colour dot (the load wave uses the same colours); `omit` is an option
+   left out of the list. */
+function WltSelect({step,value,onChange,edited,omit}){
   const[open,setOpen]=useState(false);
   const[hov,setHov]=useState(null);
   const ref=useRef(null);
@@ -23014,29 +23079,31 @@ function WltSelect({step,value,onChange,edited}){
   useEffect(()=>{if(!open)return;const k=e=>{if(e.key==='Escape')setOpen(false);};
     window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[open]);
   const cur=step.opts.find(o=>o.id===value)||step.opts[0];
-  const tip=step.opts.find(o=>o.id===hov)||cur;
+  const tip=step.opts.find(o=>o.id===hov)||cur,dot=step.key==='load';
   return(<div className={'sp-f'+(open?' open':'')} ref={ref}>
     <div className="sp-fl">{L(step.label[0],step.label[1])}
       {edited&&<i title={L('Elle seçildi','Chosen by hand')}/>}</div>
     <button type="button" className="sp-sel" style={{'--oc':cur.c}} aria-haspopup="listbox" aria-expanded={open}
       title={`${L(cur.l[0],cur.l[1])} — ${L(cur.d[0],cur.d[1])}`} onClick={()=>{setHov(null);setOpen(o=>!o);}}>
-      <span className="sp-dot"/><span className="sp-sel-v">{L(cur.l[0],cur.l[1])}</span><SpChev/>
+      {dot&&<span className="sp-dot"/>}<span className="sp-sel-v">{L(cur.l[0],cur.l[1])}</span><SpChev/>
     </button>
     {open&&<div className="sp-menu" role="listbox" aria-label={L(step.label[0],step.label[1])} onMouseLeave={()=>setHov(null)}>
-      {step.opts.map(o=>{const on=o.id===value;return(
+      {step.opts.filter(o=>o.id!==omit).map(o=>{const on=o.id===value;return(
         <button key={o.id} type="button" role="option" aria-selected={on} className={'sp-opt'+(on?' on':'')} style={{'--oc':o.c}}
           onMouseEnter={()=>setHov(o.id)} onFocus={()=>setHov(o.id)} onClick={()=>{onChange(o);setOpen(false);}}>
-          <span className="sp-dot"/><span className="sp-opt-l">{L(o.l[0],o.l[1])}</span>{on&&<SpCheck/>}
+          {dot&&<span className="sp-dot"/>}<span className="sp-opt-l">{L(o.l[0],o.l[1])}</span>{on&&<SpCheck/>}
         </button>);})}
-      <div className="sp-menu-d" style={{'--oc':tip.c}}>{L(tip.d[0],tip.d[1])}</div>
+      <div className="sp-menu-d">{L(tip.d[0],tip.d[1])}</div>
     </div>}
   </div>);
 }
 
 /* ---- Weekly plan ------------------------------------------------------------
    The season's weeks, grouped under the period they belong to. Each card is one week:
-   the three choices, the target load (typed, or suggested from the normal week) and the
-   load the team actually did, with how far along the target it is. */
+   the two focuses and the load, the target (typed, or suggested from the normal week) and
+   the load the team actually did, with how far along the target it is. The phase is the
+   period's own, named in the group header; its field shows only on a week where it was
+   changed by hand. */
 function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
   const ov=team.weekOverrides||{};
   const s=team.setup;
@@ -23044,7 +23111,8 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
   const[filter,setFilter]=useState('current');   // all | current | future — opens on this period
   const refs=useRef({});
   const setWeek=(k,patch)=>{const n={...(ov[k]||{}),...patch};Object.keys(n).forEach(x=>{if(n[x]==null)delete n[x];});
-    updateTeam(team.id,{weekOverrides:{...ov,[k]:n}});};
+    const all={...ov,[k]:n};if(!spEdited(n))delete all[k];   // nothing of the coach's left on it
+    updateTeam(team.id,{weekOverrides:all});};
   const resetWeek=k=>{const n={...ov};delete n[k];updateTeam(team.id,{weekOverrides:n});};
   const resetAll=()=>{if(confirm(L('Bütün haftalar önerilen plana dönsün mü? Elle yapılan seçimler ve yazılan hedefler silinir.',
     'Return every week to the suggested plan? Hand-made choices and typed targets are cleared.')))updateTeam(team.id,{weekOverrides:{}});};
@@ -23072,6 +23140,7 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
   const goWeek=k=>{const el=refs.current[k];if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});
     el.classList.remove('sp-flash');void el.offsetWidth;el.classList.add('sp-flash');};
   const top=Math.max(1,...shown.map(r=>Math.max(r.target||0,r.au)));
+  const dayTop=Math.max(1,...shown.flatMap(r=>r.dl.map(d=>d.au)));   // one scale for every card's day bars
   const found=SP_RULES.map(x=>({...x,w:shown.filter(r=>r.flags.includes(x.id))})).filter(x=>x.w.length);
   /* The header's "this week" chip asks for a week: show it whatever the filter, then scroll. */
   useEffect(()=>{if(!focusWeek||!focusWeek.k)return;
@@ -23137,7 +23206,7 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
         </div>
         <div className="sp-grid">
           {g.rows.map(w=>{
-            const r=w.ratio,pct=r==null?0:Math.min(100,r),over=r!=null&&r>100;
+            const r=w.ratio,pct=r==null?0:Math.min(100,r),over=r!=null&&r>SP_OVER;
             const left=w.target?w.target-w.au:null;
             return(<article key={w.week} ref={el=>{refs.current[w.week]=el;}}
               className={'sp-wk'+(w.current?' cur':'')+(w.past?' past':'')}>
@@ -23155,48 +23224,55 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
                   </div>}
                 </div>
               </div>
-              {/* Haftanın yedi günü: maça göre yeri (MD) ve günün gerçekleşen yükü. */}
-              <div className="sp-dl">{(()=>{const mx=Math.max(1,...w.dl.map(d=>d.au));return w.dl.map((d,i)=>
-                <span key={d.k} className={d.md.mdN===0?'md':d.md.mdN===-1?'m1':''} title={[`${DN[i]} ${fd(d.k)}`,spMd(d),d.au?`${nfAU(d.au)} AU`:''].filter(Boolean).join(' · ')}>
-                  <em>{DN[i]}</em><i><u style={{height:d.au/mx*100+'%'}}/></i><b>{spMd(d).replace(/^MD(?=.)/,'')||'·'}</b></span>);})()}</div>
+              {/* Haftanın yedi günü: maça göre yeri (MD) ve günün gerçekleşen yükü. Çubuklar görünen
+                  bütün haftalarda aynı ölçekte; taralı çubuk seansa elle yazılmış yük. */}
+              <div className="sp-dl">{w.dl.map((d,i)=>
+                <span key={d.k} className={d.md.mdN===0?'md':d.md.mdN===-1?'m1':''} title={[`${DN[i]} ${fd(d.k)}`,spMd(d),d.au?`${nfAU(d.au)} AU${d.est?` (${L('seansa elle yazılan','typed on the session')})`:''}`:''].filter(Boolean).join(' · ')}>
+                  <em>{DN[i]}</em><i><u className={d.est?'est':''} style={{height:d.au/dayTop*100+'%'}}/></i><b>{spMd(d).replace(/^MD(?=.)/,'')||'·'}</b></span>)}</div>
               <div className="sp-box">
-                {WLT_STEPS.map(st=><WltSelect key={st.key} step={st} value={w.steps[st.key]} edited={w.set[st.key]}
+                {WLT_STEPS.filter(st=>st.key!=='phase'||w.set.phase).map(st=><WltSelect key={st.key} step={st} value={w.steps[st.key]} edited={w.set[st.key]}
+                  omit={st.key==='emphasis2'?w.steps.emphasis:null}
                   onChange={o=>{
                     const next={...w.steps,[st.key]:o.id};
                     const ph=wltOpt('phase',next.phase),ld=wltOpt('load',next.load);
                     /* The load level carries a volume / intensity profile, so the Planned
                        Microcycles chart follows the choice without another control. */
                     setWeek(w.week,{[st.key]:o.id,objective:null,focus:`${ph.l[1]} · ${ld.l[1]}`,
+                      /* The primary focus takes over the secondary's quality: the two swap. */
+                      ...(st.key==='emphasis'&&o.id===w.steps.emphasis2?{emphasis2:w.steps.emphasis}:{}),
                       ...(st.key==='load'?{volume:o.v,intensity:o.i,wave:null}:{})});
                   }}/>)}
               </div>
               <div className="sp-loads">
                 <div className="sp-lc">
-                  <div className="sp-lc-l" title={L('Hedeflenen yük','Target load')}>{L('Hedef','Target')}</div>
-                  <SpNumInput className={'sp-tgt'+(w.hand==null?' sug':'')} value={w.hand} placeholder={w.sug!=null?String(w.sug):'—'}
-                    onCommit={n=>setWeek(w.week,{target:n})} ariaLabel={L(`H${w.idx+1} hedeflenen yük (AU)`,`W${w.idx+1} target load (AU)`)}/>
-                  <div className="sp-lc-s">{w.hand!=null?L('AU · Düzenlenebilir','AU · Editable')
-                    :w.sug!=null?L('AU · Öneri','AU · Suggested'):L('AU · Hedef gir','AU · Enter a target')}</div>
+                  <div className="sp-lc-l" title={L('Hedeflenen yük','Target load')}>{L('Hedef','Target')}{w.hand!=null&&<i title={L('Elle yazıldı','Typed by hand')}/>}</div>
+                  <label className="sp-tgt-w" title={w.hand==null&&w.sug!=null?L('Önerilen hedef; değiştirmek için yaz','Suggested target; type to change it'):undefined}>
+                    <SpNumInput className={'sp-tgt'+(w.hand==null&&w.sug!=null?' sug':'')} value={w.hand} placeholder={w.sug!=null?nfAU(w.sug):L('Hedef yaz','Set target')}
+                      onCommit={n=>setWeek(w.week,{target:n})} ariaLabel={L(`H${w.idx+1} hedeflenen yük (AU)`,`W${w.idx+1} target load (AU)`)}/>
+                    <small>AU</small></label>
                 </div>
                 <div className="sp-lc">
                   <div className="sp-lc-l" title={L('Gerçekleşen yük','Actual load')}>{L('Gerçekleşen','Actual')}</div>
                   <div className={'sp-act'+(w.au?'':' none')}>{w.au?<>{nfAU(w.au)} <small>AU</small></>:'—'}</div>
-                  <div className="sp-lc-s">{L('sRPE verilerinden','From sRPE data')}</div>
                 </div>
               </div>
+              {w.est>0&&<div className="sp-est" title={L('Bu günlerde sporcu sRPE kaydı yok; seansa elle yazılan yük sayıldı.','No athlete sRPE on these days; the load typed on the session was counted.')}>
+                {L(`${nfAU(w.est)} AU seansa elle yazılan yük`,`${nfAU(w.est)} AU typed on the sessions`)}</div>}
               <div className={'sp-prog'+(over?' over':'')} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
                 aria-label={L('Hedef gerçekleşme oranı','Target completion')}><i style={{width:pct+'%'}}/></div>
               {/* One row under the bar: what is left (or how far over), and the completion rate. */}
               <div className={'sp-ratio'+(over?' over':'')}>
                 <span>{left==null?L('Hedef belirlenmedi','No target set')
-                  :left>=0?<>{L('Hedefe kalan','Left to target')}: <em>{nfAU(left)} AU</em></>
+                  :left>=0?<>{w.past?L('Hedefin altında','Under target'):L('Hedefe kalan','Left to target')}: <em>{nfAU(left)} AU</em></>
                   :<>{L('Hedef aşıldı','Over target')}: <em>+{nfAU(-left)} AU</em></>}</span>
                 <b title={L('Hedef gerçekleşme oranı','Target completion')}>{r==null?'—':spPct(r)}</b>
               </div>
               <div className="sp-st">
                 <span title={w.past?L('Gerçekleşen yükün önceki haftaya göre değişimi','Change in actual load from the week before'):L('Hedefin önceki haftaya göre değişimi','Change in target from the week before')}>
                   {L('Değişim','Change')}<b>{w.chg==null?'—':spSigned(w.chg)}</b></span>
-                {w.past?<><span title={w.mono?`${monoSrcTxt('act')} · ${monoVerdict(w.mono).t} · ${L('Referans','Reference')} ${monoRange(w.mono.ref.mono)}`:''}>{L('Monotoni','Monotony')}<b>{monoF2(w.mono&&w.mono.monotony)}</b></span>
+                {w.past&&(!w.mono||w.mono.monotony==null)?<span className="none" title={w.mono?monoStatusText(w.mono.status):''}>{L('Monotoni · Zorlanma','Monotony · Strain')}<b>{
+                  w.mono&&(w.mono.status==='no_load'||w.mono.status==='no_variability')?monoShort(w.mono):L('sRPE kaydı eksik','sRPE records missing')}</b></span>
+                :w.past?<><span title={w.mono?`${monoSrcTxt('act')} · ${monoVerdict(w.mono).t} · ${L('Referans','Reference')} ${monoRange(w.mono.ref.mono)}`:''}>{L('Monotoni','Monotony')}<b>{monoF2(w.mono&&w.mono.monotony)}</b></span>
                   <span title={L('Haftalık yük × monotoni','Weekly load × monotony')}>{L('Zorlanma','Strain')}<b>{monoF0(w.mono&&w.mono.strain)}</b></span></>
                 :<span title={L('Son düşük yüklü haftadan beri art arda yüklenme haftası','Loading weeks in a row since the last light one')}>{L('Art arda yüklenme','Loading streak')}<b>{w.streak?L(`${w.streak} hafta`,`${w.streak} wk`):'—'}</b></span>}
               </div>
@@ -23568,7 +23644,7 @@ function MicrocycleChart({rows,months,initialMonth}){
   const data=mode==='load'
     ?{labels,datasets:[
       {label:L('Hedeflenen','Target'),data:cw.map(w=>w.target||0),backgroundColor:'rgba(148,163,184,.22)',borderColor:'rgba(148,163,184,.75)',borderWidth:1,borderRadius:3,categoryPercentage:.78,barPercentage:.92},
-      {label:L('Gerçekleşen','Actual'),data:cw.map(w=>w.au),backgroundColor:cw.map(w=>w.ratio!=null&&w.ratio>100?'#f59e0b':'#2dd4a7'),borderRadius:3,categoryPercentage:.78,barPercentage:.92}]}
+      {label:L('Gerçekleşen','Actual'),data:cw.map(w=>w.au),backgroundColor:cw.map(w=>w.ratio!=null&&w.ratio>SP_OVER?'#f59e0b':'#2dd4a7'),borderRadius:3,categoryPercentage:.78,barPercentage:.92}]}
     :{labels,datasets:[
       {label:L('Hacim','Volume'),data:cw.map(w=>Number(w.volume)||0),borderColor:'#3b6ef5',backgroundColor:'rgba(59,110,245,.16)',tension:.4,fill:true,borderWidth:2,...pt('#3b6ef5')},
       {label:L('Şiddet','Intensity'),data:cw.map(w=>Number(w.intensity)||0),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.14)',tension:.4,fill:true,borderWidth:2,...pt('#f59e0b')}]};
@@ -23596,8 +23672,8 @@ function MicrocycleChart({rows,months,initialMonth}){
         ?<div className="empty-st" style={{margin:0}}>{L('Bu ayda planlı mikrosiklus yok.','No planned microcycle this month.')}</div>
         :<ChartC key={mode+view} type={mode==='load'?'bar':'line'} chartData={data} options={opts}/>}
     </div>
-    {mode==='load'&&<div className="sp-mc-foot">{L('Turuncu çubuk: hedefin aşıldığı hafta. Hedefler Haftalık Plan sekmesinden gelir.',
-      'Orange bar: a week over its target. Targets come from the Weekly Plan tab.')}</div>}
+    {mode==='load'&&<div className="sp-mc-foot">{L('Turuncu çubuk: hedefin %10\'dan fazla aşıldığı hafta. Hedefler Haftalık Plan sekmesinden gelir.',
+      'Orange bar: a week more than 10% over its target. Targets come from the Weekly Plan tab.')}</div>}
   </div>);
 }
 
@@ -23652,8 +23728,8 @@ function PeriodizationModelPanel({s,periods,set}){
    last tab is remembered on this device. */
 const SP_TAB_KEY='coachos_season_tab';
 const SP_TABS=[
-  {id:'weeks',l:['Haftalık Plan','Weekly Plan'],d:['Her haftanın fazını, odağını ve yükünü seç; hedef yükü yaz ve gerçekleşenle karşılaştır.',
-    'Choose each week\'s phase, focus and load; set the target load and compare it with what was done.']},
+  {id:'weeks',l:['Haftalık Plan','Weekly Plan'],d:['Her haftanın odağını ve yükünü seç; hedef yükü yaz ve gerçekleşenle karşılaştır.',
+    'Choose each week\'s focus and load; set the target load and compare it with what was done.']},
   {id:'month',l:['Aylık Takvim','Monthly Calendar'],d:['Günlere antrenman türleri yerleştir; her gün maça göre yerini (MD) ve uygun yükü gösterir.',
     'Place training types on the days; each day shows where it sits around the game (MD) and what suits it.']},
   {id:'chart',l:['Mikrosikluslar','Microcycles'],d:['Sezonun haftalık hedef ve gerçekleşen yükü ya da hacim–şiddet profili.',

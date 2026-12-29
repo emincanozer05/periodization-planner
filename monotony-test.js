@@ -12,7 +12,7 @@ const A = loadApp(['weekMono', 'monoCtx', 'monoWin', 'monoWeek', 'monoEval', 'mo
   'monoPlannedSes', 'monoPlannedDay', 'monoActualDay', 'monoLogIndex', 'setDayStatus', 'monoReadinessChange', 'monoDefaultSrc', 'monoScale',
   'monoZoneOf', 'monoVerdict', 'monoStatusText', 'monoF2', 'monoMinPctOf', 'MONO_CFG', 'MonoBar', 'getAthleteRisks', 'athACWR', 'athDayLoad', 'fmt', 'addD',
   'parseD', 'sow', 'today', 'setLang', 'syncSessionsToAthletes', 'migrateTeamAthlete', 'mergeCheckins', 'plannedDayLoadMap', 'teamDailyLoadMap',
-  'buildLoadReport', 'buildWeekHTMLDoc', 'weekShareText', 'smEnc', 'smDec']);
+  'wltRows', 'spActualMap', 'buildLoadReport', 'buildWeekHTMLDoc', 'weekShareText', 'smEnc', 'smDec']);
 A.setLang('tr');
 
 let pass = 0, fail = 0;
@@ -234,6 +234,40 @@ module.exports = { A, ath, fill, ses, add, pat, check, group };
 
 /* Ekran ↔ rapor tutarlılığı ve başarım: monotony-test'in ikinci yarısı. */
 require('./tools/monotony-consistency.js')({ A, ath, fill, ses, add, pat, check, group, near });
+
+group('Haftalık plan kartı (180): gerçekleşen yük, eksik kayıt, uyarılar');
+{
+  const W0 = A.fmt(A.sow(A.today)), TD = A.fmt(A.today), wk = i => add(W0, 7 * i);
+  const weeks = [-4, -3, -2, -1, 0, 1].map(i => ({ week: wk(i), period: 'comp', taper: false }));
+  const rows = (days, o) => A.wltRows({ setup: { competitions: (o && o.comps) || [], loadRef: 3000 }, days, athletes: (o && o.aths) || [], weekOverrides: (o && o.ov) || {} }, weeks).rows;
+  const typed = (k, au) => ({ [k]: { sessions: [ses({ au })] } });
+  const load = (i, v) => fill(ath('L' + i), wk(i), Array(7).fill(v)).srpeLog;
+
+  const plan = rows({ ...typed(wk(-1), 420), ...typed(wk(1), 420), ...typed(TD, 500) });
+  check('gelecek haftanın ve bugünün planı gerçekleşen sayılmaz', plan[5].au === 0 && plan[4].dl.find(d => d.k === TD).au === 0, plan.map(r => r.au));
+  check('kaydı olmayan geçmiş günde elle yazılan yük sayılır ve işaretlenir', plan[3].au === 420 && plan[3].est === 420 && plan[3].dl[0].est, plan[3]);
+  const k = wk(-1), both = A.spActualMap({ [k]: { sessions: [ses({ au: 900 })] } }, [ath('a', { srpeLog: [row(k, 300)] }), ath('b', { srpeLog: [row(k, 500)] })], TD);
+  check('sporcu kaydı elle yazılan yükün önüne geçer', both[k].v === 400 && !both[k].est, both[k]);
+
+  const only = v => ath('x', { srpeLog: v });
+  check('boş geçmiş haftalardan sonra normal hedef ani artış değildir', !rows(typed(wk(-1), 420))[4].flags.includes('spike'));
+  const full = [-4, -3, -2].flatMap(i => load(i, 300));
+  const spk = rows({}, { aths: [only([...full, ...load(-1, 500)])] });
+  check('kayıtları tam haftalarda gerçek sıçrama hâlâ uyarır', spk[3].flags.includes('spike') && spk[3].chg === 67, spk[3]);
+  const sesDays = Object.fromEntries([0, 1, 2, 3].map(d => [add(wk(-2), d), { sessions: [ses()] }]));
+  const thin = rows(sesDays, { aths: [only([...load(-4, 430), ...load(-3, 430), row(wk(-2), 400), ...load(-1, 430)])] });
+  check('kaydı eksik hafta: thin, değişim hesaplanmaz', thin[2].thin && thin[2].chg === null && thin[3].chg === null && !thin[3].thin, thin.map(r => [r.thin, r.chg]));
+
+  const comps = n => [0, 2, 4, 6].slice(0, n).map(d => ({ date: add(wk(1), d) }));
+  const dense = (n, load) => rows({}, { comps: comps(n), ov: { [wk(1)]: { load } } })[5].flags.includes('dense');
+  check('yoğun maç: 3+ maç Normal yükte uyarır, Düşük yükte uyarmaz; 2 maç yalnız Yüksekte', dense(4, 'moderate') && dense(3, 'moderate') && !dense(4, 'low') && !dense(2, 'moderate') && dense(2, 'high'));
+
+  const ed = o => rows({}, { ov: { [wk(0)]: o } })[4];
+  check('boş kayıt ve yalnız etiket "düzenlenmiş" sayılmaz', !ed({}).edited && !ed({ focus: 'x' }).edited && ed({ target: 900 }).edited);
+  check('dönemin kendi fazı değişiklik sayılmaz, başka faz sayılır', !ed({ phase: 'perf' }).edited && !ed({ phase: 'perf' }).set.phase && ed({ phase: 'gp' }).set.phase && ed({ phase: 'gp' }).edited);
+  const s1 = ed({ emphasis: 'speed' }).steps, s2 = ed({ emphasis: 'power', emphasis2: 'power' }).steps;
+  check('iki odak aynı olamaz', s1.emphasis === 'speed' && s1.emphasis2 === 'power' && s2.emphasis2 === 'none', [s1, s2]);
+}
 
 console.log('\n' + '─'.repeat(64) + `\n  ${pass} geçti, ${fail} kaldı\n` + '─'.repeat(64));
 process.exit(fail ? 1 : 0);
