@@ -694,14 +694,19 @@
 .arp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 .arp-grid>div{display:grid;gap:14px;min-width:0}
 .arp-grid>div:empty{display:none}
-.arp section{--cols:minmax(0,1.35fr) 86px minmax(112px,1.1fr) minmax(92px,.95fr)}
+.arp-grid:has(>div:empty){grid-template-columns:minmax(0,1fr)}
+/* Her grup Sprint Analizi ve FMS Sonuçları gibi tek büyük kart, satırlar içinde bir ton açık durur. */
+.arp section{--cols:minmax(0,1.35fr) 86px minmax(112px,1.1fr) minmax(92px,.95fr);min-width:0;padding:clamp(10px,2vw,22px);background:var(--srf);border-radius:20px}
 .arp-gh,.arp .arp-row{display:grid;grid-template-columns:var(--cols);gap:12px;align-items:center}
 .arp-gh{padding:4px 12px 8px;align-items:baseline}
-.arp-gh h3{margin:0;font-size:15px;font-weight:650}
+.arp-gh h3{grid-column:1 / -1;margin:0 0 2px -12px;font-weight:650}
+.arp-gh h3+span{grid-column-start:2}
+/* Atletik Profil'in bölüm başlıkları (Sıçrama ve Kuvvet, Sprint Analizi, FMS Sonuçları) tek boyda. */
+:is(:root,:root[data-theme]) :is(.arp-gh,.sprint-panel>.sp-line,.fmr-top)>h3{font-size:23px;line-height:1.25}
 .arp-gh span{font-size:11px;color:var(--muted)}
 .arp-rows{display:grid;gap:var(--g2)}
-.arp .arp-row{width:100%;border:0;background:var(--srf);color:var(--text);font:inherit;text-align:left;cursor:pointer;padding:11px 12px}
-.arp .arp-row:is(:hover,[aria-expanded=true]){background:var(--srf-h)}
+.arp .arp-row{width:100%;border:0;background:var(--srf-h);color:var(--text);font:inherit;text-align:left;cursor:pointer;padding:11px 12px}
+.arp .arp-row:is(:hover,[aria-expanded=true]){background:color-mix(in srgb,var(--text) 5%,var(--srf-h))}
 .arp .arp-row:focus-visible{outline:2px solid var(--arp-blue);outline-offset:-2px}
 .arp-row .n{font-weight:600}
 .arp-row .v{font-weight:750;font-size:15px;white-space:nowrap}
@@ -1749,4 +1754,78 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
   :is(:root,:root[data-theme]) .rt:not(.ev-rt):hover :is(.rt-num,.rt-arr){transform:none}
   :is(:root,:root[data-theme]) :is(.wt.wt-new,.wt.wt-new>*){animation:none}
   .calw-cf{transition:none}
+}
+
+/* ═════════════ CHECK-IN — anket tarihini düzeltme penceresi (`ckd-*`, 670) ═════════════ */
+.ckd-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 150px auto;gap:6px 12px;align-items:center;padding:10px 12px 10px 24px;position:relative;
+  background:var(--srf);border-radius:var(--r-md)}
+.ckd-r::before{content:'';position:absolute;left:10px;top:12px;bottom:12px;width:4px;border-radius:99px;background:var(--sel)}
+.ckd-r.well::before{background:#f472b6}
+.ckd-k b{display:block;font-size:13.5px}
+.ckd-k span,.ckd-s{font-size:12px;color:var(--lbl);font-variant-numeric:tabular-nums}
+.ckd-s small{display:block;font-size:11.5px}
+.ckd-r :is(.other small,p){color:#f5b13d}
+[data-theme=light] .ckd-r :is(.other small,p){color:#8e6000}
+.ckd-r input{width:100%;min-width:0}
+.ckd-r p{grid-column:1/-1;margin:0;font-size:12px}
+@media(max-width:560px){.ckd-r{grid-template-columns:minmax(0,1fr) auto}.ckd-s{text-align:right}}
+
+/* ═════════════ SPRINT ANALİZİ — videonun yanındaki sonuçlar ve ölçüm araçları (`sp-work`, `sp-res`, `sp-tools`, 409) ═════════════
+   Analizden sonra oynatıcı solda, iki tablo sağda. Dar alanda ve iki kamerada tablolar videonun altına iner.
+   Ölçülen değer düğmedir, videoyu o kareye götürür. Uygulanmayan hücre soluk, ölçülmeyen "—". */
+.sprint-panel .sp-view{container:spview / inline-size}
+.sp-work{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.sp-watch{min-width:0}
+@container spview (min-width:860px){
+  .sp-work.two{grid-template-columns:minmax(0,1.12fr) minmax(400px,1fr)}
+}
+.sp-res{min-width:0;container:spres / inline-size}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:12px 0 8px;font-size:14px;font-weight:700}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res h4 small{font-size:12px;font-weight:500;color:var(--lbl)}
+.sp-steps{display:flex;gap:6px;overflow-x:auto;padding:2px;margin:0 -2px;scrollbar-width:thin}
+:is(:root,:root[data-theme]) .sprint-panel .sp-steps button{flex:none;min-height:36px;padding:6px 11px;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res table{width:100%;white-space:normal;border-collapse:separate;border-spacing:0 4px;font-size:12.5px;line-height:1.3}
+:is(:root,:root[data-theme]) .sprint-panel .sp-pos{table-layout:fixed}
+:is(:root,:root[data-theme]) .sprint-panel .sp-pos th:first-child{width:34%}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res :is(td,th){padding:8px 10px;border:0;background:var(--srf-h);color:var(--text);
+  text-align:left;vertical-align:middle;letter-spacing:0;text-transform:none;cursor:default}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res tr>:first-child{border-radius:10px 0 0 10px}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res tr>:last-child{border-radius:0 10px 10px 0}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res thead tr:nth-child(n) th:nth-child(n){padding:4px 10px;background:none;font-size:11.5px;font-weight:600;color:var(--lbl)}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res thead tr:nth-child(n) th.now{color:var(--sel)}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res :is(tbody,tfoot) th{font-size:12.5px;font-weight:600}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res td.na{font-size:11.5px;color:var(--num-dim)}
+:is(:root,:root[data-theme]) .sprint-panel .sp-pos td.n{padding:0;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .sprint-panel .sp-pos td.n>:is(button,span){display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;box-sizing:border-box;width:100%;min-height:42px;align-content:center;
+  padding:6px 10px;background:none;text-align:left;font:inherit;color:inherit}
+:is(:root,:root[data-theme]) .sprint-panel .sp-pos td.n small{font-size:11.5px;font-weight:500;color:var(--lbl)}
+:is(:root,:root[data-theme]) .sprint-panel .sp-pos td.n button:is(:hover,:focus-visible){outline:2px solid var(--sel);outline-offset:-2px}
+:is(:root,:root[data-theme]) .sprint-panel .sp-pos tfoot :is(td,th){background:none;padding:2px 4px 2px 0}
+:is(:root,:root[data-theme]) .sprint-panel .sp-pos tfoot th{padding-left:10px;font-weight:500;color:var(--lbl)}
+.sp-pos tfoot button{width:100%;min-height:36px}
+.sp-res .sp-max{margin-top:6px}
+.sp-times{max-height:330px;overflow:auto}
+:is(:root,:root[data-theme]) .sprint-panel .sp-times td{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .sprint-panel .sp-times tbody th:has(button){padding:0}
+:is(:root,:root[data-theme]) .sprint-panel .sp-times tbody button{width:100%;padding:8px 10px;background:none;text-align:left;font-weight:600}
+:is(:root,:root[data-theme]) .sprint-panel .sp-times tr.g th{padding:6px 10px 0;background:none;font-size:11.5px;font-weight:600;color:var(--lbl)}
+:is(:root,:root[data-theme]) .sprint-panel .sp-times tr.on>:is(td,th){background:color-mix(in srgb,var(--sel) 20%,var(--srf-h))}
+:is(:root,:root[data-theme]) .sprint-panel .sp-times tfoot :is(td,th){background:var(--seg)}
+.sp-freq{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--srf-h)}
+.sp-freq span{font-weight:600}
+.sp-freq b{font-size:18px;font-variant-numeric:tabular-nums}
+.sprint-panel .sp-cal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.sprint-panel .sp-hint{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--srf-h);font-weight:600}
+:is(:root,:root[data-theme]) .sprint-panel .sp-hint button{background:var(--srf)}
+.sprint-panel .sp-calform{align-items:flex-end;padding:10px 12px;border-radius:12px;background:var(--srf-h)}
+:is(:root,:root[data-theme]) .sprint-panel .sp-calform label{flex:1 1 200px;margin:0;font:inherit;color:inherit;letter-spacing:0;text-transform:none}
+:is(:root,:root[data-theme]) .sprint-panel .sp-calform :is(input,button:not(.sp-main)){background:var(--srf)}
+:is(:root,:root[data-theme]) .sprint-panel .sp-calform button{margin-bottom:4px}
+.sprint-panel .sp-shots button{font-variant-numeric:tabular-nums}
+.sprint-panel .sp-dist{gap:12px;font-weight:600}
+:is(:root,:root[data-theme]) .sprint-panel .sp-dist .spd-switch>button{min-width:58px;min-height:36px}
+@container spres (max-width:419px){
+  :is(:root,:root[data-theme]) .sprint-panel .sp-pos th:first-child{width:30%}
+  :is(:root,:root[data-theme]) .sprint-panel .sp-pos :is(td,th),:is(:root,:root[data-theme]) .sprint-panel .sp-pos td.n>:is(button,span){padding-left:6px;padding-right:4px}
+  :is(:root,:root[data-theme]) .sprint-panel .sp-pos td.na{font-size:11px}
 }

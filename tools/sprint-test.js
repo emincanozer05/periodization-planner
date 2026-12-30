@@ -186,6 +186,56 @@ assert.deepEqual(
       assert(Object.values(x.v).every((y) => y == null));
     }
   }
+  // Step tables: every step at initial contact, mid-stance and toe-off, in both running directions.
+  for (const dir of [1, -1]) {
+    const mpp = 0.005,
+      at = (i) => 0.004 * i; // hip travel in metres
+    const run = Array.from({ length: 241 }, (_, i) => ({
+      t: i / 240,
+      p: pose(dir, { trunk: 40 - i / 10, legs: [[30, i < 40 ? 38 : 50], [-10, 5]] }).map(([x, y, s]) => [x + (dir * at(i)) / mpp, y, s]),
+    }));
+    const events = [
+      { i: 20, type: 'on', foot: 0 }, { i: 60, type: 'off', foot: 0 },
+      { i: 72, type: 'on', foot: 1 }, { i: 108, type: 'off', foot: 1 },
+      { i: 120, type: 'on', foot: 0 },
+    ];
+    const v = { frames: run, events, ground: [900, 0], dir, scale: 1, exact: true, fps: 240, metresPerPixel: mpp };
+    const r = M.steps(v), [a, b, c] = r.list;
+    assert.equal(r.list.length, 3);
+    assert.deepEqual([...a.t], [20 / 240, 40 / 240, 60 / 240]);
+    near(a.trunk[0], 38); near(a.trunk[2], 34); assert.equal(a.trunk[1], null);
+    near(a.shin[0], 38); near(a.shin[2], 50); near(b.shin[0], 5);
+    near(a.hip[0], 180 - 38 - 30); near(b.hip[0], 180 - 32.8 + 10);
+    near(a.knee[0], 180 - 30 - 38); near(a.knee[1], 100); near(a.knee[2], 100);
+    // Toe 100 px × (sin 30 − sin 38) + 10 px from the hip, ahead is positive in both directions.
+    near(a.reach[0], 100 * mpp * (100 * (Math.sin(30 * rad) - Math.sin(38 * rad)) + 10));
+    assert(b.reach[0] < 0);
+    assert.equal(a.reach[2], null);
+    near(a.contact, 40 / 0.24); near(a.flight, 12 / 0.24); near(b.contact, 150);
+    near(a.length, at(72) - at(20) + (b.reach[0] - M.steps({ ...v, events: [{ i: 20, type: 'on', foot: 0 }] }).list[0].reach[0]) / 100);
+    // The last landing has no toe-off and no next step: unknown, not zero.
+    for (const x of [c.contact, c.flight, c.length, c.trunk[2], c.knee[1]]) assert.equal(x, null);
+    near(r.hz, 2 / (100 / 240)); assert.equal(r.n, 2);
+    // Without a calibration there are no distances, without a camera rate no times. Angles stay.
+    const px = M.steps({ ...v, metresPerPixel: 0 });
+    assert(!px.scaled && px.list[0].length === null && px.list[0].reach[0] === null);
+    near(px.list[0].contact, a.contact);
+    const blind = M.steps({ ...v, fps: 0, scale: 0 });
+    assert(blind.why && blind.hz === null && blind.list[0].contact === null && blind.list[0].flight === null);
+    near(blind.list[0].trunk[0], 38); assert(blind.list[0].length != null);
+    // Mid-stance can be set by hand, a frame outside the contact is ignored.
+    assert.equal(M.steps({ ...v, events: [{ ...events[0], ms: 35 }, ...events.slice(1)] }).list[0].i[1], 35);
+    assert.equal(M.steps({ ...v, events: [{ ...events[0], ms: 90 }, ...events.slice(1)] }).list[0].i[1], 40);
+    // Frames confirmed for the first three steps count here too, the events themselves stay as they were.
+    const marks = [{ i: 24 }, { i: 56 }, null, null, null, { i: 160 }];
+    const m = M.steps({ ...v, marks }).list;
+    assert.deepEqual([...m[0].i], [24, 40, 56]);
+    assert.deepEqual([...m[1].i], [72, 90, 108]);
+    assert.equal(m[2].i[2], 160);
+    assert.equal(events[0].i, 20);
+  }
+  assert.deepEqual([0, 2, 3, 5, 9].map((n) => M.phase(n)), ['first', 'first', 'next', 'next', 'next']);
+  assert.deepEqual([0, 4, 5].map((n) => M.phase(n, 4)), ['first', 'max', 'max']);
 // Capture rate, not playback: 240 fps, touchdown 100, toe-off 148 and third touchdown 220.
 near(M.contactMs(100, 148, 240), 200);
 near(M.stepHz(100, 220, 240), 4);

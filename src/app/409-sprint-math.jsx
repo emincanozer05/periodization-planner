@@ -156,6 +156,9 @@ const SprintMath = (() => {
       y = b[1] - a[1];
     return x || y ? deg * Math.atan2(x * slope - y, dir * (x + slope * y)) : null;
   }
+  // The same line from the vertical: upright is 0, forward is positive, backward is negative.
+  const fromVertical = (x) => (x == null ? null : x < -90 ? -270 - x : 90 - x);
+  const tilt = (low, high, dir, slope) => fromVertical(rise(low, high, dir, slope));
   function angles(f, k, dir, slope) {
     const [shoulder, hip, knee, ankle] = [11, 23, 25, 27].map((i) => point(f, i + k));
     const angle = (a, b) => rise(a, b, dir, slope);
@@ -195,12 +198,9 @@ const SprintMath = (() => {
   }
   // [left, right] pairs for the kinematic table. Segment angles are taken from the vertical.
   function kinematics({ frames, events, ground, dir }) {
-    const tilt = (low, high) => {
-      const x = rise(low, high, dir, ground[1]);
-      return x == null ? null : x < -90 ? -270 - x : 90 - x;
-    };
+    const lean = (low, high) => tilt(low, high, dir, ground[1]);
     const thigh = (f, k) => {
-      const x = tilt(point(f, 25 + k), point(f, 23 + k));
+      const x = lean(point(f, 25 + k), point(f, 23 + k));
       return x == null ? null : -x;
     };
     const read = (f, fn) => {
@@ -232,8 +232,8 @@ const SprintMath = (() => {
     };
     return {
       fps: rate(frames),
-      trunk: first((f, k) => tilt(point(f, 23 + k), point(f, 11 + k))),
-      shin: first((f, k) => tilt(point(f, 27 + k), point(f, 25 + k))),
+      trunk: first((f, k) => lean(point(f, 23 + k), point(f, 11 + k))),
+      shin: first((f, k) => lean(point(f, 27 + k), point(f, 25 + k))),
       split: pair((k) => {
         const e = on(k)[0],
           off = e && events.find((x) => x.foot === k && x.i > e.i);
@@ -251,7 +251,7 @@ const SprintMath = (() => {
             read(frames[e.i], (f) => {
               const [heel, toe, com] = [point(f, 29 + k), point(f, 31 + k), mass(f)];
               if (!heel || !toe || !com) return null;
-              return -tilt([(heel[0] + toe[0]) / 2, (heel[1] + toe[1]) / 2], com);
+              return -lean([(heel[0] + toe[0]) / 2, (heel[1] + toe[1]) / 2], com);
             }),
           ),
         ),
@@ -350,6 +350,113 @@ const SprintMath = (() => {
   // Frame numbers and the camera's real rate, never playback time.
   const contactMs = (on, off, fps) => ((off - on) / fps) * 1000;
   const stepHz = (first, third, fps) => 2 / ((third - first) / fps);
+  const inside = (x, [a, b]) => x >= a && x <= b;
+  // Camera rate of the clip, and why no time can be read from it.
+  function clock(v) {
+    const file = rate(v.frames),
+      fps = v.fps > 0 ? v.fps : file && v.scale > 0 ? file * v.scale : null,
+      { min } = SPRINT_CFG.fps;
+    const why = v.manual
+      ? 'Video kare kare çözülemedi, süre hesaplanamaz'
+      : !fps
+        ? 'Gerçek çekim fps değerini gir'
+        : fps < min
+          ? min + ' fps altında temas süresi ve frekans hesaplanmaz'
+          : file > fps * 1.1
+            ? 'Dosya ' + Math.round(file) + ' fps, çekim fps değeri bundan düşük olamaz'
+            : '';
+    return { file, fps, why };
+  }
+  // Events with the frames set in "İlk 3 adımı onayla" laid over them, so both screens show the same step.
+  function marked({ events, marks, front }) {
+    const sorted = events.map((e) => ({ ...e })).sort((a, b) => a.i - b.i),
+      ons = sorted.filter((e) => e.type === 'on').slice(0, 3),
+      first = front ?? ons[0]?.foot;
+    if (first == null || !marks?.some(Boolean)) return sorted;
+    const ends = ons.map((on) => {
+      const next = sorted[sorted.indexOf(on) + 1];
+      return next?.type === 'off' && next.foot === on.foot ? next : null;
+    });
+    for (let j = 0; j < 3; j++) {
+      const foot = j === 1 ? 1 - first : first,
+        [on, off] = [marks[2 * j], marks[2 * j + 1]];
+      if (on) ons[j] ? Object.assign(ons[j], { i: on.i, foot }) : sorted.push({ i: on.i, foot, type: 'on' });
+      if (on && ends[j]) ends[j].foot = foot;
+      if (off) ends[j] ? (ends[j].i = off.i) : sorted.push({ i: off.i, foot, type: 'off' });
+    }
+    return sorted.sort((a, b) => a.i - b.i);
+  }
+  // Every step at initial contact, mid-stance and toe-off, only the measures that belong to each position.
+  // Trunk and tibia from the vertical (forward +), hip and knee as inner angles, distances only with a
+  // calibration. What was not measured is null, never 0.
+  function steps(v) {
+    const { frames, dir, ground, metresPerPixel: mpp } = v,
+      { fps, file, why } = clock(v),
+      { contact: okContact, hz: okHz } = SPRINT_CFG.plausible;
+    const sorted = marked(v),
+      ons = sorted.filter((e) => e.type === 'on');
+    const along = (p) => ((dir * (p[0] + ground[1] * p[1])) / Math.hypot(1, ground[1])) * mpp;
+    const ms = (a, b) => (!why && quality(frames.slice(a, b + 1)) ? contactMs(a, b, fps) : null);
+    const list = ons.map((e, j) => {
+      const k = e.foot,
+        after = sorted[sorted.indexOf(e) + 1],
+        off = after?.type === 'off' && after.foot === k && after.i > e.i ? after.i : null,
+        next = ons[j + 1];
+      const mid =
+        off == null
+          ? null
+          : e.ms > e.i && e.ms < off
+            ? e.ms
+            : frames.reduce((best, f, i) => {
+                const at = (frames[e.i].t + frames[off].t) / 2;
+                return i >= e.i && i <= off && Math.abs(f.t - at) < Math.abs(frames[best].t - at) ? i : best;
+              }, e.i);
+      const read = (i, fn) => {
+        const f = i == null ? null : frames[i];
+        const x = f && !f.multi && !f.swap ? fn(f) : null;
+        return Number.isFinite(x) ? x : null;
+      };
+      const p = (f, i) => point(f, i + k);
+      const trunk = (i) => read(i, (f) => tilt(p(f, 23), p(f, 11), dir, ground[1])),
+        shin = (i) => read(i, (f) => tilt(p(f, 27), p(f, 25), dir, ground[1])),
+        hip = (i) => read(i, (f) => inner(p(f, 11), p(f, 23), p(f, 25))),
+        knee = (i) => read(i, (f) => inner(p(f, 23), p(f, 25), p(f, 27)));
+      // A step ends on the other foot. A landing that was missed in between makes the interval impossibly long.
+      const gap = next && next.foot !== k ? ms(e.i, next.i) : null,
+        linked = !!next && next.foot !== k && (gap == null || inside(1000 / gap, okHz));
+      const contact = off == null ? null : ms(e.i, off),
+        real = contact != null && inside(contact, okContact);
+      const toe = (i, foot) => (mpp > 0 && !frames[i].multi ? point(frames[i], 31 + foot) : null),
+        a = toe(e.i, k),
+        b = linked ? toe(next.i, next.foot) : null,
+        length = a && b ? along(b) - along(a) : null;
+      const seen = (i) => {
+        const f = frames[i];
+        return !f.multi && !f.swap && !f.overlap && [27, 29, 31].every((n) => p(f, n));
+      };
+      const at = (i) => (i == null ? null : frames[i].t);
+      return {
+        foot: k,
+        i: [e.i, mid, off],
+        t: [at(e.i), at(mid), at(off)],
+        trunk: [trunk(e.i), null, trunk(off)],
+        shin: [shin(e.i), null, shin(off)],
+        hip: [hip(e.i), null, hip(off)],
+        knee: [knee(e.i), knee(mid), knee(off)],
+        reach: [a ? read(e.i, (f) => p(f, 23) && 100 * (along(a) - along(p(f, 23)))) : null, null, null],
+        contact: real ? contact : null,
+        flight: real && linked && gap != null && next.i >= off && ms(e.i, next.i) != null ? contactMs(off, next.i, fps) : null,
+        length: length > 0 ? length : null,
+        gap: linked ? gap : null,
+        check: !seen(e.i) || (off != null && !seen(off)),
+      };
+    });
+    const timed = list.filter((s) => s.gap > 0),
+      total = timed.reduce((sum, s) => sum + s.gap, 0) / 1000;
+    return { list, fps, file, why, scaled: mpp > 0, hz: total ? timed.length / total : null, n: timed.length, total };
+  }
+  // Field phases: steps 1–3, then 4 onwards. Top speed starts where the coach says, never at a fixed step.
+  const phase = (n, maxFrom) => (maxFrom != null && n >= maxFrom ? 'max' : n < 3 ? 'first' : 'next');
   // Six frames: touchdown and toe-off of steps 1, 2 and 3. A frame the coach set wins over the suggestion.
   function slots({ events, marks, front }) {
     const sorted = events.slice().sort((a, b) => a.i - b.i),
@@ -375,33 +482,21 @@ const SprintMath = (() => {
     const filled = front != null && i.every((x) => x != null && frames[x]),
       complete = filled && i[0] < i[1] && i[1] <= i[2] && i[2] < i[3] && i[3] <= i[4] && i[4] < i[5];
     const { rows, kin } = report(v),
-      file = rate(frames),
-      fps = v.fps > 0 ? v.fps : file && v.scale > 0 ? file * v.scale : null;
+      time = clock(v),
+      { file, fps } = time;
     const angle = (n, foot, low, high) => {
       const f = complete ? frames[i[n]] : null;
       return f && !f.multi && !f.swap ? rise(point(f, low + foot), point(f, high + foot), dir, ground[1]) : null;
     };
     const trunk = (n) => {
-      const x = angle(n, front, 23, 11);
-      return x == null ? null : x < -90 ? -270 - x : 90 - x;
+      return fromVertical(angle(n, front, 23, 11));
     };
-    const { fps: lim, plausible } = SPRINT_CFG,
-      inside = (x, [a, b]) => x >= a && x <= b;
+    const { plausible } = SPRINT_CFG;
     let why = !filled
       ? 'Altı kare de işaretlenmeli'
       : !complete
         ? 'Karelerin sırası yanlış: her adımda temas, sonra kopuş gelmeli'
-        : v.manual
-          ? 'Video kare kare çözülemedi, süre hesaplanamaz'
-          : !fps
-            ? 'Gerçek çekim fps değerini gir'
-            : fps < lim.min
-              ? lim.min + ' fps altında temas süresi ve frekans hesaplanmaz'
-              : file > fps * 1.1
-                ? 'Dosya ' + Math.round(file) + ' fps, çekim fps değeri bundan düşük olamaz'
-                : !quality(frames.slice(i[0], i[5] + 1))
-                  ? 'İlk 3 adımda kareler eksik veya tekrarlı'
-                  : '';
+        : time.why || (!quality(frames.slice(i[0], i[5] + 1)) ? 'İlk 3 adımda kareler eksik veya tekrarlı' : '');
     let c = [null, null, null],
       hz = null;
     if (!why) {
@@ -425,5 +520,5 @@ const SprintMath = (() => {
       },
     };
   }
-  return { detect, angles, inner, report, start, kinematics, front, quality, floor, direction, track, rate, contactMs, stepHz };
+  return { detect, angles, inner, report, start, steps, marked, phase, clock, fromVertical, kinematics, front, quality, floor, direction, track, rate, contactMs, stepHz };
 })();

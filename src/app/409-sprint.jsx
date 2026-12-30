@@ -1,6 +1,7 @@
 const sprintNum = (v, n = 1) => (Number.isFinite(v) ? v.toFixed(n).replace('.', ',') : '—');
 const sprintSize = (b) => sprintNum(b / 1048576, 2) + ' MiB';
 const sprintSide = (k) => (k === 'side' ? 'Yandan' : 'Önden');
+const sprintDistances = [5, 10, 20, 30];
 const sprintFoot = (k) => (k ? 'Sağ' : 'Sol');
 const sprintEvent = { initial: 'Başlangıç desteği', on: 'İlk temas', off: 'Ayrılma' };
 const sprintNearest = (frames, t) =>
@@ -26,9 +27,9 @@ function SprintStats({ report: r }) {
   );
 }
 const sprintAngleCols = [
-  ['trunk', 'Gövde °', 'Kalçadan omuza, ileri zemine göre', 11],
-  ['shin', 'Kaval °', 'Bilekten dize, ileri zemine göre', 27],
-  ['diff', 'Fark °', 'Gövde − kaval', 23],
+  ['trunk', 'Gövde °', 'Omuz–kalça doğrusu ile dikey arası, öne eğim artı', 11],
+  ['shin', 'Tibia °', 'Diz–ayak bileği doğrusu ile dikey arası, öne eğim artı', 27],
+  ['diff', 'Fark °', 'Gövde − tibia', 23],
   ['knee', 'Diz °', 'Kalça–diz–bilek iç açısı', 25],
   ['hip', 'Kalça °', 'Omuz–kalça–diz iç açısı', 23],
 ];
@@ -179,7 +180,7 @@ function SprintKinematics({ report, seek, phases, setPhases }) {
     </details>
   );
 }
-function SprintReview({ v, side, update, archived = false, jump, now, align, phases, setPhases, shared }) {
+function SprintReview({ v, side, update, archived = false, jump, now, align, phases, setPhases, shared, distance }) {
   const video = useRef(),
     frame = useRef(),
     canvas = useRef(),
@@ -191,7 +192,11 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
     [bones, setBones] = useState(true),
     [showAngles, setAngles] = useState(true),
     [fix, setFix] = useState(false),
-    [metric, setMetric] = useState('trunk');
+    [metric, setMetric] = useState('trunk'),
+    [step, setStep] = useState(0),
+    [pts, setPts] = useState([]),
+    [span, setSpan] = useState(null),
+    [foot, setFoot] = useState(0);
   const frames = v.frames || [],
     offset = archived ? v.offset : 0;
   const idx = frames.length ? sprintNearest(frames, time) : 0,
@@ -201,6 +206,18 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
     () => (side && v.frames ? (archived ? v.report : SprintMath.report(v)) : null),
     [v, side, archived],
   );
+  // Records archived before the step tables existed keep the summary they were saved with.
+  const steps = useMemo(
+    () => (side && v.frames ? (archived ? v.report?.steps : SprintMath.steps(v)) : null),
+    [v, side, archived],
+  );
+  const pose = !!mode && !sprintTools[mode];
+  const arm = (next) => {
+    floorStart.current = null;
+    setPts([]);
+    setSpan(null);
+    setMode(mode === next ? '' : next);
+  };
   const seek = (t, linked = true) => {
     const el = video.current;
     if (!el || !Number.isFinite(t)) return;
@@ -225,12 +242,52 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
   }, [v.url, offset]);
   function mark(foot, type) {
     if (!v.manual) return change([...v.events, { foot, type, i: idx }]);
-    const t = video.current.currentTime;
-    const next = frames.some((x) => x.t === t) ? frames : [...frames, { t, p: [] }].sort((a, b) => a.t - b.t);
-    const events = v.events.map((e) => ({ ...e, i: next.indexOf(frames[e.i]) }));
-    edit({
+    const { events, i, ...rest } = here();
+    edit({ ...rest, events: [...events, { foot, type, i }].sort((a, b) => a.i - b.i) });
+  }
+  // The frame on screen. A clip that could not be decoded has no frames of its own, they are added when marked.
+  function here(events = v.events) {
+    if (!v.manual) return { events, i: idx };
+    const t = video.current.currentTime,
+      next = frames.some((x) => x.t === t) ? frames : [...frames, { t, p: [] }].sort((a, b) => a.t - b.t),
+      to = (i) => next.indexOf(frames[i]);
+    return {
       frames: next,
-      events: [...events, { foot, type, i: next.findIndex((x) => x.t === t) }].sort((a, b) => a.i - b.i),
+      events: events.map((e) => ({ ...e, i: to(e.i), ...(e.ms != null && { ms: to(e.ms) }) })),
+      i: next.findIndex((x) => x.t === t),
+    };
+  }
+  // Step n of the tables: its landing, the toe-off that belongs to it and the events around the two.
+  function around(n) {
+    const all = SprintMath.marked(v),
+      on = all.filter((e) => e.type === 'on')[n],
+      at = all.indexOf(on),
+      after = all[at + 1],
+      off = after?.type === 'off' && after.foot === on?.foot ? after : null;
+    return { all, on, off, before: all[at - 1], next: all[at + (off ? 2 : 1)] };
+  }
+  function canAssign(n, c) {
+    const { on, off, before, next } = around(n);
+    if (!on || (!near && !v.manual)) return false;
+    const t = v.manual ? time : f.t,
+      T = (e, none) => (e ? frames[e.i].t : none);
+    if (c === 0) return t > T(before, -Infinity) && t < T(off || next, Infinity);
+    if (c === 1) return !!off && t > T(on) && t < T(off);
+    return t > T(on) && t <= T(next, Infinity);
+  }
+  // Initial contact and toe-off move the event itself, mid-stance is kept on the landing.
+  function assign(n, c) {
+    const { all, on, off } = around(n),
+      { events, i, ...rest } = here(all),
+      own = events[all.indexOf(on)];
+    if (c === 0) own.i = i;
+    else if (c === 1) own.ms = i;
+    else if (off) events[all.indexOf(off)].i = i;
+    else events.push({ foot: own.foot, type: 'off', i });
+    edit({
+      ...rest,
+      events: events.sort((a, b) => a.i - b.i),
+      ...(v.marks && c !== 1 && { marks: v.marks.map((m, k) => (k === 2 * n + c / 2 ? null : m)) }),
     });
   }
   // The player is small, so zooming goes straight to the runner.
@@ -249,14 +306,18 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
   const near = f && Math.abs(time - f.t) < (archived ? 0.04 : 0.08);
   const currentAngles = useMemo(() => {
     if (!side || !showAngles || !near || f.multi || f.swap) return null;
-    return [0, 1].map(k => SprintMath.angles(f, k, v.dir, v.ground[1]));
+    return [0, 1].map(k => {
+      const a = SprintMath.angles(f, k, v.dir, v.ground[1]),
+        [trunk, shin] = [a.trunk, a.shin].map(SprintMath.fromVertical);
+      return { ...a, trunk, shin, diff: trunk != null && shin != null ? trunk - shin : null };
+    });
   }, [side, showAngles, near, f, v.dir, v.ground]);
   const selected = sprintAngleCols.find(([key]) => key === metric);
   const edit = (patch) => {
-    const { events, ground, frames, threshold } = v;
+    const { events, ground, frames, threshold, marks } = v;
     update({
       ...patch,
-      undo: [...(v.undo || []).slice(-14), { events, ground, frames, threshold }],
+      undo: [...(v.undo || []).slice(-14), { events, ground, frames, threshold, ...('marks' in patch && { marks }) }],
       edits: [...(v.edits || []), { time, fields: Object.keys(patch) }],
     });
   };
@@ -275,6 +336,14 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
       ctx.stroke();
     }
     if (side && v.ground) line([0, v.ground[0]], [c.width, v.ground[0] + v.ground[1] * c.width], '#f9b955');
+    const at = near ? f.t : time;
+    for (const d of v.draw || [])
+      if (d.t == null || (near ? d.t === at : Math.abs(d.t - at) < 0.02))
+        sprintDrawing(ctx, d, c.width, c.height, v.metresPerPixel);
+    if (mode === 'calib' && v.calib) sprintDrawing(ctx, v.calib, c.width, c.height);
+    if (span) sprintDrawing(ctx, { k: 'calib', pts: span }, c.width, c.height);
+    if (pts.length) sprintDrawing(ctx, { k: mode, pts }, c.width, c.height);
+    ctx.lineWidth = Math.max(2, c.width / 350);
     if (!near) return;
     if (bones) {
       for (const [a, b] of [
@@ -319,15 +388,38 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
         ctx.fillText(label, x + size / 2, y);
       }
     }
-  }, [v, f, bones, currentAngles, metric, selected, near, side]);
+  }, [v, f, bones, currentAngles, metric, selected, near, side, mode, pts, span, near ? 0 : time]);
   function position(e) {
     const box = canvas.current.getBoundingClientRect();
     return [((e.clientX - box.left) * v.w) / box.width, ((e.clientY - box.top) * v.h) / box.height];
   }
   function start(e) {
-    if (!mode || !f || !near) return;
+    if (!mode) return;
     video.current.pause();
-    const [x, y] = position(e);
+    const [x, y] = position(e),
+      tool = sprintTools[mode];
+    if (tool) {
+      const all = [...pts, [+x.toFixed(1), +y.toFixed(1)]];
+      if (all.length < tool.taps.length) return setPts(all);
+      setPts([]);
+      setMode('');
+      if (mode === 'calib') return setSpan(all);
+      const d = { k: mode, pts: all };
+      return update({ draw: [...(v.draw || []), tool.all ? d : { ...d, t: near ? f.t : time }] });
+    }
+    if (mode === 'place') {
+      if (!near && !v.manual) return;
+      const { frames: list = frames, events, i } = here(),
+        p = list[i].p.length ? list[i].p.slice() : Array.from({ length: 33 }, () => [0, 0, 0]);
+      p[sprintJoints[pts.length][0] + foot] = [x, y, 1];
+      const changed = list.slice();
+      changed[i] = { ...list[i], p };
+      edit({ frames: changed, events });
+      if (pts.length + 1 < sprintJoints.length) return setPts([...pts, [x, y]]);
+      setPts([]);
+      return setMode('');
+    }
+    if (!f || !near) return;
     if (mode === 'floor') {
       if (!floorStart.current) {
         floorStart.current = [x, y];
@@ -363,12 +455,42 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
   function change(events) {
     edit({ events: events.sort((a, b) => a.i - b.i) });
   }
+  const joint = mode === 'place' ? sprintJoints[pts.length][1] : '',
+    drawn = (v.draw || []).filter((d) => d.t != null).map((d) => d.t),
+    shots = [...new Set([...(v.shots || []), ...drawn])].sort((a, b) => a - b),
+    kept = near ? f.t : time;
+  function calibrate(m) {
+    const [a, b] = span,
+      px = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (px > 0) update({ metresPerPixel: m / px, calib: { k: 'calib', pts: span, m } });
+    setSpan(null);
+  }
+  // Picture of the frame on screen with everything drawn on it, saved to this device.
+  function grab() {
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [v.w, v.h];
+    const ctx = c.getContext('2d');
+    ctx.drawImage(video.current, 0, 0, v.w, v.h);
+    if (canvas.current) ctx.drawImage(canvas.current, 0, 0);
+    c.toBlob(
+      (blob) => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'sprint-kare-' + time.toFixed(3) + '.jpg';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      },
+      'image/jpeg',
+      0.92,
+    );
+  }
   const angles = !side && v.aligned && near && v.url ? SprintMath.front(f) : {};
   return (
     <div className="sp-view">
-      {report && <SprintStats report={report} />}
+      {report && !steps && <SprintStats report={report} />}
+      <div className={'sp-work' + (steps && v.url ? ' two' : '')}>
       {v.url && (
-        <>
+        <div className="sp-watch">
           <div className="sp-scroll sp-player" ref={frame} style={{ '--ratio': v.w && v.h ? v.w / v.h : 16 / 9 }}>
             <div style={{ position: 'relative', width: zoom * 100 + '%' }}>
               <video
@@ -392,7 +514,7 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
                 onTimeUpdate={(e) => setTime(e.target.currentTime + offset)}
                 onSeeked={(e) => setTime(e.target.currentTime + offset)}
               />
-              {f && (
+              {v.frames && v.w > 0 && (
                 <canvas
                   width={v.w}
                   height={v.h}
@@ -452,6 +574,62 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
             )}
             <b>{sprintNum(time, 3)} sn</b>
           </div>
+          {v.frames && (
+            <div className="sp-line sp-tools">
+              {!archived && (
+                <>
+                  {Object.entries(sprintTools).map(
+                    ([k, tool]) =>
+                      (side || k !== 'calib') && (
+                        <button key={k} aria-pressed={mode === k} onClick={() => arm(k)}>
+                          {k === 'calib' && v.metresPerPixel > 0 ? 'Yeniden kalibre et' : tool.name}
+                        </button>
+                      ),
+                  )}
+                  <button disabled={!v.draw?.length} onClick={() => update({ draw: v.draw.slice(0, -1) })}>
+                    Son çizimi sil
+                  </button>
+                  <button
+                    aria-pressed={!!v.shots?.includes(kept)}
+                    onClick={() =>
+                      update({
+                        shots: v.shots?.includes(kept) ? v.shots.filter((t) => t !== kept) : [...(v.shots || []), kept],
+                      })
+                    }
+                  >
+                    Kareyi kaydet
+                  </button>
+                </>
+              )}
+              <button onClick={grab}>Kareyi indir</button>
+            </div>
+          )}
+          {mode && (sprintTools[mode] || mode === 'place') && (
+            <p className="sp-hint" role="status">
+              {mode === 'place'
+                ? sprintFoot(foot) + ' ' + joint + ' noktasına dokun'
+                : sprintTools[mode].taps[pts.length]}{' '}
+              ({pts.length + 1}/{mode === 'place' ? sprintJoints.length : sprintTools[mode].taps.length})
+              <button onClick={() => arm('')}>Vazgeç</button>
+            </p>
+          )}
+          {span && <SprintCalibration distance={distance} save={calibrate} cancel={() => setSpan(null)} />}
+          {side && !archived && (v.metresPerPixel > 0 || mode === 'calib' || span) && (
+            <small>
+              {v.metresPerPixel > 0 && v.calib && 'Kalibrasyon: ' + sprintNum(v.calib.m, 2) + ' m. '}
+              Kamera sabit durmalı, yakınlaştırma olmamalı ve mesafe sporcunun koştuğu hatta alınmalı.
+            </small>
+          )}
+          {shots.length > 0 && (
+            <div className="sp-line sp-shots">
+              Kayıtlı kareler
+              {shots.map((t) => (
+                <button key={t} onClick={() => seek(t)}>
+                  {sprintNum(t, 3)} sn
+                </button>
+              ))}
+            </div>
+          )}
           {archived && (
             <small>
               İskelet yalnızca kayıtlı işaretlerin yakınında gösterilir. İzleme kopyasında kare eşleşmesi
@@ -469,21 +647,32 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
               open={fix}
               onToggle={(e) => {
                 setFix(e.currentTarget.open);
-                if (!e.currentTarget.open) setMode('');
+                if (!e.currentTarget.open && pose) arm('');
               }}
             >
               <summary>Elle düzelt</summary>
               <div className="sp-line">
-                <button aria-pressed={mode === 'drag'} onClick={() => setMode(mode === 'drag' ? '' : 'drag')}>
+                <button aria-pressed={mode === 'drag'} onClick={() => arm('drag')}>
                   Nokta sürükle
                 </button>
+                {[0, 1].map((k) => (
+                  <button
+                    key={k}
+                    aria-pressed={mode === 'place' && foot === k}
+                    disabled={!near && !v.manual}
+                    onClick={() => {
+                      arm('');
+                      setFoot(k);
+                      setMode(mode === 'place' && foot === k ? '' : 'place');
+                    }}
+                  >
+                    {sprintFoot(k)} noktaları elle yerleştir
+                  </button>
+                ))}
                 {side && (
                   <button
                     aria-pressed={mode === 'floor'}
-                    onClick={() => {
-                      floorStart.current = null;
-                      setMode(mode === 'floor' ? '' : 'floor');
-                    }}
+                    onClick={() => arm('floor')}
                   >
                     Zemin için iki noktaya dokun
                   </button>
@@ -551,26 +740,37 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
                       </div>
                     ))}
                   </div>
-                  <label>
-                    Adım uzunluğu için zemin ölçeği · metre/piksel, sabit kamera (isteğe bağlı)
-                    <input
-                      type="number"
-                      step="any"
-                      min="0"
-                      defaultValue={v.metresPerPixel || ''}
-                      onChange={(e) => update({ metresPerPixel: Math.max(0, +e.target.value) })}
-                    />
-                  </label>
                 </>
               )}
             </details>
           )}
-        </>
+        </div>
       )}
+      {steps && (
+        <SprintResults
+          steps={steps}
+          step={step}
+          at={near ? f.t : null}
+          pick={(n) => {
+            setStep(n);
+            if (v.url) seek(steps.list[n].t[0]);
+          }}
+          seek={v.url ? seek : null}
+          maxFrom={v.maxFrom}
+          {...(!archived && {
+            mark: assign,
+            canMark: canAssign,
+            add: (k) => mark(k, 'on'),
+            setMax: (n) => update({ maxFrom: n }),
+            calibrate: () => mode !== 'calib' && arm('calib'),
+          })}
+        />
+      )}
+      </div>
       {report && (
         <SprintKinematics report={report} seek={seek} phases={phases} setPhases={setPhases} />
       )}
-      {report && <SprintTable report={report} seek={seek} />}
+      {report && !steps && <SprintTable report={report} seek={seek} />}
       {!side && v.frames && (
         <>
           <h4>Önden Görünüm · bağımsız 2B</h4>
@@ -630,6 +830,10 @@ function sprintPack(v, side) {
     ground,
     threshold,
     metresPerPixel,
+    calib,
+    draw,
+    shots,
+    maxFrom,
     w,
     h,
     anchor,
@@ -641,9 +845,16 @@ function sprintPack(v, side) {
     end,
     observations,
   } = v;
-  const events = v.events.map(({ i, ...e }) => ({ ...e, t: v.frames[i].t }));
-  const report = side ? SprintMath.report(v) : undefined;
+  const events = v.events.map(({ i, ms, ...e }) => ({ ...e, t: v.frames[i].t }));
   const wanted = new Set(events.map((e) => e.t));
+  let report;
+  if (side) {
+    const steps = SprintMath.steps(v);
+    // Frame numbers mean nothing in the archive, only a few frames are kept there.
+    report = { ...SprintMath.report(v), steps: { ...steps, list: steps.list.map(({ i, ...x }) => x) } };
+    for (const x of steps.list) for (const t of x.t) if (t != null) wanted.add(t);
+  }
+  for (const t of [...(v.shots || []), ...(v.draw || []).map((d) => d.t)]) if (t != null) wanted.add(t);
   const steps = side ? SprintMath.start(v) : null,
     marks = steps?.complete ? steps.list.map((m) => ({ i: m.i, t: v.frames[m.i].t, ok: !!m.ok })) : undefined;
   for (const m of marks || []) wanted.add(m.t);
@@ -675,6 +886,10 @@ function sprintPack(v, side) {
     ground,
     threshold,
     metresPerPixel,
+    calib,
+    draw,
+    shots,
+    maxFrom,
     w,
     h,
     anchor,
@@ -896,6 +1111,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
     return {
       marks: null,
       front: null,
+      maxFrom: null,
       scale: sprintScale(v.fps, frames) ?? v.scale,
       ...auto,
       auto,
@@ -1066,10 +1282,26 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
         </>
       )}
       <fieldset disabled={!!busy}>
+        <div className="sp-line sp-dist">
+          Mesafe
+          <div className="spd-switch" role="group" aria-label="Mesafe">
+            {[...new Set([...sprintDistances, meta.distance])].filter((m) => m > 0).map((m) => (
+              <button
+                key={m}
+                aria-pressed={meta.distance === m}
+                onClick={() => {
+                  approve(false);
+                  setMeta({ ...meta, distance: m });
+                }}
+              >
+                {String(m).replace('.', ',')} m
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="sp-grid">
           {field('date', 'Tarih', 'date')}
           {field('trial', 'Deneme', 'number')}
-          {field('distance', 'Mesafe · m (5, 10 veya özel)', 'number')}
           {field('protocol', 'Başlangıç duruşu')}
           {field('start', 'Çizginin ilk kapıya uzaklığı · m')}
           {field('surface', 'Zemin')}
@@ -1245,6 +1477,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
                   update={update}
                   jump={jump[k]}
                   now={side ? now : null}
+                  distance={meta.distance}
                   phases={sprintPhases(meta)}
                   shared={meta.same}
                   setPhases={(p) => {
@@ -1403,7 +1636,8 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
   const [pair, setPair] = useState([]),
     [open, setOpen] = useState([]),
     [error, setError] = useState(''),
-    [busy, busySet] = useState(false);
+    [busy, busySet] = useState(false),
+    [step, setStep] = useState(0);
   const urls = useRef([]),
     version = useRef(0);
   const release = () => {
@@ -1476,6 +1710,9 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
     a.data.protocol === b.data.protocol &&
     a.data.distance === b.data.distance &&
     a.data.algorithm === b.data.algorithm;
+  const both = !!b && open.every(({ v }) => v.report?.steps?.list.length),
+    shared = both ? Math.min(...open.map(({ v }) => v.report.steps.list.length)) : 0,
+    n = Math.min(step, shared - 1);
   const first = a?.v.report?.rows.find(
     (r) => r.valid && (!b || b.v.report?.rows.some((x) => x.valid && x.foot === r.foot)),
   );
@@ -1558,6 +1795,8 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
       {b &&
         (!compatible ? (
           <p>Protokol, başlangıç duruşu, mesafe veya ölçüm tanımı farklı. Sayısal karşılaştırma kapalı.</p>
+        ) : both ? (
+          <SprintCompare open={open} n={n} count={shared} pick={setStep} />
         ) : !first ? (
           <p>Ortak geçerli temas yok. Yalnızca görsel inceleme.</p>
         ) : (

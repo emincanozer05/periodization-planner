@@ -48,6 +48,8 @@ jobs:
       # Sprint Analizi: video ölçümleri (ilk 3 adım) ve karar kuralları (eşik, etiket, öncelik, metin denetimi).
       - run: node tools/sprint-test.js
       - run: node sprint-rules-test.js
+      # Anket tarihini elle düzeltme: taşınan form geri gelmez, iki günün kaydı birbirine karışmaz.
+      - run: node checkin-date-test.js
       - run: node store-map-test.js
       # Senkron hız planı R0: gerçekçi hesapta rastgele düzenleme zincirleri; gönderilen fark Firestore'da
       # birebir hedef belgeleri üretir, aday eşleme (R3'ün artımlı eşlemesi) tam eşlemeyle aynıdır.

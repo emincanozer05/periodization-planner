@@ -87,6 +87,7 @@
   "app/409-sprint-math.jsx",
   "app/409-sprint-draft.jsx",
   "app/409-sprint-decision.jsx",
+  "app/409-sprint-results.jsx",
   "app/409-sprint.jsx",
   "app/410-atp-profile-ui.jsx",
   "app/411-fms-results.jsx",

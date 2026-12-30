@@ -347,8 +347,8 @@ function AthleteDetail({sprintWs,ath,onBack,updAth,setup,teamDays,weeks,exercise
    score or the minutes rewrites that slot's load and the entry's total; deleting the last
    score of an entry drops the entry — one that came from a form is remembered as deleted
    (`deletedSrpeSrcIds`) so the next sync does not bring it back. The date is editable too: it
-   moves the whole entry (a check-in's scores were given for one day), and a check-in is matched
-   back by its `srcId`, not its date, so a sync does not undo the move. */
+   moves the whole entry (a check-in's scores were given for one day) with `moveCheckin` (670),
+   which also keeps the next sync from undoing the move. */
 const RPE_SLOT_LAB={tp:['Top Antrenmanı','Ball Practice'],sc:['S&C','S&C'],game:['Maç','Match']};
 /* Yük bilgisi olmayan geçmiş günler (son 14 gün): koç tek tek doğrular; hiçbiri kendiliğinden
    dinlenme sayılmaz. Durum sporcunun kendi takvim gününe yazılır (085, dayStatus). */
@@ -387,7 +387,6 @@ function AthRpeScores({ath,updAth,onClose,teamDays}){
       n.totalLoad=total(n)||'';
       return n;})});
   };
-  const setDate=(id,date)=>{if(!date)return;updAth(ath.id,{srpeLog:log.map(e=>e.id===id?{...e,date}:e)});};
   const delSlot=(id,k)=>{
     if(!confirm(L('Bu RPE puanı silinsin mi?','Delete this RPE score?')))return;
     const[rk,du]=SRPE_KINDS[k];
@@ -433,8 +432,8 @@ function AthRpeScores({ath,updAth,onClose,teamDays}){
             <thead><tr><th>{L('Tarih','Date')}</th><th>{L('Seans','Session')}</th><th>RPE</th><th>{L('Süre (dk)','Minutes')}</th><th>{L('Yük','Load')}</th><th/></tr></thead>
             <tbody>{rows.map(r=>
               <tr key={r.e.id+r.k}>
-                <td className="d"><input type="date" value={r.e.date||''} aria-label={L('Tarih','Date')}
-                  onChange={e=>setDate(r.e.id,e.target.value)}/></td>
+                <td className="d"><CheckinDateInput ath={ath} kind="srpe" e={r.e} aria-label={L('Tarih','Date')}
+                  onMove={to=>updAth(ath.id,a=>moveCheckin(a,'srpe',r.e.id,to)||{})}/></td>
                 <td><span className={'rpes-k k-'+r.k}>{L(RPE_SLOT_LAB[r.k][0],RPE_SLOT_LAB[r.k][1])}</span> {sesName(r.e,r.k)}</td>
                 <td><input type="number" min="0" max="10" step="0.5" value={r.e[SRPE_KINDS[r.k][0]]}
                   style={{color:rpeColor(r.rpe)||undefined}} onChange={e=>setSlot(r.e.id,r.k,{rpe:e.target.value})}/></td>
