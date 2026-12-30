@@ -143,10 +143,10 @@ function ShareWeekModal({title,weekStart,days,athletes,staff,onClose,src,who,tea
 
 /* The exercises written in a session card, for its hover note: [{id,name,parts}], empty when
    the card carries none. */
-/* AY KUTUCUKLARI — ay görünümünde seanslı gün, ilk seansının rengiyle dolu bir kart olur
-   (koçun seçtiği renk, yoksa seans türünün rengi; o da yoksa MT_TILE_DEF). Yazı rengi
-   zeminin parlaklığına göre: açık zeminde (limon, camgöbeği, turuncu) koyu, koyuda beyaz. */
-const MT_TILE_DEF='#8b2cff';
+/* AY KARTLARI — ay görünümünde seanslı gün, ilk seansının rengiyle dolu bir kart olur
+   (koçun seçtiği renk, yoksa seans türünün rengi; o da yoksa MT_SES_DEF). Yazı rengi
+   zeminin parlaklığına göre: açık zeminde (sarı, camgöbeği, turuncu) koyu, koyuda beyaz. */
+const MT_SES_DEF='#8b2cff';
 const mtInk=c=>{const m=/^#([0-9a-f]{6})$/i.exec(String(c||''));if(!m)return'#fff';
   const n=parseInt(m[1],16);return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))>150?'#0b0b0c':'#fff';};
 function sesTipLines(s){
@@ -873,7 +873,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               <em>{L('Hazır Oluş','Readiness')}</em><b style={{color:readyColor(dayRdy)}}>{dayRdy!=null?dayRdy.toFixed(1):'—'}</b>
             </span>
           </div>
-          {/* Günün seans alanı: ayın kutucuklarıyla aynı dil. Tek seans alanın tamamını dolu bir
+          {/* Günün seans alanı: ayın kartlarıyla aynı dil. Tek seans alanın tamamını dolu bir
               kart olarak kaplar; ikinci seans eklenince ilki daralır, yenisi yer açarak gelir
               (`wt-new`: yalnız bu haftada sonradan eklenen seans, ilk çizimde değil). */}
           <div className={`wt-zone${ss.length===0?' rest':''}`}>
@@ -889,7 +889,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               title={L('Bu gün 0 yük olarak hesaba girer. Doğrulanmayan boş gün eksik veri sayılır.','The day then counts as zero load. An unconfirmed empty day counts as missing data.')}>{L('Dinlenme günü olarak doğrula','Confirm as a rest day')}</button>}
           </div>}
           {ss.map(s=>{
-            const col=sesCardColor(s)||MT_TILE_DEF;
+            const col=sesCardColor(s)||MT_SES_DEF;
             const isNew=!!(seenSes.current&&seenSes.current.wk===wkKey&&!seenSes.current.ids.has(s.id))||(newSesAt.current.get(s.id)||0)>Date.now();
             const sub=sesKindLine(s)||sesGoalLine(s);
             return(<div key={s.id} className={`wt${isNew?(holdNew?' wt-pend':' wt-new'):''}${dragInfo?.sessionId===s.id?' dragging':''}`}
@@ -966,7 +966,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         return(<button key={o} role="tab" aria-selected={on} className={on?'on':''} onClick={()=>setMonthRef(m)}>
           {L(MN_TR[m.getMonth()],MN_EN[m.getMonth()])} {m.getFullYear()}</button>);})}
     </div>
-    {/* Ayın günleri birleşik, köşesiz kutucuklar. Zemin her günde aynı nötr ton; günün HER seansı
+    {/* Ayın günleri yuvarlak köşeli kartlar. Zemin her günde aynı nötr ton; günün HER seansı
         kendi satırında, rengi yalnız solundaki şeritte. Üçten fazlası "+n seans" olur. */}
     <div className="mt-dows">{DN.map((d,i)=><div key={d} className={i>=5?'wk':''}>{dnL(i)}</div>)}</div>
     <div className="mt-grid">
@@ -984,7 +984,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
           {s0&&<div className={'mt-list n'+shown.length}>
             {shown.map(s=>{
               const sub=ss.length===1?(sesKindLine(s)||sesGoalLine(s)):'';
-              return(<div key={s.id} className="mt-ses" style={{'--tc':sesCardColor(s)||MT_TILE_DEF}}
+              return(<div key={s.id} className="mt-ses" style={{'--tc':sesCardColor(s)||MT_SES_DEF}}
                 onClick={e=>{e.stopPropagation();pickMonth(k);if(canEdit)openWin(k,s.id);}}
                 onContextMenu={canEdit?(e=>openColorMenu(e,k,s)):undefined}>
                 <span className="mt-when">{s.time||L('Saat yok','No time')}{!isMatchSes(s)&&Number(s.duration)>0?` · ${Number(s.duration)} ${L('dk','min')}`:''}</span>
@@ -1008,7 +1008,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     {win&&layer((<>
       {!inline&&<div className={'dw-scrim'+(winOut?' out':'')} onClick={closeWin}/>}
       <aside className={'dw dwx'+(drawerSes?'':' empty')+(inline?' inline':'')+(winOut?' out':'')} ref={inline?inlineRef:null}
-        style={drawerSes?{'--sc':sesCardColor(drawerSes)||MT_TILE_DEF}:undefined}>
+        style={drawerSes?{'--sc':sesCardColor(drawerSes)||MT_SES_DEF}:undefined}>
         <div className="dw-h">
           <div style={{flex:1,minWidth:0}}>
             {/* The title is the session's name as the calendar shows it — editable in
@@ -1025,13 +1025,13 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
           </div>
           <button className="x" onClick={closeWin} aria-label={L('Kapat','Close')}>×</button>
         </div>
-        {/* Günün seansları: her biri kendi kart renginde bir kutucuk, açık olan limon. Yanında
+        {/* Günün seansları: her biri kendi kart renginde bir kart, açık olan mavi. Yanında
             seans ekleme; sağda açık seansın bölümleri. */}
         {drawerSes&&<div className="dwx-bar">
           <div className="dwx-days" role="tablist" aria-label={L('Günün seansları','Sessions of the day')}>
             {winList.map((s,i)=>{
               const on=!!drawerSes&&s.id===drawerSes.id;
-              return(<div key={s.id} className={'dwx-ses'+(on?' on':'')} style={{'--tc':sesCardColor(s)||MT_TILE_DEF}}>
+              return(<div key={s.id} className={'dwx-ses'+(on?' on':'')} style={{'--tc':sesCardColor(s)||MT_SES_DEF}}>
                 {on&&canEdit&&(winTie(i,-1)||winTie(i,1))&&<button type="button" className="mv" disabled={!winTie(i,-1)} onClick={()=>winMv(s.id,-1)}
                   title={L('Seansı öne al','Move the session earlier')} aria-label={L('Seansı öne al','Move the session earlier')}>‹</button>}
                 <button type="button" role="tab" aria-selected={on} className="nm" onClick={()=>setWin({date:winDate,id:s.id,add:false})}>

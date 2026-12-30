@@ -60,7 +60,7 @@
 <meta name="application-name" content="Atletron Wellness"/>
 <!-- iOS ana ekran simgesi manifestten okunmuyor; Safari yalnızca bu etiketi görüyor. -->
 <link rel="apple-touch-icon" href="icon-192.png"/>
-<meta name="theme-color" content="#0e0f11"/>
+<meta name="theme-color" content="#0c1119"/>
 <!--
   EKİP ÜYESİNİN SAYFASI.
 
@@ -142,7 +142,7 @@ header .rule{flex:none;width:1px;align-self:stretch;margin:2px 0;background:var(
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .who .r{color:var(--k-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Takım seçici: başlıktaki takım adı bir düğme; takım listesi (#teams) altında açılıyor.
-   Görünüşü en alttaki KUTUCUK katmanında. */
+   Görünüşü en alttaki AKIŞ katmanında. */
 .who.pick{position:relative}
 .who.pick .dd{position:absolute;top:50%;margin-top:-9px;display:inline-flex;pointer-events:none}
 .who.pick .dd svg{transform:rotate(90deg)}
@@ -700,64 +700,62 @@ input.paste:focus{border-color:var(--k-blue);box-shadow:0 0 0 3px rgba(0,147,231
 .fill .remind .btn{display:flex;width:100%;margin-top:0;padding:11px 14px;font-size:12px}
 .fill .p.no.off{opacity:.5;border-style:dashed}
 /* ═══════════════════════════════════════════════════════════════════════════
-   KUTUCUK — son katman (src/19zzzz-tiles.css'teki dilin bu sayfadaki karşılığı)
-   Köşesiz, birleşik düz kutucuklar (aralarında 2px), gölge ve kenarlık yok; seçili olan
-   limon zemin + koyu yazı; üzerine gelince hafif büyüme. Yazı tipi, boyut ve kalınlıklar
-   alttaki katmanlardan aynen geliyor. Skor / RPE / uyarı renkleri aynı anlamda.
-   Sporcu TEK bütün kutucuk: içinde ayrı kutu yok, bölümler boşluk ve ince çizgiyle ayrılıyor;
-   limon yalnız seçili sekme/takımda.
+   AKIŞ — son katman (src/19zzzz-akis.css'teki dilin bu sayfadaki karşılığı)
+   Mürekkep mavisi zemin, yuvarlak köşeli ayrık kartlar, seçili olan gök mavisi; sekmelerin
+   seçimi bir yuvada kayar. Yazı tipi, boyut ve kalınlıklar alttaki katmanlardan aynen geliyor.
+   Skor / RPE / uyarı renkleri aynı anlamda. Sporcu TEK bütün kart: içinde ayrı kutu yok,
+   bölümler boşluk ve ince çizgiyle ayrılıyor.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root{
-  --tile-gap:2px;--tile-lime:#d4ff1a;--tile-ink:#0b0b0c;--tile-bg:#1d1e21;--tile-bg-h:#26272b;--tile-line:#2c2d31;
-  --tile-ease:cubic-bezier(.2,.8,.2,1);--tile-dur:.28s;
-  --k-chrome:#0e0f11;--k-bg:#0e0f11;--k-panel:var(--tile-bg);--k-tile:var(--tile-bg);--k-sunk:#151619;
-  --k-line:var(--tile-line);--k-line2:#3a3b40;--k-text2:#c4c5ca;--k-muted:#9a9ba1;--k-dim:#7d7f86;
-  --k-blue:var(--tile-lime);--k-blue-d:var(--tile-lime);--k-lime:var(--tile-lime);--k-lime-ink:var(--tile-ink);
+  --gap:8px;--sel:#5bb8ff;--sel-2:#8bceff;--sel-ink:#04121f;--srf:#182130;--srf-h:#202c3f;--seg:#0f1622;--srf-line:#2a374b;
+  --mo-ease:cubic-bezier(.22,1,.36,1);--mo-dur:.28s;--r-card:20px;--r-ctl:14px;--r-in:11px;
+  --k-chrome:#0c1119;--k-bg:#0c1119;--k-panel:var(--srf);--k-tile:var(--srf);--k-sunk:#0f1622;
+  --k-line:var(--srf-line);--k-line2:#3a4a62;--k-text2:#c6d3e2;--k-muted:#9fb0c4;--k-dim:#8193a9;
+  --k-blue:var(--sel);--k-blue-d:var(--sel);--k-lime:var(--sel);--k-lime-ink:var(--sel-ink);
 }
 html,body,body{background:var(--k-bg)}
-.wrap,.wrap *,.wrap *::before,.wrap *::after,.jr-bg *{border-radius:0!important}
 @media (min-width:700px){.wrap{background:var(--k-bg);border:0;box-shadow:none}}
-:is(button,a,select,input):focus-visible{outline:2px solid var(--tile-lime);outline-offset:-2px}
+:is(button,a,select,input):focus-visible{outline:2px solid var(--sel);outline-offset:-2px}
 
-/* Başlık: logo ve takım seçici yan yana iki kutucuk; liste altlarında açılıyor. */
-header{align-items:stretch;gap:var(--tile-gap);padding:0;margin:0}
-header .mark{height:auto;width:46%;max-width:46%;padding:0 14px;background:var(--tile-bg);object-position:center}
+/* Başlık: logo ve takım seçici yan yana; liste altlarında açılıyor. */
+header{align-items:stretch;gap:var(--gap);padding:0;margin:0}
+header .mark{height:auto;width:46%;max-width:46%;padding:0 14px;background:var(--srf);object-position:center}
 header .rule{display:none}
-.who.pick{display:block;flex:1;min-width:0;margin:0;padding:12px 36px 12px 14px;border:0;background:var(--tile-bg);color:var(--k-text);
-  font:inherit;text-align:left;cursor:pointer;transition:background var(--tile-dur) var(--tile-ease)}
+.who.pick{display:block;flex:1;min-width:0;margin:0;padding:12px 36px 12px 14px;border:0;background:var(--srf);color:var(--k-text);
+  font:inherit;text-align:left;cursor:pointer;transition:background var(--mo-dur) var(--mo-ease)}
 .who .r{white-space:normal;line-height:1.35;margin-top:2px}
 .who .r:empty{display:none}
-.who.pick .dd{right:12px;color:var(--tile-lime);transition:transform var(--tile-dur) var(--tile-ease)}
-.who.pick[aria-expanded="true"]{background:var(--tile-bg-h)}
+.who.pick .dd{right:12px;color:var(--sel);transition:transform var(--mo-dur) var(--mo-ease)}
+.who.pick[aria-expanded="true"]{background:var(--srf-h)}
 .who.pick[aria-expanded="true"] .dd{transform:rotate(180deg)}
-.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--tile-gap);margin-top:var(--tile-gap)}
-.teams button{min-width:0;min-height:56px;padding:12px 14px;border:0;background:var(--tile-bg);color:var(--k-text);font:inherit;text-align:left;
-  cursor:pointer;overflow-wrap:anywhere;transition:background var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease)}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-top:var(--gap)}
+.teams button{min-width:0;min-height:56px;padding:12px 14px;border:0;background:var(--srf);color:var(--k-text);font:inherit;text-align:left;
+  cursor:pointer;overflow-wrap:anywhere;transition:background var(--mo-dur) var(--mo-ease),transform var(--mo-dur) var(--mo-ease)}
 .teams b{display:block;font-size:14px;font-weight:700;line-height:1.3}
 .teams small{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:var(--k-muted)}
-.teams button.on{background:var(--tile-lime);color:var(--tile-ink)}
-.teams button.on small{color:rgba(11,11,12,.72)}
+.teams button.on{background:var(--sel);color:var(--sel-ink)}
+.teams button.on small{color:rgba(4,18,31,.72)}
 .teams button:last-of-type:nth-of-type(odd),.teams p{grid-column:1/-1}
-.teams p{margin:0;padding:12px 14px;background:var(--tile-bg);font-size:12.5px;line-height:1.45;color:var(--k-muted)}
+.teams p{margin:0;padding:12px 14px;background:var(--srf);font-size:12.5px;line-height:1.45;color:var(--k-muted)}
 
 /* Dil, gün, sekmeler */
-.seg.lang{gap:var(--tile-gap);padding:0;border:0;background:transparent}
-.seg.lang button{background:var(--tile-bg);padding:7px 13px}
-.seg.lang button.on{background:var(--tile-lime);color:var(--tile-ink)}
-#setup:not(:empty),#install:not(:empty){margin-top:var(--tile-gap)}
-.daynav{gap:var(--tile-gap);padding:0;margin-top:14px;background:transparent}
-.daynav .arr{width:50px;height:48px;border:0;background:var(--tile-bg)}
-.daynav .arr:active:not(:disabled){transform:none;background:var(--tile-bg-h)}
-.daynav .day,.daynav .day.past{height:48px;border:0;background:var(--tile-bg);box-shadow:none}
-.daynav .day.past{box-shadow:inset 0 -2px 0 var(--tile-lime)}
-.daynav .day:focus-within{background:var(--tile-bg-h)}
-.tabs{margin-top:var(--tile-gap);gap:var(--tile-gap);border:0}
+.seg.lang{gap:var(--gap);padding:0;border:0;background:transparent}
+.seg.lang button{background:var(--srf);padding:7px 13px}
+.seg.lang button.on{background:var(--sel);color:var(--sel-ink)}
+#setup:not(:empty),#install:not(:empty){margin-top:var(--gap)}
+.daynav{gap:var(--gap);padding:0;margin-top:14px;background:transparent}
+.daynav .arr{width:50px;height:48px;border:0;background:var(--srf)}
+.daynav .arr:active:not(:disabled){transform:none;background:var(--srf-h)}
+.daynav .day,.daynav .day.past{height:48px;border:0;background:var(--srf);box-shadow:none}
+.daynav .day.past{box-shadow:inset 0 -2px 0 var(--sel)}
+.daynav .day:focus-within{background:var(--srf-h)}
+.tabs{margin-top:var(--gap);gap:var(--gap);border:0}
 .tabs button{margin:0;padding:14px 8px;border:0}
-.tabs button.on{color:var(--tile-ink)}
-.tabs button .n{background:var(--tile-line)}
-.tabs button.on .n{background:var(--tile-ink);color:var(--tile-lime)}
+.tabs button.on{color:var(--sel-ink)}
+.tabs button .n{background:var(--srf-line)}
+.tabs button.on .n{background:var(--sel-ink);color:var(--sel)}
 
-/* Başlık sade: logo zeminde, yalnız takım seçici kutucuk. */
+/* Başlık sade: logo zeminde, yalnız takım seçici kart. */
 header .mark{background:none;padding:0 14px 0 0;object-position:left center}
 .who.pick{display:flex;flex-direction:column;justify-content:center;min-height:52px}
 .who .r{margin-top:1px;white-space:nowrap}
@@ -765,11 +763,11 @@ header .mark{background:none;padding:0 14px 0 0;object-position:left center}
 .seg.lang button.on{color:var(--k-text)}
 
 /* Kim doldurdu: tek satır ve doluluk çubuğu; isimler ve hatırlatma dokununca açılıyor. */
-.fill,.pol,.card{margin:var(--tile-gap) 0 0;border:0;background:var(--tile-bg);box-shadow:none}
+.fill,.pol,.card{margin:var(--gap) 0 0;border:0;background:var(--srf);box-shadow:none}
 .fill .hd{position:relative;padding:15px 14px 18px}
 .fill .ring{display:none}
 .fill .lbl b{display:inline;font-size:14px;letter-spacing:0}
-.fill .meter{display:block;position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--tile-line)}
+.fill .meter{display:block;position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--srf-line)}
 .fill .meter i{background:var(--c,var(--w-green))}
 .fill .remind,.fill .ls{border:0;padding:12px 14px 14px}
 .fill .p{border:0;padding:5px 10px}
@@ -782,26 +780,26 @@ header .mark{background:none;padding:0 14px 0 0;object-position:left center}
 .sec-h .t,.sec-h .c{display:none}
 
 /* Düğmeler ve mesajlar */
-.btn,.btn.fill{margin-bottom:0;border:0;background:var(--tile-lime);color:var(--tile-ink);
-  transition:background var(--tile-dur) var(--tile-ease),transform var(--tile-dur) var(--tile-ease)}
-.btn:hover{background:#e0ff57}
-.fill .btn,.pol .btn{background:var(--tile-line);color:var(--k-text);text-transform:none;letter-spacing:0;font-weight:700}
-.fill .btn:hover,.pol .btn:hover{background:#38393e}
+.btn,.btn.fill{margin-bottom:0;border:0;background:var(--sel);color:var(--sel-ink);
+  transition:background var(--mo-dur) var(--mo-ease),transform var(--mo-dur) var(--mo-ease)}
+.btn:hover{background:var(--sel-2)}
+.fill .btn,.pol .btn{background:var(--srf-line);color:var(--k-text);text-transform:none;letter-spacing:0;font-weight:700}
+.fill .btn:hover,.pol .btn:hover{background:#36465f}
 .fill .btn:disabled,.pol .btn:disabled{color:var(--k-muted)}
-.btn.sec{background:var(--tile-bg-h)}
-.btn:disabled,.btn:disabled:hover{opacity:1;background:var(--tile-line);color:var(--k-muted)}
-.card.compact .bell{background:var(--tile-bg-h);color:var(--tile-lime)}
+.btn.sec{background:var(--srf-h)}
+.btn:disabled,.btn:disabled:hover{opacity:1;background:var(--srf-line);color:var(--k-muted)}
+.card.compact .bell{background:var(--srf-h);color:var(--sel)}
 .msg{border:0}
-.none,.load{background:var(--tile-bg)}
-input.paste{border:0;background:var(--tile-bg)}
-input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
+.none,.load{background:var(--srf)}
+input.paste{border:0;background:var(--srf)}
+input.paste:focus{box-shadow:inset 0 0 0 2px var(--sel)}
 
-/* Sporcu: tek bütün kutucuk. */
-.nc{margin-bottom:10px;transition:transform var(--tile-dur) var(--tile-ease)}
-.nc .al.nc-card{padding:0;background:var(--tile-bg);box-shadow:none;cursor:default;-webkit-mask:none;mask:none}
+/* Sporcu: tek bütün kart. */
+.nc{margin-bottom:10px;transition:transform var(--mo-dur) var(--mo-ease)}
+.nc .al.nc-card{padding:0;background:var(--srf);box-shadow:none;cursor:default;-webkit-mask:none;mask:none}
 .nc-h{flex-direction:row;align-items:center;gap:14px;padding:18px 18px 16px}
 .nc-card[role="button"] .nc-h{cursor:pointer}
-.nc-av{flex:none;width:60px;height:60px;background:var(--tile-line)}
+.nc-av{flex:none;width:60px;height:60px;background:var(--srf-line)}
 .nc-h .nc-id{flex:1}
 .nc-id b{font-size:19px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
 .nc-id .nc-s span{margin-top:4px;line-height:1.35}
@@ -809,7 +807,7 @@ input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 .nc-id .nc-s .m{color:var(--w-yellow)}
 .nc-v{flex:none;align-self:center;font-size:38px;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .nc-v small{margin-left:2px;font-size:13px;font-weight:700;letter-spacing:0;color:var(--k-muted)}
-.nc-d>*,.nc .nc-d .slp{margin:0;padding:16px 18px;border-top:1px solid var(--tile-line)}
+.nc-d>*,.nc .nc-d .slp{margin:0;padding:16px 18px;border-top:1px solid var(--srf-line)}
 .nc-d>.seg5{padding:0 18px 18px;border:0}
 .nc-d>[hidden]{display:none}
 .nc-t{font-size:12px;font-weight:500;color:var(--k-muted)}
@@ -823,7 +821,7 @@ input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 .mx-v svg,.mxr svg,.nc .slp svg{display:none}
 .mxr .mx-k{font-weight:500;color:var(--k-muted)}
 .seg5{gap:3px}
-.seg5 i{height:4px;background:var(--tile-line)}
+.seg5 i{height:4px;background:var(--srf-line)}
 .nc-d>.seg5 i{height:5px}
 .nc .slp{grid-template-columns:auto auto auto auto;justify-content:space-between;gap:14px 10px}
 .nc .slp .mt .k{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
@@ -833,11 +831,11 @@ input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 .ss{display:grid;gap:14px}
 .ss .s+.s{border:0}
 .nc-d>.xp{padding:0;border:0}
-.nc-d .more{display:block;margin:0;padding:16px 18px;border-top:1px solid var(--tile-line);font-size:12.5px}
+.nc-d .more{display:block;margin:0;padding:16px 18px;border-top:1px solid var(--srf-line);font-size:12.5px}
 .nc-d>.jr-go,.nc-d>.jr-go.has{position:static;display:flex;align-items:center;gap:10px;width:100%;height:52px;padding:0 18px;
-  border:0;border-top:1px solid var(--tile-line);background:none;color:var(--k-text)}
+  border:0;border-top:1px solid var(--srf-line);background:none;color:var(--k-text)}
 .nc-d>.jr-go:not(.has){color:var(--k-dim)}
-.jr-go.has svg{color:var(--tile-lime)}
+.jr-go.has svg{color:var(--sel)}
 .jr-go.has::after{display:none}
 .jr-go:active{transform:none}
 .jr-go .jr-lb{position:static;transform:none;margin:0;font-size:13px;color:inherit}
@@ -847,85 +845,105 @@ header{align-items:center;justify-content:space-between;margin:-6px 0 12px}
 header .mark{height:34px;padding:0}
 .seg.lang{margin-right:-8px}
 .seg.lang button{min-height:36px;transition:color .2s ease}
-.who{background:var(--tile-bg);min-height:62px;padding:12px 14px}
+.who{background:var(--srf);min-height:62px;padding:12px 14px}
 .who.pick{padding:12px 44px 12px 14px}
 .who.pick .dd{right:14px}
 .daynav{gap:0}
-.daynav>*+*{margin-left:var(--tile-gap)}
+.daynav>*+*{margin-left:var(--gap)}
 .daynav .day,.daynav .day.past{flex-direction:column;gap:1px;height:56px;line-height:1.3;transition:background .2s ease,box-shadow .28s ease}
 .daynav .day span{font-size:11.5px;letter-spacing:.08em}
 .daynav .arr{height:56px;transition:background .2s ease}
-.daynav .arr svg{transition:transform .2s var(--tile-ease),opacity .2s ease}
+.daynav .arr svg{transition:transform .2s var(--mo-ease),opacity .2s ease}
 .daynav .arr:disabled{opacity:1}
 .daynav .arr:disabled svg{opacity:.3}
-/* "Bugün" kutucuğu: yalnız geçmiş bir gün açıkken gün satırının içinde yer açıyor. */
+/* "Bugün" düğmesi: yalnız geçmiş bir gün açıkken gün satırının içinde yer açıyor. */
 .daynav .go-today{align-self:stretch;width:0;margin-left:0;padding:0;overflow:hidden;white-space:nowrap;opacity:0;visibility:hidden;
-  background:var(--tile-bg);color:var(--tile-lime);font-weight:700;
-  transition:width .28s var(--tile-ease),margin-left .28s var(--tile-ease),opacity .2s ease,visibility 0s .28s}
-.daynav.past .go-today{width:72px;margin-left:var(--tile-gap);opacity:1;visibility:visible;transition-delay:0s}
-/* Sekmeler: iki kutucuk zeminde, limon seçim üstlerinde kayan tek parça. */
-.tabs{position:relative;background:linear-gradient(90deg,var(--tile-bg) calc(50% - 1px),transparent 0,transparent calc(50% + 1px),var(--tile-bg) 0)}
-.tabs .ink{position:absolute;left:0;top:0;bottom:0;width:calc(50% - 1px);background:var(--tile-lime);
-  transition:transform .28s cubic-bezier(.645,.045,.355,1)}
-.tabs.r .ink{transform:translateX(calc(100% + 2px))}
+  background:var(--srf);color:var(--sel);font-weight:700;
+  transition:width .28s var(--mo-ease),margin-left .28s var(--mo-ease),opacity .2s ease,visibility 0s .28s}
+.daynav.past .go-today{width:72px;margin-left:var(--gap);opacity:1;visibility:visible;transition-delay:0s}
+/* Sekmeler: koyu bir yuva, içinde kayan mavi seçim. */
+.tabs{position:relative;gap:0;padding:4px;background:var(--seg);border-radius:16px}
+.tabs .ink{position:absolute;left:4px;top:4px;bottom:4px;width:calc(50% - 4px);background:var(--sel);border-radius:12px;
+  box-shadow:0 8px 22px -10px rgba(91,184,255,.75);transition:transform .42s cubic-bezier(.34,1.3,.5,1)}
+.tabs.r .ink{transform:translateX(100%)}
 .tabs button{position:relative;transition:color .22s ease}
 .tabs button .n{transition:background .22s ease,color .22s ease}
-.fill .meter i{width:100%;transform-origin:left;transition:transform .6s var(--tile-ease),background .3s ease}
+.fill .meter i{width:100%;transform-origin:left;transition:transform .6s var(--mo-ease),background .3s ease}
 .fill .lbl{transition:opacity .2s ease}
 .fill.wait .lbl{opacity:.55}
-.fill .chev,.fill.open .chev{transition:transform .28s var(--tile-ease)}
+.fill .chev,.fill.open .chev{transition:transform .28s var(--mo-ease)}
 .fill .ls{display:block}
 .seg5.s10{grid-template-columns:repeat(10,1fr)}
 .nc-d>.jr-go .go{margin-left:auto;color:var(--k-dim)}
-.jr-go .go{transition:transform .2s var(--tile-ease)}
+.jr-go .go{transition:transform .2s var(--mo-ease)}
+
+/* ── Biçim ── */
+.who,.who.pick,.teams button,.teams p,.daynav .arr,.daynav .day,.daynav .day.past,.daynav .go-today,.pol,.card,.none,.load,.msg,input.paste,.jr-t,.jr-x,.jr-qa,.jr-none{border-radius:var(--r-ctl)}
+.fill{border-radius:18px;overflow:hidden}
+.nc .al.nc-card,.sk{border-radius:var(--r-card);overflow:hidden}
+.nc-d>*,.nc .nc-d .slp,.nc-d .more{border-radius:0}
+.nc-av,.sk i:first-child{border-radius:18px;overflow:hidden}
+.nc-av img{border-radius:inherit}
+.btn,.fill .btn,.pol .btn{border-radius:12px}
+.tabs button .n,.fill .p,.pz{border-radius:20px}
+.seg5 i,.sk i+i{border-radius:20px}
+.fill .meter{height:4px}
+.fill .meter i{border-radius:0 20px 20px 0}
+.card.compact .bell{border-radius:12px}
+.daynav .day.past{box-shadow:inset 0 0 0 1.5px var(--sel)}
+.jr-sh{border-radius:26px 26px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+@media (min-width:700px){.jr-sh{border-radius:26px}}
 
 /* ── Hareket ──
    Açılır alanlar (.xp) yükseklikle açılıyor; listeler bakılan yöne doğru kayarak geliyor.
    --t0: listenin girişinden beri geçen süre (eksi). Canlı kayıt listeyi yeniden kurduğunda
    animasyon baştan başlamıyor, kaldığı yerden sürüyor (bkz. enter / paint). */
-.xp{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s var(--tile-ease),visibility 0s .28s}
+.xp{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s var(--mo-ease),visibility 0s .28s}
 .xp-in{min-height:0;overflow:hidden;opacity:0;transition:opacity .2s ease}
 .xp.on,.fill.open>.xp,.al.open>.nc-d>.xp{grid-template-rows:1fr;visibility:visible;transition-delay:0s}
 .xp.on>.xp-in,.fill.open>.xp>.xp-in,.al.open>.nc-d>.xp>.xp-in{opacity:1}
 .wrap{overflow-x:clip;animation:tFade .25s ease backwards;transition:opacity .16s ease}
 .wrap.leaving{opacity:0}
-.nc,.list>.none,.list>.msg{animation:tIn .36s var(--tile-ease) calc(var(--i,0)*35ms + var(--t0,0ms)) backwards}
-.nc-d>.seg5 i.lit{transform-origin:left;animation:tBar .3s var(--tile-ease) calc(var(--i,0)*35ms + var(--n,0)*28ms + 120ms + var(--t0,0ms)) backwards}
+.nc,.list>.none,.list>.msg{animation:tIn .36s var(--mo-ease) calc(var(--i,0)*35ms + var(--t0,0ms)) backwards}
+.nc-d>.seg5 i.lit{transform-origin:left;animation:tBar .3s var(--mo-ease) calc(var(--i,0)*35ms + var(--n,0)*28ms + 120ms + var(--t0,0ms)) backwards}
 .fill,.pol,.card{animation:tFade .28s ease backwards}
-.sk{height:148px;margin-bottom:10px;padding:18px;background:var(--tile-bg);display:flex;gap:14px;animation:tFade .25s ease .12s backwards}
-.sk i{display:block;background:var(--tile-line);animation:tPulse 1.3s ease-in-out infinite alternate}
+.sk{height:148px;margin-bottom:10px;padding:18px;background:var(--srf);display:flex;gap:14px;animation:tFade .25s ease .12s backwards}
+.sk i{display:block;background:var(--srf-line);animation:tPulse 1.3s ease-in-out infinite alternate}
 .sk i:first-child{flex:none;width:60px;height:60px}
 .sk i+i{flex:1;height:18px;max-width:170px;margin-top:21px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.jr-bg,.jr-sh{animation-duration:.28s;animation-timing-function:var(--tile-ease)}
+.jr-bg,.jr-sh{animation-duration:.28s;animation-timing-function:var(--mo-ease)}
 .jr-bg.out{opacity:0;transition:opacity .18s ease}
 .jr-bg.out .jr-sh{transform:translateY(24px);transition:transform .18s ease}
 .daynav .arr:active:not(:disabled) svg{transform:translateX(4px)}
 .daynav .arr.back:active:not(:disabled) svg{transform:rotate(180deg) translateX(4px)}
 .jr-go:active .go{transform:translateX(4px)}
-@keyframes tIn{from{opacity:0;transform:translate(var(--dx,0),var(--dy,10px))}}
+:is(.btn,.tabs button,.who.pick,.teams button,.daynav .day):active:not(:disabled){transform:scale(.975)}
+@keyframes tIn{from{opacity:0;transform:translate(var(--dx,0),var(--dy,16px)) scale(.985)}}
 @keyframes tBar{from{transform:scaleX(0)}}
 @keyframes tFade{from{opacity:0}}
 @keyframes tPulse{from{opacity:.45}}
 
 /* Günlük penceresi */
-.jr-bg{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(5,6,7,.8)}
+.jr-bg{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(4,8,14,.78)}
 .jr-sh{background:var(--k-bg);padding:0 0 env(safe-area-inset-bottom)}
-.jr-hd{margin:0 0 var(--tile-gap);gap:var(--tile-gap);align-items:stretch}
-.jr-t{padding:14px;background:var(--tile-bg)}
-.jr-x{width:56px;height:auto;background:var(--tile-bg-h)}
-.jr-b{gap:var(--tile-gap)}
-.jr-qa{padding:14px;background:var(--tile-bg)}
-.jr-none{border:0;background:var(--tile-bg)}
+.jr-hd{margin:0 0 var(--gap);gap:var(--gap);align-items:stretch}
+.jr-t{padding:14px;background:var(--srf)}
+.jr-x{width:56px;height:auto;background:var(--srf-h)}
+.jr-b{gap:var(--gap)}
+.jr-qa{padding:14px;background:var(--srf)}
+.jr-none{border:0;background:var(--srf)}
 
 @media (hover:hover){
   .who.pick:hover,.teams button:not(.on):hover,
-  .daynav .arr:hover:not(:disabled),.daynav .day:hover,.jr-x:hover{background:var(--tile-bg-h)}
-  .nc-d>.jr-go:hover{background:var(--tile-bg-h);color:var(--k-text)}
+  .daynav .arr:hover:not(:disabled),.daynav .day:hover,.jr-x:hover{background:var(--srf-h)}
+  .nc-d>.jr-go:hover{background:var(--srf-h);color:var(--k-text)}
   .tabs button:not(.on):hover,.seg.lang button:not(.on):hover{color:var(--k-text)}
-  .daynav .go-today:hover{background:var(--tile-bg-h)}
-  .teams button:hover{transform:scale(1.03);position:relative;z-index:2}
-  .nc:hover{transform:scale(1.012);z-index:2}
+  .daynav .go-today:hover{background:var(--srf-h)}
+  .teams button:hover{transform:translateY(-2px)}
+  .nc:hover{transform:translateY(-3px)}
+  .nc .al.nc-card{transition:box-shadow var(--mo-dur) var(--mo-ease)}
+  .nc:hover .al.nc-card{box-shadow:0 20px 40px -26px #000}
 }
 @media (prefers-reduced-motion:reduce){
   .wrap,.wrap *,.jr-bg,.jr-bg *{animation:none!important;transition:none!important}
@@ -2036,7 +2054,7 @@ function metric(ic,label,value,unit,title){
 }
 
 /* ── Sporcu kartı (ortak kabuk) ──────────────────────────────────────────────
-   Tek bütün kutucuk: başlık (fotoğraf, ad, durum, büyük değer), altında bölümler (.nc-d).
+   Tek bütün kart: başlık (fotoğraf, ad, durum, büyük değer), altında bölümler (.nc-d).
    Başlığa dokunmak bildirim ayrıntısını (.more) açıp kapatıyor; sondaki düğme sporcunun o günkü Antrenman Günlüğü'nü açıyor (RPE formunun 2. bölümü). */
 var JR={};            // athleteId → o günün günlüğü (RPE kayıtlarından; paint() dolduruyor)
 function initials(n){return String(n||'').trim().split(/\s+/).slice(0,2).map(function(p){return p.charAt(0);}).join('').toLocaleUpperCase('tr')||'?';}

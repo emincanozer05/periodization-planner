@@ -345,9 +345,9 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
   </div>);
 }
 
-/* Kutucuktaki video önizlemesi: dururken videonun kapağı (YouTube / Vimeo kapağı, yüklenen
+/* Karttaki video önizlemesi: dururken videonun kapağı (YouTube / Vimeo kapağı, yüklenen
    videonun ilk karesi, Instagram kapağı; yoksa egzersizin kendi görseli), `play` iken sessiz
-   oynar. Yüklenen video ve Instagram kapağı, kutucuk ekrana yaklaşınca istenir: rafta
+   oynar. Yüklenen video ve Instagram kapağı, kart ekrana yaklaşınca istenir: rafta
    yüzlerce kart var, hepsi birden indirilmesin. */
 function ExVideoPreview({ex,v,play}){
   const src=ex.videoData||ex.videoUrl;

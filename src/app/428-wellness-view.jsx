@@ -268,8 +268,8 @@ function WvWeekTrend({athletes,dayKey,setDayKey}){
     <WvWeekBars key={wk} days={W.days} avg={W.avg} total={athletes.length} dayKey={dayKey} tk={tk} onPick={setDayKey}/>
   </div>);
 }
-/* Haftanın yedi günü, yedi birleşik kutucuk: 0–5 çubuk, değer çubuğun içinde, altında gün + tarih +
-   doldurma; seçili günün altında limon çizgi, haftanın ortalaması kesikli çizgi. */
+/* Haftanın yedi günü, yedi kart: 0–5 çubuk, değer çubuğun içinde, altında gün + tarih +
+   doldurma; seçili günün altında mavi çizgi, haftanın ortalaması kesikli çizgi. */
 function WvWeekBars({days,avg,total,dayKey,tk,onPick}){
   const ref=useRef(null);const w=useElW(ref,520);
   const H=262,pl=0,pr=0,pt=26,pb=62;
@@ -956,6 +956,7 @@ td.pn{text-align:left;font-size:8px;color:var(--mut);white-space:nowrap;overflow
 .pg.s2{color:#ea580c;border-color:#ea580c66;background:#ea580c12}
 .pg.s1{color:#ca8a04;border-color:#ca8a0466;background:#ca8a0412}
 .fo{display:flex;justify-content:space-between;font-size:8px;color:var(--dim);margin-top:8px}
+${RPT_SOFT_CSS}
 </style></head><body>
 <div class="hd"><div class="l"><img src="${ATLETRON_LOGO}" alt="Atletron"><span class="sep"></span><div><h1>${title}</h1><div class="tm">${esc(R.teamName)}</div></div></div>
   <div class="r"><div class="rng">${esc(R.label)}</div><div class="gd">${R.partial?L(`${fd(R.ref)} itibarıyla · `,`as of ${fd(R.ref)} · `):''}${L('Oluşturuldu','Generated')} ${gen}</div></div></div>
@@ -965,6 +966,6 @@ ${sumSec}
 <div class="cards">${cards}</div>
 <div class="fo"><span>${L('Puanlar 1–5: 1 kötü · 5 iyi (check-in formunun renkleri). Gece nabzı: Polar Nightly Recharge, uyanılan sabahın tarihiyle. Δ: önceki döneme göre hazır oluş farkı.','Scores 1–5: 1 poor · 5 good (check-in form colours). Night HR: Polar Nightly Recharge, dated by the morning woken up. Δ: readiness change vs previous period.')}</span><span>Atletron · ${esc(R.teamName)} · ${esc(R.label)}</span></div>
 </body></html>`);
-  w.document.close();
+  w.document.close();rptEnter(w);
   setTimeout(()=>{try{w.focus();w.print();}catch(e){}},500);
 }

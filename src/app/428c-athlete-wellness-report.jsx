@@ -255,6 +255,7 @@ td.av{font-weight:700;background:var(--bg2)}td.dl{font-weight:700;color:var(--mu
 .pt{margin-right:8px}.pt.s3,.pt.s0{color:#dc2626}.pt.s2{color:#ea580c}.pt.s1{color:#a16207}
 .pn{border-top:1px solid var(--bd);padding-top:6px}
 .fo{display:flex;justify-content:space-between;gap:16px;font-size:7.8px;color:var(--dim);margin-top:2px;line-height:1.4}
+${RPT_SOFT_CSS}
 </style></head><body>
 <div class="hd"><div class="l"><img src="${ATLETRON_LOGO}" alt="Atletron"><span class="sep"></span><div><div class="ey">${title}</div><h1>${esc(R.name)}</h1><div class="tm">${esc(who)}</div></div></div>
   <div class="r"><div class="rng">${esc(R.label)}</div><div class="gd">${R.partial?L(`${fd(R.ref)} itibarıyla · `,`as of ${fd(R.ref)} · `):''}${L('Oluşturuldu','Generated')} ${gen}</div></div></div>
@@ -294,5 +295,5 @@ async function openAthleteWellnessReport({ath,team,kind,anchor,pnhr}){
     }catch(e){polarNote=L('Polar verisi alınamadı: ','Polar data could not be loaded: ')+(e.message||String(e));}
   }
   const R=buildAthleteWellnessReport({ath,team,kind,from,to,label,polar,polarNote,pnhr});
-  try{w.document.open();w.document.write(athleteWellnessReportHtml(R));w.document.close();}catch(e){}
+  try{w.document.open();w.document.write(athleteWellnessReportHtml(R));w.document.close();rptEnter(w);}catch(e){}
 }

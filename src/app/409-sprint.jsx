@@ -296,7 +296,7 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
         [30, 32],
       ]) {
         const visible = (i) => (f.p[i]?.[2] >= 0.55 ? f.p[i] : null);
-        line(visible(a), visible(b), a % 2 ? '#d4ff1a' : '#58daff');
+        line(visible(a), visible(b), a % 2 ? '#ffc24b' : '#58daff');
       }
     }
     if (currentAngles) {
@@ -311,7 +311,7 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
         const width = ctx.measureText(label).width + size;
         const x = k ? c.width - width - size / 3 : size / 3;
         const y = size * 1.2;
-        const color = k ? '#58daff' : '#d4ff1a';
+        const color = k ? '#58daff' : '#ffc24b';
         line([x + width / 2, y], anchor, color);
         ctx.fillStyle = '#111318eb';
         ctx.fillRect(x, y - size * .8, width, size * 1.6);

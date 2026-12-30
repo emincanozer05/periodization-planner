@@ -464,7 +464,7 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
       <div className={'sk-mgrid'+(pickSquad?'':' one')}>
       {/* Kinexon skorbordu: üstte mavi büyük harfli başlık ve alt çizgili İç saha / Deplasman
           sekmeleri; ortada iki takım (arma, sahası, adı) ve aralarında büyük skor; altta ölçü
-          şeridi gibi dört hücre (Lig / turnuva · Saat · Salon / şehir · Tarih). Köşesiz, düz. */}
+          şeridi gibi dört hücre (Lig / turnuva · Saat · Salon / şehir · Tarih). Düz. */}
       <div className={'sk-match sk-kx'+(res?' '+res.k:'')}>
         <div className="sk-kx-h">
           <span className="sk-kx-t">{L('Maç Bilgisi','Match Info')}</span>

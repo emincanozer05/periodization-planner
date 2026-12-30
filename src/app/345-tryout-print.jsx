@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    SEÇMELER ÇIKTISI — the tryout pool on paper
 
-   Two printouts, both in the house style of the other sheets (ATH_SHEET_CSS: black header
-   band with the blue rule, numbered section heads, grey-ruled tables):
+   Two printouts, both in the house style of the other sheets (ATH_SHEET_CSS: navy header
+   band, numbered section heads, grey-ruled tables):
    · printTryoutSheet — one candidate on A4 portrait: the verdict first (status, rating,
      trial date, evaluator), then who they are, their family (with the mid-parent height),
      the body measurements, the tests grouped as the catalog groups them — each side in its
@@ -14,8 +14,8 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 const TRYOUT_ST_COL={new:'#64748b',watch:'#d97706',in:'#16a34a',out:'#dc2626'};
 const TRY_SHEET_CSS=`
-.hd .r .st{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:2px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff}
-.vd{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;border:1px solid var(--ln);border-radius:2px;margin-bottom:4px;break-inside:avoid}
+.hd .r .st{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:8px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff}
+.vd{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;border:1px solid var(--ln);border-radius:8px;margin-bottom:4px;break-inside:avoid}
 .vd>div{padding:8px 11px;border-left:1px solid var(--ln)}
 .vd>div:first-child{border-left:0}
 .vd .k{font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mu);font-weight:600}
@@ -46,8 +46,8 @@ const TRY_SHEET_CSS=`
 .tt td.rd .ok{background:#16a34a}.tt td.rd .warn{background:#d97706}.tt td.rd .bad{background:#dc2626}
 .key2{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:8.5px;color:var(--mu);margin-top:4px}
 .key2 i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
-.vt{border:1px solid var(--ln);border-radius:2px;padding:8px 11px;break-inside:avoid;border-top-width:3px}
-.vt.good{border-top-color:#16a34a}.vt.work{border-top-color:#d97706}.vt.nt{border-top-color:var(--ink);margin-top:9px}
+.vt{border:1px solid var(--ln);border-radius:8px;padding:8px 11px;break-inside:avoid;border-color:transparent}
+.vt.good{background:#eaf7ef}.vt.work{background:#fdf3e4}.vt.nt{background:var(--soft);margin-top:9px}
 .sign{justify-content:space-between}
 .sign span{flex:1;border-top:1px solid var(--ln2);padding-top:5px;margin-top:22px}
 /* the pool list */
@@ -66,10 +66,10 @@ body.ls{max-width:273mm;font-size:9px}
 .pl td.t{font-weight:600;text-align:center;white-space:nowrap}
 .pl td.t.e{color:#c4c9d0;font-weight:400}
 .pl .grp th{background:#fff;border-bottom:0;padding-bottom:0;color:var(--acc);font-size:7px}
-.pl .av{width:22px;height:22px;border-radius:2px;object-fit:cover;display:block}
-.pl .avp{width:22px;height:22px;border-radius:2px;background:var(--soft);border:1px solid var(--ln);display:grid;place-items:center;font-size:8px;font-weight:700;color:var(--mu)}
+.pl .av{width:22px;height:22px;border-radius:8px;object-fit:cover;display:block}
+.pl .avp{width:22px;height:22px;border-radius:8px;background:var(--soft);border:1px solid var(--ln);display:grid;place-items:center;font-size:8px;font-weight:700;color:var(--mu)}
 .pl tr:nth-child(even) td{background:#fafbfc}
-.pill2{display:inline-block;padding:2px 6px;border-radius:2px;font-size:7.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;white-space:nowrap}
+.pill2{display:inline-block;padding:2px 6px;border-radius:8px;font-size:7.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;white-space:nowrap}
 .stars2{color:#d4d8de;letter-spacing:.5px;white-space:nowrap}.stars2 b{color:#f59e0b;font-weight:400}
 `;
 /* The shared frame: the window, the print bar, the script that opens the dialog once every
@@ -98,7 +98,7 @@ if(!left)ready();else imgs.forEach(function(i){if(!i.complete){i.addEventListene
 setTimeout(ready,20000);})();
 <\/script>
 </body></html>`);
-  w.document.close();
+  w.document.close();rptEnter(w);
 }
 const tryoutAge=t=>{if(!t||!t.dateOfBirth)return null;const b=parseD(t.dateOfBirth);const n=new Date();
   let y=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))y--;return y;};

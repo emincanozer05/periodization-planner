@@ -976,8 +976,8 @@ function EvaluationView({team,updateTeam,data,setData}){
 
     {roster.length===0&&<div className="empty-st">{Lx('Bu filtreye uyan sporcu yok.','No athlete matches this filter.')}</div>}
 
-    {/* Kadro'daki kutucuklarla aynı dil (19zzzz-tiles.css, `rt-*`): birleşik, köşesiz; ad geniş
-        büyük harfle, forma numarası sağ altta büyük; seçili sporcu limon çerçeveli. */}
+    {/* Kadro'daki kartlarla aynı dil (19zzzz-akis.css, `rt-*`): yuvarlak köşeli; ad geniş
+        büyük harfle, forma numarası sağ altta büyük; seçili sporcu mavi çerçeveli. */}
     {!listView&&roster.length>0&&<div className="rt-grid ev-rt-grid">{roster.map(a=>{
       const age=ageOf(a);const n=(a.tests||[]).length;const on=a.id===selId;
       const pick=()=>{setSelId(on?null:a.id);setEditingId(null);};

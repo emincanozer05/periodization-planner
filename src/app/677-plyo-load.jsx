@@ -260,7 +260,7 @@ function plyoChartOpts(o){
 }
 const plyoSeries=(done,plan,line)=>[[L('Gerçekleşen','Completed'),done,PLYO_DONE],[L('Hedeflenen','Target'),plan,PLYO_PLAN]].map(([label,data,c],i)=>
   line?{label,data,borderColor:c,backgroundColor:c,borderWidth:2,...(i?{borderDash:[5,4]}:{}),pointRadius:3,pointHoverRadius:5,pointStyle:'rect',tension:0,spanGaps:false}
-    :{label,data,backgroundColor:c,borderRadius:0,maxBarThickness:26,categoryPercentage:.7,barPercentage:.92});
+    :{label,data,backgroundColor:c,borderRadius:6,maxBarThickness:26,categoryPercentage:.7,barPercentage:.92});
 
 function PlyoDist({dim,sum,by}){
   const m=sum.dims[dim.id],vals=dim.vals(),tot=Object.values(m).reduce((t,c)=>t+c[by],0);

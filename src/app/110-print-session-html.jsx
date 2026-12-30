@@ -11,7 +11,7 @@ const escHTML=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
    and both documents are built out of them. */
 const RPT_HEAD_CSS=`/* The sheet's own masthead: a black strip across the top with the app's logo on
    the left (ATLETRON_LOGO, inlined), the date on the right. */
-.doc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;background:#16181b;padding:9px 14px}
+.doc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;background:#0b1626;padding:9px 14px}
 .doc-top-l{display:inline-flex;align-items:center;gap:12px;min-width:0}
 .doc-top .wm{display:block;height:24px;width:auto;flex:none}
 .doc-top-date{font-family:'Google Sans',Arial,sans-serif;font-size:12.5px;font-weight:600;color:#fff;letter-spacing:.2px;white-space:nowrap}
@@ -40,7 +40,7 @@ const RPT_HEAD_CSS=`/* The sheet's own masthead: a black strip across the top wi
    full width of the sheet. Long sessions break across pages; headings glue themselves to
    what follows (break-after:avoid) so none is orphaned at the foot of a page. */
 .sess{margin-bottom:12px;background:#fff}
-.sh{padding:10px 16px;background:#16181b;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;break-after:avoid;page-break-after:avoid}
+.sh{padding:10px 16px;background:#0b1626;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;break-after:avoid;page-break-after:avoid}
 .sh-l{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
 .sh-l .sn{flex:none;display:inline-flex;align-items:center;justify-content:center;background:#1f7cc2;color:#fff;width:30px;height:30px;font-size:15px;font-weight:800}
 .sh-l .sh-div{flex:none;width:1px;align-self:stretch;background:rgba(255,255,255,.3)}
@@ -111,7 +111,7 @@ const RPT_PHASE_CSS=`.pc-card{margin-bottom:12px}
    athlete programme's (printDiProgram), so a superset reads the same on both sheets. */
 const RPT_BADGE_CSS=`/* Superset rows get the green badge; a plain sequence number otherwise gets the same
    pill shape in neutral grey, so the column reads as one system either way. */
-.ex-badge{display:inline-block;min-width:24px;padding:2px 6px;border-radius:2px;text-align:center;
+.ex-badge{display:inline-block;min-width:24px;padding:2px 6px;border-radius:8px;text-align:center;
   font-family:'Google Sans',Arial,sans-serif;font-size:11px;font-weight:700;color:#94a3b8;background:#f1f5f9}
 .ex-badge.ss{background:rgba(31,124,194,.16);color:#165f96;border:1px solid rgba(31,124,194,.5)}
 /* The alternative rides directly under the exercise it replaces, tinted amber and bound
@@ -140,45 +140,56 @@ const RPT_BADGE_CSS=`/* Superset rows get the green badge; a plain sequence numb
 .alt-why{margin-top:3px;font-size:11px;font-weight:400;color:#78350f;line-height:1.5}
 .alt-why-k{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;font-weight:700;letter-spacing:.1em;
   text-transform:uppercase;color:#b45309;margin-right:6px}`;
-/* KUTUCUK KATMANI — antrenman programı çıktıları (seans, bireysel program, hafta, ay).
-   Uygulamanın kutucuk dili (src/19zzzz-tiles.css) yazdırma penceresine gitmiyor: her çıktı
+/* AKIŞ KATMANI — antrenman programı çıktıları (seans, bireysel program, hafta, ay).
+   Uygulamanın "Akış" dili (src/19zzzz-akis.css) yazdırma penceresine gitmiyor: her çıktı
    kendi <style>'ıyla ayrı bir belge. Aynı dil kâğıda burada taşınıyor ve her program belgesi
    bunu <style>'ının EN SONUNA koyuyor, belgenin kendi kurallarını aynı özgüllükte geçsin diye.
-   Köşesiz (noktalar, etiketler dahil); kutucuklar arasında 2px beyaz aralık, ayrı kenarlık yok;
-   zemin açık temanın --tile-bg tonları; vurgu limon (koyu yazıyla, yalnız dolgu — kâğıtta ince
-   limon çizgi kaybolur, çizgiler koyu). Yazı tipi, boyutu, kalınlığı olduğu gibi. Hover yok:
-   kâğıt. Hafta/ay takvimine özgü kurallar RPT_TILE_CAL_CSS'te (120). */
-const RPT_TILE_VARS=`:root{--t-bg:#f1f1f3;--t-bg-wk:#ececef;--t-bg-h:#e6e6ea;--t-lime:#d4ff1a;--t-ink:#0b0b0c;--t-line:#dcdce0;--t-lbl:#6b6d73;--tile-gap:2px}
-*,*::before,*::after{border-radius:0 !important}`;
-const RPT_TILE_CSS=RPT_TILE_VARS+`
-.doc-head{border-bottom:2px solid var(--t-ink)}
-.sh-l .sn{background:var(--t-lime);color:var(--t-ink)}
-.sh-own{color:var(--t-lime)}
-.meta-bar{background:var(--t-bg);border:0;margin-top:var(--tile-gap)}
-.pc-hd{background:var(--t-bg);border:0;margin-bottom:var(--tile-gap)}
-.pc-dot{background:var(--t-ink)}
-.pc-tbl thead th{background:var(--t-ink) !important;border-color:var(--t-ink) !important}
-/* Her egzersiz (alternatifiyle) bir kutucuk satırı: zemin dolgu, aralarında 2px beyaz. */
-.pc-tbl tbody:before{height:var(--tile-gap)}
-.pc-tbl td,.pc-tbl td:first-child,.pc-tbl td:last-child,.pc-tbl tr:last-child td{border:0;background:var(--t-bg)}
-.pc-tbl td.ds{background:var(--t-bg-h)}
+   Yuvarlak köşeli açık mavi-gri kartlar, aralarında beyaz nefes payı; koyu yüzeyler lacivert,
+   vurgu mavi. Yazı tipi, boyutu, kalınlığı olduğu gibi. Hareket burada değil: pencere açılırken
+   `rptEnter` (010) oynatır, kâğıda ve paylaşılan görüntüye girmez. Hafta/ay takvimine özgü
+   kurallar RPT_FLOW_CAL_CSS'te (120). */
+const RPT_FLOW_VARS=`:root{--f-bg:#f3f6fa;--f-bg-wk:#eaf0f7;--f-bg-h:#e4ebf4;--f-ac:#1677d2;--f-ac-soft:#dcedfd;--f-sky:#8bceff;--f-ink:#0b1626;--f-line:#d9e2ec;--f-lbl:#5d6b7e;--f-r:12px;--f-r-sm:8px;--f-gap:5px}`;
+const RPT_FLOW_CSS=RPT_FLOW_VARS+`
+.doc-top{background:var(--f-ink);border-radius:var(--f-r)}
+.doc-head{border-bottom:1.5px solid var(--f-line)}
+.doc-head::after{content:"";position:absolute;left:0;bottom:-2px;width:72px;height:3px;border-radius:3px;background:var(--f-ac)}
+.sh{background:var(--f-ink);border-radius:var(--f-r)}
+.sh-l .sn{background:var(--f-ac);color:#fff;border-radius:var(--f-r-sm)}
+.sh-own{color:var(--f-sky)}
+.meta-bar{background:var(--f-bg);border:0;margin-top:var(--f-gap);border-radius:var(--f-r)}
+.pc-hd{background:var(--f-bg);border:0;margin-bottom:var(--f-gap);border-radius:10px}
+.pc-dot{background:var(--f-ac);width:4px;border-radius:4px}
+.pc-tbl thead th{background:var(--f-ink) !important;border-color:var(--f-ink) !important}
+.pc-tbl thead th:first-child{border-radius:10px 0 0 10px}
+.pc-tbl thead th:last-child{border-radius:0 10px 10px 0}
+/* Her egzersiz (alternatifiyle) kendi yuvarlak kartı: zemin dolgu, aralarında beyaz pay. */
+.pc-tbl tbody:before{height:var(--f-gap)}
+.pc-tbl td,.pc-tbl td:first-child,.pc-tbl td:last-child,.pc-tbl tr:last-child td{border:0;background:var(--f-bg)}
+.pc-tbl tr:first-child td:first-child{border-top-left-radius:10px}
+.pc-tbl tr:first-child td:last-child{border-top-right-radius:10px}
+.pc-tbl tr:last-child td:first-child{border-bottom-left-radius:10px}
+.pc-tbl tr:last-child td:last-child{border-bottom-right-radius:10px}
+.pc-tbl td.ds{background:var(--f-bg-h)}
 .pc-tbl tr.has-alt td,.pc-tbl tr.alt-row td{background:rgba(245,158,11,.09)}
-.ex-badge{background:var(--t-bg-h);color:var(--t-lbl)}
-.ex-badge.ss{background:var(--t-lime);color:var(--t-ink);border:0}
+.ex-badge{background:var(--f-bg-h);color:var(--f-lbl);border-radius:6px}
+.ex-badge.ss{background:var(--f-ac);color:#fff;border:0}
 .ex-badge.ghost{border:0}
-.ex-lnk{background:var(--t-bg-h);color:var(--t-ink);border:0}
-.ex-imgwrap{border:0}
-.bh{border-bottom-color:var(--t-ink)}
-.drill-card{border:0;background:var(--t-bg)}
+.ex-lnk{background:var(--f-ac-soft);color:#0d5aa3;border:0;border-radius:20px}
+.ex-imgwrap{border:0;border-radius:var(--f-r-sm)}
+.bh{border-bottom-color:var(--f-ac)}
+.bh-kind{border-radius:20px}
+.drill-card{border:0;background:var(--f-bg);border-radius:var(--f-r)}
 .dc-hd{border-bottom:0}
-.court-fig{border:0}
-.dc-nofig{border:0;background:var(--t-bg-h)}
-.dc-presc span{background:var(--t-bg-h);border:0}
-.empty-block{background:var(--t-bg);border:0}
-.sf{background:var(--t-bg);border:0}
-.sf-divider{background:var(--t-line)}
-.page-footer{border-top-color:var(--t-line)}
-.ft{border-top-color:var(--t-line)}`;
+.dc-no{border-radius:6px}
+.court-fig{border:0;border-radius:var(--f-r-sm)}
+.dc-nofig{border:0;background:var(--f-bg-h);border-radius:var(--f-r-sm)}
+.dc-presc span{background:var(--f-bg-h);border:0;border-radius:20px}
+.dc-ph{border-left:0;border-radius:var(--f-r-sm)}
+.empty-block{background:var(--f-bg);border:0;border-radius:var(--f-r)}
+.sf{background:var(--f-bg);border:0;border-radius:var(--f-r)}
+.sf-divider{background:var(--f-line)}
+.page-footer{border-top-color:var(--f-line)}
+.ft{border-top-color:var(--f-line)}`;
 /* The masthead: the product line with the date, then the team's crest, what the sheet is,
    whose it is (with `info` — position, age — under the name) and, opposite, the session's
    numbers (rptHeadStats). `titleHTML` and `statsHTML` go in as markup, `info` as text. */
@@ -526,21 +537,21 @@ ${RPT_HEAD_CSS}
    width on the page and the numbers sit beside it. */
 .ball-block .bh{border-bottom-color:#ea8c2a}
 .bh-kind{float:right;font-family:'Google Sans',Arial,sans-serif;font-size:8px;letter-spacing:1px;
-  color:#ea8c2a;border:1px solid #f0c79a;border-radius:2px;padding:1px 5px;vertical-align:middle}
+  color:#ea8c2a;border:1px solid #f0c79a;border-radius:8px;padding:1px 5px;vertical-align:middle}
 .drill-cards{display:flex;flex-direction:column;gap:9px;margin-top:6px}
-.drill-card{border:1px solid #e2e8f0;border-radius:2px;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.drill-card{border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
 .dc-hd{display:flex;align-items:center;gap:8px;background:#fff7ef;border-bottom:1px solid #f0e0cf;padding:5px 9px}
 .dc-no{font-family:'Google Sans',Arial,sans-serif;font-size:10px;font-weight:700;color:#fff;background:#ea8c2a;
-  border-radius:2px;padding:1px 6px}
+  border-radius:8px;padding:1px 6px}
 .dc-nm{font-size:13px;font-weight:700;color:#0f172a;flex:1}
 .dc-body{display:flex;gap:11px;padding:9px}
 .dc-fig{flex:0 0 46%;max-width:46%}
-.court-fig{width:100%;height:auto;display:block;border:1px solid #e2e8f0;border-radius:2px}
-.dc-nofig{padding:22px 8px;text-align:center;color:#cbd5e1;font-size:11px;border:1px dashed #e2e8f0;border-radius:2px}
+.court-fig{width:100%;height:auto;display:block;border:1px solid #e2e8f0;border-radius:8px}
+.dc-nofig{padding:22px 8px;text-align:center;color:#cbd5e1;font-size:11px;border:1px dashed #e2e8f0;border-radius:8px}
 .dc-txt{flex:1;min-width:0}
 .dc-presc{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
 .dc-presc span{font-family:'Google Sans',Arial,sans-serif;font-size:10.5px;font-weight:700;color:#334155;
-  background:#f1f5f9;border:1px solid #e2e8f0;border-radius:2px;padding:2px 8px}
+  background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:2px 8px}
 
 /* The exercises print as phase cards — the same cards the individualization panel's
    printout draws (RPT_PHASE_CSS), so a programme reads the same whichever sheet it
@@ -553,7 +564,7 @@ ${RPT_BADGE_CSS}
 .ex-ex-txt{min-width:0}
 .ex-nm-wrap{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .ex-lnk{display:inline-block;font-size:10.5px;font-weight:700;color:#165f96;text-decoration:none;
-  background:rgba(31,124,194,.14);border:1px solid rgba(31,124,194,.45);border-radius:2px;
+  background:rgba(31,124,194,.14);border:1px solid rgba(31,124,194,.45);border-radius:8px;
   padding:1px 7px;line-height:1.5;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ex-notes{margin:0;padding-left:14px;font-weight:400;font-size:11px;color:#64748b;line-height:1.5}
 .ex-notes li{margin-bottom:1px}
@@ -579,7 +590,7 @@ ${RPT_BADGE_CSS}
   text-transform:uppercase;color:#334155}
 .ph-note{font-size:9.5px;color:#94a3b8;margin-left:9px}
 
-.empty-block{padding:16px;text-align:center;color:#cbd5e1;font-size:12px;background:#fafbfc;border-radius:2px;border:1px dashed #e2e8f0}
+.empty-block{padding:16px;text-align:center;color:#cbd5e1;font-size:12px;background:#fafbfc;border-radius:8px;border:1px dashed #e2e8f0}
 
 /* Footer */
 .sf{margin-top:12px;padding:10px 16px;background:#f8fafc;border:1px solid #e2e8f0;display:flex;gap:24px;align-items:stretch;break-inside:avoid;page-break-inside:avoid}
@@ -594,7 +605,7 @@ ${RPT_BADGE_CSS}
 
 /* Page footer */
 .page-footer{font-family:'Google Sans',Arial,sans-serif;margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;text-align:center;font-size:10px;color:#94a3b8;letter-spacing:.3px}
-${RPT_TILE_CSS}
+${RPT_FLOW_CSS}
 </style></head><body>
 <table class="pg-frame"><thead><tr><td class="pg-pad"></td></tr></thead>
 <tfoot><tr><td class="pg-pad"></td></tr></tfoot>

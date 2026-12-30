@@ -277,7 +277,7 @@ if(!left)ready();else imgs.forEach(function(i){if(!i.complete){i.addEventListene
 setTimeout(ready,20000);})();
 <\/script>
 </body></html>`;
-  w.document.open();w.document.write(html);w.document.close();
+  w.document.open();w.document.write(html);w.document.close();rptEnter(w);
   };
   pwSheetSection(ath,teamId,setup,6).then(writeSheet,()=>writeSheet(''));
 }

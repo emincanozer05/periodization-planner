@@ -29,13 +29,17 @@
   düşüyor, önizlemeyi çeken uygulamaya da gitmiyor.
 -->
 <style>
-html,body{margin:0;height:100%;background:#000000;color:#8f8f8f;
+html,body{margin:0;height:100%;background:#0c1119;color:#a3b3c6;
   font-family:'Plus Jakarta Sans','Archivo','Space Grotesk','Inter','Segoe UI',system-ui,sans-serif;font-size:15px}
 .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+.wrap i{display:block;width:120px;height:4px;margin:0 auto 18px;border-radius:4px;overflow:hidden;background:#22304a}
+.wrap i::before{content:'';display:block;width:40%;height:100%;border-radius:4px;background:#5bb8ff;animation:go 1.1s cubic-bezier(.65,0,.35,1) infinite alternate}
+@keyframes go{from{transform:translateX(0)}to{transform:translateX(150%)}}
+@media (prefers-reduced-motion:reduce){.wrap i::before{animation:none}}
 </style>
 </head>
 <body>
-<div class="wrap"><div>Form açılıyor…<noscript><br/>Bu tarayıcıda JavaScript kapalı — formu açmak için açman gerekiyor.</noscript></div></div>
+<div class="wrap"><div><i></i>Form açılıyor…<noscript><br/>Bu tarayıcıda JavaScript kapalı — formu açmak için açman gerekiyor.</noscript></div></div>
 <script>
 (function(){
   // Adresteki bilgiyi hem #k=… hem ?k=… biçiminde kabul et — checkin.html gibi.

@@ -429,6 +429,7 @@ tbody tr:nth-child(even) td{background:#fafbfc}
 .nt{margin-top:8px;font-size:8px;color:var(--mut);line-height:1.6;border-top:1px solid var(--bd);padding-top:6px}
 .nt b{color:var(--ink)}
 .fo{display:flex;justify-content:space-between;font-size:8px;color:var(--dim);margin-top:6px}
+${RPT_SOFT_CSS}
 </style></head><body>
 <div class="hd"><div class="l"><img src="${ATLETRON_LOGO}" alt="Atletron"><span class="sep"></span><div><h1>${title}</h1><div class="tm">${esc(R.teamName)}</div></div></div>
   <div class="r"><div class="rng">${esc(R.label)}</div><div class="gd">${R.partial?L(`${fd(R.ref)} itibarıyla · `,`as of ${fd(R.ref)} · `):''}${L('Oluşturuldu','Generated')} ${gen}</div></div></div>
@@ -439,6 +440,6 @@ tbody tr:nth-child(even) td{background:#fafbfc}
 ${athSec}
 <div class="fo"><span>Atletron · ${esc(R.teamName)}</span><span>${esc(R.label)}</span></div>
 </body></html>`);
-  w.document.close();
+  w.document.close();rptEnter(w);
   setTimeout(()=>{try{w.focus();w.print();}catch(e){}},500);
 }

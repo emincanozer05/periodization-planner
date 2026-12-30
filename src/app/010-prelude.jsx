@@ -54,7 +54,7 @@ const vpH=()=>(window.innerHeight||0)/uiZoom();
    grisi + açık mavi sütun adları, bölüm başlıkları Kinexon mavisi, arka plan renkleri basılır.
    Vurgu rengi (#1f7cc2) ve keskin köşeler belgelerin kendi CSS'inde. */
 const KX_PRINT=`*{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
-thead th{background:#2c2c2c !important;color:#9fd2f7 !important;border-color:#2c2c2c !important}
+thead th{background:#0b1626 !important;color:#9fd2f7 !important;border-color:#0b1626 !important}
 .sh .st,.section-h,.sec-h .t,.sub-h,.mono-h,.ath-tbl-h{color:#1f7cc2 !important}
 .hd .ttl,.hdr .ttl{color:#6ab8ef !important}`;
 
@@ -68,4 +68,41 @@ const RPT_FONT=`@font-face{font-family:'Google Sans';src:url('${location.origin}
 *{font-family:'Google Sans','Segoe UI',system-ui,sans-serif !important;font-style:normal !important}
 h1,h2,h3,h4,h5,h6{font-weight:700 !important}
 `+KX_PRINT;
+/* YÜK VE WELLNESS RAPORLARI (100, 428, 428c) aynı sınıfları kullanır; "Akış" dilinin yuvarlak
+   kartları onlara buradan, <style>'larının en sonunda gelir. */
+const RPT_SOFT_CSS=`:root{--ink:#0b1626;--bg2:#f1f5fa;--bd:#dde5ee}
+.hd{border-radius:14px}
+.hd .rng{border-radius:20px}
+.kp,.kp:first-child{border:0;border-radius:12px;background:var(--bg2)}
+.sec,.card{border-radius:12px;overflow:hidden}
+.chart .bg{border-radius:6px 6px 0 0}
+.br{border-radius:5px 5px 2px 2px}
+.stk,.zb,.pc .pb,.pc .pb i{border-radius:20px;overflow:hidden}
+.sw,.zl i{border-radius:50%}
+.pg{border-radius:20px}
+.ch{border-left:0;border-radius:6px;background:linear-gradient(var(--sc),var(--sc)) 4px 50%/3px calc(100% - 8px) no-repeat,var(--bg2);padding-left:11px}`;
+/* RAPOR PENCERESİNİN AÇILIŞI. Belge yazıldıktan sonra çağrılır: görünen bölümler sırayla
+   yükselir, yatay çubuklar soldan uzar. Belgenin <style>'ında değil burada, çünkü aynı HTML
+   html2canvas ile görüntü ve PDF olur ve orada animasyon yarım kalırdı. Yazdırma başlarken
+   bütün hareket son haline atlar; "hareketi azalt" açıksa hiç oynamaz. */
+function rptEnter(w){
+  try{
+    const d=w.document,b=d.body;
+    if(!b||!b.animate||w.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const vh=w.innerHeight||900,E='cubic-bezier(.22,1,.36,1)',els=[],run=[];
+    const walk=(el,deep)=>{for(const c of el.children){
+      if(els.length>=24)return;
+      if(/^(STYLE|SCRIPT|LINK|TITLE|THEAD|TFOOT)$/.test(c.tagName))continue;
+      const r=c.getBoundingClientRect();
+      if(!r.height||!r.width||r.top>vh*1.1)continue;
+      if(deep<8&&c.children.length&&(r.height>vh*.55||c.children.length===1&&r.height>90))walk(c,deep+1);
+      else els.push(c);}};
+    walk(b,0);
+    els.forEach((el,i)=>run.push(el.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],
+      {duration:520,delay:40+i*38,easing:E,fill:'backwards'})));
+    d.querySelectorAll('.load-bar,.bar>i,.stk,.zb,.pb>i').forEach((el,i)=>{el.style.transformOrigin='left';
+      run.push(el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:700,delay:260+Math.min(i,20)*30,easing:E,fill:'backwards'}));});
+    w.addEventListener('beforeprint',()=>run.forEach(a=>{try{a.finish();}catch(e){}}));
+  }catch(e){}
+}
 
