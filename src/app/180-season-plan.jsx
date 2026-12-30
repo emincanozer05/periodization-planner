@@ -1,3 +1,38 @@
+/* MAÇLAR VE GÜNÜN MAÇA GÖRE YERİ — fikstür (setup.competitions) ile takvimdeki müsabaka seansları
+   tek listede, tarihe göre. Yük dalgası ve sezon tablosu okur. */
+const AS_DAY_RE=/^\d{4}-\d{2}-\d{2}$/;
+function asMatches(team){
+  const m=new Map();
+  (((team&&team.setup)||{}).competitions||[]).forEach(c=>{
+    if(c&&AS_DAY_RE.test(c.date||''))m.set(c.date,{date:c.date,name:String(c.name||'').trim()});});
+  Object.entries((team&&team.days)||{}).forEach(([k,d])=>{
+    if(!AS_DAY_RE.test(k))return;
+    ((d&&d.sessions)||[]).forEach(s=>{
+      if(sesKind(s)!=='match')return;
+      const line=sesKindLine(s);const cur=m.get(k);
+      m.set(k,{date:k,name:line||(cur&&cur.name)||String((s&&s.name)||'').trim()});
+    });
+  });
+  return[...m.values()].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+}
+/* Günün maça göre yeri: MD (maç günü), MD-n (maçtan n gün önce, en fazla 7), MD+n (maçtan
+   n gün sonra, en fazla 2). İkisi birden geçerliyse (iki maç arası) yakın olan yazılır,
+   eşitse sonraki maç: hazırlık, toparlanmadan önce gelir. */
+function asMdOf(matches,dk){
+  const next=matches.find(x=>x.date>=dk)||null;
+  let prev=null;for(const x of matches){if(x.date<dk)prev=x;else break;}
+  const toNext=next?diffD(dk,next.date):null;
+  const fromPrev=prev?diffD(prev.date,dk):null;
+  let md=null,mdN=null;
+  if(toNext===0){md='MD';mdN=0;}
+  else{
+    const pre=toNext!=null&&toNext<=7?toNext:null;
+    const post=fromPrev!=null&&fromPrev<=2?fromPrev:null;
+    if(pre!=null&&(post==null||pre<=post)){md='MD-'+pre;mdN=-pre;}
+    else if(post!=null){md='MD+'+post;mdN=post;}
+  }
+  return{md,mdN,next,toNext,prev,fromPrev};
+}
 /* =========================================================
    SEASON PLAN (with customizable periods)
    ========================================================= */
@@ -20,7 +55,7 @@ const WLT_FOCUS_OPTS=[
       'Develops the capacity to produce force at high velocity and in a short time. RFD, strength-speed and speed-strength sit under this heading.']},
     {id:'speed',c:'#38bdf8',l:['Sürat / İvmelenme','Speed / Acceleration'],d:['İlk hızlanma ve maksimal hız dahil olmak üzere sprint kapasitesini geliştirmeye odaklanır.',
       'Develops sprint capacity, including initial acceleration and maximal velocity.']},
-    {id:'mixed',c:'#94a3b8',l:['Karma','Mixed'],d:['Birden fazla kalite aynı hafta içinde birlikte çalışılır; tek bir baskın vurgu yoktur. Müsabaka haftaları ve geçiş blokları için uygundur.',
+    {id:'mixed',c:'#a6a6a6',l:['Karma','Mixed'],d:['Birden fazla kalite aynı hafta içinde birlikte çalışılır; tek bir baskın vurgu yoktur. Müsabaka haftaları ve geçiş blokları için uygundur.',
       'Several qualities are trained in the same week with no single dominant emphasis. Suits competition weeks and bridging blocks.']},
   ];
 const WLT_STEPS=[
@@ -36,7 +71,7 @@ const WLT_STEPS=[
   ]},
   {key:'emphasis',label:['Birincil Odak','Primary Focus'],opts:WLT_FOCUS_OPTS},
   {key:'emphasis2',label:['İkincil Odak','Secondary Focus'],opts:[...WLT_FOCUS_OPTS,
-    {id:'none',c:'#64748b',l:['Yok','None'],d:['Bu hafta ikincil bir odak yok; hafta tek bir kaliteye ayrılır.','No secondary focus this week; the week is given to one quality.']}]},
+    {id:'none',c:'#787878',l:['Yok','None'],d:['Bu hafta ikincil bir odak yok; hafta tek bir kaliteye ayrılır.','No secondary focus this week; the week is given to one quality.']}]},
   {key:'load',label:['Haftanın Yükü','Weekly Load'],opts:[
     {id:'low',c:'#38bdf8',f:.8,v:60,i:60,l:['Düşük','Low'],d:['Yükün normalin altında tutulduğu hafta: yeni bir bloğa giriş, yoğun maç takvimi ya da kontrollü yüklenme için. Hedef, normal haftanın %80\'i.',
       'A week held below the usual load: easing into a new block, a busy fixture list or controlled loading. Target: 80% of a normal week.']},
@@ -115,8 +150,15 @@ function wltRows(team,weeks){
       ses+=n;if((n||md.mdN===0)&&dayStatusOf(days[k])!=='cancelled'){due++;if(x&&x.v>0)got++;}
       return{k,au:Math.round(x?x.v:0),est:!!(x&&x.est),md};});
     const au=dl.reduce((n,d)=>n+d.au,0),est=dl.reduce((n,d)=>n+(d.est?d.au:0),0);
+    /* Haftanın maçları: fikstür + takvimdeki müsabaka seansları. Aynı güne iki maç yazılabilir,
+       o yüzden gün gün sayılır ve iki kaynaktan çok olanı alınır. */
     const games=comps.filter(c=>c&&c.date&&c.date>=w.week&&c.date<=end);
-    matches.forEach(x=>{if(x.date>=w.week&&x.date<=end&&!games.some(c=>c.date===x.date))games.push(x);});
+    for(let d=0;d<7;d++){
+      const k=fmt(addD(ws,d)),have=games.filter(c=>c.date===k).length;
+      const cal=((days[k]&&days[k].sessions)||[]).filter(s=>sesKind(s)==='match');
+      cal.slice(have).forEach(s=>games.push({date:k,name:sesKindLine(s)||String(s.name||'').trim()}));
+    }
+    games.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
     const def=wltDefaults(w,i===0||weeks[i-1].period!==w.period,(weeks[i+2]||{}).period!==w.period);
     const o=ov[w.week]||{};
     const has=(k,v)=>!!wltOpt(k,v);
@@ -314,8 +356,8 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
           <span className="sp-wv-lg"><i className="t"/>{L('Hedef','Target')}<i className="a"/>{L('Gerçekleşen','Actual')}<i className="g"/>{L('Maç','Game')}</span></div>
         <div className="sp-wv-c">{shown.map(r=>{const ld=wltOpt('load',r.steps.load);
           return(<button key={r.week} type="button" className={'sp-wv-b'+(r.current?' cur':'')+(r.flags.length?' warn':'')} onClick={()=>goWeek(r.week)}
-            title={`${L('H','W')}${r.idx+1} · ${fd(r.week).slice(0,5)} – ${fd(r.end).slice(0,5)} · ${L(ld.l[0],ld.l[1])}\n${L('Hedef','Target')} ${r.target?nfAU(r.target):'—'} · ${L('Gerçekleşen','Actual')} ${nfAU(r.au)} AU`}>
-            <span className="g">{r.games.slice(0,3).map((_,k)=><i key={k}/>)}</span>
+            title={`${L('H','W')}${r.idx+1} · ${fd(r.week).slice(0,5)} – ${fd(r.end).slice(0,5)} · ${L(ld.l[0],ld.l[1])}\n${L('Hedef','Target')} ${r.target?nfAU(r.target):'—'} · ${L('Gerçekleşen','Actual')} ${nfAU(r.au)} AU${r.games.length?`\n${L('Maç','Games')}: ${r.games.length}`:''}`}>
+            <span className="g">{r.games.map((_,k)=><i key={k}/>)}</span>
             <span className="p"><i className="t" style={{height:(r.target||0)/top*100+'%'}}/><i className="a" style={{height:r.au/top*100+'%'}}/></span>
             <b>{r.idx+1}</b><u style={{background:ld.c}}/></button>);})}</div>
         <div className="sp-wv-f">
@@ -341,7 +383,7 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
     </div>}
     {groups.map((g,gi)=>{const a=g.rows[0],z=g.rows[g.rows.length-1];
       const tSum=g.rows.reduce((n,r)=>n+(r.target||0),0),aSum=g.rows.reduce((n,r)=>n+r.au,0);
-      return(<section key={g.period+gi} className="sp-grp" style={{'--pc':PHASE_COL[g.period]||'#64748b'}}>
+      return(<section key={g.period+gi} className="sp-grp" style={{'--pc':PHASE_COL[g.period]||'#787878'}}>
         <div className="sp-grp-h">
           <i/><b>{pName(g.period)}</b>
           <span>{fd(a.week).slice(0,5)} – {fd(z.end).slice(0,5)} · {L(`${g.rows.length} hafta`,`${g.rows.length} week${g.rows.length>1?'s':''}`)}</span>
@@ -441,7 +483,7 @@ function WeeklyPlanTab({team,updateTeam,plan,periods,focusWeek}){
    bare type id or an object without `id`; a day's boxes get their ids the first time that
    day is written (rpIds). The id lets the record-based sync (468-store-map.jsx) keep two
    boxes added to the same day on two devices at once — a list without ids is written whole. */
-const RP_COLORS=['#ef4444','#f97316','#f59e0b','#facc15','#a3e635','#22c55e','#2dd4a7','#38bdf8','#3b82f6','#6366f1','#a78bfa','#ec4899','#94a3b8'];
+const RP_COLORS=['#ef4444','#f97316','#f59e0b','#facc15','#a3e635','#22c55e','#2dd4a7','#38bdf8','#3b82f6','#6366f1','#a78bfa','#ec4899','#a6a6a6'];
 const RP_DEFAULT_TYPES=[
   {id:'str',n:['Kuvvet','Strength'],c:'#ef4444'},
   {id:'pow',n:['Patlayıcı Güç','Power'],c:'#facc15'},
@@ -459,7 +501,7 @@ const rpIds=list=>(list||[]).map(e=>{const b=rpBox(e);return!b||b.id?b:{id:uid()
 /* A box as it shows: its own name / colour, else its type's. */
 const rpView=(e,typeBy)=>{const b=rpBox(e);if(!b)return null;const t=typeBy[b.t];
   if(!t&&!b.name)return null;
-  return{...b,name:b.name||(t&&t.name)||L('Antrenman','Training'),color:b.color||(t&&t.color)||'#94a3b8',type:t||null};};
+  return{...b,name:b.name||(t&&t.name)||L('Antrenman','Training'),color:b.color||(t&&t.color)||'#a6a6a6',type:t||null};};
 /* Türün niteliği: hazır türlerde kimliğinden, antrenörün eklediği türlerde adından okunur. */
 function rpKind(t){
   if(!t)return null;if(RP_DEFAULT_TYPES.some(x=>x.id===t.id))return t.id;
@@ -467,7 +509,7 @@ function rpKind(t){
   return /kuvvet|strength|hipertrofi/.test(n)?'str':/güç|power|pliyo|plyo/.test(n)?'pow':/sürat|hız|speed|sprint/.test(n)?'spd'
     :/kondisyon|condition|hiit|aerob/.test(n)?'cond':/basket|taktik|teknik/.test(n)?'bb':/toparlan|recover|mobil|yenilen/.test(n)?'rec':null;
 }
-/* Güne en uygun nitelikler, maça göre (S&C Asistanı'nın 685'teki kuralıyla aynı yön: ağır iş
+/* Güne en uygun nitelikler, maça göre (ağır iş
    MD−4 / MD−3'te, MD−1 kısa ve keskin, MD+1 toparlanma). */
 const RP_MD_GUIDE={
   '-4':[['str','cond'],['Ağır kuvvet ve yüksek yük için uygun gün.','A good day for heavy strength and high load.']],
@@ -521,7 +563,7 @@ function RpBoxEditor({x,y,box,type,locs,onDelLoc,onSave,onDelete,onClose}){
     return()=>{clearTimeout(t);document.removeEventListener('mousedown',down,true);document.removeEventListener('keydown',key,true);};
   },[]);
   const set=(k,v)=>setD(o=>({...o,[k]:v}));
-  const col=d.color||(type&&type.color)||'#94a3b8';
+  const col=d.color||(type&&type.color)||'#a6a6a6';
   const enter=e=>{if(e.key==='Enter'){e.preventDefault();save();}};
   return ReactDOM.createPortal(<div ref={ref} className="rpbx" role="dialog" aria-label={L('Antrenmanı düzenle','Edit training')} style={{...pos,'--tc':col}}
       onClick={e=>e.stopPropagation()} onContextMenu={e=>e.preventDefault()}>
@@ -563,7 +605,7 @@ function RpBoxEditor({x,y,box,type,locs,onDelLoc,onSave,onDelete,onClose}){
         {RP_COLORS.map(c=><button key={c} type="button" role="radio" aria-checked={col===c} aria-label={c}
           className={'rpbx-sw'+(col===c?' on':'')} style={{background:c}} onClick={()=>set('color',c)}/>)}
         <label className={'rpbx-sw rpbx-cust'+(RP_COLORS.includes(col)?'':' on')} title={L('Özel renk','Custom colour')}>
-          <input type="color" value={/^#[0-9a-f]{6}$/i.test(col)?col:'#94a3b8'} onChange={e=>set('color',e.target.value)}/></label>
+          <input type="color" value={/^#[0-9a-f]{6}$/i.test(col)?col:'#a6a6a6'} onChange={e=>set('color',e.target.value)}/></label>
       </div>
       {d.color&&type&&<button type="button" className="rpbx-reset" onClick={()=>set('color','')}>
         <i style={{background:type.color}}/>{L('Türün rengine dön','Back to the type\'s colour')}</button>}
@@ -682,7 +724,7 @@ function RoughCalendar({team,updateTeam,rows}){
           {RP_COLORS.map(c=><button key={c} type="button" role="radio" aria-checked={t.color===c} aria-label={c}
             className={t.color===c?'on':''} style={{background:c}} onClick={()=>updType(t.id,{color:c})}/>)}
           <label className={'rp-ed-cust'+(RP_COLORS.includes(t.color)?'':' on')} title={L('Özel renk','Custom colour')}>
-            <input type="color" value={/^#[0-9a-f]{6}$/i.test(t.color)?t.color:'#94a3b8'} onChange={e=>updType(t.id,{color:e.target.value})}/></label>
+            <input type="color" value={/^#[0-9a-f]{6}$/i.test(t.color)?t.color:'#a6a6a6'} onChange={e=>updType(t.id,{color:e.target.value})}/></label>
         </div>
         <button type="button" className="rp-ed-del" onClick={()=>delType(t)} aria-label={L(`${t.name} türünü sil`,`Delete ${t.name}`)}
           title={L('Türü sil','Delete type')}>
@@ -702,7 +744,7 @@ function RoughCalendar({team,updateTeam,rows}){
           const noRest=nBox>0&&wks.every(k=>gm.some(x=>x.date===k)||(dayMap[k]||[]).some(e=>{const b=rpBox(e);return b&&rpView(e,typeBy)&&rpKind(typeBy[b.t])!=='rec';}));
           const canCopy=nBox===0&&wks.some((_,i)=>cnt(fmt(addD(ws,i-7)))>0);
           return(<React.Fragment key={wk}>
-            <div className={'rp-wk'+(r&&r.current?' cur':'')} style={{'--pc':r?PHASE_COL[r.period]||'#64748b':'transparent'}}>
+            <div className={'rp-wk'+(r&&r.current?' cur':'')} style={{'--pc':r?PHASE_COL[r.period]||'#787878':'transparent'}}>
               {r?<>
                 <b>{L('H','W')}{r.idx+1}</b>
                 <span style={{'--oc':ph.c}}><i/>{L(ph.l[0],ph.l[1])}</span>
@@ -781,15 +823,15 @@ function MicrocycleChart({rows,months,initialMonth}){
   const labels=cw.map(w=>[`${L('H','W')}${w.idx+1}`,fd(w.week).slice(0,5)]);
   const title=items=>{const w=cw[items[0].dataIndex];return w?`${L('H','W')}${w.idx+1} · ${fd(w.week).slice(0,5)} – ${fd(w.end).slice(0,5)}`:'';};
   const after=items=>{const w=cw[items[0].dataIndex];return w?WLT_STEPS.map(st=>wltLbl(st.key,w.steps[st.key])).filter(Boolean).join(' · '):'';};
-  const legend={position:'top',align:'end',labels:{color:'#e5e7eb',font:{size:12,weight:'600',family:"'Archivo','Space Grotesk',sans-serif"},usePointStyle:true,pointStyle:'circle',boxWidth:8,padding:14}};
+  const legend={position:'top',align:'end',labels:{color:'#e8e8e8',font:{size:12,weight:'600',family:"'Archivo','Space Grotesk',sans-serif"},usePointStyle:true,pointStyle:'circle',boxWidth:8,padding:14}};
   const xs={...CHART_DARK.scales.x,ticks:{...CHART_DARK.scales.x.ticks,autoSkip:view!=='month',maxRotation:0,font:{size:10}}};
-  const pt=c=>({pointRadius:view==='month'?4:0,pointBackgroundColor:c,pointBorderColor:'#0f1115',pointHoverRadius:5,pointHoverBackgroundColor:c,pointHoverBorderColor:'#fff',pointHoverBorderWidth:2});
+  const pt=c=>({pointRadius:view==='month'?4:0,pointBackgroundColor:c,pointBorderColor:'#121212',pointHoverRadius:5,pointHoverBackgroundColor:c,pointHoverBorderColor:'#fff',pointHoverBorderWidth:2});
   const data=mode==='load'
     ?{labels,datasets:[
-      {label:L('Hedeflenen','Target'),data:cw.map(w=>w.target||0),backgroundColor:'rgba(148,163,184,.22)',borderColor:'rgba(148,163,184,.75)',borderWidth:1,borderRadius:3,categoryPercentage:.78,barPercentage:.92},
+      {label:L('Hedeflenen','Target'),data:cw.map(w=>w.target||0),backgroundColor:'rgba(166,166,166,.22)',borderColor:'rgba(166,166,166,.75)',borderWidth:1,borderRadius:3,categoryPercentage:.78,barPercentage:.92},
       {label:L('Gerçekleşen','Actual'),data:cw.map(w=>w.au),backgroundColor:cw.map(w=>w.ratio!=null&&w.ratio>SP_OVER?'#f59e0b':'#2dd4a7'),borderRadius:3,categoryPercentage:.78,barPercentage:.92}]}
     :{labels,datasets:[
-      {label:L('Hacim','Volume'),data:cw.map(w=>Number(w.volume)||0),borderColor:'#3b6ef5',backgroundColor:'rgba(59,110,245,.16)',tension:.4,fill:true,borderWidth:2,...pt('#3b6ef5')},
+      {label:L('Hacim','Volume'),data:cw.map(w=>Number(w.volume)||0),borderColor:thc('#d5af6f'),backgroundColor:thc('rgba(213,175,111,.16)'),tension:.4,fill:true,borderWidth:2,...pt(thc('#d5af6f'))},
       {label:L('Şiddet','Intensity'),data:cw.map(w=>Number(w.intensity)||0),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.14)',tension:.4,fill:true,borderWidth:2,...pt('#f59e0b')}]};
   const opts={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},hover:{mode:'index',intersect:false},
     scales:{x:xs,y:mode==='load'?{...CHART_DARK.scales.y,suggestedMax:1000,ticks:{...CHART_DARK.scales.y.ticks,precision:0,callback:v=>nfAU(v)}}:{...CHART_DARK.scales.y,suggestedMax:110}},
@@ -820,55 +862,11 @@ function MicrocycleChart({rows,months,initialMonth}){
   </div>);
 }
 
-/* ---- Periodization Model ---------------------------------------------------
-   The season's five phases across the top, the eleven models below. A phase is picked
-   first, then the model it runs; each phase card shows its dates and its model, so a
-   hybrid season reads at a glance. Resting the pointer on a model shows its explanation
-   in a small box, in the language the app is in. */
-function PeriodizationModelPanel({s,periods,set}){
-  const ranges=seasonPhaseRanges(s,periods);
-  const tk=fmt(new Date());
-  const todayPh=SEASON_PHASES.find(ph=>{const x=ranges[ph.id];return x&&tk>=x.start&&tk<=x.end;});
-  const[sel,setSel]=useState(todayPh?todayPh.id:'off');
-  const selPh=SEASON_PHASES.find(ph=>ph.id===sel)||SEASON_PHASES[0];
-  const cur=phaseModel(s,sel);
-  const pick=id=>set({phaseModels:{...(s.phaseModels||{}),[sel]:id}});
-  const applyAll=()=>set({model:cur,phaseModels:{}});
-  const same=SEASON_PHASES.every(ph=>phaseModel(s,ph.id)===cur);
-  const rng=x=>x?`${fd(x.start).slice(0,5)} – ${fd(x.end).slice(0,5)}`:L('bu sezonda yok','not in this season');
-  return(<div className="pm-panel">
-    <div className="pm-sh"><b>{L('Sezon Aşamaları','Season Phases')}</b>
-      <span>{L('Bir aşama seç, ardından o aşamanın modelini belirle.','Pick a phase, then choose the model it runs.')}</span></div>
-    <div className="pm-phases" role="tablist">
-      {SEASON_PHASES.map(ph=>{const m=modelOf(phaseModel(s,ph.id));const on=ph.id===sel;
-        return(<button key={ph.id} type="button" role="tab" aria-selected={on} className={'pm-ph'+(on?' on':'')+(ranges[ph.id]?'':' none')}
-          style={{'--oc':ph.c}} onClick={()=>setSel(ph.id)}>
-          <span className="pm-ph-n"><i/>{phaseLabel(ph)}{todayPh&&todayPh.id===ph.id?<em>{L('BUGÜN','TODAY')}</em>:null}</span>
-          <span className="pm-ph-d">{rng(ranges[ph.id])}</span>
-          <span className="pm-ph-m">{modelLabel(m)}</span>
-        </button>);})}
-    </div>
-    <div className="pm-sh"><b>{L('Periodizasyon Modelleri','Periodization Models')}</b>
-      <span style={{'--oc':selPh.c}}><i className="pm-dot"/>{L(`${selPh.tr||selPh.name} için`,`for ${selPh.name}`)}</span>
-      {!same&&<button type="button" className="btn sec sm" onClick={applyAll}
-        title={L('Seçili modeli bütün sezon aşamalarına uygula','Use the selected model in every season phase')}>
-        {L('Tüm aşamalara uygula','Apply to all phases')}</button>}</div>
-    <div className="pm-grid" role="radiogroup">
-      {MODELS.map(m=>{const on=m.id===cur;const used=SEASON_PHASES.filter(ph=>phaseModel(s,ph.id)===m.id);
-        return(<button key={m.id} type="button" role="radio" aria-checked={on} className={'pm-m'+(on?' on':'')}
-          style={{'--oc':selPh.c}} data-tip={L(m.d[0],m.d[1])} onClick={()=>pick(m.id)}>
-          <span className="pm-radio"/><span className="pm-m-n">{modelLabel(m)}</span>
-          {used.length>0&&<span className="pm-m-u">{used.map(ph=><i key={ph.id} style={{background:ph.c}} title={phaseLabel(ph)}/>)}</span>}
-        </button>);})}
-    </div>
-  </div>);
-}
-
 /* ---- Season Planning --------------------------------------------------------
    One panel for everything the season is planned with, one tab at a time: the weekly
    plan (where most of the work happens, so it opens first), a monthly rough calendar,
-   the planned microcycles chart, the period dates and the periodization model. The
-   last tab is remembered on this device. */
+   the planned microcycles chart and the period dates. The last tab is remembered on this
+   device. */
 const SP_TAB_KEY='coachos_season_tab';
 const SP_TABS=[
   {id:'weeks',l:['Haftalık Plan','Weekly Plan'],d:['Her haftanın odağını ve yükünü seç; hedef yükü yaz ve gerçekleşenle karşılaştır.',
@@ -879,10 +877,8 @@ const SP_TABS=[
     'The season\'s weekly target and actual load, or its volume–intensity profile.']},
   {id:'dates',l:['Faz Tarihleri','Period Dates'],d:['Makrosiklüsün dört fazının başlangıç ve bitiş tarihleri.',
     'Start and end dates of the macrocycle\'s four periods.']},
-  {id:'model',l:['Periyotlama Modeli','Periodization Model'],d:['Her sezon aşamasında hangi periyotlama modelinin uygulanacağı.',
-    'Which periodization model each season phase runs.']},
 ];
-function SeasonPlanning({team,updateTeam,weeks,periods,months,initialMonth,datesTab,modelTab}){
+function SeasonPlanning({team,updateTeam,weeks,periods,months,initialMonth,datesTab}){
   const[tab,setTabS]=useState(()=>{try{const t=localStorage.getItem(SP_TAB_KEY);if(SP_TABS.some(x=>x.id===t))return t;}catch(e){}return'weeks';});
   const setTab=t=>{setTabS(t);try{localStorage.setItem(SP_TAB_KEY,t);}catch(e){}};
   const[focusWeek,setFocusWeek]=useState(null);
@@ -900,7 +896,7 @@ function SeasonPlanning({team,updateTeam,weeks,periods,months,initialMonth,dates
         <h2>{L('Sezon Planlaması','Season Planning')}</h2>
         <p>{L(meta.d[0],meta.d[1])}</p>
       </div>
-      {cur&&<button type="button" className="sp-cur" style={{'--pc':PHASE_COL[cur.period]||'#64748b'}}
+      {cur&&<button type="button" className="sp-cur" style={{'--pc':PHASE_COL[cur.period]||'#787878'}}
         onClick={()=>{setTab('weeks');setFocusWeek({k:cur.week,n:Date.now()});}}
         title={L('Bu haftanın kartına git','Go to this week\'s card')}>
         <span className="sp-cur-k">{L('Bu hafta','This week')}</span>
@@ -919,7 +915,6 @@ function SeasonPlanning({team,updateTeam,weeks,periods,months,initialMonth,dates
       {tab==='month'&&<RoughCalendar team={team} updateTeam={updateTeam} rows={plan.rows}/>}
       {tab==='chart'&&<MicrocycleChart rows={plan.rows} months={months} initialMonth={initialMonth}/>}
       {tab==='dates'&&datesTab}
-      {tab==='model'&&modelTab}
     </div>
   </div>);
 }
@@ -1124,7 +1119,7 @@ function SeasonPlan({team,updateTeam,periods,weeks}){
       {seasons.length>1&&<button className="btn sm danger" onClick={removeSeason}>{L('Sil','Delete')}</button>}
     </PageHero>
     {/* Season Planning: the weekly plan, a monthly rough calendar, the planned
-        microcycles, the period dates and the periodization model, one tab at a time.
+        microcycles and the period dates, one tab at a time.
         The model and the period dates sit here because they write every week's default
         plan; the fixtures below are what the auto periods are cut around. */}
     <SeasonPlanning team={team} updateTeam={updateTeam} weeks={weeks} periods={periods}
@@ -1140,14 +1135,13 @@ function SeasonPlan({team,updateTeam,periods,weeks}){
         <div className="sp-table">
         <table><thead><tr><th>{L('Faz','Period')}</th><th>{L('Başlangıç (gg/aa/yyyy)','Start (dd/mm/yyyy)')}</th><th>{L('Bitiş (gg/aa/yyyy)','End (dd/mm/yyyy)')}</th><th>{L('Süre','Duration')}</th></tr></thead><tbody>
           {periods.map(p=><tr key={p.id}>
-            <td title={(()=>{const x=PHASE_INFO.find(i=>i.id===p.id);const y=x&&(REPORT_LANG==='tr'?x.tr:x.en);return y?`${y.w} ${y.d}`:'';})()}><strong style={{color:'var(--text)'}}><span style={{display:'inline-block',width:9,height:9,borderRadius:'50%',marginRight:8,verticalAlign:'middle',background:PHASE_COL[p.id]||'#64748b'}}/>{exLabel(p.name)}</strong></td>
+            <td title={(()=>{const x=PHASE_INFO.find(i=>i.id===p.id);const y=x&&(REPORT_LANG==='tr'?x.tr:x.en);return y?`${y.w} ${y.d}`:'';})()}><strong style={{color:'var(--text)'}}><span style={{display:'inline-block',width:9,height:9,borderRadius:'50%',marginRight:8,verticalAlign:'middle',background:PHASE_COL[p.id]||'#787878'}}/>{exLabel(p.name)}</strong></td>
             <td><DateDMY value={p.start} onChange={v=>updPeriod(p.id,'start',v)} style={{width:160}}/></td>
             <td><DateDMY value={p.end} onChange={v=>updPeriod(p.id,'end',v)} style={{width:160}}/></td>
             <td><strong>{diffD(p.start,p.end)+1}</strong> {L('gün','days')} <span className="sp-dim">· {L(`${Math.max(1,Math.round((diffD(p.start,p.end)+1)/7))} hafta`,`${Math.max(1,Math.round((diffD(p.start,p.end)+1)/7))} wk`)}</span></td>
           </tr>)}
         </tbody></table></div>
-      </div>}
-      modelTab={<PeriodizationModelPanel s={s} periods={periods} set={patch=>updateTeam(team.id,{setup:{...s,...patch}})}/>}/>
+      </div>}/>
     {/* The fixture list. Most of it writes itself — a session ticked Competition in the
         session editor lands here on its own — so the panel opens folded: it is a long
         list a coach checks rather than a form they fill in. What is typed here is what

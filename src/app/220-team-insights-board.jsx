@@ -415,7 +415,7 @@ function TeamInsights({days,athletes,refDate,setup}){
               <span><i style={{background:'#2dd4a7'}}/>{L('ort. ±%15','mean ±15%')}</span>
               <span><i style={{background:'#f59e0b'}}/>{L('üstünde','above')}</span>
               <span><i style={{background:'#f43f5e'}}/>{L('> %25 üstü','> 25% above')}</span>
-              <span><i style={{background:'#5cb8ff'}}/>{L('altında','below')}</span>
+              <span><i style={{background:'var(--accent)'}}/>{L('altında','below')}</span>
               <span className="mn"><i/>{L('takım ortalaması','squad mean')}</span>
               <span className="au">AU = sRPE × {L('dk','min')}</span>
             </div>

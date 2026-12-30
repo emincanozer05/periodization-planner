@@ -17,7 +17,7 @@
    Sistem sakatlık RİSKİ tahmin etmez (bkz. 590 "Injury & RTP": raporlanır, yorumlanmaz).
    Sakatlık öncesi yük de yalnızca yan yana gösterilir; nedensellik iddia edilmez. */
 const ISX_SEV=[
-  {id:'slight',max:1,tr:'Çok hafif (0-1 g)',en:'Slight (0-1 d)',c:'#94a3b8'},
+  {id:'slight',max:1,tr:'Çok hafif (0-1 g)',en:'Slight (0-1 d)',c:'#a6a6a6'},
   {id:'minimal',max:3,tr:'Minimal (2-3 g)',en:'Minimal (2-3 d)',c:'#38bdf8'},
   {id:'mild',max:7,tr:'Hafif (4-7 g)',en:'Mild (4-7 d)',c:'#22c55e'},
   {id:'moderate',max:28,tr:'Orta (8-28 g)',en:'Moderate (8-28 d)',c:'#f97316'},

@@ -24,7 +24,7 @@ function monoZoneOf(cls,ref){
   const t=cls&&cls.flat?L('Referans değişkenliği bulunmuyor','No variability in the reference')
     :cls&&cls.prelim?L('Ön referans','Preliminary reference')
     :ref&&ref.stage==='none'?L('Yetersiz geçmiş veri','Not enough history'):'—';
-  return{t,c:'var(--dim)',dot:'#5c626c',p:'#5c626c'};
+  return{t,c:'var(--dim)',dot:'#646464',p:'#646464'};
 }
 function monoStatusText(st){
   return st==='ongoing'?L('Hafta devam ediyor','Week in progress')
@@ -45,7 +45,7 @@ function monoShort(w){
 /* Kartın tek satırlık sonucu: değer varsa dinamik sınıfı, yoksa neden olmadığı. */
 function monoVerdict(ev,metric){
   const k=metric||'mono',v=k==='mono'?ev.monotony:k==='strain'?ev.strain:ev.isComplete?ev.total:null;
-  if(v==null)return{t:monoStatusText(ev.status)||'—',c:'var(--dim)',dot:'#5c626c',p:'#5c626c'};
+  if(v==null)return{t:monoStatusText(ev.status)||'—',c:'var(--dim)',dot:'#646464',p:'#646464'};
   return monoZoneOf(ev.cls[k],ev.ref[k]);
 }
 const monoRefTxt=r=>r.stage==='none'?L(`Referans ${r.n}/${MONO_CFG.refWeeks} hafta · yetersiz`,`Reference ${r.n}/${MONO_CFG.refWeeks} weeks · not enough`)
@@ -74,7 +74,7 @@ function monoScale(v,ref){
   const live=ref&&ref.mean!=null&&!ref.flat&&(ref.stage==='active'||ref.stage==='full');
   if(!live){
     const max=Math.max(2.5,Math.ceil((v||0)*1.15*2)/2);
-    return{live:false,min:0,max,bands:[{from:0,to:max,c:'#5c626c',k:'none'}],ticks:[0,max/2,max]};
+    return{live:false,min:0,max,bands:[{from:0,to:max,c:'#646464',k:'none'}],ticks:[0,max/2,max]};
   }
   const{mean,sd}=ref,p=[-2,-1,1,2].map(k=>mean+k*sd);
   const min=Math.max(0,Math.min(mean-3.2*sd,v!=null?v-.4*sd:Infinity)),max=Math.max(mean+3.2*sd,v!=null?v+.4*sd:0);
@@ -93,7 +93,7 @@ function MonoBar({value,refr}){
   return(<div className="acwr-bar mn-bar">
     <div className="ab-track">
       {sc.bands.map(b=><span key={b.k} className="ab-seg" style={{flexGrow:(b.to-b.from)/(sc.max-sc.min)*100,background:b.c,opacity:!sc.live?.45:on&&on.k===b.k?1:.5}}/>)}
-      {value!=null&&<span className="ab-marker" style={{left:`${pos}%`,borderColor:on?on.c:'#5c626c'}}/>}
+      {value!=null&&<span className="ab-marker" style={{left:`${pos}%`,borderColor:on?on.c:'#646464'}}/>}
     </div>
     <div className="ab-ticks">{sc.ticks.map((t,i)=>{const p=pc(t);const tx=p<=0?'0':p>=97?'-100%':'-50%';return<span key={i} style={{left:`${p}%`,transform:`translateX(${tx})`}}>{t===0?'0':monoF2(t)}</span>;})}</div>
     {sc.live&&<div className="mn-bar-lg">{sc.bands.map(b=><span key={b.k} style={{color:on&&on.k===b.k?b.c:undefined}}><i style={{background:b.c}}/>{L(b.tr,b.en)}</span>)}</div>}

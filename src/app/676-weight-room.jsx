@@ -62,7 +62,7 @@ function wrThumb(src){
         const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));
         const ctx=c.getContext('2d');
         // Saydam zeminli çizimler JPEG'de siyaha dönmesin: tabletteki görsel kutusu da açık zeminli.
-        ctx.fillStyle='#f4f5f6';ctx.fillRect(0,0,c.width,c.height);
+        ctx.fillStyle='#f5f5f5';ctx.fillRect(0,0,c.width,c.height);
         ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
         ctx.drawImage(img,0,0,c.width,c.height);
         const d=c.toDataURL('image/jpeg',0.74);
@@ -353,7 +353,7 @@ function WeightRoomButton({team,sync,setData}){
       w=window.open('','_blank');
       if(w&&w.document){
         w.document.title=L('Ağırlık Salonu','Weight Room');
-        w.document.body.style.cssText='margin:0;background:#12171c;color:#8a96a1;font:600 14px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;letter-spacing:.08em;text-transform:uppercase';
+        w.document.body.style.cssText='margin:0;background:#171717;color:#969696;font:600 14px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;letter-spacing:.08em;text-transform:uppercase';
         w.document.body.textContent=L('Hazırlanıyor…','Preparing…');
       }
     }catch(e){}

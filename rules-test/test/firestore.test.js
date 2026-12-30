@@ -55,6 +55,16 @@ test('users: yalnızca kendi klasörü', async () => {
   await assertFails(getDoc(doc(db(await anon()), 'users/alice/settings/x')));
 });
 
+// ── ortak egzersiz kütüphanesi ─────────────────────────────────────────────
+test('ortak kütüphane: her koç okur, yalnızca sahip yazar, anonim oturum okuyamaz', async () => {
+  const owner = db(await as('9mkzWtZzcJYDzuPPBQTUJMQvMxG2')), b = db(await as('bob'));
+  await assertSucceeds(setDoc(doc(owner, 'shared_library/head'), { rev: 'r1', n: 0 }));
+  await assertSucceeds(getDoc(doc(b, 'shared_library/head')));
+  await assertFails(setDoc(doc(b, 'shared_library/head'), { rev: 'r2', n: 0 }));
+  await assertFails(getDoc(doc(db(await as('athlete-anon', 'anonymous')), 'shared_library/head')));
+  await assertFails(getDoc(doc(db(await anon()), 'shared_library/head')));
+});
+
 // ── check-in linkleri ve gönderimleri ──────────────────────────────────────
 const LINK = { coachUid: 'alice', teamId: 't1' };
 const checkin = (over = {}) => Object.assign({

@@ -5,7 +5,12 @@
    hovering it (or tabbing onto it) opens a small card saying what that block covers, in
    the language the app is showing. The card is portalled to <body> with fixed
    coordinates, so the scrolling drawer it sits in can never clip it. */
-function BlockAddBar({onAdd,onPaste,athId,variant}){
+/* "Boş Kutu": türü, odağı ve adı yazılmamış seans; antrenör adını ve türünü pencerede verir. */
+const SP_BLANK={name:'Blank',tr:'Boş Kutu',
+  dTr:'Adı, türü ve içeriği boş bir seans. Hepsini kendin yazarsın.',dEn:'A session with no name, type or content. You write all of it.',
+  d:{name:'',blank:true,time:'17:00',duration:60,bl:[]}};
+const spAll=()=>[...SPRESETS,SP_BLANK];
+function BlockAddBar({onAdd,variant}){
   const[tip,setTip]=useState(null);
   const show=(p,e)=>{
     const r=zRect(e.currentTarget);
@@ -14,13 +19,10 @@ function BlockAddBar({onAdd,onPaste,athId,variant}){
   };
   const hide=()=>setTip(null);
   const lbl=L('Antrenman bloğu ekle','Add training block');
-  const btns=SPRESETS.map(p=><button key={p.name} type="button"
+  const btns=spAll().map(p=><button key={p.name} type="button" className={p===SP_BLANK?'blank':undefined}
     onClick={()=>{hide();onAdd(spData(p));}}
     onMouseEnter={e=>show(p,e)} onMouseLeave={hide} onFocus={e=>show(p,e)} onBlur={hide}
     aria-label={`${spLabel(p)} — ${spDesc(p)}`}>+ {spLabel(p)}</button>);
-  /* A programme written before, pasted as a new session — from any athlete's profile or calendar. */
-  const paste=onPaste&&<ProgramPickBtn athId={athId} cls="copy" label={L('Kayıtlı program','Saved programme')}
-    title={L('Önceden yazılmış bir programı bul ve yeni seans olarak yapıştır','Find a programme written before and paste it as a new session')} onPick={onPaste}/>;
   const card=tip&&ReactDOM.createPortal(<div className={'qa-tip'+(tip.below?'':' up')} role="tooltip"
     style={{left:tip.x,top:tip.y}}>
     <b>{spLabel(tip.p)}</b>
@@ -28,9 +30,44 @@ function BlockAddBar({onAdd,onPaste,athId,variant}){
   </div>,document.body);
   if(variant==='planner')return(<div className="pbar">
     <strong style={{fontSize:11,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.5px'}}>{lbl}</strong>
-    {btns}{paste}{card}
+    {btns}{card}
   </div>);
-  return(<div className="dw-quickadd"><span className="qa-lbl">{lbl}</span>{btns}{paste}{card}</div>);
+  return(<div className="dw-quickadd"><span className="qa-lbl">{lbl}</span>{btns}{card}</div>);
+}
+/* TAKVİMDEKİ "+" MENÜSÜ — basılan düğmenin hemen altında açılan küçük liste (arka planı
+   karartmaz). `anchor` düğmenin zRect'i; altta yer yoksa üste açılır. Dışarı tıklama, Escape,
+   kaydırma ve pencere boyutu kapatır; ok tuşlarıyla gezilir. */
+function SesAddMenu({anchor,title,onPick,onClose}){
+  const ref=useRef(null);
+  const[pos,setPos]=useState({left:anchor.left,top:anchor.bottom+6,up:false});
+  useLayoutEffect(()=>{
+    const el=ref.current;if(!el)return;
+    const w=el.offsetWidth,h=el.offsetHeight,m=8;   // ölçeksiz boy: açılış animasyonu ölçüyü bozmaz
+    const up=anchor.bottom+6+h>vpH()-m&&anchor.top-6-h>=m;
+    setPos({left:Math.max(m,Math.min(anchor.right-w,vpW()-w-m)),top:up?anchor.top-6-h:Math.max(m,Math.min(anchor.bottom+6,vpH()-h-m)),up});
+    const b=el.querySelector('button');if(b)b.focus({preventScroll:true});
+  },[anchor]);
+  useEffect(()=>{
+    const down=e=>{if(ref.current&&!ref.current.contains(e.target))onClose();};
+    const key=e=>{
+      if(e.key==='Escape'){e.stopPropagation();onClose();return;}
+      if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'||!ref.current)return;
+      e.preventDefault();const b=[...ref.current.querySelectorAll('button')],i=b.indexOf(document.activeElement);
+      b[(i+(e.key==='ArrowDown'?1:-1)+b.length)%b.length].focus();
+    };
+    const away=e=>{if(e.type==='scroll'&&ref.current&&ref.current.contains(e.target))return;onClose();};
+    document.addEventListener('mousedown',down,true);document.addEventListener('keydown',key,true);
+    window.addEventListener('scroll',away,true);window.addEventListener('resize',away);
+    return()=>{document.removeEventListener('mousedown',down,true);document.removeEventListener('keydown',key,true);
+      window.removeEventListener('scroll',away,true);window.removeEventListener('resize',away);};
+  },[onClose]);
+  return ReactDOM.createPortal(<div ref={ref} className={'sam'+(pos.up?' up':'')} role="menu" aria-label={L('Seans ekle','Add session')}
+      style={{left:pos.left,top:pos.top}} onClick={e=>e.stopPropagation()}>
+    {title&&<div className="sam-t">{title}</div>}
+    {spAll().map(p=><button key={p.name} type="button" role="menuitem" className={p===SP_BLANK?'blank':undefined} title={spDesc(p)}
+      style={{'--tc':p===SP_BLANK?undefined:(sesTypeColor(SESS(spData(p)))||MT_SES_DEF)}}
+      onClick={()=>{onClose();onPick(spData(p));}}><i aria-hidden="true"/><span>{spLabel(p)}</span></button>)}
+  </div>,document.body);
 }
 
 /* The kind's name, and the short line a week card shows for it in place of the goals —
@@ -51,7 +88,7 @@ const sesKindLine=s=>{
    HR monitor reports in. The colours are Polar Flow's zone colours (PW_ZONE_COL, 429) so
    the practice's zone reads the same here as on the Wellness and load screens. */
 const HR_ZONES=[
-  {v:'1',c:'#9ca3af',pct:'50–60',tr:'Çok hafif',en:'Very light'},
+  {v:'1',c:'#a6a6a6',pct:'50–60',tr:'Çok hafif',en:'Very light'},
   {v:'2',c:'#3b82f6',pct:'60–70',tr:'Hafif',en:'Light'},
   {v:'3',c:'#22c55e',pct:'70–80',tr:'Orta',en:'Moderate'},
   {v:'4',c:'#eab308',pct:'80–90',tr:'Zor',en:'Hard'},
@@ -542,9 +579,9 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
     const list=TEST_CATALOG.filter(c=>!c.retired||set.has(c.id));
     return(<div className="sk">
       <div className="sk-stats">
-        <SkStat k={L('Test Günü','Test Day')} ac="#94a3b8" ic={<SkIcCal/>}><div className="sk-st-v sk-st-txt">{dateKey?fdLong(dateKey):'—'}</div></SkStat>
+        <SkStat k={L('Test Günü','Test Day')} ac="#a6a6a6" ic={<SkIcCal/>}><div className="sk-st-v sk-st-txt">{dateKey?fdLong(dateKey):'—'}</div></SkStat>
         {timeTile}
-        {!fromTeam&&<SkStat k={L('Planlanan Yük','Planned Load')} ac="#94a3b8" ic={<SkIcGauge/>}><div className="sk-st-v sk-kx-cell sk-pau">{planAuIn}</div></SkStat>}
+        {!fromTeam&&<SkStat k={L('Planlanan Yük','Planned Load')} ac="#a6a6a6" ic={<SkIcGauge/>}><div className="sk-st-v sk-kx-cell sk-pau">{planAuIn}</div></SkStat>}
       </div>
       <SkSec title={L('Alınan Testler','Tests Taken')} sub={L(`${picked.length} test`,`${picked.length} tests`)}>
         <div className="sk-tests">

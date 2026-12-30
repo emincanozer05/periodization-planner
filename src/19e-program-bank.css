@@ -30,3 +30,17 @@
 .pbar button.copy:hover{border-color:var(--text2);color:var(--text);background:var(--panel)}
 .pbk-filters.one{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .pbk-for{font-weight:500;color:var(--muted)}
+
+/* Bir sporcunun kayıtlı programları: tarih solda, ad ve egzersizler ortada, düğmeler sağda. */
+.pbk-h{display:flex;align-items:baseline;gap:10px;flex:1;min-width:0;margin:0;font-size:18px}
+.pbk-h .pbk-for{font-size:13px}
+.pbk-filters.solo{grid-template-columns:1fr}
+.pbs{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:4px 12px 4px 4px;margin-bottom:6px;background:var(--srf);border-radius:var(--r-md)}
+:is(:root,:root[data-theme]) .pbs-sum{display:grid;grid-template-columns:150px minmax(0,1fr);gap:3px 16px;align-items:center;padding:10px;background:none;border:0;color:var(--text);font:inherit;text-align:left;cursor:pointer;border-radius:var(--r-ctl)}
+.pbs-sum .pbs-d{grid-row:1/3;font-size:12.5px;line-height:1.4;color:var(--text2);font-variant-numeric:tabular-nums}
+.pbs-sum b{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbs-sum .pbs-x{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbs-a{display:flex;gap:6px}
+.pbs .pbk-body{grid-column:1/-1;padding:4px 10px 12px;border-top:1px solid var(--srf-line)}
+@media(max-width:640px){.pbs{grid-template-columns:1fr;padding:4px}.pbs-a{padding:0 10px 10px}
+  :is(:root,:root[data-theme]) .pbs-sum{grid-template-columns:1fr}.pbs-sum .pbs-d{grid-row:auto}}

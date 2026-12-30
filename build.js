@@ -30,8 +30,8 @@ const PAGES = ['index.html', 'travel.html'];
 
 // dist/'e KOPYALANMAYANLAR: sunucu tarafı kod, araçlar, testler, belgeler.
 const SKIP_DIRS = new Set(['.git', '.github', '.claude', 'node_modules', 'functions', 'tools', 'api', 'dist', 'src']);
-const SKIP_FILES = new Set(['build.js', 'assemble.js', 'check-syntax.js', 'validator-test.js', 'sync-test.js', 'sw-test.js', 'headers-test.js', 'deps.js', 'shell-test.js']);
-const SKIP_EXT = new Set(['.md']);
+const SKIP_FILES = new Set(['build.js', 'assemble.js', 'check-syntax.js', 'validator-test.js', 'sync-test.js', 'sw-test.js', 'headers-test.js', 'deps.js', 'shell-test.js', 'theme-test.js', 'exercise-content-test.js']);
+const SKIP_EXT = new Set(['.md', '.zip']);
 
 /* KÜÇÜLTME — terser (node_modules/terser, depoda duruyor; @babel/standalone gibi kurulum gerekmez).
    Yalnızca yerel değişken adları kısaltılıyor: ÜST DÜZEY adlar (fonksiyonlar, sabitler) olduğu gibi

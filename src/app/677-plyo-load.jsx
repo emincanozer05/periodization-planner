@@ -29,7 +29,7 @@ const PLYO_DIMS=[
 ];
 const PLYO_RANGES=[['day','Günlük','Daily'],['week','Haftalık','Weekly'],['7','Son 7 gün','Last 7 days'],['14','Son 14 gün','Last 14 days'],
   ['28','Son 28 gün','Last 28 days'],['month','Aylık','Monthly'],['season','Sezonluk','Season'],['custom','Özel aralık','Custom range']];
-const PLYO_DONE='#3b82f6',PLYO_PLAN='#8b9099';
+const PLYO_DONE='#3b82f6',PLYO_PLAN='#929292';
 const plyoFmt=v=>v==null?'—':Math.round(v).toLocaleString('en-US').replace(/,/g,'.');
 const plyoPct=(v,t)=>{const p=t>0?v/t*100:0;const n=String(p>0&&p<10?Math.round(p*10)/10:Math.round(p));return L(`%${n.replace('.',',')}`,`${n}%`);};
 const plyoCount=v=>{if(v===''||v==null)return null;const n=Number(v);return isFinite(n)&&n>=0&&n<=5000?Math.round(n):null;};
@@ -255,7 +255,7 @@ function plyoChartOpts(o){
   if(horiz){x.grid=CHART_DARK.scales.y.grid;x.beginAtZero=true;x.ticks={...x.ticks,precision:0,maxTicksLimit:6};y.grid={display:false};y.ticks={autoSkip:false,font:PLYO_FONT};}
   return{responsive:true,maintainAspectRatio:false,...(still?{animation:false}:{animation:CHART_DARK.animation}),...(horiz?{indexAxis:'y'}:{}),
     interaction:{mode:'index',axis:horiz?'y':'x',intersect:false},scales:{x,y},
-    plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#cdd3dc',font:PLYO_FONT,usePointStyle:true,pointStyle:'rect',boxWidth:8,padding:14}},
+    plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#d4d4d4',font:PLYO_FONT,usePointStyle:true,pointStyle:'rect',boxWidth:8,padding:14}},
       tooltip:{callbacks:{label:i=>`${i.dataset.label}: ${i.raw==null?L('kayıt yok','no record'):plyoFmt(i.raw)}`}}}};
 }
 const plyoSeries=(done,plan,line)=>[[L('Gerçekleşen','Completed'),done,PLYO_DONE],[L('Hedeflenen','Target'),plan,PLYO_PLAN]].map(([label,data,c],i)=>

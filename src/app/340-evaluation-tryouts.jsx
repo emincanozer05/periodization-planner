@@ -1110,7 +1110,7 @@ function EvaluationView({team,updateTeam,data,setData}){
                     return c?<span key={id} className="bat-tag" title={c.name}>{c.short||c.name}</span>:null;})}
                 </div>
                 <div className="ev2-res-a">
-                  <button className="btn xs sec" style={isAdding?{background:'var(--accent)',color:'#0a0b0d',borderColor:'var(--accent)'}:{}}
+                  <button className="btn xs sec" style={isAdding?{background:'var(--accent)',color:'#0c0c0c',borderColor:'var(--accent)'}:{}}
                     onClick={e=>{e.stopPropagation();setAddBatId(isAdding?null:t.id);}}
                     title={Lx('Bu kayda yeni test ekle','Add more tests to this record')}>{Lx('Test Ekle','Add Tests')}</button>
                   {/* The row itself opens the record, so it has no separate "open" button. A bare ✕

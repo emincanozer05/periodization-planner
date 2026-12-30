@@ -181,19 +181,19 @@ function printTestCompare(test,ath,setup,customTests,athletes){
 @page{size:A4 portrait;margin:11mm}
 ${RPT_FONT}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact}
-:root{--accent:#1f7cc2;--good:#16a34a;--poor:#c2410c;--flat:#94a3b8;--border:#e5e7eb;--bg2:#f4f5f7;--text:#0a0b0d;--text2:#3b4252;--muted:#5c626c;--dim:#8b9099}
+:root{--accent:#8f6c2f;--good:#16a34a;--poor:#c2410c;--flat:#a6a6a6;--border:#e8e8e8;--bg2:#f6f6f6;--text:#0c0c0c;--text2:#464646;--muted:#646464;--dim:#929292}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10.5px;line-height:1.45;background:#fff}
 .mono{font-family:'Google Sans',Arial,sans-serif}
 
 /* Header — the same dark card the test report opens with, so the two sheets
    read as one pack when they are printed together. */
-.hdr{display:flex;gap:18px;align-items:center;padding:16px 20px;background:#0b1626;color:#fff;border-radius:8px;margin-bottom:12px}
-.hdr .photo{width:74px;height:94px;border-radius:8px;border:1px solid rgba(31,124,194,.4);object-fit:cover;flex-shrink:0;background:#1c2030}
-.hdr .photo-x{width:74px;height:94px;border-radius:8px;border:1px solid rgba(31,124,194,.4);background:#1c2030;color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;flex-shrink:0}
+.hdr{display:flex;gap:18px;align-items:center;padding:16px 20px;background:#1e1e1e;color:#fff;border-radius:5px;margin-bottom:12px}
+.hdr .photo{width:74px;height:94px;border-radius:5px;border:1px solid rgba(143,108,47,.4);object-fit:cover;flex-shrink:0;background:#262626}
+.hdr .photo-x{width:74px;height:94px;border-radius:5px;border:1px solid rgba(143,108,47,.4);background:#262626;color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;flex-shrink:0}
 .hdr .who{flex:1}
 .hdr h1{font-size:22px;font-weight:700;letter-spacing:-.01em;line-height:1.1;color:#fff}
 .hdr .meta{font-family:'Google Sans',Arial,sans-serif;font-size:10px;color:rgba(255,255,255,.7);margin-top:5px;letter-spacing:.02em}
-.hdr .date{display:inline-block;margin-top:9px;font-family:'Google Sans',Arial,sans-serif;font-size:9.5px;font-weight:600;color:#fff;background:var(--accent);padding:4px 10px;border-radius:8px;letter-spacing:.05em}
+.hdr .date{display:inline-block;margin-top:9px;font-family:'Google Sans',Arial,sans-serif;font-size:9.5px;font-weight:600;color:#fff;background:var(--accent);padding:4px 10px;border-radius:5px;letter-spacing:.05em}
 .hdr .rb{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .hdr .rb img{height:30px;width:auto;object-fit:contain}
 .hdr .ttl{font-family:'Google Sans',Arial,sans-serif;font-size:11px;font-weight:500;color:rgba(255,255,255,.6);letter-spacing:.09em;text-transform:uppercase;line-height:1.35}
@@ -201,7 +201,7 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10.5
 /* At a glance — the counts first, then the five widest gaps either way. A coach
    who reads nothing else on the sheet has read this. */
 .glance{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:11px}
-.tile{border:1px solid var(--border);border-radius:8px;padding:9px 11px;background:#fff}
+.tile{border:1px solid var(--border);border-radius:5px;padding:9px 11px;background:#fff}
 .tile .n{font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .tile .t{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
 .tile.g .n{color:var(--good)} .tile.p .n{color:var(--poor)}
@@ -209,7 +209,7 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10.5
    of them — a height is neither above nor below, so the denominator says so. */
 .tile .of{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px;break-inside:avoid;page-break-inside:avoid}
-.pcol{border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:#fff}
+.pcol{border:1px solid var(--border);border-radius:5px;padding:10px 12px;background:#fff}
 .pcol.g{border-color:transparent;background:color-mix(in srgb,var(--good) 9%,#fff)} .pcol.p{border-color:transparent;background:color-mix(in srgb,var(--poor) 8%,#fff)}
 .pcol h3{font-family:'Google Sans',Arial,sans-serif;font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:7px}
 .pk{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--border)}
@@ -223,13 +223,13 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10.5
    heading never prints at the foot of a sheet with its rows overleaf. */
 .grp{margin-bottom:12px;break-inside:avoid;page-break-inside:avoid}
 .grp-h{display:flex;justify-content:space-between;align-items:baseline;position:relative;padding:0 0 6px 13px;margin-bottom:4px;border-bottom:1px solid var(--border);font-family:'Google Sans',Arial,sans-serif;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;page-break-after:avoid;break-after:avoid-page}
-.grp-h::before{content:'';position:absolute;left:0;top:1px;width:3px;height:14px;background:var(--accent);border-radius:8px}
+.grp-h::before{content:'';position:absolute;left:0;top:1px;width:3px;height:14px;background:var(--accent);border-radius:5px}
 .grp-h .cnt{font-weight:400;font-size:8.5px;color:var(--muted);letter-spacing:.05em}
 table.mt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
 table.mt th{font-family:'Google Sans',Arial,sans-serif;font-size:8px;font-weight:500;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;padding:3px 6px 5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.mt th.l{text-align:left}
 table.mt td{padding:5px 6px;border-top:1px solid var(--border);vertical-align:middle}
-.mrow:nth-child(even) td{background:#fafbfc}
+.mrow:nth-child(even) td{background:#fbfbfb}
 td.lbl{font-size:10.5px;font-weight:600;text-align:left;line-height:1.2}
 td.lbl .u{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;font-weight:400;color:var(--muted);margin-left:4px}
 td.mine{font-family:'Google Sans',Arial,sans-serif;font-size:14px;font-weight:600;text-align:center;letter-spacing:-.01em}
@@ -251,25 +251,25 @@ td.barc{padding:5px 4px}
    which left the eye with nothing fixed to measure from. It sits above the band
    and the fill and below the athlete's marker, so a reading right on the average
    still shows both. */
-.bar{position:relative;height:15px;border-radius:8px;background:var(--bg2);overflow:hidden}
-.bar .rng{position:absolute;top:0;bottom:0;background:#dbe1e8;border-radius:8px;z-index:1}
-.bar .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:#0b1626;opacity:1;z-index:3}
-.bar .fill{position:absolute;top:3px;bottom:3px;border-radius:8px;opacity:.9;z-index:2}
+.bar{position:relative;height:15px;border-radius:5px;background:var(--bg2);overflow:hidden}
+.bar .rng{position:absolute;top:0;bottom:0;background:#e2e2e2;border-radius:5px;z-index:1}
+.bar .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:#1e1e1e;opacity:1;z-index:3}
+.bar .fill{position:absolute;top:3px;bottom:3px;border-radius:5px;opacity:.9;z-index:2}
 .bar .fill.good{background:var(--good)} .bar .fill.poor{background:var(--poor)}
 .bar .fill.flat,.bar .fill.same{background:var(--flat)}
-.bar .dot{position:absolute;top:1px;width:3px;height:13px;margin-left:-1.5px;border-radius:8px;background:#0b1626;z-index:4;box-shadow:0 0 0 1px #fff}
+.bar .dot{position:absolute;top:1px;width:3px;height:13px;margin-left:-1.5px;border-radius:5px;background:#1e1e1e;z-index:4;box-shadow:0 0 0 1px #fff}
 .bar .dot.good{background:#0f7a37} .bar .dot.poor{background:#8f3009}
 .bar .solo{position:absolute;left:0;right:0;top:0;line-height:15px;text-align:center;font-family:'Google Sans',Arial,sans-serif;font-size:8px;color:var(--dim);letter-spacing:.05em}
 /* A reading that runs past the end of the axis. The bar can only reach the edge,
    so the caret says the real gap is wider than it is drawn — the Gap column has
    the number. */
-.bar .over{position:absolute;top:0;line-height:15px;font-size:9px;color:#0a0b0d;z-index:4}
-.axis{display:flex;justify-content:space-between;font-family:'Google Sans',Arial,sans-serif;font-size:8px;color:var(--dim);letter-spacing:.05em;margin:0 0 10px;padding:5px 9px;border:1px dashed var(--border);border-radius:8px}
+.bar .over{position:absolute;top:0;line-height:15px;font-size:9px;color:#0c0c0c;z-index:4}
+.axis{display:flex;justify-content:space-between;font-family:'Google Sans',Arial,sans-serif;font-size:8px;color:var(--dim);letter-spacing:.05em;margin:0 0 10px;padding:5px 9px;border:1px dashed var(--border);border-radius:5px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;color:var(--muted);letter-spacing:.04em;margin-bottom:12px}
-.legend i{display:inline-block;width:9px;height:9px;border-radius:8px;margin-right:4px;vertical-align:-1px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:4px;vertical-align:-1px}
 .footer{text-align:center;font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;color:var(--dim);margin-top:14px;padding-top:9px;border-top:1px solid var(--border);letter-spacing:.05em;line-height:1.6}
-.print-bar{position:fixed;top:0;left:0;right:0;background:#0b1626;color:#fff;padding:12px;text-align:center;font-family:'Google Sans',Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:.04em;z-index:9999;box-shadow:0 2px 12px rgba(0,0,0,.25)}
-.print-bar button{background:var(--accent);color:#fff;border:none;padding:8px 18px;border-radius:8px;font-family:'Google Sans',Arial,sans-serif;font-weight:600;cursor:pointer;margin:0 4px;font-size:13px}
+.print-bar{position:fixed;top:0;left:0;right:0;background:#1e1e1e;color:#fff;padding:12px;text-align:center;font-family:'Google Sans',Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:.04em;z-index:9999;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.print-bar button{background:var(--accent);color:#fff;border:none;padding:8px 18px;border-radius:5px;font-family:'Google Sans',Arial,sans-serif;font-weight:600;cursor:pointer;margin:0 4px;font-size:13px}
 .print-bar button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
 @media print{.print-bar,.spacer{display:none}}
 ${TINFO_CSS}
@@ -325,7 +325,7 @@ ${TINFO_CSS}
   <span><i style="background:var(--good)"></i>${esc(L('ortalamadan iyi','better than average'))}</span>
   <span><i style="background:var(--poor)"></i>${esc(L('ortalamadan zayıf','weaker than average'))}</span>
   <span><i style="background:var(--flat)"></i>${esc(L('yönü olmayan ölçüm','no better side'))}</span>
-  <span><i style="background:#dbe1e8"></i>${esc(L('takım arkadaşlarının en düşük–en yüksek aralığı','team-mates\' low–high range'))}</span>
+  <span><i style="background:#e2e2e2"></i>${esc(L('takım arkadaşlarının en düşük–en yüksek aralığı','team-mates\' low–high range'))}</span>
   <span>▸ ${esc(L('eksenin dışında — gerçek fark, Fark sütununda','past the end of the axis — the real gap is in the Gap column'))}</span>
 </div>
 
@@ -346,7 +346,7 @@ ${infoTable?`<div class="grp tinfo-grp">
 
 </body></html>`;
 
-  w.document.write(html);
+  w.document.write(thDoc(html));
   w.document.close();rptEnter(w);
   /* Everything above the test-content block is one page's worth of sheet, so the
      block lands on page two. It only stays there if the measurements actually fit

@@ -195,6 +195,13 @@ service cloud.firestore {
     match /mcp_codes/{id}   { allow read, write: if false; }
     match /mcp_tokens/{id}  { allow read, write: if false; }
 
+    /* Ortak egzersiz kütüphanesi (474-shared-library): uygulama sahibinin egzersiz kartları. Giriş yapmış
+       her koç okur (sporcu formlarının anonim oturumu okuyamaz); yalnızca sahip yazar. */
+    match /shared_library/{doc} {
+      allow read:  if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow write: if request.auth != null && request.auth.uid == '9mkzWtZzcJYDzuPPBQTUJMQvMxG2';
+    }
+
     // Check-in linkleri: adresi (token) bilen okur, listeleyemez.
     match /checkin_links/{token} {
       allow get:    if true;

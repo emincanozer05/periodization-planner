@@ -206,9 +206,9 @@ const MK_R=46;   // a player on the floor, in court centimetres
 function inkOn(hex){
   const s=String(hex||'').replace('#','');
   const h=s.length===3?s.split('').map(c=>c+c).join(''):s;
-  if(!/^[0-9a-f]{6}$/i.test(h))return'#0b0f14';
+  if(!/^[0-9a-f]{6}$/i.test(h))return'#101010';
   const v=i=>{const c=parseInt(h.slice(i,i+2),16)/255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4);};
-  return(.2126*v(0)+.7152*v(2)+.0722*v(4))>.42?'#0b0f14':'#ffffff';
+  return(.2126*v(0)+.7152*v(2)+.0722*v(4))>.42?'#101010':'#ffffff';
 }
 /* One placed object → the elements that draw it. Players are the two shapes every
    basketball diagram uses — a numbered circle for the offence, an X for the defender —
@@ -222,16 +222,16 @@ function markEls(it){
   const txt=(s,size,col)=>el('text',{x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':size,
     'font-family':"'IBM Plex Mono',ui-monospace,monospace",'font-weight':'700',fill:col||inkOn(c)},null,s);
   switch(it.kind){
-    case'off':  return[el('circle',{cx:x,cy:y,r,fill:c,stroke:'#0b0f14','stroke-width':4}),txt(it.label||'',r*1.02)];
+    case'off':  return[el('circle',{cx:x,cy:y,r,fill:c,stroke:'#101010','stroke-width':4}),txt(it.label||'',r*1.02)];
     case'def':  return[el('line',{stroke:c,'stroke-width':13,'stroke-linecap':'round',x1:x-r*.8,y1:y-r*.8,x2:x+r*.8,y2:y+r*.8}),
                        el('line',{stroke:c,'stroke-width':13,'stroke-linecap':'round',x1:x+r*.8,y1:y-r*.8,x2:x-r*.8,y2:y+r*.8}),
                        el('text',{x:x+r*1.15,y:y-r*.5,'font-size':r*.95,'font-family':"'IBM Plex Mono',ui-monospace,monospace",'font-weight':'700',fill:c},null,it.label||'')];
     case'coach':return[el('circle',{cx:x,cy:y,r:r*.95,fill:'none',stroke:c,'stroke-width':11}),txt('C',r*1.05,c)];
-    case'ball': return[el('circle',{cx:x,cy:y,r:r*.5,fill:'#ff9f43',stroke:'#0b0f14','stroke-width':4}),
-                       el('line',{stroke:'#0b0f14','stroke-width':3.5,x1:x-r*.5,y1:y,x2:x+r*.5,y2:y}),
-                       el('path',{fill:'none',stroke:'#0b0f14','stroke-width':3.5,d:`M ${x} ${y-r*.5} Q ${x+r*.28} ${y} ${x} ${y+r*.5}`})];
-    case'cone': return[el('polygon',{fill:c,stroke:'#0b0f14','stroke-width':3,points:`${x},${y-r*.85} ${x+r*.72},${y+r*.55} ${x-r*.72},${y+r*.55}`})];
-    case'disc': return[el('ellipse',{cx:x,cy:y,rx:r*.8,ry:r*.34,fill:c,stroke:'#0b0f14','stroke-width':3})];
+    case'ball': return[el('circle',{cx:x,cy:y,r:r*.5,fill:'#ff9f43',stroke:'#101010','stroke-width':4}),
+                       el('line',{stroke:'#101010','stroke-width':3.5,x1:x-r*.5,y1:y,x2:x+r*.5,y2:y}),
+                       el('path',{fill:'none',stroke:'#101010','stroke-width':3.5,d:`M ${x} ${y-r*.5} Q ${x+r*.28} ${y} ${x} ${y+r*.5}`})];
+    case'cone': return[el('polygon',{fill:c,stroke:'#101010','stroke-width':3,points:`${x},${y-r*.85} ${x+r*.72},${y+r*.55} ${x-r*.72},${y+r*.55}`})];
+    case'disc': return[el('ellipse',{cx:x,cy:y,rx:r*.8,ry:r*.34,fill:c,stroke:'#101010','stroke-width':3})];
     case'chair':return[el('rect',{x:x-r*.62,y:y-r*.62,width:r*1.24,height:r*1.24,rx:r*.16,fill:'none',stroke:c,'stroke-width':10}),
                        el('line',{stroke:c,'stroke-width':10,'stroke-linecap':'round',x1:x-r*.62,y1:y-r*.62,x2:x+r*.62,y2:y-r*.62})];
     case'ladder':return[el('rect',{x:x-r*.45,y:y-r,width:r*.9,height:r*2,fill:'none',stroke:c,'stroke-width':7}),
@@ -277,8 +277,8 @@ const sceneIsEmpty=s=>!s||!Array.isArray(s.items)||s.items.length===0;
    a full-width figure on the printed sheet. */
 function CourtView({scene,className,style,print}){
   const sc=normScene(scene);
-  const ink=print?'#334155':'rgba(255,255,255,.42)';
-  const surface=print?'#ffffff':'#171a1f';
+  const ink=print?'#444444':'rgba(255,255,255,.42)';
+  const surface=print?'#ffffff':'#1b1b1b';
   return(<svg className={className} style={style} viewBox={courtViewBox(sc.half)} preserveAspectRatio="xMidYMid meet">
     {elsToReact(courtEls({half:sc.half,ink,surface,line:print?4:5}),'c')}
     {elsToReact(sceneEls(sc.items,sc.half),'s')}
@@ -288,7 +288,7 @@ function CourtView({scene,className,style,print}){
 function courtSVGString(scene){
   const sc=normScene(scene);
   return`<svg class="court-fig" viewBox="${courtViewBox(sc.half)}" preserveAspectRatio="xMidYMid meet">`
-    +elsToSVGString(courtEls({half:sc.half,ink:'#334155',surface:'#ffffff',line:4}))
+    +elsToSVGString(courtEls({half:sc.half,ink:'#444444',surface:'#ffffff',line:4}))
     +elsToSVGString(sceneEls(sc.items,sc.half))+`</svg>`;
 }
 
@@ -482,7 +482,7 @@ function CourtEditor({value,onChange,barSlot}){
       <svg className="ct-svg" viewBox={courtViewBox(sc.half)} preserveAspectRatio="xMidYMid meet"
         style={{cursor,touchAction:'none'}}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
-        {elsToReact(courtEls({half:sc.half,ink:'rgba(255,255,255,.42)',surface:'#171a1f',line:5}),'c')}
+        {elsToReact(courtEls({half:sc.half,ink:'rgba(255,255,255,.42)',surface:'#1b1b1b',line:5}),'c')}
         {/* Everything the coach drew, plus the line currently under the pointer, inside the
             group whose matrix the pointer maths is read off. */}
         <g ref={gRef} transform={sc.half?HALF_TF:undefined}>

@@ -106,6 +106,8 @@ function checkinRev(team){
   const logo=(team.setup&&team.setup.logo)||'';
   const parts=[(team.setup&&team.setup.teamName)||'',
                logo?('logo:'+logo.length+':'+logo.slice(-24)):''];
+  const th=window.ATL_THEME&&window.ATL_THEME.get();   // Tema Seç: renk değişince form da yeni renkle yayımlansın
+  if(th)parts.push('theme:'+th.a+th.g+th.s);
   (team.athletes||[]).forEach(a=>parts.push(a.id+':'+(a.name||'').trim()));
   const s=parts.join('|');
   let h=5381;
@@ -162,6 +164,7 @@ async function publishCheckinLink(uid,team,token){
     teamName:(team.setup&&team.setup.teamName)||'',
     teamLogo:logo,
     athletes:(team.athletes||[]).map(a=>({id:a.id,name:(a.name||'').trim()})).filter(a=>a.name),
+    theme:(window.ATL_THEME&&window.ATL_THEME.get())||null,
     rev:checkinRev(team),updatedAt:new Date().toISOString(),
   });
 }
@@ -241,7 +244,7 @@ function rosterThumb(src){
         // Kare kırpma: yüz genelde üst-ortada; kartta da object-position 50% 30%.
         const side=Math.min(w,h),sx=(w-side)/2,sy=Math.max(0,(h-side)*0.3);
         const c=document.createElement('canvas');c.width=c.height=ROSTER_PHOTO_PX;
-        const ctx=c.getContext('2d');ctx.fillStyle='#22282f';ctx.fillRect(0,0,ROSTER_PHOTO_PX,ROSTER_PHOTO_PX);
+        const ctx=c.getContext('2d');ctx.fillStyle='#282828';ctx.fillRect(0,0,ROSTER_PHOTO_PX,ROSTER_PHOTO_PX);
         ctx.drawImage(img,sx,sy,side,side,0,0,ROSTER_PHOTO_PX,ROSTER_PHOTO_PX);
         const d=c.toDataURL('image/jpeg',0.8);
         res(d.indexOf('data:image/jpeg')===0&&d.length<60000?d:'');
@@ -1003,7 +1006,7 @@ function CheckinPanel({data,setData,team,sync}){
         </div>
       </div>
       <div className="ck-links">
-        {LINK_BTN.map(b=><div key={b.kind} className={`ck-link ${b.tone}`}>
+        {LINK_BTN.map(b=><div key={b.kind} className={`ck-link ${b.tone}`} data-photo={b.kind}>
           <div className="ck-link-top">
             <span className="ck-ico"><CkIcon n={b.icon} s={24}/></span>
             <div className="ck-link-tx">

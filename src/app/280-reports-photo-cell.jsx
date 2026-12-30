@@ -29,7 +29,7 @@ function ReportsBody({days,weeks,selected,setSelected,ownerName,onExportPDF}){
         <ChartC type="line" chartData={{labels:dailySRPE.map(d=>fd(d.date).slice(0,5)),datasets:[
           {label:'sRPE (0-10)',data:dailySRPE.map(d=>+d.sRPE.toFixed(1)),borderColor:'#22d3ee',backgroundColor:'rgba(34,211,238,.15)',tension:.25,fill:true,borderWidth:2,yAxisID:'y'},
           {label:L('Günlük AU','Daily AU'),data:dailySRPE.map(d=>d.au),borderColor:'#f97316',tension:.25,borderWidth:2,yAxisID:'y1'}]}}
-          options={{responsive:true,maintainAspectRatio:false,...CHART_DARK,scales:{x:CHART_DARK.scales.x,y:{...CHART_DARK.scales.y,position:'left',max:10,title:{display:true,text:'sRPE',color:'#94a3b8'}},y1:{position:'right',ticks:{color:'#94a3b8'},grid:{drawOnChartArea:false},beginAtZero:true,title:{display:true,text:'AU',color:'#94a3b8'}}},plugins:{legend:{position:'bottom',labels:CHART_DARK.plugins.legend.labels}}}}/>
+          options={{responsive:true,maintainAspectRatio:false,...CHART_DARK,scales:{x:CHART_DARK.scales.x,y:{...CHART_DARK.scales.y,position:'left',max:10,title:{display:true,text:'sRPE',color:'#a6a6a6'}},y1:{position:'right',ticks:{color:'#a6a6a6'},grid:{drawOnChartArea:false},beginAtZero:true,title:{display:true,text:'AU',color:'#a6a6a6'}}},plugins:{legend:{position:'bottom',labels:CHART_DARK.plugins.legend.labels}}}}/>
       </div></div>
       <div className="panel"><h2>{L('Haftalık Monotoni · Planlanan','Weekly Monotony · Planned')}</h2><div className="chart-box sm">
         <ChartC type="bar" chartData={{labels:mWeeks.map(w=>fd(w.wkStart).slice(0,5)),datasets:[{label:L('Monotoni','Monotony'),data:mWeeks.map(w=>w.monotony),
@@ -42,7 +42,7 @@ function ReportsBody({days,weeks,selected,setSelected,ownerName,onExportPDF}){
       <div className="panel"><h2>{L('Antrenman Amacı Dağılımı','Training Purpose Distribution')}</h2><div className="chart-box sm">
         {pMix.length>0?<ChartC type="doughnut" chartData={{labels:pMix.map(p=>exLabel(p.label)),datasets:[{data:pMix.map(p=>+p.pct.toFixed(1)),
           backgroundColor:['#06b6d4','#8b5cf6','#f97316','#ec4899','#10b981','#f59e0b','#ef4444','#22d3ee','#a855f7','#84cc16','#f43f5e']}]}}
-          options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#334155'}}}}}/>
+          options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#444444'}}}}}/>
         :<div className="empty-st">{L('Bu ay için veri yok','No data for this month')}</div>}
       </div></div>
       <div className="panel"><h2>{L('Haftalık Detay','Weekly Detail')}</h2>
@@ -71,7 +71,7 @@ function ReportsBody({days,weeks,selected,setSelected,ownerName,onExportPDF}){
 const RPT_TYPE_LBL={strength:['Kuvvet & Güç','Strength & Power'],practice:['Takım antrenmanı','Team practice'],speed:['Hız & Çeviklik','Speed & Agility'],
   recovery:['Toparlanma','Recovery'],match:['Maç','Match'],endurance:['Kondisyon','Conditioning']};
 const RPT_TYPE_COL={strength:'#16a34a',practice:'#f97316',speed:'#9333ea',recovery:'#0d9488',match:'#dc2626',endurance:'#0891b2'};
-const RPT_PAL=['#1f7cc2','#16a34a','#9333ea','#f97316','#0891b2','#db2777','#ca8a04','#dc2626','#4f46e5','#65a30d','#0d9488','#78716c'];
+const RPT_PAL=['#8f6c2f','#16a34a','#9333ea','#f97316','#0891b2','#db2777','#ca8a04','#dc2626','#4f46e5','#65a30d','#0d9488','#78716c'];
 function buildLoadReport({team,kind,from,to,label,dayLoad,teamFirst}){
   const tk=fmt(today);
   const ref=to<=tk?to:(from<=tk?tk:to);
@@ -265,7 +265,7 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
         <div className="lac-vsub">{L('her sporcunun akut ÷ kronik oranı, sonra ortalama','each athlete\'s acute ÷ chronic, averaged')}</div>
         <AcwrBar value={lmLoad.acwr}/>
         <div className="lm-mini">
-          <div className="m"><div className="mc"><div className="k">{L('Akut · 7g','Acute · 7d')}</div><div className="v" style={{color:'#3b6ef5'}}>{Math.round(lmLoad.acute).toLocaleString('en-US').replace(/,/g,'.')}</div></div></div>
+          <div className="m"><div className="mc"><div className="k">{L('Akut · 7g','Acute · 7d')}</div><div className="v" style={{color:'var(--accent)'}}>{Math.round(lmLoad.acute).toLocaleString('en-US').replace(/,/g,'.')}</div></div></div>
           <div className="m"><div className="mc"><div className="k">{L('Kronik · 28g','Chronic · 28d')}</div><div className="v">{Math.round(lmLoad.chronic).toLocaleString('en-US').replace(/,/g,'.')}</div></div></div>
           <div className="m" title={`${monoSrcTxt(mWk.src)} · ${lmMonoZone.t} · ${L('Referans','Reference')} ${monoRange(mWk.ref.mono)}`}><div className="mc"><div className="k">{L('Monotoni','Monotony')} · {monoSrcTxt(mWk.src)}</div><div className="v" style={{color:lmMonoZone.c}}>{monoF2(mWk.monotony)}</div></div></div>
           <div className="m" title={`${monoSrcTxt(mWk.src)} · ${monoVerdict(mWk,'strain').t}`}><div className="mc"><div className="k">{L('Zorlanma','Strain')} · {monoSrcTxt(mWk.src)}</div><div className="v">{monoF0(mWk.strain)}</div></div></div>
@@ -278,8 +278,8 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
         <div className="chart-box" style={{flex:1,minHeight:240}}>
           {/* One week fits weekday names; longer windows would crowd, so those stay dd/mm. */}
           <ChartC type="bar" chartData={{labels:lmTrend.map(d=>lmWin===7?DN[(parseD(d.k).getDay()+6)%7]:fd(d.k).slice(0,5)),datasets:[
-            {type:'bar',label:L('Günlük','Daily'),data:lmTrend.map((d,i)=>lmZOn[i]?null:d.daily),stack:'load',yAxisID:'y',backgroundColor:vGrad('rgba(99,140,255,.95)','rgba(59,110,245,.12)'),hoverBackgroundColor:vGrad('rgba(130,165,255,1)','rgba(59,110,245,.3)'),borderRadius:4,borderSkipped:false,order:3,categoryPercentage:.82,barPercentage:.9},
-            {type:'line',label:L('Akut 7g','Acute 7d'),data:lmTrend.map(d=>d.acute),borderColor:'#f59e0b',backgroundColor:vGrad('rgba(245,158,11,.28)','rgba(245,158,11,0)'),tension:.4,borderWidth:2.5,pointRadius:0,pointHoverRadius:5,pointBackgroundColor:'#f59e0b',fill:true,order:1,stack:'acute'},
+            {type:'bar',label:L('Günlük','Daily'),data:lmTrend.map((d,i)=>lmZOn[i]?null:d.daily),stack:'load',yAxisID:'y',backgroundColor:vGrad(thc('rgba(213,175,111,.95)'),thc('rgba(213,175,111,.12)')),hoverBackgroundColor:vGrad(thc('rgba(236,217,180,1)'),thc('rgba(213,175,111,.3)')),borderRadius:4,borderSkipped:false,order:3,categoryPercentage:.82,barPercentage:.9},
+            {type:'line',label:L('Akut 7g','Acute 7d'),data:lmTrend.map(d=>d.acute),borderColor:'#f59e0b',backgroundColor:vGrad(thc('rgba(245,158,11,.28)'),thc('rgba(245,158,11,0)')),tension:.4,borderWidth:2.5,pointRadius:0,pointHoverRadius:5,pointBackgroundColor:'#f59e0b',fill:true,order:1,stack:'acute'},
             {type:'line',label:L('Kronik 28g','Chronic 28d'),data:lmTrend.map(d=>d.chronic),borderColor:'#a78bfa',backgroundColor:'#a78bfa',borderDash:[6,5],tension:.4,borderWidth:2,pointRadius:0,pointHoverRadius:4,fill:false,order:2,stack:'chronic'},
             ...lmZs
           ]}}
@@ -288,7 +288,7 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
               // Bölgeler günün yük çubuğunun dilimleri: yük ve bölgeler aynı `load` yığınında, tek
               // çubuk. Eksen yığınlı; akut ve kronik çizgiler kendi yığınlarında, toplanmazlar.
               scales:{x:{...CHART_DARK.scales.x,stacked:true,ticks:{...CHART_DARK.scales.x.ticks,maxTicksLimit:9,autoSkip:true,maxRotation:0}},y:{...CHART_DARK.scales.y,stacked:true}},
-              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#cdd3dc',font:{size:11,family:"'Archivo','IBM Plex Mono',monospace"},usePointStyle:true,pointStyle:'rect',boxWidth:8,padding:14,sort:(a,b)=>a.datasetIndex-b.datasetIndex}},
+              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#d4d4d4',font:{size:11,family:"'Archivo','IBM Plex Mono',monospace"},usePointStyle:true,pointStyle:'rect',boxWidth:8,padding:14,sort:(a,b)=>a.datasetIndex-b.datasetIndex}},
                 tooltip:{mode:'index',intersect:false,filter:i=>i.raw!=null,callbacks:{
                   title:items=>{const d=lmTrend[items[0].dataIndex];if(!d)return'';const dt=parseD(d.k);return `${MN[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;},
                   // Bölgeye bölünen günde "Günlük" dilimlerin toplamı olarak başta yazılır.
@@ -442,11 +442,11 @@ function MonotonyPanel({team,refWeek,updateTeam}){
         <div className="chart-box" style={{height:210}}>
           <ChartC type="bar" chartData={{labels:DN,datasets:[
             {label:L('Günlük yük','Daily load'),data:sh.days.map(d=>d.v==null?null:Math.round(d.v)),backgroundColor:z.dot+'bf',borderRadius:4,borderSkipped:false,maxBarThickness:40,order:3,
-              datalabels:{display:ctx=>ctx.dataset.data[ctx.dataIndex]>0,anchor:'end',align:'end',offset:1,color:'#cdd3dc',font:{size:10},formatter:v=>v>0?monoF0(v):''}},
-            ...(sh.mean!=null?[{type:'line',label:L('Ortalama','Mean'),data:sh.days.map(()=>sh.mean),borderColor:'rgba(205,211,220,.8)',borderWidth:1.5,pointRadius:0,fill:false,order:1,datalabels:{display:false}}]:[])]}}
+              datalabels:{display:ctx=>ctx.dataset.data[ctx.dataIndex]>0,anchor:'end',align:'end',offset:1,color:'#d4d4d4',font:{size:10},formatter:v=>v>0?monoF0(v):''}},
+            ...(sh.mean!=null?[{type:'line',label:L('Ortalama','Mean'),data:sh.days.map(()=>sh.mean),borderColor:'rgba(212,212,212,.8)',borderWidth:1.5,pointRadius:0,fill:false,order:1,datalabels:{display:false}}]:[])]}}
             options={{responsive:true,maintainAspectRatio:false,layout:{padding:{top:16}},...CHART_DARK,
               scales:{x:{...CHART_DARK.scales.x,grid:{display:false}},y:{...CHART_DARK.scales.y,beginAtZero:true,grid:{color:'rgba(255,255,255,.05)'}}},
-              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#94a3b8',font:{size:10},usePointStyle:true,pointStyle:'line',boxWidth:16,filter:i=>i.datasetIndex===1}},
+              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#a6a6a6',font:{size:10},usePointStyle:true,pointStyle:'line',boxWidth:16,filter:i=>i.datasetIndex===1}},
                 tooltip:{filter:i=>i.datasetIndex===0,callbacks:{title:it=>it[0]?`${DN[it[0].dataIndex]} · ${fd(sh.days[it[0].dataIndex].dk)}`:'',
                   label:i=>`${L('Yük','Load')}: ${monoF0(sh.days[i.dataIndex].v)} AU`+(src==='act'?` · ${sh.days[i.dataIndex].n} ${L('sporcu','athletes')}`:'')}}}}}/>
         </div>
@@ -468,14 +468,14 @@ function MonotonyPanel({team,refWeek,updateTeam}){
                 borderColor:weeks.map((w,i)=>i===selIx?'#ffffff':'transparent'),borderWidth:weeks.map((w,i)=>i===selIx?1.5:0),
                 borderRadius:4,borderSkipped:false,maxBarThickness:34,
                 datalabels:{display:ctx=>NW<=12&&ctx.dataset.data[ctx.dataIndex]!=null,anchor:'end',align:'end',offset:2,
-                  color:ctx=>ctx.dataIndex===selIx?'#f3f4f6':'#8a8f98',
+                  color:ctx=>ctx.dataIndex===selIx?'#f4f4f4':'#919191',
                   font:ctx=>({weight:ctx.dataIndex===selIx?'bold':'normal',size:10.5}),formatter:v=>v==null?'':monoF2(v)}},
               {type:'line',label:L('Üst sınır (ort. + SS)','Upper limit (mean + SD)'),data:weeks.map(w=>w.ref.mono.hi),order:1,stepped:'middle',spanGaps:false,
                 borderColor:'rgba(45,212,167,.55)',borderWidth:1.2,pointRadius:0,pointHitRadius:0,fill:'+1',backgroundColor:'rgba(45,212,167,.12)',datalabels:{display:false}},
               {type:'line',label:L('Alt sınır (ort. − SS)','Lower limit (mean − SD)'),data:weeks.map(w=>w.ref.mono.lo==null?null:Math.max(0,w.ref.mono.lo)),order:1,stepped:'middle',spanGaps:false,
                 borderColor:'rgba(45,212,167,.55)',borderWidth:1.2,pointRadius:0,pointHitRadius:0,fill:false,datalabels:{display:false}},
               {type:'line',label:L('Referans ortalaması','Reference mean'),data:weeks.map(w=>w.ref.mono.mean),order:2,stepped:'middle',spanGaps:false,
-                borderColor:'rgba(205,211,220,.6)',borderWidth:1.5,borderDash:[2,3],pointRadius:0,pointHitRadius:0,fill:false,datalabels:{display:false}}]}}
+                borderColor:'rgba(212,212,212,.6)',borderWidth:1.5,borderDash:[2,3],pointRadius:0,pointHitRadius:0,fill:false,datalabels:{display:false}}]}}
             options={{responsive:true,maintainAspectRatio:false,layout:{padding:{top:22}},...CHART_DARK,
               onClick:(_,els,ch)=>{const e=els&&els[0];const w=e&&wRef.current[e.index];if(w)pick(w.ws);},
               onHover:(evt,els)=>{const t=evt&&evt.native&&evt.native.target;if(t)t.style.cursor=els&&els.length?'pointer':'default';},
@@ -483,7 +483,7 @@ function MonotonyPanel({team,refWeek,updateTeam}){
               scales:{x:{...CHART_DARK.scales.x,grid:{display:false},ticks:{...(CHART_DARK.scales.x.ticks||{}),autoSkip:true,maxTicksLimit:14,maxRotation:0}},
                 y:{...CHART_DARK.scales.y,beginAtZero:true,suggestedMax:Math.max(1,...weeks.map(w=>Math.max(w.monotony||0,w.ref.mono.hi||0)*1.15)),
                   grid:{color:'rgba(255,255,255,.05)'},ticks:{...(CHART_DARK.scales.y.ticks||{}),maxTicksLimit:6,callback:v=>monoFmt(v,1)}}},
-              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#94a3b8',font:{size:10},usePointStyle:true,pointStyle:'line',boxWidth:18,filter:i=>i.datasetIndex>0}},
+              plugins:{legend:{display:true,position:'top',align:'end',labels:{color:'#a6a6a6',font:{size:10},usePointStyle:true,pointStyle:'line',boxWidth:18,filter:i=>i.datasetIndex>0}},
                 tooltip:{filter:i=>i.datasetIndex===0,callbacks:{title:it=>{const w=it[0]&&wRef.current[it[0].dataIndex];return w?rng(w.ws):'';},
                   label:i=>`${L('Monotoni','Monotony')}: ${monoF2(i.raw)}`,
                   afterBody:it=>{const w=it[0]&&wRef.current[it[0].dataIndex];if(!w)return'';
@@ -564,7 +564,7 @@ function PhotoCell({photo,onChange,label,size=68}){
   const ref=useRef(null);
   return(<div style={{textAlign:'center',display:'inline-block'}}>
     <div onClick={()=>ref.current?.click()}
-      style={{width:size,height:size,borderRadius:5,background:'var(--elevated)',border:hasMedia(photo)?'1px solid var(--accent)':'1px dashed var(--border)',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',overflow:'hidden',transition:'border-color .15s'}}>
+      style={{width:size,height:size,borderRadius:3,background:'var(--elevated)',border:hasMedia(photo)?'1px solid var(--accent)':'1px dashed var(--border)',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',overflow:'hidden',transition:'border-color .15s'}}>
       {hasMedia(photo)?<img src={mediaSrc(photo)} alt={label} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{color:'var(--dim)',fontSize:22}}>📷</span>}
     </div>
     <div style={{fontSize:10,color:'var(--muted)',marginTop:4,fontWeight:500}}>{label}</div>

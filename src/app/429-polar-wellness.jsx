@@ -51,8 +51,8 @@ function pwChartOpts({zero,unit,dec}){
     interaction:{mode:'index',intersect:false},
     plugins:{legend:{display:false},
       tooltip:{displayColors:false,callbacks:{label:c=>pwNum(c.raw)?`${c.dataset.label}: ${f(c.raw)}`:null}}},
-    scales:{x:{grid:{display:false},border:{display:false},ticks:{color:'#94a3b8',maxTicksLimit:5,maxRotation:0,font:{size:10}}},
-      y:{beginAtZero:!!zero,grace:'10%',grid:{color:'rgba(255,255,255,.05)'},border:{display:false},ticks:{color:'#94a3b8',maxTicksLimit:4,font:{size:10},padding:6}}}};
+    scales:{x:{grid:{display:false},border:{display:false},ticks:{color:'#a6a6a6',maxTicksLimit:5,maxRotation:0,font:{size:10}}},
+      y:{beginAtZero:!!zero,grace:'10%',grid:{color:'rgba(255,255,255,.05)'},border:{display:false},ticks:{color:'#a6a6a6',maxTicksLimit:4,font:{size:10},padding:6}}}};
 }
 
 /* Her gece soluk bir nokta, üstünde 7 günlük ortalamanın tek, net çizgisi. */
@@ -271,7 +271,7 @@ function pwTeamNightHr(athletes){
 /* ── Antrenmanın kalp atım bölgeleri (Polar HR Zone 1-5) ─────────────────────
    Polar her antrenmanda beş bölgenin alt/üst sınırını ve bölgede geçen süreyi
    gönderiyor. Renkler Polar Flow'un bölge renkleri: gri, mavi, yeşil, sarı, kırmızı. */
-const PW_ZONE_COL=['#9ca3af','#3b82f6','#22c55e','#eab308','#ef4444'];
+const PW_ZONE_COL=['#a6a6a6','#3b82f6','#22c55e','#eab308','#ef4444'];
 const PW_ZONE_PCT=['50–60%','60–70%','70–80%','80–90%','90–100%'];
 /* Bir antrenmanın bölge süreleri: [Z1…Z5] saniye; bölge verisi yoksa null. Polar
    indeksi 1'den başlıyor; 0'dan başlayan bir yanıt da doğru bölgeye düşer. */
@@ -352,10 +352,10 @@ function WvHrZoneWeek({wk,days,dayKey,onDay}){
         label:c=>pwNum(c.raw)?`${c.dataset.label}: ${c.raw} ${L('dk','min')}`:null,
         footer:it=>{const p=it&&it[0]&&per[it[0].dataIndex];if(!p)return'';
           return L(`Toplam ${Math.round(p.reduce((a,b)=>a+b,0)/60)} dk`,`Total ${Math.round(p.reduce((a,b)=>a+b,0)/60)} min`);}}}},
-    scales:{x:{stacked:true,grid:{display:false},border:{display:false},ticks:{color:'#94a3b8',maxRotation:0,font:{size:10}}},
+    scales:{x:{stacked:true,grid:{display:false},border:{display:false},ticks:{color:'#a6a6a6',maxRotation:0,font:{size:10}}},
       y:{stacked:true,beginAtZero:true,grace:'8%',grid:{color:'rgba(255,255,255,.05)'},border:{display:false},
-        ticks:{color:'#94a3b8',maxTicksLimit:4,font:{size:10},padding:6},
-        title:{display:true,text:L('dk','min'),color:'#94a3b8',font:{size:10}}}}};
+        ticks:{color:'#a6a6a6',maxTicksLimit:4,font:{size:10},padding:6},
+        title:{display:true,text:L('dk','min'),color:'#a6a6a6',font:{size:10}}}}};
   return(<div className="pwz-wk">
     <div className="pwz-wk-cv"><ChartC type="bar" chartData={{labels,datasets:sets}} options={opts}/></div>
   </div>);
@@ -695,7 +695,7 @@ const PW_RECHARGE=[
   {n:1,tr:'Çok zayıf',en:'Very poor',c:'#b91c1c'},
   {n:2,tr:'Zayıf',en:'Poor',c:'#ef4444'},
   {n:3,tr:'Yetersiz',en:'Compromised',c:'#f59e0b'},
-  {n:4,tr:'Normal',en:'OK',c:'#9ca3af'},
+  {n:4,tr:'Normal',en:'OK',c:'#a6a6a6'},
   {n:5,tr:'İyi',en:'Good',c:'#4ade80'},
   {n:6,tr:'Çok iyi',en:'Very good',c:'#15803d'},
 ];

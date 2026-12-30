@@ -110,7 +110,7 @@ function ExerciseModal({ex,onChange,onDelete,onClose,customMuscles,onRememberMus
   // Removing the picture removes it everywhere it lives on the entry (see exPicture).
   const clearExImage=()=>onChange({image:'',planImage:'',thumb:''});
   const metaLbl={fontSize:10,fontFamily:"'IBM Plex Mono',ui-monospace,monospace",color:'var(--dim)',textTransform:'uppercase',letterSpacing:'.08em',marginBottom:4,display:'block'};
-  const metaBox=(label,value,extra)=>value?(<div style={{background:'var(--elevated)',border:'1px solid var(--border)',borderRadius:5,padding:'10px 13px'}}>
+  const metaBox=(label,value,extra)=>value?(<div style={{background:'var(--elevated)',border:'1px solid var(--border)',borderRadius:3,padding:'10px 13px'}}>
     <span style={metaLbl}>{label}</span>
     <div style={{fontSize:13,fontWeight:600,color:'var(--text)',display:'flex',alignItems:'center',gap:6}}>{value}{extra}</div>
   </div>):null;

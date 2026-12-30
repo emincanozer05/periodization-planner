@@ -7,7 +7,7 @@
    tarih ve önce/sonra kaydırmalı karşılaştırma. "Çıktı Al" aynı veriden A4 çıktıyı açar
    (printDevReport). Veri: devReportData (295).
    ========================================================= */
-const DEV_GROUP_COL={anthro:'#a78bfa',circ:'#2dd4bf',fms:'#fbbf24',mob:'#38bdf8',pow:'#fb923c',spd:'#60a5fa',str:'#c084fc',end:'#f472b6',cust:'#94a3b8'};
+const DEV_GROUP_COL={anthro:'#a78bfa',circ:'#2dd4bf',fms:'#fbbf24',mob:'#38bdf8',pow:'#fb923c',spd:'#60a5fa',str:'#c084fc',end:'#f472b6',cust:'#a6a6a6'};
 
 function DevDelta({r}){
   if(r.d==null)return<span className="dr-pill neu">{L('tek ölçüm','one reading')}</span>;

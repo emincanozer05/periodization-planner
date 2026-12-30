@@ -20,7 +20,7 @@ function printAthleteInfo(ath,setup,exercises,teamDays,teamId){
   /* The window opens at once (inside the click, or the pop-up blocker stops it) and says it is
      getting ready while the Polar Loop section (429, pwSheetSection) is fetched; the sheet is
      written when that answers (25 s at most), without the section if the athlete never linked Polar. */
-  try{w.document.open();w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>${L('Hazırlanıyor…','Preparing…')}</title><body style="font:14px system-ui,sans-serif;color:#3a4350;padding:32px">${L('Profil çıktısı hazırlanıyor (Polar Loop verisi alınıyor)…','Preparing the profile printout (fetching Polar Loop data)…')}</body>`);w.document.close();}catch(e){}
+  try{w.document.open();w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>${L('Hazırlanıyor…','Preparing…')}</title><body style="font:14px system-ui,sans-serif;color:#454545;padding:32px">${L('Profil çıktısı hazırlanıyor (Polar Loop verisi alınıyor)…','Preparing the profile printout (fetching Polar Loop data)…')}</body>`);w.document.close();}catch(e){}
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const txt=s=>{const t=String(s||'').trim();return t?`<div class="txt">${esc(t)}</div>`:`<div class="txt none">—</div>`;};
   const{age,h,w:wt,ws,bf}=athProfileBasics(ath);
@@ -202,7 +202,7 @@ function printAthleteInfo(ath,setup,exercises,teamDays,teamId){
     const ok=x=>x.srcTest?(!tById.has(x.srcTest)||testTook(tById.get(x.srcTest),'anthro')):true;
     [...(ath.tests||[]).filter(t=>t&&testTook(t,'anthro')),...(ath.measurements||[]).filter(m=>m&&ok(m))].forEach(x=>{const v=x&&x[k];if(!x||!x.date||v===''||v==null||isNaN(Number(v)))return;byDate[x.date]=Number(v);});
     return Object.keys(byDate).sort().map(d=>({date:d,v:byDate[d]}));};
-  const ANTHRO=[{k:'height',tr:'Boy',en:'Height',u:'cm',c:'#0a6cdc'},{k:'weight',tr:'Kilo',en:'Weight',u:'kg',c:'#16a34a'},
+  const ANTHRO=[{k:'height',tr:'Boy',en:'Height',u:'cm',c:'#8f6c2f'},{k:'weight',tr:'Kilo',en:'Weight',u:'kg',c:'#16a34a'},
     {k:'wingspan',tr:'Kulaç',en:'Wingspan',u:'cm',c:'#7c3aed'},{k:'bodyFat',tr:'Yağ Oranı',en:'Body Fat',u:'%',c:'#f97316'}];
   const anSer=ANTHRO.map(m=>({...m,pts:anthroSeries(m.k)}));
   const anDates=[...new Set(anSer.flatMap(m=>m.pts.map(p=>p.date)))].sort();
@@ -277,7 +277,7 @@ if(!left)ready();else imgs.forEach(function(i){if(!i.complete){i.addEventListene
 setTimeout(ready,20000);})();
 <\/script>
 </body></html>`;
-  w.document.open();w.document.write(html);w.document.close();rptEnter(w);
+  w.document.open();w.document.write(thDoc(html));w.document.close();rptEnter(w);
   };
   pwSheetSection(ath,teamId,setup,6).then(writeSheet,()=>writeSheet(''));
 }

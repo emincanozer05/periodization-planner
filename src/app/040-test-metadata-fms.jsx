@@ -358,7 +358,7 @@ const FMS_SHEET_CSS=`
 .fmsx-foot .lg img{display:block;width:100%;height:100%;object-fit:cover}
 .fmsx-foot .tx{flex:1;background:#444;color:#e9e9e9;padding:3.2mm 4.4mm;font-size:6.6pt;line-height:1.38}
 .fmsx-foot .tx p+p{margin-top:2.2mm}
-.fmsx-gen{margin-top:3mm;text-align:center;font-size:7pt;letter-spacing:.05em;color:#8b9099}
+.fmsx-gen{margin-top:3mm;text-align:center;font-size:7pt;letter-spacing:.05em;color:#929292}
 `;
 function fmsSheetHtml(test,ath,opts){
   const o=opts||{};
@@ -478,8 +478,8 @@ ${RPT_FONT}
 @page{size:A4 portrait;margin:10mm}
 *{margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{background:#fff;font-family:'Google Sans',Arial,sans-serif}
-.print-bar{position:fixed;top:0;left:0;right:0;background:#0b1626;color:#fff;padding:12px;text-align:center;font-size:13px;z-index:9999}
-.print-bar button{background:#ec1c24;color:#fff;border:none;padding:8px 18px;border-radius:8px;font-weight:600;cursor:pointer;margin:0 4px;font-size:13px}
+.print-bar{position:fixed;top:0;left:0;right:0;background:#1e1e1e;color:#fff;padding:12px;text-align:center;font-size:13px;z-index:9999}
+.print-bar button{background:#ec1c24;color:#fff;border:none;padding:8px 18px;border-radius:5px;font-weight:600;cursor:pointer;margin:0 4px;font-size:13px}
 .scr-sp{height:56px}
 .pg{max-width:190mm;margin:0 auto;padding:0 0 10mm}
 @media print{.print-bar,.scr-sp{display:none}.pg{max-width:none;padding:0}}
@@ -490,7 +490,7 @@ ${FMS_INFO_CSS}
 <div class="scr-sp"></div>
 <div class="pg">${fmsSheetHtml(test,ath,opts)}${fmsInfoHtml(fmsMovesIn(test&&test.battery))}</div>
 </body></html>`;
-  w.document.write(html);w.document.close();rptEnter(w);
+  w.document.write(thDoc(html));w.document.close();rptEnter(w);
   printWhenImagesReady(w,{safety:8000});
 }
 
@@ -866,8 +866,8 @@ function testInfoTable(ids){
 /* The CSS the block needs. Both sheets already set --border / --text2, so the
    table lands in the sheet it is printed on rather than beside it. */
 const TINFO_CSS=`
-.tinfo{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:8px;page-break-inside:auto;break-inside:auto}
-.tinfo th{background:#0b1626;color:#fff;font-family:'Google Sans',Arial,sans-serif;font-weight:500;font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;text-align:left;padding:7px 9px;border:none;white-space:normal}
+.tinfo{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:1px solid var(--border);border-radius:5px;overflow:hidden;margin-top:8px;page-break-inside:auto;break-inside:auto}
+.tinfo th{background:#1e1e1e;color:#fff;font-family:'Google Sans',Arial,sans-serif;font-weight:500;font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;text-align:left;padding:7px 9px;border:none;white-space:normal}
 .tinfo td{font-family:'Google Sans',Arial,sans-serif;font-size:9.5px;line-height:1.45;color:var(--text2);text-align:left;padding:8px 9px;border:none;border-top:1px solid var(--border);background:#fff;vertical-align:top;font-weight:400}
 .tinfo tr{page-break-inside:avoid;break-inside:avoid}
 .tinfo td.tin{font-weight:700;color:var(--text)}

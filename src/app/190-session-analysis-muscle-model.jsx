@@ -312,9 +312,9 @@ function TrainContent({session,onPatch,readOnly}){
    interactive model used in the session box. Driven by the coach's manual
    muscle selections (session.selMuscles → MM_MUSCLES labels). */
 const MM_LABEL_TO_SLUG=Object.fromEntries(Object.entries(MM_MUSCLES).map(([slug,label])=>[label,slug]));
-// Load colour ramp: the brand blue (--accent #0094ff, hue 205) — a deep, desaturated
-// navy at low usage growing into the app's vivid accent at peak usage.
-function loadColor(t){const x=Math.max(0,Math.min(1,t));const s=Math.round(45+55*x);const l=Math.round(36+30*x);return `hsl(205 ${s}% ${l}%)`;}
+// Load colour ramp: the app's accent (Ayarlar → Tema Seç) — close to the figure's own grey at
+// low usage, the full accent at peak usage.
+function loadColor(t){const x=Math.max(0,Math.min(1,t));return `color-mix(in srgb,var(--accent) ${Math.round(28+72*x)}%,#3a3a3a)`;}
 function MLPart({part,fill}){
   const c=MM_MUSCLES[part.s]?fill(part.s):null;
   const st=c?{fill:c}:undefined;

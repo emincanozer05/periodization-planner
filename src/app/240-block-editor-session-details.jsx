@@ -513,7 +513,7 @@ const SES_TYPE_COLORS={match:'#ff3624',tp:'#ff941a',court:'#b55dfe',recovery:'#2
    (SES_TYPE_COLORS) aralarında. */
 const CARD_COLORS=['#ff3624','#e11d48','#ff4fb4','#ff941a','#ffb38a','#ffd60a','#d4ff1a',
   '#9dff5c','#10b981','#14b8a6','#24e2ff','#0ea5e9','#3b82f6','#6366f1',
-  '#8b2cff','#b55dfe','#6b4f3a','#a3a3a3','#2b2d31','#ffffff'];
+  '#8b2cff','#b55dfe','#6b4f3a','#a3a3a3','#2e2e2e','#ffffff'];
 const sesTypeKey=s=>{
   if(!s)return'';
   const k=sesKind(s);
@@ -613,14 +613,14 @@ function SesInfoStrips({session,u,isTemplate,readOnly}){
             onChange={arr=>u({focus:arr,purpose:[...arr,...sesSubFocus(session)].join(', ')})}
             onSubChange={arr=>u({sub:arr,purpose:[...sesFocus(session),...arr].join(', ')})}/></div>}
       </SkStat>
-      <SkStat k={L('Hedef Bölge','Target Region')} ac="#64748b" ic={<SkIcBody/>}>
+      <SkStat k={L('Hedef Bölge','Target Region')} ac="#787878" ic={<SkIcBody/>}>
         {readOnly?roTxt(region?exLabel(region):'')
           :<select className="sf-in sk-st-sel" value={region} onChange={e=>u({region:e.target.value})}>
             <option value="">{L('Bölge seç…','Select region…')}</option>
             {SESSION_REGIONS.map(r=><option key={r} value={r}>{exLabel(r)}</option>)}
           </select>}
       </SkStat>
-      <SkStat k={L('Antrenman Metodu','Training Method')} ac="#64748b" ic={<TIc k="grid" size={14}/>}>
+      <SkStat k={L('Antrenman Metodu','Training Method')} ac="#787878" ic={<TIc k="grid" size={14}/>}>
         {readOnly?roTxt(methods.join(', '))
           :<div className="sk-st-fld iv-mrow"><MethodSelect value={methods} onChange={arr=>u({methods:arr})} placeholder={L('Antrenman metodu seç…','Select training method…')}/></div>}
       </SkStat>

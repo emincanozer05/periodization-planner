@@ -6,7 +6,7 @@
    sönük, başlık düz (eğik değil), kısa kod çerçevesiz. Düz yüzey, gradyan yok. */
 
 /* ---- seçim kutusu: onay işareti yok, dolu kare ---- */
-:is(:root,:root[data-theme]) :is(.ev2-tile-chk,.ev2-card-chk,.tpc-chk){width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border2);background:transparent;font-size:0;color:transparent;box-shadow:none}
+:is(:root,:root[data-theme]) :is(.ev2-tile-chk,.ev2-card-chk,.tpc-chk){width:16px;height:16px;border-radius:3px;border:1.5px solid var(--border2);background:transparent;font-size:0;color:transparent;box-shadow:none}
 :is(:root,:root[data-theme]) :is(.ev2-tile.on .ev2-tile-chk,.ev2-card.on .ev2-card-chk,.ev2-lrow.on .ev2-card-chk,.tpc.on .tpc-chk){background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--elevated)}
 :is(:root,:root[data-theme]) .ev2-card.on .ev2-card-chk,:is(:root,:root[data-theme]) .ev2-lrow.on .ev2-card-chk{box-shadow:inset 0 0 0 3px var(--panel)}
 
@@ -48,13 +48,13 @@
 :is(:root,:root[data-theme]) .ev2-res-dd{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700}
 :is(:root,:root[data-theme]) .ev2-res-dm{font-size:9.5px;margin-top:4px}
 :is(:root,:root[data-theme]) .ev2-res-mid{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-width:130px;padding:12px 16px}
-:is(:root,:root[data-theme]) .ev2-res-mid .test-period-pill{background:transparent;border:1px solid var(--border2);color:var(--text2);border-radius:4px;padding:2px 7px;font-size:9.5px}
+:is(:root,:root[data-theme]) .ev2-res-mid .test-period-pill{background:transparent;border:1px solid var(--border2);color:var(--text2);border-radius:3px;padding:2px 7px;font-size:9.5px}
 :is(:root,:root[data-theme]) .ev2-res-sub{margin-top:6px}
 :is(:root,:root[data-theme]) .ev2-res-tags{align-content:center;align-items:center;gap:4px 5px;padding:12px 8px}
-:is(:root,:root[data-theme]) .ev2-res-tags .bat-tag{background:transparent;border:1px solid var(--border);border-radius:4px;color:var(--muted);font-size:9.5px;padding:1px 6px}
+:is(:root,:root[data-theme]) .ev2-res-tags .bat-tag{background:transparent;border:1px solid var(--border);border-radius:3px;color:var(--muted);font-size:9.5px;padding:1px 6px}
 :is(:root,:root[data-theme]) .ev2-res-row.open .bat-tag{color:var(--text2);border-color:var(--border2)}
 :is(:root,:root[data-theme]) .ev2-res-a{gap:6px;padding:12px 14px}
-:is(:root,:root[data-theme]) .ev2-res-a .btn{border-radius:4px}
+:is(:root,:root[data-theme]) .ev2-res-a .btn{border-radius:3px}
 :is(:root,:root[data-theme]) .ev2-res-row .ev2-res-a .btn.btn.danger{background:transparent;border:1px solid transparent;color:var(--red,#ef4444);opacity:1;box-shadow:none}
 :is(:root,:root[data-theme]) .ev2-res-row .ev2-res-a .btn.btn.danger:hover{background:transparent;border-color:var(--red,#ef4444);color:var(--red,#ef4444)}
 :is(:root,:root[data-theme]) .ev2-res-bat{padding:0 14px 14px}
@@ -64,7 +64,7 @@
 
 /* ---- oturum başlığı ---- */
 :is(:root,:root[data-theme]) .tsess-h{align-items:center;padding-bottom:16px}
-:is(:root,:root[data-theme]) .tsess-av,:is(:root,:root[data-theme]) .tsess-avph{width:52px;height:64px;border-radius:4px;border:1px solid var(--border2)}
+:is(:root,:root[data-theme]) .tsess-av,:is(:root,:root[data-theme]) .tsess-avph{width:52px;height:64px;border-radius:3px;border:1px solid var(--border2)}
 :is(:root,:root[data-theme]) .tsess-avph{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;color:var(--text2)}
 :is(:root,:root[data-theme]) .tsess-nm{font-size:20px;text-transform:uppercase;letter-spacing:.01em}
 :is(:root,:root[data-theme]) .tsess-meta{font-size:11px;margin-top:4px;letter-spacing:.03em}
@@ -78,7 +78,7 @@
 :is(:root,:root[data-theme]) .tcard-tag{padding:0;border:none;border-radius:0;background:none;font-size:9.5px;font-weight:600;letter-spacing:.1em;color:var(--dim)}
 :is(:root,:root[data-theme]) .tcard-col,:is(:root,:root[data-theme]) .tcard-body-wide{padding-top:8px}
 :is(:root,:root[data-theme]) .mk-flbl,:is(:root,:root[data-theme]) .tc-obs-l{letter-spacing:.08em;color:var(--dim)}
-:is(:root,:root[data-theme]) .mk-input{border-radius:4px}
+:is(:root,:root[data-theme]) .mk-input{border-radius:3px}
 
 /* asimetri: nokta yok, düz çerçeveli değer */
 .mk-asym-pill::before{display:none}
@@ -90,12 +90,12 @@
 .mk-up-add{font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.2;text-align:center;padding:0 6px}
 .mk-up-box:hover .mk-up-add{color:var(--text)}
 .mk-up-alt{display:flex;gap:3px}
-:is(:root,:root[data-theme]) :is(.mk-up-drive,.mk-up-paste){position:static;width:auto;height:auto;padding:2px 5px;border-radius:4px;border:1px solid var(--border2);background:var(--panel);
+:is(:root,:root[data-theme]) :is(.mk-up-drive,.mk-up-paste){position:static;width:auto;height:auto;padding:2px 5px;border-radius:3px;border:1px solid var(--border2);background:var(--panel);
   color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:8.5px;font-weight:600;letter-spacing:.02em;backdrop-filter:none;box-shadow:none}
 :is(:root,:root[data-theme]) :is(.mk-up-drive,.mk-up-paste):hover{border-color:var(--accent);color:var(--text);background:var(--panel)}
-:is(:root,:root[data-theme]) .mk-up-rm{width:auto;height:auto;top:4px;right:4px;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:600;background:rgba(10,11,13,.78);color:#fff}
+:is(:root,:root[data-theme]) .mk-up-rm{width:auto;height:auto;top:4px;right:4px;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:600;background:rgba(12,12,12,.78);color:#fff}
 :is(:root,:root[data-theme]) .mk-up-rm:hover{background:#dc2626}
-:is(:root,:root[data-theme]) .mk-up-gd{width:auto;height:auto;padding:2px 6px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;background:rgba(10,11,13,.7);color:#fff;box-shadow:none}
+:is(:root,:root[data-theme]) .mk-up-gd{width:auto;height:auto;padding:2px 6px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;background:rgba(12,12,12,.7);color:#fff;box-shadow:none}
 :is(:root,:root[data-theme]) .mk-up-ph{font-size:10px;font-weight:600;text-align:center;padding:0 6px}
 :is(:root,:root[data-theme]) .mk-lb-close{width:auto;height:auto;padding:8px 14px;border-radius:var(--r-sm);font-family:inherit;font-size:13px;font-weight:600}
 
@@ -131,7 +131,7 @@
    Kartın üstüne gelince biraz belirginleşir; düğmenin kendisine gelince ya da klavyeyle
    odaklanınca hafif kırmızı zemin ve kırmızı simge alır, "sil" olduğu o an anlaşılır. */
 .tcard-x{flex:none;margin-left:2px;width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;
-  color:var(--dim);opacity:.55;background:transparent;border:1px solid transparent;border-radius:4px;cursor:pointer;
+  color:var(--dim);opacity:.55;background:transparent;border:1px solid transparent;border-radius:3px;cursor:pointer;
   transition:background-color .15s,border-color .15s,color .15s,opacity .15s}
 .tcard-x svg{display:block}
 .tcard:hover .tcard-x{opacity:.9}

@@ -149,10 +149,10 @@ const MEDIA_MAX = 150;
 const APP_TIMEOUT_MS = 5000;
 const PAGE_TIMEOUT_MS = 15000;   // sayfanın kendisi (index.html): eski sürüm göstermektense biraz daha bekle
 
-const SHELL_FILES = ['alerts.html', 'alerts.webmanifest', 'logo-wordmark.png',
+const SHELL_FILES = ['alerts.html', 'alerts.webmanifest', 'theme.js', 'logo-wordmark.png',
                      'logo-mark.png', 'icon-192.png', 'icon-512.png'];
 // Koç uygulamasının kendi dosyaları. check-in / wellness / rpe formları bilerek yok.
-const APP_FILES = ['', 'index.html', 'travel.html', 'manifest.webmanifest', 'push-config.js',
+const APP_FILES = ['', 'index.html', 'travel.html', 'manifest.webmanifest', 'push-config.js', 'theme.js',
                    'pain-body.js', 'pain-body.bin', 'logo.png', 'logo-wordmark.png',
                    'logo-mark.png', 'fms-logo.png', 'body-model.png', 'joint-model.jpg', 'icon-192.png',
                    'icon-512.png', 'icon-maskable-512.png'];

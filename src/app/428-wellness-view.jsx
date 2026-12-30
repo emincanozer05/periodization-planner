@@ -107,7 +107,7 @@ function WvArea({vals,labels,color,lo,hi,h,five,team}){
 function WvHero({title,sub,dayKey,setDayKey,stats,onBack,photo,name,actions}){
   const dt=dayKey?parseD(dayKey):null;
   const isToday=dayKey===fmt(today);
-  return(<div className="wv-hero">
+  return(<div className={'wv-hero'+(name==null?' plain':'')}>
     <div className="wv-hero-bg" aria-hidden="true">
       <div className="wv-glow g1"/><div className="wv-glow g2"/>
       <div className="wv-dots"/>
@@ -118,7 +118,7 @@ function WvHero({title,sub,dayKey,setDayKey,stats,onBack,photo,name,actions}){
         <div className="wv-hero-id">
           {name!=null&&<div className="wv-hero-av">{hasMedia(photo)?<img src={mediaSrc(photo)} alt=""/>:<span>{wvInitials(name)}</span>}</div>}
           <div>
-            <div className="wv-hero-k">Wellness</div>
+            {name!=null&&<div className="wv-hero-k">Wellness</div>}
             <div className="wv-hero-t">{title}</div>
             {sub&&<div className="wv-hero-s">{sub}</div>}
           </div>
@@ -744,7 +744,7 @@ function WellnessView({team,updateTeam,focus}){
     {/* Başlıkta istatistik kutuları yok (aynı sayılar hemen altındaki Takım Ortalaması'nda);
         yerlerinde seçili günün haftası / ayı için takımın wellness çıktısı. Sporcunun kendi
         haftalık / aylık çıktısı sporcu sayfasının başlığında (428c). */}
-    <WvHero title={L('Kadro Wellness','Squad Wellness')} sub={team.setup.teamName} dayKey={dayKey} setDayKey={setDayKey}
+    <WvHero title="Wellness" sub={team.setup.teamName} dayKey={dayKey} setDayKey={setDayKey}
       actions={athletes.length>0&&<>
         <button className="btn sec sm" onClick={()=>wvPrint('week')} title={L('Seçili günün haftası (Pzt–Paz)','The selected day\'s week (Mon–Sun)')}>{L('Haftalık Çıktı Al','Weekly Printout')}</button>
         <button className="btn sm" onClick={()=>wvPrint('month')} title={L('Seçili günün ayı','The selected day\'s month')}>{L('Aylık Çıktı Al','Monthly Printout')}</button>
@@ -859,7 +859,7 @@ function printWellnessReport(R){
   ].join('');
   /* Takımın günlük hazır oluşu. */
   const many=R.days.length>10;
-  const bars=R.days.map((d,i)=>{const h=d.avg==null?0:Math.max(4,(d.avg-1)/4*100);const c=sc(d.avg)||'#c3c7cd';const dt=parseD(d.k);
+  const bars=R.days.map((d,i)=>{const h=d.avg==null?0:Math.max(4,(d.avg-1)/4*100);const c=sc(d.avg)||'#c8c8c8';const dt=parseD(d.k);
     return`<div class="bc${d.fut?' fut':''}${many&&[0,6].includes(dt.getDay())?' we':''}"><div class="bg"><div class="bv" style="color:${c}">${d.avg==null?'':f1(d.avg)}</div><div class="br" style="height:${h}%;background:${c}"></div></div>
       <div class="bl">${wk?`<b>${DN[i]}</b>${fd(d.k).slice(0,5)}`:dt.getDate()}${d.n&&wk?`<i>${d.n} ${L('form','forms')}</i>`:''}</div></div>`;}).join('');
   const daySec=`<div class="sec"><div class="sh"><span class="st">${L('Takımın günlük hazır oluşu','Team daily readiness')}</span><span class="ss">${L('check-in yapan sporcuların ortalaması · 1–5','mean of athletes who checked in · 1–5')}</span></div><div class="chart${wk?' wk':''}">${bars}</div></div>`;
@@ -868,32 +868,32 @@ function printWellnessReport(R){
     if(r.delta!=null&&r.delta<=-0.5)why.push(L(`önceki döneme göre ${r.delta.toFixed(1)}`,`${r.delta.toFixed(1)} vs previous`));
     if(r.low)why.push(L(`${r.low} düşük gün`,`${r.low} low days`));
     if(r.painDays)why.push(L(`ağrı: ${r.pain.slice(0,2).map(p=>p.region).join(', ')}`,`pain: ${r.pain.slice(0,2).map(p=>p.region).join(', ')}`));
-    return`<div class="wr"><span class="wd" style="background:${sc(r.avg.readiness)||'#c3c7cd'}"></span><b>${esc(r.name)}</b><em>${esc(why.join(' · '))}</em><span class="wv" style="color:${sc(r.avg.readiness)||'#8b9099'}">${f1(r.avg.readiness)}</span></div>`;}).join('');
+    return`<div class="wr"><span class="wd" style="background:${sc(r.avg.readiness)||'#c8c8c8'}"></span><b>${esc(r.name)}</b><em>${esc(why.join(' · '))}</em><span class="wv" style="color:${sc(r.avg.readiness)||'#929292'}">${f1(r.avg.readiness)}</span></div>`;}).join('');
   const watchSec=`<div class="sec"><div class="sh"><span class="st">${L('Dikkat gerektirenler','Needs attention')}</span><span class="ss">${L('düşük ya da düşen hazır oluş, ağrı','low or falling readiness, pain')}</span></div>
     <div class="wl">${wl||`<div class="ok">${L('Bu dönemde dikkat gerektiren sporcu yok.','No athlete needs attention in this period.')}</div>`}</div></div>`;
   /* Kadro özeti. */
   const sum=R.rows.map(r=>`<tr><td class="l"><b>${esc(r.name)}</b>${r.pos?`<em>${esc(r.pos)}</em>`:''}</td>${r.cells.readiness.map(v=>cell(v,'readiness')).join('')}
-    <td class="av" style="color:${sc(r.avg.readiness)||'#8b9099'}">${f1(r.avg.readiness)}</td>
+    <td class="av" style="color:${sc(r.avg.readiness)||'#929292'}">${f1(r.avg.readiness)}</td>
     <td>${f1(r.avg.sleep)}</td><td>${f1(r.avg.mentalFatigue)}</td><td>${f1(r.avg.physicalFatigue)}</td><td>${f1(r.avg.soreness)}</td><td>${f0(r.avg.nightHR)}</td>
-    <td>${r.n}/${R.nDone}</td><td class="dl" style="color:${r.delta==null?'#8b9099':r.delta<=-0.3?'#dc2626':r.delta>=0.3?'#16a34a':'#5c626c'}">${r.delta==null?'—':Math.abs(r.delta)<0.05?'0.0':(r.delta>0?'+':'')+r.delta.toFixed(1)}</td>
+    <td>${r.n}/${R.nDone}</td><td class="dl" style="color:${r.delta==null?'#929292':r.delta<=-0.3?'#dc2626':r.delta>=0.3?'#16a34a':'#646464'}">${r.delta==null?'—':Math.abs(r.delta)<0.05?'0.0':(r.delta>0?'+':'')+r.delta.toFixed(1)}</td>
     <td class="pn">${r.pain.length?esc(r.pain.slice(0,3).map(p=>p.region).join(', ')):'<span class="z">—</span>'}</td></tr>`).join('');
   const sumSec=`<div class="sec"><div class="sh"><span class="st">${L('Kadro özeti','Squad summary')}</span><span class="ss">${wk?L('günlük hazır oluş','daily readiness'):L('haftalık ort. hazır oluş','weekly mean readiness')} · ${L('dönem ortalamaları','period means')}</span></div>
     <table class="ts"><thead><tr><th class="l">${L('Sporcu','Athlete')}</th>${R.cols.map(c=>`<th class="c">${c.lab}</th>`).join('')}<th>${L('Hazır','Ready')}</th><th>${L('Uyku','Sleep')}</th><th>${L('Zihin','Mental')}</th><th>${L('Fizik','Physical')}</th><th>${L('Ağrı','Sore')}</th><th>${L('Gece N.','Night HR')}</th><th>${L('Form','Forms')}</th><th>Δ</th><th class="l">${L('Ağrı bölgeleri','Pain areas')}</th></tr></thead><tbody>${sum}</tbody></table></div>`;
   /* Sporcu kartları. */
   const spark=v=>{const pts=v.map((x,i)=>x==null?null:[i,x]).filter(Boolean);if(pts.length<2)return'';const W=120,H=26,n=Math.max(1,v.length-1);
-    return`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="#1f7cc2" stroke-width="1.5" points="${pts.map(([i,x])=>`${(i/n*W).toFixed(1)},${(H-2-(x-1)/4*(H-4)).toFixed(1)}`).join(' ')}"/></svg>`;};
+    return`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="#8f6c2f" stroke-width="1.5" points="${pts.map(([i,x])=>`${(i/n*W).toFixed(1)},${(H-2-(x-1)/4*(H-4)).toFixed(1)}`).join(' ')}"/></svg>`;};
   const cards=R.rows.map(r=>`<div class="card"><div class="cd-h"><div><b>${esc(r.name)}</b>${r.pos?`<em>${esc(r.pos)}</em>`:''}</div>
-      <div class="cd-r">${wk?'':spark(r.spark)}<span class="cd-n">${r.n}/${R.nDone} ${L('form','forms')}</span><span class="cd-v" style="color:${sc(r.avg.readiness)||'#8b9099'}">${f1(r.avg.readiness)}<small>/5</small></span></div></div>
+      <div class="cd-r">${wk?'':spark(r.spark)}<span class="cd-n">${r.n}/${R.nDone} ${L('form','forms')}</span><span class="cd-v" style="color:${sc(r.avg.readiness)||'#929292'}">${f1(r.avg.readiness)}<small>/5</small></span></div></div>
     <table class="tc"><thead><tr><th class="l"></th>${R.cols.map(c=>`<th class="c">${c.lab}${wk?'':`<i>${c.sub}</i>`}</th>`).join('')}<th>${L('Ort.','Avg')}</th></tr></thead>
       <tbody>${WVR_IDS.map(id=>`<tr><td class="l">${M[id]}</td>${r.cells[id].map(v=>cell(v,id)).join('')}<td class="av">${id==='nightHR'?f0(r.avg[id]):f1(r.avg[id])}</td></tr>`).join('')}</tbody></table>
     <div class="cd-p">${r.pain.length?`<span>${L('Ağrı','Pain')}:</span> ${r.pain.map(p=>`<i class="pg s${p.sev}">${esc(p.region)}${p.n>1?` ×${p.n}`:''}</i>`).join('')}`:`<span>${L('Ağrı bildirimi yok','No pain reported')}</span>`}</div></div>`).join('');
   const gen=new Date().toLocaleDateString(REPORT_LANG==='tr'?'tr-TR':'en-GB');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title} — ${esc(R.teamName)} — ${esc(R.label)}</title>
+  w.document.write(thDoc(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title} — ${esc(R.teamName)} — ${esc(R.label)}</title>
 <style>
 @page{size:A4 landscape;margin:9mm}
 ${RPT_FONT}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-:root{--ac:#1f7cc2;--ink:#0b0c0e;--bg2:#f5f6f8;--bd:#e3e5e8;--mut:#5c626c;--dim:#8b9099}
+:root{--ac:#8f6c2f;--ink:#0c0c0c;--bg2:#f6f6f6;--bd:#e6e6e6;--mut:#646464;--dim:#929292}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--ink);font-size:10px;background:#fff}
 .hd{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;padding:11px 16px;margin-bottom:10px}
 .hd .l{display:flex;align-items:center;gap:14px}.hd img{height:24px;width:auto}
@@ -937,10 +937,10 @@ th.l,td.l{text-align:left;padding-left:9px}
 .ts th.l:first-child{width:19%}.ts td.l b,.ts td.l{font-size:9px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ts td.l em,.cd-h em{font-style:normal;color:var(--dim);font-size:7.5px;margin-left:5px;text-transform:none}
 .ts th.l:last-child{width:15%}
-td.c b{font-weight:700}td.e{color:#c3c7cd}td.r{color:var(--mut)}
+td.c b{font-weight:700}td.e{color:#c8c8c8}td.r{color:var(--mut)}
 td.av{font-weight:700;background:var(--bg2)}
 td.pn{text-align:left;font-size:8px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.z{color:#c3c7cd}
+.z{color:#c8c8c8}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px;break-before:page;page-break-before:always}
 .card{border:1px solid var(--bd);break-inside:avoid;page-break-inside:avoid}
 .cd-h{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-bottom:2px solid var(--ink)}
@@ -965,7 +965,7 @@ ${RPT_SOFT_CSS}
 ${sumSec}
 <div class="cards">${cards}</div>
 <div class="fo"><span>${L('Puanlar 1–5: 1 kötü · 5 iyi (check-in formunun renkleri). Gece nabzı: Polar Nightly Recharge, uyanılan sabahın tarihiyle. Δ: önceki döneme göre hazır oluş farkı.','Scores 1–5: 1 poor · 5 good (check-in form colours). Night HR: Polar Nightly Recharge, dated by the morning woken up. Δ: readiness change vs previous period.')}</span><span>Atletron · ${esc(R.teamName)} · ${esc(R.label)}</span></div>
-</body></html>`);
+</body></html>`));
   w.document.close();rptEnter(w);
   setTimeout(()=>{try{w.focus();w.print();}catch(e){}},500);
 }

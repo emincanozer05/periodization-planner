@@ -39,7 +39,7 @@ const GEMINI_NON_TEXT=/embedding|embed-|aqa|imagen|image-generation|-image$|veo|
    workspace, not in localStorage. It lives in the Cloud Functions environment (Secret
    Manager, GEMINI_API_KEY) and every Gemini call goes through a function signed with
    the coach's own Firebase session:
-     • everything (the assistant, the connection test, the model list) → the
+     • everything (the AI texts, the connection test, the model list) → the
        `geminiProxy` callable, one call per question, exactly as before.
    The callable protocol is plain HTTPS: POST {data} with the ID token, answer {result}
    or {error}. No extra SDK is loaded for it. */
@@ -48,7 +48,6 @@ const AI_FN_BASE=`https://${AI_FN_REGION}-periodization-planner.cloudfunctions.n
 /* What the key field holds for Gemini now: a marker that the key is the server's. The
    gates that used to read "is there a key?" read it as "yes", because there is one. */
 const AI_SERVER_KEY='server-managed';
-const AI_CHAT_URL='https://europe-west1-periodization-planner.cloudfunctions.net/coachChatEU';
 // Claude sends one JSON object per SSE event.
 async function aiReadEvents(body,receive){
   const reader=body.getReader(),decoder=new TextDecoder();
@@ -74,7 +73,7 @@ async function aiReadEvents(body,receive){
   finally{reader.releaseLock();}
 }
 
-async function aiProxyCall(data,signal,chat=false){
+async function aiProxyCall(data,signal){
   const fb=FB();
   const u=fb&&fb.auth&&fb.auth().currentUser;
   if(!u)throw new Error(L('AI için oturum açman gerekiyor.','Sign in to use the AI.'));
@@ -82,7 +81,7 @@ async function aiProxyCall(data,signal,chat=false){
   try{tok=await u.getIdToken();}catch(e){throw new Error(L('Oturum doğrulanamadı — sayfayı yenile.','The session could not be verified — reload the page.'));}
   let r;
   try{
-    r=await fetch(chat?AI_CHAT_URL:AI_FN_BASE+'/geminiProxy',{method:'POST',signal,
+    r=await fetch(AI_FN_BASE+'/geminiProxy',{method:'POST',signal,
       headers:{'content-type':'application/json',authorization:'Bearer '+tok},
       body:JSON.stringify({data})});
   }catch(e){throw new Error(L('Ağ hatası — internet bağlantını kontrol et.','Network error — check your connection.'));}
@@ -94,8 +93,8 @@ async function aiProxyCall(data,signal,chat=false){
   }
   return j.result;
 }
-async function geminiListModels(signal,chat=false){
-  const res=await aiProxyCall({op:'listModels'},signal,chat);
+async function geminiListModels(signal){
+  const res=await aiProxyCall({op:'listModels'},signal);
   const out=[];
   ((res&&res.models)||[]).forEach(m=>{
     const id=String((m&&m.id)||'').trim();
@@ -229,11 +228,11 @@ function aiDebugLog(provider,model,url){
    through here; it runs as a background job with its own retry / fallback budget. */
 async function askGemini(apiKey,model,system,messages,opts){
   const o=opts||{};
-  aiDebugLog('gemini',model,o.chatEU?AI_CHAT_URL:AI_FN_BASE+'/geminiProxy');
+  aiDebugLog('gemini',model,AI_FN_BASE+'/geminiProxy');
   const res=await aiProxyCall({op:'generate',model,system,
     messages:(messages||[]).map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})),
     generation:{maxOutputTokens:o.maxTokens||6000,temperature:o.temperature!=null?o.temperature:0.6,
-      json:!!o.json,quickChat:!!o.quickChat,thinkingBudget:o.thinkingBudget!=null?o.thinkingBudget:null}},o.signal,!!o.chatEU);
+      json:!!o.json,thinkingBudget:o.thinkingBudget!=null?o.thinkingBudget:null}},o.signal);
   const text=String((res&&res.text)||'').trim();
   if(!text)throw new Error(L('Model boş yanıt döndürdü — tekrar dene.','The model returned an empty reply — try again.'));
   return text;

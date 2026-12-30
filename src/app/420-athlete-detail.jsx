@@ -618,11 +618,11 @@ function AthBody({ath,updAth,setup}){
       <div className="mc-val"><span className="mv" style={{color:f.c}}>{last!=null?last:'—'}</span>{imp!=null&&imp!==0&&<span className={`md ${fav==null?'':(fav?'pos':'neg')}`}>{imp>0?'+':''}{imp}</span>}</div>
       <div className="mc-chart">{valid.length?<ChartC type="line" chartData={{labels,datasets:[
         {label:L(f.tr,f.en),data,borderColor:f.c,backgroundColor:f.c+'1f',fill:'origin',tension:.35,spanGaps:true,borderWidth:2.2,
-          pointRadius:3.5,pointHoverRadius:5.5,pointBackgroundColor:f.c,pointBorderColor:'#0d0f13',pointBorderWidth:1.2,
+          pointRadius:3.5,pointHoverRadius:5.5,pointBackgroundColor:f.c,pointBorderColor:'#101010',pointBorderWidth:1.2,
           datalabels:dataLbl(f.c)}
       ]}} options={{responsive:true,maintainAspectRatio:false,
         layout:{padding:{top:20,bottom:4,left:8,right:8}},
-        scales:{x:{ticks:{color:'#74808f',font:{family:"'Archivo','IBM Plex Mono',monospace",size:10},autoSkip:true,maxRotation:0,maxTicksLimit:7},grid:{display:false},border:{display:false}},
+        scales:{x:{ticks:{color:'#828282',font:{family:"'Archivo','IBM Plex Mono',monospace",size:10},autoSkip:true,maxRotation:0,maxTicksLimit:7},grid:{display:false},border:{display:false}},
           y:{display:false,grid:{display:false},beginAtZero:false}},
         plugins:{legend:{display:false},tooltip:{enabled:true}}}}/>
         :<div className="body-none">{L('Henüz ölçüm yok','No measurement yet')}</div>}</div>

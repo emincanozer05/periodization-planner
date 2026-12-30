@@ -525,7 +525,6 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
   const dupS=sid=>{const o=day.sessions.find(s=>s.id===sid);sv({sessions:[...day.sessions,{...o,id:uid(),sRPE:'',au:'',athletes:[],sourceId:null,blocks:o.blocks.map(b=>({...b,id:uid(),athletes:[],exercises:b.exercises.map(e=>({...e}))}))}]});};
   const mvS=(sid,d)=>{const a=[...day.sessions];const i=a.findIndex(s=>s.id===sid);const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];sv({sessions:a});};
   const addS=p=>sv({sessions:[...day.sessions,SESS(p)]});
-  const pasteS=row=>sv({sessions:[...day.sessions,pbToSession(row)]});
   const cpY=()=>{const yk=fmt(addD(parseD(selDay),-1));const y=days[yk];if(!y?.sessions?.length){alert(L('Dün seans yok','No sessions yesterday'));return;}
     sv({sessions:y.sessions.map(s=>({...s,id:uid(),sRPE:'',au:'',athletes:[],sourceId:null,blocks:s.blocks.map(b=>({...b,id:uid(),athletes:[],exercises:b.exercises.map(e=>({...e}))}))}))});};
   // ---- Drag-drop & quick-duplicate across days ----
@@ -615,9 +614,7 @@ function Planner({days,saveDays,setup,dateKey,setDateKey,labelOwner,athletes,sav
             <ShareIcon/> {L('Paylaş','Share')}</button>
         </div>
       </div>
-      {/* S&C Asistanı açıksa: bu günün programının takvime uygunluğu, yazarken canlı (685). */}
-      {asTeam&&<AsPlannerCheck team={asTeam} dateKey={selDay}/>}
-      <BlockAddBar variant="planner" onAdd={addS} onPaste={pasteS}/>
+      <BlockAddBar variant="planner" onAdd={addS}/>
       {day.sessions.length===0&&<div className="empty-st">{L('Planlanmış seans yok — yukarıdan bir antrenman bloğu ekle','No sessions planned — add a training block above')}</div>}
       {day.sessions.map((s,i)=>sesKind(s)
         ?<SesKindCard key={s.id} session={s} index={i} total={day.sessions.length}

@@ -4,7 +4,7 @@ function DevelopmentCharts({tests}){
   if(ts.length<1)return null;
   const labels=ts.map(t=>{const d=parseD(t.date);return MN[d.getMonth()];});
   const cards=[
-    {t:'Vertical Jump',u:'cm',f:t=>Number(t.verticalJump),up:true,col:'#0080dc',dot:'#0094ff'},
+    {t:'Vertical Jump',u:'cm',f:t=>Number(t.verticalJump),up:true,col:'#d5af6f',dot:'#d5af6f'},
     {t:'CMJ',u:'cm',f:t=>Number(t.cmj),up:true,col:'#f97316',dot:'#fb923c'},
     {t:'Lateral CMJ — R',u:'cm',f:t=>Number(t.lateralCmj?.right),up:true,col:'#a855f7',dot:'#c084fc'},
     {t:'Lateral CMJ — L',u:'cm',f:t=>Number(t.lateralCmj?.left),up:true,col:'#a855f7',dot:'#c084fc'},
@@ -33,7 +33,7 @@ function DevelopmentCharts({tests}){
           {label:c.t,data,borderColor:c.col,backgroundColor:c.col,tension:.3,spanGaps:true,borderWidth:2,
             pointRadius:3,pointBackgroundColor:c.dot,pointBorderColor:c.dot,datalabels:dataLbl(c.dot)}
         ]}} options={{responsive:true,maintainAspectRatio:false,layout:{padding:{top:18,bottom:4,left:6,right:6}},
-          scales:{x:{ticks:{color:'#74808f',font:{family:"'Archivo','IBM Plex Mono',monospace",size:9},autoSkip:true,maxRotation:0,maxTicksLimit:6},grid:{display:false},border:{display:false}},
+          scales:{x:{ticks:{color:'#828282',font:{family:"'Archivo','IBM Plex Mono',monospace",size:9},autoSkip:true,maxRotation:0,maxTicksLimit:6},grid:{display:false},border:{display:false}},
             y:{display:false,grid:{display:false},beginAtZero:false}},
           plugins:{legend:{display:false},tooltip:{enabled:true}}}}/></div>
       </div>);})}
@@ -106,11 +106,11 @@ function PerfProgressCharts({tests,customTests}){
         {diff!=null&&diff!==0&&<span className={`md ${fav==null?'':(fav?'pos':'neg')}`}>{diff>0?'+':''}{diff}</span>}</div>
       <div className="mc-chart tall"><ChartC type="line" chartData={{labels,datasets:[
         {label:cmpLabel(m),data,borderColor:col,backgroundColor:col+'22',fill:'origin',tension:.35,spanGaps:true,borderWidth:2.5,
-          pointRadius:4,pointHoverRadius:6,pointBackgroundColor:dot,pointBorderColor:'#0d0f13',pointBorderWidth:1.5,
+          pointRadius:4,pointHoverRadius:6,pointBackgroundColor:dot,pointBorderColor:'#101010',pointBorderWidth:1.5,
           datalabels:dataLbl(dot)}
       ]}} options={{responsive:true,maintainAspectRatio:false,
         layout:{padding:{top:24,bottom:6,left:8,right:8}},
-        scales:{x:{ticks:{color:'#74808f',font:{family:"'Archivo','IBM Plex Mono',monospace",size:10},autoSkip:true,maxRotation:0,maxTicksLimit:7},grid:{display:false},border:{display:false}},
+        scales:{x:{ticks:{color:'#828282',font:{family:"'Archivo','IBM Plex Mono',monospace",size:10},autoSkip:true,maxRotation:0,maxTicksLimit:7},grid:{display:false},border:{display:false}},
           y:{display:false,grid:{display:false},beginAtZero:false}},
         plugins:{legend:{display:false},tooltip:{enabled:true}}}}/></div>
     </div>);

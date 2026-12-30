@@ -12,16 +12,16 @@
      their measurements and every test any of them carries, rating and status.
    Both open in their own window and go straight to the print dialog ("Save as PDF").
    ═══════════════════════════════════════════════════════════════════════════ */
-const TRYOUT_ST_COL={new:'#64748b',watch:'#d97706',in:'#16a34a',out:'#dc2626'};
+const TRYOUT_ST_COL={new:'#787878',watch:'#d97706',in:'#16a34a',out:'#dc2626'};
 const TRY_SHEET_CSS=`
-.hd .r .st{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:8px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff}
-.vd{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;border:1px solid var(--ln);border-radius:8px;margin-bottom:4px;break-inside:avoid}
+.hd .r .st{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:5px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff}
+.vd{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;border:1px solid var(--ln);border-radius:5px;margin-bottom:4px;break-inside:avoid}
 .vd>div{padding:8px 11px;border-left:1px solid var(--ln)}
 .vd>div:first-child{border-left:0}
 .vd .k{font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mu);font-weight:600}
 .vd .v{font-size:13px;font-weight:700;margin-top:3px;display:flex;align-items:center;gap:7px}
 .vd .v .dot{width:9px;height:9px;border-radius:50%;flex:none}
-.vd .v .stars{letter-spacing:1px;color:#d4d8de;font-size:13px}
+.vd .v .stars{letter-spacing:1px;color:#d9d9d9;font-size:13px}
 .vd .v .stars b{color:#f59e0b;font-weight:400}
 .vd .v small{font-size:9.5px;font-weight:600;color:var(--mu)}
 .info{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
@@ -46,7 +46,7 @@ const TRY_SHEET_CSS=`
 .tt td.rd .ok{background:#16a34a}.tt td.rd .warn{background:#d97706}.tt td.rd .bad{background:#dc2626}
 .key2{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:8.5px;color:var(--mu);margin-top:4px}
 .key2 i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
-.vt{border:1px solid var(--ln);border-radius:8px;padding:8px 11px;break-inside:avoid;border-color:transparent}
+.vt{border:1px solid var(--ln);border-radius:5px;padding:8px 11px;break-inside:avoid;border-color:transparent}
 .vt.good{background:#eaf7ef}.vt.work{background:#fdf3e4}.vt.nt{background:var(--soft);margin-top:9px}
 .sign{justify-content:space-between}
 .sign span{flex:1;border-top:1px solid var(--ln2);padding-top:5px;margin-top:22px}
@@ -64,13 +64,13 @@ body.ls{max-width:273mm;font-size:9px}
 .pl td.n span{display:block;color:var(--mu);font-size:8px}
 .pl td.c,.pl th.c{text-align:center}
 .pl td.t{font-weight:600;text-align:center;white-space:nowrap}
-.pl td.t.e{color:#c4c9d0;font-weight:400}
+.pl td.t.e{color:#cacaca;font-weight:400}
 .pl .grp th{background:#fff;border-bottom:0;padding-bottom:0;color:var(--acc);font-size:7px}
-.pl .av{width:22px;height:22px;border-radius:8px;object-fit:cover;display:block}
-.pl .avp{width:22px;height:22px;border-radius:8px;background:var(--soft);border:1px solid var(--ln);display:grid;place-items:center;font-size:8px;font-weight:700;color:var(--mu)}
-.pl tr:nth-child(even) td{background:#fafbfc}
-.pill2{display:inline-block;padding:2px 6px;border-radius:8px;font-size:7.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;white-space:nowrap}
-.stars2{color:#d4d8de;letter-spacing:.5px;white-space:nowrap}.stars2 b{color:#f59e0b;font-weight:400}
+.pl .av{width:22px;height:22px;border-radius:5px;object-fit:cover;display:block}
+.pl .avp{width:22px;height:22px;border-radius:5px;background:var(--soft);border:1px solid var(--ln);display:grid;place-items:center;font-size:8px;font-weight:700;color:var(--mu)}
+.pl tr:nth-child(even) td{background:#fbfbfb}
+.pill2{display:inline-block;padding:2px 6px;border-radius:5px;font-size:7.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;white-space:nowrap}
+.stars2{color:#d9d9d9;letter-spacing:.5px;white-space:nowrap}.stars2 b{color:#f59e0b;font-weight:400}
 `;
 /* The shared frame: the window, the print bar, the script that opens the dialog once every
    picture has loaded (as printAthleteInfo does). */
@@ -79,7 +79,7 @@ function tryoutPrintWindow(title,body,opts){
   if(!w){alert(L('Pop-up engellendi — bu site için pop-up izni ver.','Pop-up blocked — allow pop-ups for this site.'));return;}
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   w.document.open();
-  w.document.write(`<!DOCTYPE html><html lang="${REPORT_LANG==='tr'?'tr':'en'}"><head><meta charset="utf-8"><title>${esc(title)}</title>
+  w.document.write(thDoc(`<!DOCTYPE html><html lang="${REPORT_LANG==='tr'?'tr':'en'}"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>
 @page{size:A4 ${opts&&opts.landscape?'landscape':'portrait'};margin:12mm 12mm 13mm}
 ${RPT_FONT}
@@ -97,7 +97,7 @@ Promise.race([f,new Promise(function(r){setTimeout(r,3000);})]).then(go,go);}
 if(!left)ready();else imgs.forEach(function(i){if(!i.complete){i.addEventListener('load',done);i.addEventListener('error',done);}});
 setTimeout(ready,20000);})();
 <\/script>
-</body></html>`);
+</body></html>`));
   w.document.close();rptEnter(w);
 }
 const tryoutAge=t=>{if(!t||!t.dateOfBirth)return null;const b=parseD(t.dateOfBirth);const n=new Date();

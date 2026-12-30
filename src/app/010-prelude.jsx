@@ -48,15 +48,20 @@ const zRect=el=>{const r=el.getBoundingClientRect(),z=uiZoom();
 const vpW=()=>(window.innerWidth||0)/uiZoom();
 const vpH=()=>(window.innerHeight||0)/uiZoom();
 
+/* TEMA (theme.js): `thc` varsayılan paletin bir rengini (hex ya da rgba) seçilen temadaki karşılığına çevirir (canvas ve
+   grafikler CSS değişkeni okuyamaz); `thDoc` pencereye yazılacak çıktı belgesinin bütün renklerini. */
+const thDoc=h=>window.ATL_THEME?window.ATL_THEME.doc(h):h;
+const thc=thDoc;
+
 /* KINEXON ÇIKTI KATMANI — bütün yazdırma/PDF belgelerinde RPT_FONT ile gelir (her belge onu
    <style>'ının başına koyuyor; kurallar !important olduğu için belgenin kendi kurallarından sonra
    da geçerli). Beyaz kâğıt üstünde uygulamanın Kinexon görünümü: tablo başlık satırı koyu kömür
-   grisi + açık mavi sütun adları, bölüm başlıkları Kinexon mavisi, arka plan renkleri basılır.
-   Vurgu rengi (#1f7cc2) ve keskin köşeler belgelerin kendi CSS'inde. */
+   grisi + açık altın sütun adları, bölüm başlıkları koyu altın, arka plan renkleri basılır.
+   Vurgu rengi (#8f6c2f) ve keskin köşeler belgelerin kendi CSS'inde. */
 const KX_PRINT=`*{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
-thead th{background:#0b1626 !important;color:#9fd2f7 !important;border-color:#0b1626 !important}
-.sh .st,.section-h,.sec-h .t,.sub-h,.mono-h,.ath-tbl-h{color:#1f7cc2 !important}
-.hd .ttl,.hdr .ttl{color:#6ab8ef !important}`;
+thead th{background:#1e1e1e !important;color:#ecd9b4 !important;border-color:#1e1e1e !important}
+.sh .st,.section-h,.sec-h .t,.sub-h,.mono-h,.ath-tbl-h{color:#8f6c2f !important}
+.hd .ttl,.hdr .ttl{color:#d5af6f !important}`;
 
 /* Report/print/PDF font — Google Sans, served from this site's own fonts/ folder (Latin
    subset, OFL) so exported outputs look the same offline and in print windows. Uses an
@@ -70,17 +75,17 @@ h1,h2,h3,h4,h5,h6{font-weight:700 !important}
 `+KX_PRINT;
 /* YÜK VE WELLNESS RAPORLARI (100, 428, 428c) aynı sınıfları kullanır; "Akış" dilinin yuvarlak
    kartları onlara buradan, <style>'larının en sonunda gelir. */
-const RPT_SOFT_CSS=`:root{--ink:#0b1626;--bg2:#f1f5fa;--bd:#dde5ee}
-.hd{border-radius:14px}
+const RPT_SOFT_CSS=`:root{--ink:#1e1e1e;--bg2:#f6f6f6;--bd:#e6e6e6}
+.hd{border-radius:7px}
 .hd .rng{border-radius:20px}
-.kp,.kp:first-child{border:0;border-radius:12px;background:var(--bg2)}
-.sec,.card{border-radius:12px;overflow:hidden}
-.chart .bg{border-radius:6px 6px 0 0}
-.br{border-radius:5px 5px 2px 2px}
+.kp,.kp:first-child{border:0;border-radius:6px;background:var(--bg2)}
+.sec,.card{border-radius:6px;overflow:hidden}
+.chart .bg{border-radius:4px 4px 0 0}
+.br{border-radius:3px 3px 2px 2px}
 .stk,.zb,.pc .pb,.pc .pb i{border-radius:20px;overflow:hidden}
 .sw,.zl i{border-radius:50%}
 .pg{border-radius:20px}
-.ch{border-left:0;border-radius:6px;background:linear-gradient(var(--sc),var(--sc)) 4px 50%/3px calc(100% - 8px) no-repeat,var(--bg2);padding-left:11px}`;
+.ch{border-left:0;border-radius:4px;background:linear-gradient(var(--sc),var(--sc)) 4px 50%/3px calc(100% - 8px) no-repeat,var(--bg2);padding-left:11px}`;
 /* RAPOR PENCERESİNİN AÇILIŞI. Belge yazıldıktan sonra çağrılır: görünen bölümler sırayla
    yükselir, yatay çubuklar soldan uzar. Belgenin <style>'ında değil burada, çünkü aynı HTML
    html2canvas ile görüntü ve PDF olur ve orada animasyon yarım kalırdı. Yazdırma başlarken

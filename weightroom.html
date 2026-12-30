@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="robots" content="noindex, nofollow"/>
 <title>Atletron — Ağırlık Salonu</title>
-<meta name="theme-color" content="#0c1119"/>
+<!-- Tema: antrenörün seçtiği üç renk (Ayarlar → Tema Seç), bkz. theme.js -->
+<script src="theme.js" data-core></script>
+<meta name="theme-color" content="#000000"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <!-- Durum çubuğu OPAK ("black"): "black-translucent"ta sayfa saatin / pilin altına uzanıyordu ve
@@ -60,8 +62,8 @@
     var page=u('weightroom.html');
     var mf={name:'Atletron Ağırlık Salonu',short_name:'Ağırlık Salonu',description:'Salondaki tablet: set set kilo girişi.',
       lang:'tr',dir:'ltr',id:new URL(page).pathname,start_url:page+'#k='+encodeURIComponent(k),scope:page,
-      display:'standalone',display_override:['standalone','minimal-ui'],background_color:'#0c1119',
-      theme_color:'#0c1119',orientation:'any',categories:['health','sports'],
+      display:'standalone',display_override:['standalone','minimal-ui'],background_color:'#000000',
+      theme_color:'#000000',orientation:'any',categories:['health','sports'],
       icons:[{src:u('icon-192.png'),sizes:'192x192',type:'image/png',purpose:'any'},
              {src:u('icon-512.png'),sizes:'512x512',type:'image/png',purpose:'any'},
              {src:u('icon-maskable-512.png'),sizes:'512x512',type:'image/png',purpose:'maskable'}]};
@@ -104,12 +106,12 @@
 @property --p{syntax:'<number>';inherits:true;initial-value:0}
 :root{
   color-scheme:dark;
-  --gap:10px;--gap-s:6px;--srf:#182130;--srf-h:#202c3f;--sel:#5bb8ff;--sel-2:#8bceff;--sel-ink:#04121f;
-  --r-s:5px;--r:7px;--r-l:10px;
-  --bg:#0c1119;--panel:var(--srf);--elevated:#22304a;--hover:#2d3e5b;
-  --border:rgba(255,255,255,.06);--border2:rgba(255,255,255,.11);
-  --text:#f4f8fd;--text2:#d3deeb;--muted:#a3b3c6;--dim:#8495aa;
-  --accent:var(--sel);--accent-bg:rgba(91,184,255,.14);
+  --gap:10px;--gap-s:6px;--sel:#d5af6f;--sel-2:#e5cda6;--sel-ink:#000000;--ac:213,175,111;--sec:#4a4a4a;--srf:#1e1e1e;--srf-2:#181818;--srf-h:#2b2b2b;--srf-line:#3b3b3b;--seg:#0f0f0f;--s-canvas:#000000;
+  --r-s:3px;--r:4px;--r-l:6px;
+  --bg:var(--s-canvas);--panel:var(--srf);--elevated:var(--srf-h);--hover:var(--srf-line);
+  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.13);
+  --text:#f5f5f5;--text2:#d0d0d0;--muted:#a8a8a8;--dim:#8c8c8c;
+  --accent:var(--sel);--accent-bg:rgba(var(--ac),.14);
   --green:#1fdf6a;--green-bg:rgba(31,223,106,.12);--yellow:#ffd60a;--red:#ff3b4f;
   --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1);
   --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -260,13 +262,13 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .ex::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:rgba(255,255,255,.07);transition:background .4s}
 .ex.full::before{background:var(--green)}
 @media (max-width:700px){.ex{grid-template-columns:minmax(0,1fr);gap:14px}}
-.ex-img{position:relative;aspect-ratio:4/3;overflow:hidden;background:#f4f5f6;align-self:start}
+.ex-img{position:relative;aspect-ratio:4/3;overflow:hidden;background:#f5f5f5;align-self:start}
 .ex-img img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .5s var(--ease)}
 .ex:hover .ex-img img{transform:scale(1.03)}
 .ex-img.none{background:var(--elevated);display:grid;place-items:center}
 .ex-img.none b{font-family:var(--mono);font-size:34px;font-weight:600;color:rgba(255,255,255,.22);letter-spacing:.02em}
 .ex-img.none em{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-.ex-no{position:absolute;left:8px;top:8px;font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 8px;background:rgba(12,17,25,.85);color:#fff;letter-spacing:.04em}
+.ex-no{position:absolute;left:8px;top:8px;font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 8px;background:rgba(18,18,18,.85);color:#fff;letter-spacing:.04em}
 .ex-b{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .ex-n{overflow-wrap:anywhere;font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.2;margin-top:3px}
 .rx{display:flex;flex-wrap:wrap;gap:var(--gap-s);margin-top:11px}
@@ -344,7 +346,7 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .ph-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:9px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:var(--text2);text-transform:uppercase}
 .ph-meta i{width:3px;height:3px;background:var(--dim)}
 .ph-th{display:flex;align-items:center;gap:var(--gap-s)}
-.th{position:relative;width:52px;height:52px;overflow:hidden;background:#f4f5f6;
+.th{position:relative;width:52px;height:52px;overflow:hidden;background:#f5f5f5;
   display:grid;place-items:center;flex:none;transition:transform .3s var(--spring)}
 .th img{width:100%;height:100%;object-fit:contain;display:block}
 .th.none{background:var(--elevated);font-family:var(--mono);font-size:13px;font-weight:600;color:rgba(255,255,255,.4)}
@@ -413,7 +415,7 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 
 /* ── Alt çubuk ─────────────────────────────────────────────────────────── */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:12px 24px calc(12px + env(safe-area-inset-bottom));
-  background:rgba(12,17,25,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.06);
+  background:rgba(18,18,18,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.06);
   view-transition-name:wrbar}
 .bar-in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:var(--gap)}
 .bar-tx{flex:1;min-width:0;font-size:12.5px;color:var(--muted);line-height:1.4}
@@ -436,7 +438,7 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
 .banner button:hover{background:rgba(255,255,255,.14)}
 
 /* ── Sonlandır penceresi ───────────────────────────────────────────────── */
-.ov{position:fixed;inset:0;z-index:40;background:rgba(6,9,12,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+.ov{position:fixed;inset:0;z-index:40;background:rgba(9,9,9,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   display:flex;align-items:flex-end;justify-content:center;animation:ovIn .25s ease both}
 .ov.out{animation:ovOut .22s ease both}
 @keyframes ovIn{from{opacity:0}}
@@ -520,7 +522,7 @@ h1{margin:14px 0 0;font-size:34px;line-height:1.06;font-weight:700;letter-spacin
    bağlam üstte tek satır, tuşlar tam genişlik. */
 .pad{position:fixed;left:0;right:0;bottom:0;z-index:25;pointer-events:none}
 .pad-in{pointer-events:auto;max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 336px 176px;gap:var(--gap);
-  padding:18px 24px calc(18px + env(safe-area-inset-bottom));background:rgba(12,17,25,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  padding:18px 24px calc(18px + env(safe-area-inset-bottom));background:rgba(18,18,18,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border-top:1px solid rgba(255,255,255,.08);
   transform:translateY(105%);transition:transform .34s var(--ease);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .pad.on .pad-in{transform:none}
@@ -585,39 +587,39 @@ html.pad-open .set input{caret-color:transparent}
    yuvarlak uçlu. Kartlar dokununca hafifçe içe basılır, üzerine gelince yükselir. */
 .kpi,.day,.msg,.empty,.banner,.set,.cnote,.sh-row,.drow,.pad-val,.th,.rx span.u{border-radius:var(--r)}
 .ath,.hero,.ex,.ph,.ph-head,.ph-next{border-radius:var(--r-l)}
-.seg{padding:3px;gap:0;border-radius:6px;background:#0f1622}
-.seg button{border-radius:5px;background:transparent}
-.team{border-radius:8px}.team-logo{border-radius:5px}
+.seg{padding:3px;gap:0;border-radius:4px;background:#181818}
+.seg button{border-radius:3px;background:transparent}
+.team{border-radius:5px}.team-logo{border-radius:3px}
 .day i{border-radius:50%}
 .av,.av::before,.av-in{border-radius:50%}
-.ath-bar,.ath-bar i,.ph-bar,.ph-bar i,.drow .b,.drow .b i,.boot-line,.boot-line i,.sh-grab{border-radius:10px}
+.ath-bar,.ath-bar i,.ph-bar,.ph-bar i,.drow .b,.drow .b i,.boot-line,.boot-line i,.sh-grab{border-radius:6px}
 .ex-img{border-radius:var(--r)}
-.ex-no,.pt-i,.pn-i,.ph-tag{border-radius:5px}
+.ex-no,.pt-i,.pn-i,.ph-tag{border-radius:3px}
 .ph-i,.pn-go{border-radius:var(--r)}
 .ph-meta i{border-radius:50%}
-.rx span{border-radius:5px}
+.rx span{border-radius:3px}
 .sf{border-radius:var(--r-s)}
 .set-l .ok{border-radius:50%}
-.ex::before{left:7px;top:18px;bottom:18px;border-radius:4px}
+.ex::before{left:7px;top:18px;bottom:18px;border-radius:3px}
 .ex{padding-left:22px}
-.ph::before{left:8px;top:20px;bottom:20px;border-radius:4px}
+.ph::before{left:8px;top:20px;bottom:20px;border-radius:3px}
 .ph{padding-left:24px}
 .ph-bar{left:24px}
-.cnote{padding-left:20px;box-shadow:none;background:linear-gradient(var(--accent),var(--accent)) 9px 50%/3px calc(100% - 22px) no-repeat,rgba(91,184,255,.07)}
-.sheet{border-radius:10px 10px 0 0;background:#121b29}
+.cnote{padding-left:20px;box-shadow:none;background:linear-gradient(var(--accent),var(--accent)) 9px 50%/3px calc(100% - 22px) no-repeat,rgba(var(--ac),.07)}
+.sheet{border-radius:6px 6px 0 0;background:#1e1e1e}
 .ptabs{margin-bottom:8px}
 .sh-miss,.sh-err,.ex-warn.on{border-radius:var(--r-s)}
 .ring .rg,.ring .c{border-radius:50%}
-.pad-in{border-radius:10px 10px 0 0}
+.pad-in{border-radius:6px 6px 0 0}
 .ath.ret::after{border-radius:inherit}
-.main{border-radius:8px;box-shadow:0 12px 30px -14px rgba(91,184,255,.7)}
-.pa.next{border-radius:8px}
-.pk{border-radius:8px}
-@media (min-width:760px){.sheet{border-radius:10px}}
+.main{border-radius:5px;box-shadow:0 12px 30px -14px rgba(var(--ac),.7)}
+.pa.next{border-radius:5px}
+.pk{border-radius:5px}
+@media (min-width:760px){.sheet{border-radius:6px}}
 @media (max-width:700px){.ph{padding-left:22px}.ph-bar{left:22px}}
 /* Yükselme ve süzülen ışık: yalnız fareyle, yalnız dokunulabilir kartlarda. */
 .ath::before,.ph-next::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;
-  background:linear-gradient(105deg,transparent 38%,rgba(139,206,255,.13) 50%,transparent 62%);transform:translateX(-70%)}
+  background:linear-gradient(105deg,transparent 38%,rgba(var(--ac),.13) 50%,transparent 62%);transform:translateX(-70%)}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){
   .ath:enabled:hover,.ph:hover,.ph-next:hover{scale:1;translate:0 -3px;box-shadow:0 18px 36px -22px rgba(0,0,0,.9)}
   .ath,.ph,.ph-next{transition:transform .22s var(--ease),translate .3s var(--ease),box-shadow .3s var(--ease),background .2s}
@@ -1120,8 +1122,8 @@ function drawBoard(anim){
    küçük görselleri ve girilen set oranı. Faza dokununca yalnızca o fazın egzersizleri gelir;
    üstteki şeritten öteki fazlara geçilir, listenin sonunda "Sıradaki faz". Programı tek
    fazdan oluşan sporcu doğrudan egzersizlerini görür (boş bir ara ekran yok). */
-var PH_COL={hazirlik:'#f5a524',ana:'#0093e7',soguma:'#2dd4bf'};
-var PH_PAL=['#0093e7','#a78bfa','#f5a524','#2dd4bf','#f472b6','#84cc16'];
+var PH_COL={hazirlik:'#f5a524',ana:'var(--sel)',soguma:'#2dd4bf'};
+var PH_PAL=['var(--sel)','#a78bfa','#f5a524','#2dd4bf','#f472b6','#84cc16'];
 function phasesOf(a){
   var out=[],by={};
   (a.ex||[]).forEach(function(x){

@@ -8,7 +8,7 @@ function TestProgressionCharts({tests}){
   const ptStyle={pointRadius:5,pointHoverRadius:7};
   const baseOpt={responsive:true,maintainAspectRatio:false,layout:{padding:{top:20}},...CHART_DARK,
     plugins:{legend:{position:'bottom',labels:CHART_DARK.plugins.legend.labels}}};
-  const labelOpt=(color)=>({display:true,align:'top',anchor:'end',color,backgroundColor:'rgba(15,20,36,.85)',borderRadius:4,padding:{top:2,bottom:2,left:5,right:5},font:{size:9,weight:'bold'},formatter:v=>v==null?'':Number(v).toFixed(1)});
+  const labelOpt=(color)=>({display:true,align:'top',anchor:'end',color,backgroundColor:'rgba(26,26,26,.85)',borderRadius:4,padding:{top:2,bottom:2,left:5,right:5},font:{size:9,weight:'bold'},formatter:v=>v==null?'':Number(v).toFixed(1)});
 
   return(<div>
     <div className="panel"><h2>{L('📈 Antropometrik Gelişim','📈 Anthropometric Progression')}</h2>
@@ -21,7 +21,7 @@ function TestProgressionCharts({tests}){
           {label:L('Oturma Yüksekliği (cm)','Sitting Height (cm)'),data:sorted.map(t=>Number(t.sittingHeight)||null),borderColor:'#eab308',tension:.3,spanGaps:true,borderWidth:2,yAxisID:'y',...ptStyle,datalabels:labelOpt('#fde047')},
           {label:L('Yağ Oranı (%)','Body Fat (%)'),data:sorted.map(t=>Number(t.bodyFat)||null),borderColor:'#f97316',tension:.3,spanGaps:true,borderWidth:2,yAxisID:'y1',...ptStyle,datalabels:labelOpt('#fdba74')},
         ]}} options={{...baseOpt,
-          scales:{x:CHART_DARK.scales.x,y:{ticks:{color:'#94a3b8'},grid:{color:'rgba(15,23,42,.07)'},title:{display:true,text:'cm / kg',color:'#94a3b8'}},y1:{position:'right',ticks:{color:'#94a3b8'},grid:{drawOnChartArea:false},title:{display:true,text:L('Yağ Oranı (%)','Body Fat (%)'),color:'#94a3b8'}}}}}/>
+          scales:{x:CHART_DARK.scales.x,y:{ticks:{color:'#a6a6a6'},grid:{color:'rgba(28,28,28,.07)'},title:{display:true,text:'cm / kg',color:'#a6a6a6'}},y1:{position:'right',ticks:{color:'#a6a6a6'},grid:{drawOnChartArea:false},title:{display:true,text:L('Yağ Oranı (%)','Body Fat (%)'),color:'#a6a6a6'}}}}}/>
       </div>
     </div>
 
@@ -85,7 +85,7 @@ function TestProgressionCharts({tests}){
           {label:L('Ayak Bileği DF Sağ (°)','Ankle DF Right (°)'),data:sorted.map(t=>Number(t.ankleDF?.right)||null),borderColor:'#f97316',tension:.3,spanGaps:true,borderWidth:2,yAxisID:'y1',...ptStyle},
           {label:L('Ayak Bileği DF Sol (°)','Ankle DF Left (°)'),data:sorted.map(t=>Number(t.ankleDF?.left)||null),borderColor:'#fb923c',borderDash:[5,5],tension:.3,spanGaps:true,borderWidth:2,yAxisID:'y1',...ptStyle},
         ]}} options={{...baseOpt,
-          scales:{x:CHART_DARK.scales.x,y:{ticks:{color:'#94a3b8'},grid:{color:'rgba(15,23,42,.07)'},title:{display:true,text:L('FMS Skoru','FMS Score'),color:'#94a3b8'},min:0,max:3},y1:{position:'right',ticks:{color:'#94a3b8'},grid:{drawOnChartArea:false},title:{display:true,text:L('Derece','Degrees'),color:'#94a3b8'}}}}}/>
+          scales:{x:CHART_DARK.scales.x,y:{ticks:{color:'#a6a6a6'},grid:{color:'rgba(28,28,28,.07)'},title:{display:true,text:L('FMS Skoru','FMS Score'),color:'#a6a6a6'},min:0,max:3},y1:{position:'right',ticks:{color:'#a6a6a6'},grid:{drawOnChartArea:false},title:{display:true,text:L('Derece','Degrees'),color:'#a6a6a6'}}}}}/>
       </div>
     </div>
   </div>);
@@ -146,9 +146,9 @@ function printAthleteCompare({rows,metrics,bands,teamName,scopeLabel,avgs,edges}
 @page{size:A4 landscape;margin:8mm}
 ${RPT_FONT}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact}
-:root{--accent:#1f7cc2;--border:#e5e7eb;--text:#0a0b0d;--muted:#5c626c;--dim:#8b9099}
+:root{--accent:#8f6c2f;--border:#e8e8e8;--text:#0c0c0c;--muted:#646464;--dim:#929292}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);background:#fff;font-size:${fs}px;line-height:1.35}
-.hdr{display:flex;align-items:center;gap:14px;padding:11px 16px;background:#0b1626;color:#fff;border-radius:8px;margin-bottom:10px}
+.hdr{display:flex;align-items:center;gap:14px;padding:11px 16px;background:#1e1e1e;color:#fff;border-radius:5px;margin-bottom:10px}
 .hdr img{height:34px;width:auto;object-fit:contain}
 .hdr h1{font-size:16px;font-weight:700;letter-spacing:-.01em}
 .hdr .meta{font-size:9.5px;color:rgba(255,255,255,.62);margin-top:3px;letter-spacing:.04em}
@@ -157,9 +157,9 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
 /* A column header wraps between its words first and only splits a word when that
    word alone cannot fit — "Shoulder" over two lines reads as nothing at all. */
 th,td{border:1px solid var(--border);padding:${fs<8?'2px 2px':'4px 3px'};text-align:center;word-break:normal;overflow-wrap:break-word;hyphens:none}
-thead th{background:#f4f5f7;font-size:${(fs*.92).toFixed(1)}px;font-weight:700;line-height:1.2;vertical-align:bottom;text-transform:uppercase;letter-spacing:.02em}
+thead th{background:#f6f6f6;font-size:${(fs*.92).toFixed(1)}px;font-weight:700;line-height:1.2;vertical-align:bottom;text-transform:uppercase;letter-spacing:.02em}
 thead th .u{display:block;font-size:${(fs*.8).toFixed(1)}px;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0}
-thead th.grp{background:#0b1626;color:#fff;font-size:${(fs*.82).toFixed(1)}px;letter-spacing:.1em;padding:3px}
+thead th.grp{background:#1e1e1e;color:#fff;font-size:${(fs*.82).toFixed(1)}px;letter-spacing:.1em;padding:3px}
 th.ath,td.ath{width:${nameW}%;text-align:left;overflow:hidden}
 /* The name and its reading run on together, on a single line: name, surname,
    position and date. Nothing here wraps — a name broken over two lines, or a
@@ -168,19 +168,19 @@ th.ath,td.ath{width:${nameW}%;text-align:left;overflow:hidden}
 td.ath .who{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
 td.ath .nm{flex:0 0 auto;white-space:nowrap;font-size:${nmFs}px;font-weight:700;line-height:1.25}
 td.ath .meta{flex:0 0 auto;font-size:${mtFs}px;color:var(--muted);white-space:nowrap}
-tbody tr:nth-child(even) td{background:#fafbfc}
+tbody tr:nth-child(even) td{background:#fbfbfb}
 tbody td{font-size:${vfs}px;font-weight:700;letter-spacing:-.01em}
 tbody td.ath{font-size:${fs}px;font-weight:400;letter-spacing:0}
 td.best{color:#0f7a3d;font-weight:700;background:rgba(22,163,74,.10)!important}
 td.worst{color:#b3261e;font-weight:700;background:rgba(220,38,38,.08)!important}
 td.na{color:var(--dim);font-weight:400}
-tfoot td{background:#eef0f3;font-size:${vfs}px;font-weight:700}
+tfoot td{background:#f0f0f0;font-size:${vfs}px;font-weight:700}
 tfoot td.avg{font-size:${(fs*.9).toFixed(1)}px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .legend{margin-top:7px;font-size:${(fs*.88).toFixed(1)}px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
 .legend i{font-style:normal;font-weight:700}
 .footer{margin-top:8px;padding-top:5px;border-top:1px solid var(--border);text-align:center;font-size:${(fs*.85).toFixed(1)}px;color:var(--dim);letter-spacing:.05em}
-.print-bar{position:fixed;top:0;left:0;right:0;background:#0b1626;color:#fff;padding:12px;text-align:center;font-size:12px;font-weight:500;z-index:9999}
-.print-bar button{background:var(--accent);color:#fff;border:none;padding:8px 18px;border-radius:8px;font-weight:700;cursor:pointer;margin:0 4px;font-size:13px}
+.print-bar{position:fixed;top:0;left:0;right:0;background:#1e1e1e;color:#fff;padding:12px;text-align:center;font-size:12px;font-weight:500;z-index:9999}
+.print-bar button{background:var(--accent);color:#fff;border:none;padding:8px 18px;border-radius:5px;font-weight:700;cursor:pointer;margin:0 4px;font-size:13px}
 .print-bar button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
 @media print{.print-bar,.scr-sp{display:none}thead{display:table-header-group}tr{page-break-inside:avoid}}
 </style></head><body>
@@ -205,7 +205,7 @@ tfoot td.avg{font-size:${(fs*.9).toFixed(1)}px;text-transform:uppercase;letter-s
 <div class="legend"><span><i style="color:#0f7a3d">■</i> ${esc(L('grubun en iyisi','best in group'))}</span><span><i style="color:#b3261e">■</i> ${esc(L('grubun en zayıfı','weakest in group'))}</span><span>${esc(L('İşaretsiz sütunlarda "iyi" diye bir yön yok (boy, kilo, özel testler).','Unmarked columns have no better direction (height, weight, custom tests).'))}</span></div>
 <div class="footer">${esc(L(fdL(fmt(today))+' tarihinde oluşturuldu','Generated '+fdL(fmt(today))))}</div>
 </body></html>`;
-  w.document.write(html);w.document.close();rptEnter(w);
+  w.document.write(thDoc(html));w.document.close();rptEnter(w);
   setTimeout(()=>{try{w.focus();}catch(e){}},400);
 }
 
@@ -365,9 +365,9 @@ function printAthleteBoxes({matrix,rows,teamName,scopeLabel,pool,refLabel,refNor
 @page{size:A4 portrait;margin:9mm}
 ${RPT_FONT}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact}
-:root{--border:#e5e7eb;--text:#0a0b0d;--muted:#5c626c;--dim:#8b9099}
+:root{--border:#e8e8e8;--text:#0c0c0c;--muted:#646464;--dim:#929292}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);background:#fff;font-size:9.5px;line-height:1.4}
-.hdr{display:flex;align-items:center;gap:14px;padding:11px 16px;background:#0b1626;color:#fff;border-radius:8px;margin-bottom:11px}
+.hdr{display:flex;align-items:center;gap:14px;padding:11px 16px;background:#1e1e1e;color:#fff;border-radius:5px;margin-bottom:11px}
 .hdr img{height:34px;width:auto;object-fit:contain}
 .hdr h1{font-size:16px;font-weight:700;letter-spacing:-.01em}
 .hdr .meta{font-size:9.5px;color:rgba(255,255,255,.62);margin-top:3px;letter-spacing:.04em}
@@ -381,9 +381,9 @@ table.mx thead th{font-size:7.5px;line-height:1.2;color:#000}
 table.mx th.ath,table.mx td.ath{width:17%}
 /* What each column means, for the athlete reading their own row. Stacked one per
    line so it reads as a list rather than as a second table. */
-.key{border:1px solid var(--border);border-radius:8px;padding:9px 11px;margin-bottom:10px;page-break-inside:avoid}
+.key{border:1px solid var(--border);border-radius:5px;padding:9px 11px;margin-bottom:10px;page-break-inside:avoid}
 .key h2{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-.key .kr{display:flex;gap:8px;align-items:baseline;padding:2.5px 0;border-top:1px solid #f1f2f4}
+.key .kr{display:flex;gap:8px;align-items:baseline;padding:2.5px 0;border-top:1px solid #f2f2f2}
 .key .kr:first-of-type{border-top:none}
 .key .kn{flex:0 0 27%;font-size:8.5px;font-weight:700;line-height:1.25;color:#000}
 .key .kd{flex:1;font-size:8.5px;color:var(--muted);line-height:1.35}
@@ -399,10 +399,10 @@ td.lv .lp{display:block;font-size:7px;color:var(--muted);line-height:1.2}
 table.mx tbody td.l-grn{background:#e6f2ea;color:#2f6b45}
 table.mx tbody td.l-yel{background:#f7eeda;color:#7a6118}
 table.mx tbody td.l-red{background:#f7e3e3;color:#8c3d3d}
-table.mx tbody td.l-na{background:#f6f7f8;color:#9aa0a8}
+table.mx tbody td.l-na{background:#f7f7f7;color:#a1a1a1}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
 th,td{border:1px solid var(--border);padding:3px 4px;text-align:center;word-break:normal;overflow-wrap:break-word}
-thead th{background:#f4f5f7;font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+thead th{background:#f6f6f6;font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
 th.ath,td.ath{width:20%;text-align:left}
 /* The reading beside the name, never under it: a long name wraps inside its own
    box and the position and date hold the row next to it. */
@@ -410,11 +410,11 @@ td.ath .who{display:flex;align-items:baseline;gap:4px}
 td.ath .nm{flex:1 1 auto;min-width:0;overflow-wrap:break-word;font-size:10px;font-weight:700;line-height:1.15}
 td.ath .sub{flex:0 0 auto;font-size:8px;color:var(--muted);white-space:nowrap}
 td.need{text-align:left;font-weight:700;font-size:8.5px;color:#000}
-tbody tr:nth-child(even) td{background:#fafbfc}
+tbody tr:nth-child(even) td{background:#fbfbfb}
 .note{margin-top:8px;font-size:8.5px;color:var(--muted);line-height:1.5}
 .footer{margin-top:8px;padding-top:5px;border-top:1px solid var(--border);text-align:center;font-size:8.5px;color:var(--dim);letter-spacing:.05em}
-.print-bar{position:fixed;top:0;left:0;right:0;background:#0b1626;color:#fff;padding:12px;text-align:center;font-size:12px;font-weight:500;z-index:9999}
-.print-bar button{background:#1f7cc2;color:#fff;border:none;padding:8px 18px;border-radius:8px;font-weight:700;cursor:pointer;margin:0 4px;font-size:13px}
+.print-bar{position:fixed;top:0;left:0;right:0;background:#1e1e1e;color:#fff;padding:12px;text-align:center;font-size:12px;font-weight:500;z-index:9999}
+.print-bar button{background:#8f6c2f;color:#fff;border:none;padding:8px 18px;border-radius:5px;font-weight:700;cursor:pointer;margin:0 4px;font-size:13px}
 .print-bar button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
 @media print{.print-bar,.scr-sp{display:none}thead{display:table-header-group}tr{page-break-inside:avoid}}
 </style></head><body>
@@ -450,7 +450,7 @@ tbody tr:nth-child(even) td{background:#fafbfc}
   'Percentiles are within-team rankings; on time-based tests (T-test, sprint, left/right asymmetry) a lower value is the better one and the ranking is inverted. The left/right gap is a percentage of the better limb. The "highest percentile" column is the quality to keep on a maintenance dose — P60 and above is the strong zone. Foundational strength is left unassessed when no strength test has been entered. An asymmetry is not a diagnosis. In youth age groups maturity status has a marked effect on these tests and was not measured; the comparison assumes every athlete was tested on the same protocol.'))}</div>
 <div class="footer">${esc(L(fdL(fmt(today))+' tarihinde oluşturuldu','Generated '+fdL(fmt(today))))}</div>
 </body></html>`;
-  w.document.write(html);w.document.close();rptEnter(w);
+  w.document.write(thDoc(html));w.document.close();rptEnter(w);
   setTimeout(()=>{try{w.focus();}catch(e){}},400);
 }
 
