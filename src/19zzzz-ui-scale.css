@@ -22,6 +22,6 @@
   .tryo-body{height:calc(100dvh / .9 - 214px)}
   .ct-zoom-panel .ct-board{height:calc(100vh / .9 - 190px)}
   /* Masaüstü kabuğu (19b, 19z): üst çubuğun altındaki kenar çubuğu ve içerik tuvali */
-  :is(:root,:root[data-theme]) .sidebar{height:calc(100dvh / .9 - var(--tb-h))}
+  :is(:root,:root[data-theme]) .sidebar{height:calc(100dvh / .9 - var(--tb-h) - var(--lg-over))}
   :is(:root,:root[data-theme]) .content{min-height:calc(100dvh / .9 - var(--tb-h) - 12px)}
 }
