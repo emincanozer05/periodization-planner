@@ -16,7 +16,7 @@
    süresi/yük toplamı). Sporcunun senkronlanan kendi verisine
    (team.athletes) hiçbir şey yazılmıyor: bu bölüm yalnızca okur.
 
-   Sporcu görünümü sade: üstte son değer + 7 günlük ortalama kutucukları, altında
+   Sporcu görünümü sade: üstte son değer + 7 günlük ortalama kartları, altında
    yalnızca 4 grafik (HRV, uyku süresi, gece nabzı, antrenman yükü). Tek eksen,
    tek renk; HRV ve gece nabzında her gece soluk nokta, üstünde 7 günlük ortalama
    çizgisi — ikisi biçimle ayrılıyor ve başlıkta düz yazıyla adlandırılıyor.
@@ -73,7 +73,7 @@ function PwChart({title,unit,help,legend,labels,sets,zero,dec}){
   </div>);
 }
 
-/* Kutucuk: son değer büyük, altında 7 günlük ortalama ve son değerin tarihi. */
+/* Kart: son değer büyük, altında 7 günlük ortalama ve son değerin tarihi. */
 function pwLast(arr,f){for(let i=(arr||[]).length-1;i>=0;i--){const v=f(arr[i]);if(pwNum(v))return{v,date:arr[i].date};}return null;}
 function pwAvg7(arr,f,ref){return ref?pwMean((arr||[]).filter(x=>x.date>pwShift(ref,-7)).map(f)):null;}
 function PwTile({label,value,unit,sub}){
@@ -141,7 +141,7 @@ function PwAthlete({a,title,from,to,tools}){
   </div>);
 }
 
-/* ── Bireysel: 14 / 28 günlük kutucuklar + grafikler ──────────────────────────
+/* ── Bireysel: 14 / 28 günlük kartlar + grafikler ──────────────────────────
    Wellness'ta sporcunun kendi sayfasında. Kendi verisini kendisi ister
    (/team-data, yalnızca bu sporcu); senkron yapmaz.
    Aralık: bugün (yerel gün) dahil geriye tam N gün → from = bugün − (N−1),
@@ -428,13 +428,13 @@ function pwZoneDay(Z,daily,i){
 function pwZoneDatasets(Z,daily){
   if(!Z||!Z.any)return[];
   const days=(daily||[]).map((_,i)=>pwZoneDay(Z,daily,i));
-  /* Dilimler köşesiz (kutucuk dili): yığılınca tek düz çubuk gibi durur. */
+  /* Dilimlerin köşesi hafif: yığılınca ayrı ayrı okunur ama tek çubuk gibi durur. */
   return PW_ZONE_COL.map((c,z)=>({type:'bar',label:'Z'+(z+1),
     data:days.map((d,i)=>d&&d.p.avg[z]>0?daily[i]*d.p.avg[z]/d.sum:null),
     zmin:days.map(d=>d?Math.round(d.p.avg[z]/6)/10:null),
     zpct:days.map(d=>d?Math.round(d.p.avg[z]/d.sum*100):null),
     backgroundColor:c,borderSkipped:false,
-    borderRadius:0,
+    borderRadius:3,
     stack:'load',yAxisID:'y',order:0,categoryPercentage:.82,barPercentage:.9}));
 }
 /* Grafiğin altındaki satır: bölge özeti ya da Polar durumu. */

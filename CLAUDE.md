@@ -15,14 +15,16 @@
 - `index.html` **üretilmiş** bir dosya: kaynak `src/` altında (bkz. `src/README.md`). Değişikliği `src/` altındaki ilgili parçada yap, sonra `node assemble.js` çalıştırıp `index.html`'i birlikte commit'le. `index.html`'i elle düzenleme; CI (`node assemble.js --check`) yakalar.
 
 
-## Tasarım dili: "Kutucuk"
+## Tasarım dili: "Akış"
 
-Kullanıcı "aynı tasarım", "bu tasarım", "kutucuk tasarımı" dediğinde kastettiği budur. Kaynak: `src/19zzzz-tiles.css`.
+Kullanıcı "aynı tasarım", "bu tasarım" dediğinde kastettiği budur. Eski "Kutucuk" dili (köşesiz, bitişik, limon seçim, mor hover) kaldırıldı; geri getirme. Kaynak: `src/19zzzz-akis.css`.
 
-- **Köşesiz:** `border-radius:0`, yuvarlak köşe yok (noktalar, etiketler, düğmeler dahil).
-- **Birleşik:** kutucuklar arasında 2px aralık (`--tile-gap`), ayrı kart gölgeleri/kenarlıkları yok.
-- **Zemin:** `--tile-bg`, üzerine gelince `--tile-bg-h`; renkler `--tile-*` değişkenlerinden.
-- **Seçili:** limon `--tile-lime` (#d4ff1a), koyu yazı.
-- **Hover:** hafif büyüme + öne çıkma. Mor (`--tile-violet`) yalnız Kadro kartlarında; Test kartlarında hover efekti yok.
-- **Yazı stili değişmez:** font, boyut, kalınlık olduğu gibi kalır (geniş Saira Expanded yalnız takvim/kadro başlıklarında, zaten olan yerlerde).
-- Yeni bir bölümü bu dile geçirirken kuralları `src/19zzzz-tiles.css`'e kendi başlığıyla ekle; grafik çubukları JSX'te `borderRadius:0`.
+- **Yüzey:** gece mavisi zemin (`#0c1119`), kart `--srf`, üzerine gelince `--srf-h`, çizgi `--srf-line`; sekme yuvası `--seg`.
+- **Yuvarlak ve aralıklı:** kartlar 14–20px, düğme ve alanlar 10–12px yuvarlak; kartlar arasında nefes payı var. Renk şeridi kartın kenarına yapışmaz, içeride duran küçük bir hap olur.
+- **Seçili:** mavi `--sel` (#5bb8ff), yazısı `--sel-ink`. Seçim, sekme gruplarında eski yerinden yenisine **kayar** (`src/app/105-akis-motion.jsx`).
+- **Hareket:** kartlar sırayla yükselerek gelir, çubuklar dolar, hover'da kart hafif yükselir ve üstünden eğik ışık bir kez geçer. Eğri `--mo-ease`; yalnız `transform`/`opacity`. Giriş animasyonları `backwards` doldurur, `<main>`'e transform verilmez. İmleci izleyen ışık ve arka plan animasyonu yok; büyük paneller ve Test kartları hover'da oynamaz. Hepsi `prefers-reduced-motion`'da kapanır.
+- **Seans rengi** ay hücresini doldurmaz, yalnız sol çubukta durur.
+- **Çıktılar (yazdırma/PDF):** ortak stil `RPT_FLOW_CSS` / `RPT_FLOW_CAL_CSS` (110, 120) ve `RPT_SOFT_CSS` (010); lacivert başlık `#0b1626`, 8px köşe. Pencere açılış hareketi `rptEnter(w)` ile verilir, belgenin CSS'ine yazılmaz (görsel çıktı aynı HTML'i yakalıyor).
+- **Ayrı sayfalar** (`alerts`, `weightroom`, `checkin`, `lift`, `wellness`, `rpe`): aynı dil, her dosyanın kendi "AKIŞ" katmanında.
+- **Yazı stili değişmez:** font, boyut, kalınlık olduğu gibi kalır (Saira Expanded yalnız zaten olan yerlerde).
+- Yeni bölümün kurallarını `src/19zzzz-akis.css`'e kendi başlığıyla ekle; grafik çubukları JSX'te `borderRadius:6`.

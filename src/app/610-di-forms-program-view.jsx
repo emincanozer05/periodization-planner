@@ -618,11 +618,11 @@ ${RPT_BADGE_CSS}
 .dash{color:#cbd5e1;font-weight:400}
 .ex-img{display:block;width:100%;height:100%;object-fit:contain}
 .ft{margin-top:6px;font-size:9px;color:var(--dim);display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px}
-.print-bar{position:fixed;top:0;left:0;right:0;background:#0a0b0d;color:#fff;padding:12px;text-align:center;font-size:12px;z-index:9999}
-.print-bar button{background:var(--accent);color:#fff;border:none;padding:7px 16px;border-radius:2px;font-weight:600;cursor:pointer;margin:0 4px;font-size:12.5px}
+.print-bar{position:fixed;top:0;left:0;right:0;background:#0b1626;color:#fff;padding:12px;text-align:center;font-size:12px;z-index:9999}
+.print-bar button{background:var(--accent);color:#fff;border:none;padding:7px 16px;border-radius:8px;font-weight:600;cursor:pointer;margin:0 4px;font-size:12.5px}
 .print-bar button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
 @media print{.print-bar,.scr-sp{display:none}}
-${RPT_TILE_CSS}
+${RPT_FLOW_CSS}
 </style></head><body>
 <div class="print-bar">${L('Program hazır','The programme is ready')} · <button onclick="window.print()">${L('Yazdır / PDF','Print / Save as PDF')}</button> <button class="sec" onclick="window.close()">${L('Kapat','Close')}</button></div>
 <div class="scr-sp" style="height:66px"></div>
@@ -640,7 +640,7 @@ ${blocks||`<div class="adj">${L('Programda egzersiz yok.','The programme has no 
 </div>
 <div class="ft"><span>${esc(title)}</span><span>Atletron · ${esc(fdL(date))}</span></div>
 </body></html>`);
-  w.document.close();
+  w.document.close();rptEnter(w);
   /* The thumbnails come from cloud storage: the dialog waits for them, not a fixed delay. */
   printWhenImagesReady(w,{safety:15000});
 }

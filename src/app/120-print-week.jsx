@@ -24,7 +24,7 @@ function printWhenImagesReady(w,{settle=350,safety=5000,before}={}){
 function printDayA4(title,subtitle,sessions,opts){
   const w=window.open('','_blank','width=900,height=1100');if(!w)return;
   w.document.write(buildSessionHTMLDoc(title,subtitle,sessions,opts));
-  w.document.close();
+  w.document.close();rptEnter(w);
   printWhenImagesReady(w);
 }
 
@@ -84,47 +84,61 @@ function weekShareText(title,weekStart,days,athletes,opts){
 /* The weekly sheet as a document, apart from the window it is printed in. The printout
    and the image the Share panel shows are the SAME page by construction: one builder,
    one layout, and nothing to drift out of step the next time the sheet is edited. */
-/* KUTUCUK KATMANI — hafta ve ay takvimi çıktıları (RPT_TILE_CSS'in takvim yarısı, bkz. 110).
-   Günler 2px aralıklı birleşik, köşesiz kutucuklar; seans kutusu günün zemininde beyaz bir
-   kutucuk, türünün rengi kenarlık yerine solda bir şerit (renk satır içi border-color'dan
-   gelir). Başlıktaki sayılar ve AU limon üstünde koyu; çizgi ve çubuklar koyu. */
-const RPT_TILE_CAL_CSS=RPT_TILE_VARS+`
-:root{--accent:var(--t-ink)}
-.hdr .ttl{color:var(--t-lime) !important}
-.hstat{background:rgba(255,255,255,.08);border:0}
-.hstat-v,.au-pill,.ex-no.ss{background:var(--t-lime);color:var(--t-ink)}
-table{border-spacing:var(--tile-gap)}
-.day-cell{background:var(--t-bg);border:0}
-.sess{background:#fff;border:0;border-left:4px solid;margin:var(--tile-gap)}
-.day-total,.day-notes{background:var(--t-bg-h);border:0;margin-left:var(--tile-gap);margin-right:var(--tile-gap)}
-.ex-no{background:var(--t-bg-h)}
-.mono-row{background:var(--t-bg);border:0;padding:var(--tile-gap);gap:var(--tile-gap)}
-.mono-chart{background:#fff;padding:13px}
-.mono-side{gap:var(--tile-gap)}
-.mono-stats{gap:var(--tile-gap)}
-.stat,.mono-help{background:#fff;border:0}
-.mono-big{border:0}
-.mono-h,.mono-help-line.tr-note{border-color:var(--t-line)}
-.mono-h,.ath-tbl-h{color:var(--t-ink) !important}
-.ath-tbl{border:0;border-spacing:0 var(--tile-gap)}
-.ath-tbl th{background:var(--t-ink)}
+/* AKIŞ KATMANI — hafta ve ay takvimi çıktıları (RPT_FLOW_CSS'in takvim yarısı, bkz. 110).
+   Günler yuvarlak köşeli açık kartlar; seans kutusu günün zemininde beyaz bir kart, türünün
+   rengi içeride yüzen kısa bir çubuk (renk satır içi border-color'dan gelir, ::before onu
+   miras alır). Başlıktaki sayılar ve AU mavi hap; tablo başları lacivert. */
+const RPT_FLOW_CAL_CSS=RPT_FLOW_VARS+`
+:root{--accent:var(--f-ac)}
+.hdr{background:var(--f-ink);border-radius:16px}
+.hdr .ttl{color:var(--f-sky) !important}
+.hstat{background:rgba(255,255,255,.08);border:0;border-radius:var(--f-r)}
+.hstat-v{border-radius:var(--f-r-sm)}
+.hstat-v,.au-pill,.ex-no.ss,.mono-big-t{background:var(--f-ac);color:#fff}
+.au-pill,.mono-big-t,.srpe-cell{border-radius:20px}
+.srpe-cell{background:var(--f-ink)}
+table{border-spacing:var(--f-gap)}
+.day-cell{background:var(--f-bg);border:0;border-radius:14px}
+.day-cell.weekend{background:var(--f-bg-wk)}
+.sess,.ms{position:relative;background:#fff;border-width:0}
+.sess{border-radius:10px;padding-left:17px}
+.sess::before,.ms::before{content:"";position:absolute;left:6px;top:7px;bottom:7px;border-left:4px solid;border-color:inherit;border-radius:4px}
+.day-total,.day-notes{background:var(--f-bg-h);border:0;border-radius:10px;margin-left:5px;margin-right:5px}
+.day-notes{margin-bottom:5px}
+.ex-no{background:var(--f-bg-h);border-radius:6px}
+.mono-row{background:var(--f-bg);border:0;border-radius:16px;padding:8px;gap:8px}
+.mono-chart{background:#fff;padding:13px;border-radius:var(--f-r)}
+.mono-side,.mono-stats{gap:6px}
+.stat,.mono-help{background:#fff;border:0;border-radius:var(--f-r)}
+.mono-big{border:0;border-radius:var(--f-r)}
+.mono-h,.mono-help-line.tr-note{border-color:var(--f-line)}
+.mono-help-line .dot{border-radius:50%}
+.mono-h,.ath-tbl-h{color:var(--f-ink) !important}
+.ath-tbl{border:0;border-spacing:0 3px;border-radius:0}
+.ath-tbl th{background:var(--f-ink)}
 .ath-tbl th,.lt th{color:#fff !important}
-.ath-tbl td,.ath-tbl tr:nth-child(even) td{border:0;background:var(--t-bg)}
-.load-bar-wrap{background:var(--t-bg-h);border:0}
+.ath-tbl td,.ath-tbl tr:nth-child(even) td{border:0;background:var(--f-bg)}
+:is(.ath-tbl,.lt) tr>:first-child{border-radius:10px 0 0 10px}
+:is(.ath-tbl,.lt) tr>:last-child{border-radius:0 10px 10px 0}
+.load-bar-wrap{background:var(--f-bg-h);border:0;border-radius:20px}
+.load-bar{border-radius:20px}
 /* Ay */
-.cal{border-spacing:var(--tile-gap)}
-.cal thead th{background:none !important;color:var(--t-lbl) !important;border:0 !important}
-.mc{background:var(--t-bg);border:0}
-.mc.wk{background:var(--t-bg-wk)}
+.cal{border-spacing:4px}
+.cal thead th{background:none !important;color:var(--f-lbl) !important;border:0 !important}
+.mc{background:var(--f-bg);border:0;border-radius:var(--f-r)}
+.mc.wk{background:var(--f-bg-wk)}
 .mc.out{background:none}
-.ms{background:#fff;border:0;border-left:4px solid}
-.lt{border:0;border-spacing:0 var(--tile-gap)}
-.lt th{background:var(--t-ink) !important;border-color:var(--t-ink) !important}
-.lt td{border:0;background:var(--t-bg)}
-.lt tr.sum td{background:var(--t-bg-h)}
-.subs span{background:var(--t-bg-h);border:0}
-.shr .bar{background:var(--t-bg-h);border:0}
-.lt-none{background:var(--t-bg);border:0}`;
+.ms{border-radius:7px;padding-left:13px}
+.ms::before{left:5px;top:5px;bottom:5px;border-left-width:3px}
+.lt{border:0;border-spacing:0 3px;border-radius:0}
+.lt th{background:var(--f-ink) !important;border-color:var(--f-ink) !important}
+.lt td{border:0;background:var(--f-bg)}
+.lt tr.sum td{background:var(--f-bg-h)}
+.qd{border-radius:50%}
+.subs span{background:var(--f-bg-h);border:0;border-radius:20px}
+.shr .bar{background:var(--f-bg-h);border:0;border-radius:20px}
+.shr .bar i{border-radius:20px}
+.lt-none{background:var(--f-bg);border:0;border-radius:var(--f-r)}`;
 function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
   const dates=Array.from({length:7},(_,i)=>fmt(addD(parseD(weekStart),i)));
   /* Günlük yükler, toplam, monotoni ve zorlanma tek yerden: takvimin gösterdiği hafta (weekMonoEv).
@@ -157,7 +171,7 @@ function buildWeekHTMLDoc(title,weekStart,days,athletes,opts){
   const bars=rDay.map((load,i)=>{
     const h=Math.max(yOf(0)-yOf(load),0);
     const x=cGut+i*(cBarW+cGap);const y=yOf(load);
-    return`<rect x="${x}" y="${y}" width="${cBarW}" height="${h||0}" fill="#2a2b2f"/><text x="${x+cBarW/2}" y="${y-6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0a0b0d">${wkMono.days[i].v==null&&!load?'—':Math.round(load)}</text><text x="${x+cBarW/2}" y="${cH-4}" text-anchor="middle" font-size="10" font-weight="600" fill="#5c626c" font-family="'Google Sans',Arial,sans-serif">${dnL(i)}</text>`;
+    return`<rect x="${x}" y="${y}" width="${cBarW}" height="${h||0}" rx="7" fill="#1677d2"/><text x="${x+cBarW/2}" y="${y-6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0a0b0d">${wkMono.days[i].v==null&&!load?'—':Math.round(load)}</text><text x="${x+cBarW/2}" y="${cH-4}" text-anchor="middle" font-size="10" font-weight="600" fill="#5c626c" font-family="'Google Sans',Arial,sans-serif">${dnL(i)}</text>`;
   }).join('');
   const meanY=chartMean>0?yOf(chartMean):0;
   const meanTx=`${L('Ort.','Mean')} ${Math.round(chartMean)} AU`;
@@ -272,7 +286,7 @@ html,body{height:100%}
 body{font-family:'Google Sans',Arial,sans-serif;font-size:10px;color:var(--text);line-height:1.4;background:#fff;display:flex;flex-direction:column;padding:16px 18px}
 .fit{display:flex;flex-direction:column}
 .mono{font-family:'Google Sans',Arial,sans-serif}
-.hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:11px;padding:13px 18px;background:#0a0b0d;color:#fff;border-radius:2px;flex:none}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:11px;padding:13px 18px;background:#0b1626;color:#fff;border-radius:8px;flex:none}
 .hdr-l{min-width:0;display:flex;align-items:center;gap:14px}
 /* The app's own mark, small, before the team's title — the crest on the right is the club's. */
 .hdr-logo{height:26px;width:auto;flex:none;display:block}
@@ -280,34 +294,34 @@ body{font-family:'Google Sans',Arial,sans-serif;font-size:10px;color:var(--text)
 .hdr h1{font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.1}
 .hdr .sub{font-family:'Google Sans',Arial,sans-serif;font-size:10.5px;opacity:.66;margin-top:4px;letter-spacing:.02em}
 .hdr-r{display:flex;align-items:center;gap:10px;flex:none}
-.hstat{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:2px;padding:7px 12px}
+.hstat{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 12px}
 .hstat-l{font-family:'Google Sans',Arial,sans-serif;color:rgba(255,255,255,.62);font-size:9px;letter-spacing:.1em;text-transform:uppercase}
-.hstat-v{background:var(--accent);color:#fff;padding:3px 10px;border-radius:2px;font-weight:700;font-size:11.5px;white-space:nowrap}
+.hstat-v{background:var(--accent);color:#fff;padding:3px 10px;border-radius:8px;font-weight:700;font-size:11.5px;white-space:nowrap}
 .hdr-div{width:1px;align-self:stretch;background:rgba(255,255,255,.18);margin:0 2px}
 .hdr-club{display:flex;align-items:center;gap:10px;max-width:190px}
 .hdr-club img{height:34px;width:auto;max-width:56px;object-fit:contain}
 .hdr-club span{font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1.2;text-transform:uppercase}
 table{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}
-.day-cell{vertical-align:top;background:#fff;border:1px solid var(--border);border-radius:2px;padding:0;width:14.28%;overflow:hidden}
+.day-cell{vertical-align:top;background:#fff;border:1px solid var(--border);border-radius:8px;padding:0;width:14.28%;overflow:hidden}
 .day-head{padding:9px 11px 5px;display:flex;justify-content:space-between;align-items:baseline}
 .day-name{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text)}
 .day-date{font-family:'Google Sans',Arial,sans-serif;font-size:10px;color:var(--dim);font-weight:500}
 /* A rest day is not an empty cell: it says what it is. */
 .rest-box{padding:26px 10px 30px;text-align:center}
 .rest-tag{color:var(--dim);font-family:'Google Sans',Arial,sans-serif;font-size:11px;letter-spacing:.24em}
-.sess{background:var(--bg2);border:3px solid var(--border2);border-radius:2px;padding:8px 10px;margin:5px;overflow:hidden}
+.sess{background:var(--bg2);border:3px solid var(--border2);border-radius:8px;padding:8px 10px;margin:5px;overflow:hidden}
 .sess-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:5px}
 .sess-name{font-weight:600;font-size:12.5px;color:var(--text);line-height:1.2;flex:1;word-wrap:break-word;letter-spacing:-.01em}
 .sess-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:'Google Sans',Arial,sans-serif;font-size:9px;color:var(--muted)}
 .sess-sep{width:1px;height:11px;background:var(--border2);flex:none}
 .sess-time{font-size:13px;font-weight:700;color:var(--text);letter-spacing:.01em}
 .sess-dur{font-size:10px;font-weight:600;color:var(--text2)}
-.au-pill{background:var(--accent);color:#fff;padding:1px 7px;border-radius:2px;font-weight:600}
+.au-pill{background:var(--accent);color:#fff;padding:1px 7px;border-radius:8px;font-weight:600}
 .blk{margin-top:6px}
 .blk-h{font-family:'Google Sans',Arial,sans-serif;font-weight:500;font-size:9.5px;letter-spacing:.06em;margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid var(--border)}
 .ex{margin-bottom:3px;font-size:9.5px;line-height:1.4;padding-left:2px;color:var(--text)}
 .exn{font-weight:500;color:var(--text)}
-.ex-no{display:inline-block;min-width:20px;padding:1px 5px;border-radius:2px;font-family:'Google Sans',Arial,sans-serif;font-size:9px;font-weight:600;text-align:center;margin-right:5px;background:var(--bg2);color:var(--muted)}
+.ex-no{display:inline-block;min-width:20px;padding:1px 5px;border-radius:8px;font-family:'Google Sans',Arial,sans-serif;font-size:9px;font-weight:600;text-align:center;margin-right:5px;background:var(--bg2);color:var(--muted)}
 .ex-no.ss{background:var(--accent);color:#fff}
 .exr{margin-left:5px;color:var(--text);font-family:'Google Sans',Arial,sans-serif;font-weight:600;font-size:9.5px}
 .exl{margin-left:4px;color:var(--muted);font-family:'Google Sans',Arial,sans-serif;font-weight:500}
@@ -315,46 +329,46 @@ table{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}
 .ext{margin-left:4px;color:var(--muted);font-family:'Google Sans',Arial,sans-serif;font-size:8.5px}
 .exrr{margin-left:4px;color:var(--dim);font-family:'Google Sans',Arial,sans-serif;font-size:8.5px}
 .exdesc{font-size:8.5px;color:var(--dim);line-height:1.35;margin-top:2px;padding-left:4px}
-.day-total{margin:5px;padding:7px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:2px;text-align:left}
+.day-total{margin:5px;padding:7px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;text-align:left}
 .day-total u{display:block;text-decoration:none;font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
 .day-total b{display:block;font-size:13px;font-weight:700;color:var(--text);letter-spacing:-.01em;margin-top:2px}
-.day-notes{margin:0 4px 4px;padding:4px 6px;background:var(--bg2);border:1px solid var(--border);border-radius:2px;font-size:7px;color:var(--text2);line-height:1.3}
+.day-notes{margin:0 4px 4px;padding:4px 6px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;font-size:7px;color:var(--text2);line-height:1.3}
 /* Monotony block */
-.mono-row{display:flex;gap:12px;margin-top:11px;padding:15px;background:#fff;border:1px solid var(--border);border-radius:2px;page-break-inside:avoid;break-inside:avoid}
+.mono-row{display:flex;gap:12px;margin-top:11px;padding:15px;background:#fff;border:1px solid var(--border);border-radius:8px;page-break-inside:avoid;break-inside:avoid}
 .mono-chart{flex:2.2;min-width:0}
 .mono-h{font-family:'Google Sans',Arial,sans-serif;font-size:10px;font-weight:500;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
 .mono-side{flex:1.6;display:flex;flex-direction:column;gap:8px;min-width:0}
 .mono-stats{display:flex;gap:7px}
-.stat{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:2px;padding:10px 11px;text-align:left}
+.stat{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 11px;text-align:left}
 .stat-l{font-family:'Google Sans',Arial,sans-serif;font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:.09em;font-weight:500}
 .stat-v{font-size:19px;font-weight:700;color:var(--text);margin-top:3px;line-height:1;letter-spacing:-.015em}
 .stat-u{font-family:'Google Sans',Arial,sans-serif;font-size:8px;color:var(--dim);font-weight:500;margin-left:3px}
 /* The verdict beside the number that produced it, tinted by the zone it lands in. */
-.mono-big{display:flex;align-items:center;gap:14px;border:1px solid var(--border2);border-radius:2px;padding:11px 13px}
+.mono-big{display:flex;align-items:center;gap:14px;border:1px solid var(--border2);border-radius:8px;padding:11px 13px}
 .mono-big-in{flex:none;text-align:center;min-width:76px}
 .mono-big-l{font-family:'Google Sans',Arial,sans-serif;font-size:8px;color:var(--dim);font-weight:500;letter-spacing:.09em;text-transform:uppercase}
 .mono-big-v{font-size:30px;font-weight:700;line-height:1;margin:2px 0 4px;color:var(--text);letter-spacing:-.02em}
-.mono-big-t{display:inline-block;color:#fff;font-family:'Google Sans',Arial,sans-serif;font-size:8px;padding:3px 10px;border-radius:2px;font-weight:600;letter-spacing:.06em;background:var(--accent)}
+.mono-big-t{display:inline-block;color:#fff;font-family:'Google Sans',Arial,sans-serif;font-size:8px;padding:3px 10px;border-radius:8px;font-weight:600;letter-spacing:.06em;background:var(--accent)}
 .mono-big-s{font-size:10px;color:var(--text2);line-height:1.5}
 .mono-big-s span{font-family:'Google Sans',Arial,sans-serif;font-size:9px;color:var(--muted)}
-.mono-help{background:var(--bg2);border:1px solid var(--border);padding:8px 10px;border-radius:2px;font-size:9px;line-height:1.6;color:var(--text2)}
+.mono-help{background:var(--bg2);border:1px solid var(--border);padding:8px 10px;border-radius:8px;font-size:9px;line-height:1.6;color:var(--text2)}
 .mono-help-h{font-family:'Google Sans',Arial,sans-serif;font-weight:500;color:var(--text);margin-bottom:4px;font-size:9px;letter-spacing:.04em}
 .mono-help-line{display:flex;align-items:center;gap:6px;margin-bottom:2px;flex-wrap:wrap}
-.mono-help-line .dot{display:inline-block;width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.mono-help-line .dot{display:inline-block;width:8px;height:8px;border-radius:8px;flex-shrink:0}
 .mono-help-line .tr{color:var(--dim);font-size:8px;margin-left:2px}
 .mono-help-line.tr-note{display:block;color:var(--dim);font-size:8px;line-height:1.5;margin-top:5px;padding-top:5px;border-top:1px solid var(--border)}
 /* Athletes table */
 .ath-tbl-wrap{margin-top:12px;page-break-inside:avoid;break-inside:avoid}
 .ath-tbl-h{font-family:'Google Sans',Arial,sans-serif;font-size:10px;font-weight:500;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;padding-left:10px;border-left:3px solid var(--accent);line-height:1.5}
-.ath-tbl{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:2px;overflow:hidden;table-layout:fixed}
-.ath-tbl th{background:#0a0b0d;color:#fff;padding:7px 8px;font-family:'Google Sans',Arial,sans-serif;font-size:9px;font-weight:500;letter-spacing:.08em;text-align:center;text-transform:uppercase}
+.ath-tbl{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;table-layout:fixed}
+.ath-tbl th{background:#0b1626;color:#fff;padding:7px 8px;font-family:'Google Sans',Arial,sans-serif;font-size:9px;font-weight:500;letter-spacing:.08em;text-align:center;text-transform:uppercase}
 .ath-tbl td{padding:6px 8px;font-size:10px;border-top:1px solid var(--border);background:#fff;text-align:center;color:var(--text)}
 .ath-tbl tr:nth-child(even) td{background:var(--bg2)}
-.srpe-cell{display:inline-block;background:#0a0b0d;color:#fff;padding:1px 8px;border-radius:2px;font-family:'Google Sans',Arial,sans-serif;font-weight:500;font-size:9px}
+.srpe-cell{display:inline-block;background:#0b1626;color:#fff;padding:1px 8px;border-radius:8px;font-family:'Google Sans',Arial,sans-serif;font-weight:500;font-size:9px}
 .load-bar-wrap{background:var(--bg2);border:1px solid var(--border);height:10px;border-radius:5px;overflow:hidden;position:relative}
-.load-bar{height:100%;background:var(--accent);border-radius:2px}
+.load-bar{height:100%;background:var(--accent);border-radius:8px}
 .footer{margin-top:10px;text-align:center;font-family:'Google Sans',Arial,sans-serif;font-size:8px;color:var(--dim);letter-spacing:.06em}
-${RPT_TILE_CAL_CSS}
+${RPT_FLOW_CAL_CSS}
 </style></head><body>
 <div class="fit">
 <div class="hdr">
@@ -381,7 +395,7 @@ ${monotonyBlock}
 }
 function printWeekA4Land(title,weekStart,days,athletes,opts){
   const w=window.open('','_blank','width=1300,height=900');if(!w)return;
-  w.document.write(buildWeekHTMLDoc(title,weekStart,days,athletes,opts));w.document.close();
+  w.document.write(buildWeekHTMLDoc(title,weekStart,days,athletes,opts));w.document.close();rptEnter(w);
   printWhenImagesReady(w,{before:fitWeekToPage});
 }
 

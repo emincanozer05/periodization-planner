@@ -2,13 +2,13 @@
 function AgentMark(){
   return <svg className="ag-mark" viewBox="0 0 112 112" fill="none" aria-hidden="true">
     <g stroke="#0e1014" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
-      <path fill="#d4ff1a" d="M7 107v-7Q7 79 36 73h38q27 6 29 27v7z"/>
+      <path fill="#5bb8ff" d="M7 107v-7Q7 79 36 73h38q27 6 29 27v7z"/>
       <path fill="#fffdf3" d="M42 64v12l13 11 14-11V64"/>
       <path fill="#14161a" d="M24 32h59v19H26z"/>
       <path fill="#fffdf3" d="M34 35h50v14q0 26-25 26-17 0-23-15h-4a9 9 0 1 1 2-17z"/>
       <path d="M52 46v5m20-5v5" strokeWidth="5"/>
       <path d="M56 60q6 5 12-1" strokeWidth="3.5"/>
-      <path fill="#d4ff1a" d="M20 36Q22 6 51 6t31 22h13q7 0 7 8H20Z"/>
+      <path fill="#5bb8ff" d="M20 36Q22 6 51 6t31 22h13q7 0 7 8H20Z"/>
       <path d="M44 36l10-8h28M52 19l5-4"/>
       <path d="M34 77l18 21m24-21L58 97M22 98v8m65-8v8"/>
       <path fill="#fffdf3" d="M55 93h17v7H62a7 7 0 1 1-7-7Z" strokeWidth="3.5"/>

@@ -104,7 +104,7 @@ function ArpChart({r}){
   const xs=s.map((p,i)=>s.length<2?W/2:s.length>4?P.x+gap*i:P.x+(W-2*P.x)*((+parseD(p.date)-t0)/(t1-t0)*.6+i/(s.length-1)*.4));
   const y=v=>span?H-P.b-8-(H-P.t-P.b-8)*(v-lo)/span:(H-P.b+P.t)/2;
   return <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={L(r.m.tr,r.m.en)+': '+s.map(p=>arpDay(p.date)+' '+arpFmt(p.v,u)).join(', ')}>
-    {mean!=null&&<line x1="14" x2={W-14} y1={y(mean)} y2={y(mean)} stroke="var(--tile-lbl)" strokeDasharray="4 4"/>}
+    {mean!=null&&<line x1="14" x2={W-14} y1={y(mean)} y2={y(mean)} stroke="var(--lbl)" strokeDasharray="4 4"/>}
     <polyline fill="none" stroke="var(--arp-blue)" strokeWidth="2" points={s.map((p,i)=>xs[i]+','+y(p.v)).join(' ')}/>
     {s.map((p,i)=><g key={p.date}>
       <rect x={xs[i]-4} y={y(p.v)-4} width="8" height="8" fill="var(--arp-blue)"/>

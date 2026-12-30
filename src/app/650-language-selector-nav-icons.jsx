@@ -45,7 +45,7 @@ function LanguageSelector({inline}){
     {sel}
   </div>);
 }
-// Sidebar nav icons — simple stroke glyphs that inherit the lime accent via
+// Sidebar nav icons — simple stroke glyphs that inherit the accent via
 // currentColor, each chosen to match its section's meaning.
 const NIc=({children})=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
 const NAV_ICONS={

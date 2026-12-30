@@ -77,7 +77,7 @@ body{font-family:'Google Sans',Arial,sans-serif;color:#0f172a;font-size:13px;lin
 .kx-top b{color:#3aa0e6}.kx-top span{font-size:9.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6ab8ef}
 h1{font-size:23px;font-weight:800;margin-bottom:8px;line-height:1.2}
 .meta{font-size:12px;color:#475569;margin-bottom:2px}
-.apa{font-size:12px;color:#334155;background:#f1f5f9;border-left:3px solid #1f7cc2;padding:10px 12px;border-radius:2px;margin:14px 0;word-break:break-word}
+.apa{font-size:12px;color:#334155;background:#f1f5f9;border-left:3px solid #1f7cc2;padding:10px 12px;border-radius:8px;margin:14px 0;word-break:break-word}
 .sumh{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#1f7cc2;margin:20px 0 8px;border-bottom:2px solid #101010;padding-bottom:5px}
 .sum{font-size:13px}
 .sum h2{font-size:18px;margin:.5em 0}.sum h3{font-size:15px;margin:.5em 0}.sum ul,.sum ol{padding-left:22px;margin:.4em 0}
@@ -90,7 +90,7 @@ ${rec.apa?`<div class="apa">${esc(rec.apa)}</div>`:''}
 <div class="sumh">${L('Özet','Summary')}</div>
 <div class="sum">${rec.summary||L('<i>Özet girilmemiş.</i>','<i>No summary entered.</i>')}</div>
 </body></html>`);
-  w.document.close();
+  w.document.close();rptEnter(w);
   setTimeout(()=>{try{w.focus();w.print();}catch(e){}},300);
 }
 function ResearchModal({rec,onChange,onDelete,onClose}){

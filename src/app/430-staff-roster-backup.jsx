@@ -369,9 +369,9 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
     {tab==='athletes'&&<>
     {athletes.length===0&&<div className="empty-st">{L('Henüz sporcu yok — başlamak için "Sporcu Ekle"ye tıkla.','No athletes yet — click "Add Athlete" to start.')}</div>}
     {athletes.length>0&&sorted.length===0&&<div className="empty-st">{L('Eşleşme yok.','No matches.')}</div>}
-    {/* Kadro kutucukları: takvimin ay görünümüyle aynı dil — birleşik, köşesiz kareler; ad
-        geniş büyük harfle, forma numarası sağ altta büyük. Üzerine gelince kutucuk hafifçe
-        büyüyüp öne çıkar ve renge döner. */}
+    {/* Kadro kartları: "Akış" dili (19zzzz-akis.css) — yuvarlak köşeli kartlar; ad
+        geniş büyük harfle, forma numarası sağ altta büyük. Üzerine gelince kart hafifçe
+        yükselir, üstünden bir ışık geçer. */}
     {mode==='grid'&&<div className="rt-grid">{list.map(r=>{
       const a=r.a;
       const rcls=r.rd==null?'na':r.rd>=4?'ok':r.rd>=3?'warn':'bad';

@@ -21,8 +21,8 @@
   "scope": "./weightroom.html",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "background_color": "#101113",
-  "theme_color": "#101113",
+  "background_color": "#0c1119",
+  "theme_color": "#0c1119",
   "orientation": "any",
   "categories": ["health", "sports"],
   "icons": [

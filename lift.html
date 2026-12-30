@@ -161,6 +161,44 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .tick{border-color:rgba(31,223,106,.45)}
 @keyframes liftIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.card{animation:none}.btn:active,.send:active{transform:none}}
+/* ═══ AKIŞ — en son katman (src/19zzzz-akis.css ile aynı dil): mürekkep mavisi zemin, yuvarlak
+   kartlar, gök mavisi seçim; kartlar sırayla yükselir, dolan karttan bir ışık geçer. ═══ */
+:root{
+  --bg:#0c1119;--bg2:#22304a;--panel:#182130;--elevated:#2b3b57;--hover:#2b3b57;
+  --border:rgba(160,195,235,.08);--border2:rgba(160,195,235,.15);
+  --text2:#d3deeb;--muted:#a3b3c6;--dim:#8495aa;
+  --accent:#5bb8ff;--accent2:#8bceff;--accent-bg:rgba(91,184,255,.18);--grad:#5bb8ff;
+}
+html{color-scheme:dark}
+html,body{background:#0c1119}
+body{background:linear-gradient(180deg,#121b29 0,#0c1119 420px)}
+.seg{border-radius:12px;background:#0f1622}
+.seg button{border-radius:9px}
+.seg button.on{background:var(--accent);color:#04121f}
+.team{border-radius:16px;background:var(--panel)}
+.team-logo{border-radius:11px}
+.card{border-radius:22px;background:var(--panel);animation:liftIn .55s cubic-bezier(.22,1,.36,1) backwards}
+.card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}.card:nth-child(4){animation-delay:.15s}
+.card:nth-child(5){animation-delay:.2s}.card:nth-child(n+6){animation-delay:.25s}
+.card.filled{box-shadow:inset 0 0 0 1.5px rgba(31,223,106,.45);background:linear-gradient(105deg,transparent 42%,rgba(139,206,255,.16) 50%,transparent 58%) -60% 0/260% 100% no-repeat,var(--panel);
+  animation:liftIn .55s cubic-bezier(.22,1,.36,1) backwards,liftGlow .9s cubic-bezier(.22,1,.36,1)}
+.q::before{border-radius:4px;background:var(--accent)}
+input[type=date],input[type=number],input[type=text],select,textarea{border-radius:12px;background-color:var(--bg2)}
+.sets input{transition:border-color .2s,box-shadow .2s,transform .25s cubic-bezier(.34,1.4,.64,1)}
+.sets input:focus{transform:translateY(-2px)}
+.sets .x,.btn{border-radius:12px;background:var(--bg2);border-color:transparent;transition:background-color .2s,transform .2s cubic-bezier(.22,1,.36,1)}
+.sets .x:hover,.btn:hover{background:var(--elevated)}
+.sets .x:active{transform:scale(.92)}
+.btn.pri,.send{background:var(--accent);color:#04121f}
+.btn.pri:hover,.send:hover:not(:disabled){background:var(--accent2)}
+.msg{border-radius:16px;background:var(--panel)}
+.bar{background:linear-gradient(to top,#0c1119 70%,rgba(12,17,25,0))}
+.send{border-radius:18px;height:58px;box-shadow:0 14px 34px -14px rgba(91,184,255,.8)}
+.tick{animation:liftPop .6s cubic-bezier(.34,1.56,.64,1) .1s backwards}
+@keyframes liftIn{from{opacity:0;transform:translateY(16px)}}
+@keyframes liftGlow{from{background-position:160% 0,0 0}to{background-position:-60% 0,0 0}}
+@keyframes liftPop{from{opacity:0;transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.card,.card.filled,.tick{animation:none}.sets input:focus{transform:none}.sets input,.sets .x,.btn,.send{transition:none}}
 </style>
 </head>
 <body>
