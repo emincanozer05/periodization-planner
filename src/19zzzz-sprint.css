@@ -43,7 +43,7 @@
 .sprint-panel :is(button, input, select, textarea, .sp-stats > div) {
   font: inherit;
   border: 0;
-  border-radius: 10px;
+  border-radius: 5px;
   padding: 8px;
   color: inherit;
   background: var(--srf-h);
@@ -88,7 +88,7 @@
 .sprint-panel video {
   width: 100%;
   display: block;
-  border-radius: 14px;
+  border-radius: 7px;
   background: #000;
 }
 /* Oynatıcı ekranın yarısını geçmez, en-boy oranı korunur. Yakınlaştırınca kutunun içinde kaydırılır. */

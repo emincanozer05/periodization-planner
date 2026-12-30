@@ -107,7 +107,7 @@
 /* ───── Joint by Joint ───── */
 :is(:root,:root[data-theme]) .jb2-stage{background:#0d1220;border-radius:var(--r-md);box-shadow:0 0 0 1px var(--border2),0 14px 34px rgba(0,0,0,.22)}
 .jb2-stage>img{border-radius:var(--r-md)}
-.jb2-cap{bottom:12px;padding:5px 10px;border-radius:999px;background:rgba(13,18,32,.86);border:1px solid rgba(255,255,255,.12);
+.jb2-cap{bottom:12px;padding:5px 10px;border-radius:5px;background:rgba(13,18,32,.86);border:1px solid rgba(255,255,255,.12);
   letter-spacing:.16em;font-size:10.5px}
 .jb2-side{bottom:17px}
 /* Zincir tablosu: satırlar daha ferah, ihtiyaç rozet olarak, işaretli hücre kendi
@@ -115,7 +115,7 @@
 :is(:root,:root[data-theme]) .jb2-tbl{border-radius:var(--r-md);border-color:var(--border2)}
 .jb2-tr:not(.jb2-th){min-height:40px}
 .jb2-jn{font-size:13px;font-weight:700;letter-spacing:-.005em}
-:is(:root,:root[data-theme]) .jb2-need{justify-self:start;padding:3px 9px 3px 7px;border-radius:999px;font-size:11px;
+:is(:root,:root[data-theme]) .jb2-need{justify-self:start;padding:3px 9px 3px 7px;border-radius:5px;font-size:11px;
   background:color-mix(in srgb,var(--jc) 13%,transparent);border:1px solid color-mix(in srgb,var(--jc) 34%,transparent)}
 .jb2-need i{width:7px;height:7px}
 :is(:root,:root[data-theme]) .jb2-cell{min-height:30px;border-radius:var(--r-sm);background:var(--bg2)}
@@ -146,11 +146,11 @@
 :is(:root,:root[data-theme]) .ev2-tile{position:relative;overflow:hidden;border-radius:var(--r-md);box-shadow:inset 3px 0 0 var(--gc)}
 :is(:root,:root[data-theme]) .ev2-tile.on{background:color-mix(in srgb,var(--accent) 9%,var(--elevated));
   box-shadow:inset 3px 0 0 var(--gc),inset 0 0 0 1px var(--accent)}
-:is(:root,:root[data-theme]) .ev2-tile-k{display:inline-block;align-self:flex-start;padding:2px 7px;border-radius:6px;
+:is(:root,:root[data-theme]) .ev2-tile-k{display:inline-block;align-self:flex-start;padding:2px 7px;border-radius:4px;
   background:color-mix(in srgb,var(--gc) 14%,transparent);color:var(--gc)}
 :is(:root,:root[data-theme]) .ev2-tile.on .ev2-tile-k{color:var(--gc)}
 /* Kategori sayaçları rozet. */
-:is(:root,:root[data-theme]) .ev2-cat-n{min-width:22px;padding:1px 7px;border-radius:999px;background:var(--elevated);text-align:center}
+:is(:root,:root[data-theme]) .ev2-cat-n{min-width:22px;padding:1px 7px;border-radius:5px;background:var(--elevated);text-align:center}
 :is(:root,:root[data-theme]) .ev2-cat.on .ev2-cat-n{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 
 /* ───── Yük Takibi ───── */
@@ -163,7 +163,7 @@
 /* Sporcu yük panosu: RPE hücreleri kendi renginin tonunda dolu; bölge rozet. */
 :is(:root,:root[data-theme]) .lb-rpe-cell:not(.empty){background:color-mix(in srgb,var(--rc) 15%,transparent);
   border-color:color-mix(in srgb,var(--rc) 40%,transparent);font-weight:800;box-shadow:none}
-:is(:root,:root[data-theme]) .lb-zone{display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 8px;border-radius:999px;
+:is(:root,:root[data-theme]) .lb-zone{display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 8px;border-radius:5px;
   border:1px solid var(--border2);background:var(--elevated);font-size:12px;font-weight:600}
 :is(:root,:root[data-theme]) .lb-av{border-radius:50%;overflow:hidden}
 .lb-av img{width:100%;height:100%;object-fit:cover}

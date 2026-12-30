@@ -105,7 +105,7 @@
 :root{
   color-scheme:dark;
   --gap:10px;--gap-s:6px;--srf:#182130;--srf-h:#202c3f;--sel:#5bb8ff;--sel-2:#8bceff;--sel-ink:#04121f;
-  --r-s:10px;--r:14px;--r-l:20px;
+  --r-s:5px;--r:7px;--r-l:10px;
   --bg:#0c1119;--panel:var(--srf);--elevated:#22304a;--hover:#2d3e5b;
   --border:rgba(255,255,255,.06);--border2:rgba(255,255,255,.11);
   --text:#f4f8fd;--text2:#d3deeb;--muted:#a3b3c6;--dim:#8495aa;
@@ -585,17 +585,17 @@ html.pad-open .set input{caret-color:transparent}
    yuvarlak uçlu. Kartlar dokununca hafifçe içe basılır, üzerine gelince yükselir. */
 .kpi,.day,.msg,.empty,.banner,.set,.cnote,.sh-row,.drow,.pad-val,.th,.rx span.u{border-radius:var(--r)}
 .ath,.hero,.ex,.ph,.ph-head,.ph-next{border-radius:var(--r-l)}
-.seg{padding:3px;gap:0;border-radius:12px;background:#0f1622}
-.seg button{border-radius:9px;background:transparent}
-.team{border-radius:16px}.team-logo{border-radius:11px}
+.seg{padding:3px;gap:0;border-radius:6px;background:#0f1622}
+.seg button{border-radius:5px;background:transparent}
+.team{border-radius:8px}.team-logo{border-radius:5px}
 .day i{border-radius:50%}
 .av,.av::before,.av-in{border-radius:50%}
-.ath-bar,.ath-bar i,.ph-bar,.ph-bar i,.drow .b,.drow .b i,.boot-line,.boot-line i,.sh-grab{border-radius:20px}
+.ath-bar,.ath-bar i,.ph-bar,.ph-bar i,.drow .b,.drow .b i,.boot-line,.boot-line i,.sh-grab{border-radius:10px}
 .ex-img{border-radius:var(--r)}
-.ex-no,.pt-i,.pn-i,.ph-tag{border-radius:8px}
+.ex-no,.pt-i,.pn-i,.ph-tag{border-radius:5px}
 .ph-i,.pn-go{border-radius:var(--r)}
 .ph-meta i{border-radius:50%}
-.rx span{border-radius:9px}
+.rx span{border-radius:5px}
 .sf{border-radius:var(--r-s)}
 .set-l .ok{border-radius:50%}
 .ex::before{left:7px;top:18px;bottom:18px;border-radius:4px}
@@ -604,16 +604,16 @@ html.pad-open .set input{caret-color:transparent}
 .ph{padding-left:24px}
 .ph-bar{left:24px}
 .cnote{padding-left:20px;box-shadow:none;background:linear-gradient(var(--accent),var(--accent)) 9px 50%/3px calc(100% - 22px) no-repeat,rgba(91,184,255,.07)}
-.sheet{border-radius:26px 26px 0 0;background:#121b29}
+.sheet{border-radius:10px 10px 0 0;background:#121b29}
 .ptabs{margin-bottom:8px}
 .sh-miss,.sh-err,.ex-warn.on{border-radius:var(--r-s)}
 .ring .rg,.ring .c{border-radius:50%}
-.pad-in{border-radius:26px 26px 0 0}
+.pad-in{border-radius:10px 10px 0 0}
 .ath.ret::after{border-radius:inherit}
-.main{border-radius:16px;box-shadow:0 12px 30px -14px rgba(91,184,255,.7)}
-.pa.next{border-radius:18px}
-.pk{border-radius:16px}
-@media (min-width:760px){.sheet{border-radius:26px}}
+.main{border-radius:8px;box-shadow:0 12px 30px -14px rgba(91,184,255,.7)}
+.pa.next{border-radius:8px}
+.pk{border-radius:8px}
+@media (min-width:760px){.sheet{border-radius:10px}}
 @media (max-width:700px){.ph{padding-left:22px}.ph-bar{left:22px}}
 /* Yükselme ve süzülen ışık: yalnız fareyle, yalnız dokunulabilir kartlarda. */
 .ath::before,.ph-next::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;

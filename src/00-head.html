@@ -23,7 +23,7 @@
     var b=document.createElement('button');b.id='new-ver';b.type='button';
     var en=false;try{en=localStorage.getItem('coachos_lang')==='en';}catch(e){}
     b.textContent=en?'A new version is ready. Reload':'Yeni sürüm hazır. Yenile';
-    b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99999;padding:12px 18px;border:0;border-radius:12px;background:#5bb8ff;color:#04121f;font:600 14px system-ui;cursor:pointer;box-shadow:0 14px 34px -12px rgba(0,0,0,.6)';
+    b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99999;padding:12px 18px;border:0;border-radius:6px;background:#5bb8ff;color:#04121f;font:600 14px system-ui;cursor:pointer;box-shadow:0 14px 34px -12px rgba(0,0,0,.6)';
     b.onclick=function(){location.reload();};
     document.body.appendChild(b);
   }

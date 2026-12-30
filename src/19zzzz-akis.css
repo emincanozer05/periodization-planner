@@ -3,8 +3,8 @@
 
    Renk: mavi mürekkep tonlarında yüzeyler (kabuk < tuval < panel < kart < üstüne gelinen),
    seçim logonun mavisi, üstünde koyu yazı.
-   Biçim: köşe büyüklükle orantılı — panel 20, kart 14–18, düğme/satır 10, hücre 6, çubuk/nokta
-   tam yuvarlak. Aralıklar gerçek boşluk: --g1 hücreler, --g2 satır ve düğmeler, --g3 kartlar.
+   Biçim: köşe hafifçe kırık, büyüklükle orantılı — panel 10, kart 7–8, düğme/satır/etiket 5, hücre 4;
+   yalnız ince çubuklar, noktalar ve portreler tam yuvarlak. Aralıklar gerçek boşluk: --g1 hücreler, --g2 satır ve düğmeler, --g3 kartlar.
    Sekmeler bir yuvada durur; seçim eski sekmeden yenisine KAYAR (hareket: 105-akis-motion.jsx).
    Hareket: takvim çaprazdan dalga gibi açılır, kartlar sırayla yükselir, çubuklar soldan dolar;
    kartın üstünden tek seferlik eğik bir ışık geçer (logodaki eğik çizgi).
@@ -29,7 +29,7 @@
 :root{
   --f-wide:'Saira Expanded','Geist','Archivo',system-ui,sans-serif;
   --g1:3px;--g2:6px;--g3:12px;
-  --r-xs:5px;--r-sm:9px;--r-md:14px;--r-lg:18px;--r-xl:22px;--r-pill:12px;--r-ctl:10px;--r-cell:6px;
+  --r-xs:3px;--r-sm:5px;--r-md:7px;--r-lg:8px;--r-xl:10px;--r-pill:6px;--r-ctl:5px;--r-cell:4px;
   --mo-ease:cubic-bezier(.22,1,.36,1);--mo-spring:cubic-bezier(.3,1.35,.5,1);--mo-dur:.26s;
   --mo-lift:0 18px 36px -18px rgba(0,0,0,.75);
 }
@@ -103,7 +103,7 @@
   font-variant-numeric:tabular-nums}
 :is(:root,:root[data-theme]) .mt-cell.out .mt-d{color:var(--num-dim)}
 /* Bugün: numara seçim renginde bir hapta */
-:is(:root,:root[data-theme]) .mt-cell.today .mt-d{padding:7px 9px;margin:0 -4px -4px 0;border-radius:11px;background:var(--sel);color:var(--sel-ink);font-size:22px;font-weight:650}
+:is(:root,:root[data-theme]) .mt-cell.today .mt-d{padding:7px 9px;margin:0 -4px -4px 0;border-radius:5px;background:var(--sel);color:var(--sel-ink);font-size:22px;font-weight:650}
 /* Seçili gün: içten ince çerçeve */
 :is(:root,:root[data-theme]) .mt-cell.sel{box-shadow:inset 0 0 0 2px var(--sel)}
 
@@ -122,7 +122,7 @@
   :is(:root,:root[data-theme]) .mt-ses{padding-left:6px;background-size:3px 100%}
   :is(:root,:root[data-theme]) :is(.mt-ti,.mt-list.n1 .mt-ti){margin-top:0;display:block;font-size:10px;white-space:nowrap}
   :is(:root,:root[data-theme]) .mt-d{font-size:18px}
-  :is(:root,:root[data-theme]) .mt-cell.today .mt-d{font-size:15px;padding:5px 6px;border-radius:8px}
+  :is(:root,:root[data-theme]) .mt-cell.today .mt-d{font-size:15px;padding:5px 6px;border-radius:5px}
   :is(:root,:root[data-theme]) .mt-more{display:none}
   :is(:root,:root[data-theme]) .mt-dows>div{padding:0 6px;font-size:11px}
   :is(:root,:root[data-theme]) .mt-months{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -241,7 +241,7 @@
 /* Kadro kartının aynısı (`rt`); istatistik yerine iki düğme, sağ üstte test sayısı. */
 :is(:root,:root[data-theme]) .ev-rt{min-height:268px}
 :is(:root,:root[data-theme]) .ev-rt-n{font-size:11.5px;font-weight:600;line-height:1;
-  padding:6px 10px;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent);white-space:nowrap}
+  padding:6px 10px;border-radius:5px;background:color-mix(in srgb,currentColor 12%,transparent);white-space:nowrap}
 :is(:root,:root[data-theme]) .ev-rt-n.none{opacity:.55}
 :is(:root,:root[data-theme]) .ev-rt-acts{display:grid;gap:var(--g2);margin-top:16px}
 :is(:root,:root[data-theme]) .ev-rt-acts .btn{width:100%;justify-content:center;min-height:32px;font-size:12px;font-weight:600;box-shadow:none;
@@ -550,8 +550,8 @@
    Yuvarlak kartlar, açık temanın --srf tonları, vurgu mavi. Bir kural değişirse oradan değiştir. */
 
 /* Sezon, haftanın özeti, programlar ve check-in formları */
-:is(:root,:root[data-theme]) .sp{--sp-r:14px;--sp-rs:9px;--sp-card:var(--srf)}
-:is(:root,:root[data-theme]) .pg{--pg-r:14px;--pg-rs:9px;--pg-box:var(--srf)}
+:is(:root,:root[data-theme]) .sp{--sp-r:7px;--sp-rs:5px;--sp-card:var(--srf)}
+:is(:root,:root[data-theme]) .pg{--pg-r:7px;--pg-rs:5px;--pg-box:var(--srf)}
 :is(:root,:root[data-theme]) :is(.sp-grid,.sp .pm-grid,.sp .pm-phases,.cmp-list,.cmc-grid,.cmp-panel .pm-months,
   .calw-stats,.pg-start-g,.pg-filt,.ck-page .ph-acts,.ck-links,.ck-kpis){
   gap:var(--g3)}
@@ -696,7 +696,7 @@
 .arp-grid>div:empty{display:none}
 .arp-grid:has(>div:empty){grid-template-columns:minmax(0,1fr)}
 /* Her grup Sprint Analizi ve FMS Sonuçları gibi tek büyük kart, satırlar içinde bir ton açık durur. */
-.arp section{--cols:minmax(0,1.35fr) 86px minmax(112px,1.1fr) minmax(92px,.95fr);min-width:0;padding:clamp(10px,2vw,22px);background:var(--srf);border-radius:20px}
+.arp section{--cols:minmax(0,1.35fr) 86px minmax(112px,1.1fr) minmax(92px,.95fr);min-width:0;padding:clamp(10px,2vw,22px);background:var(--srf);border-radius:10px}
 .arp-gh,.arp .arp-row{display:grid;grid-template-columns:var(--cols);gap:12px;align-items:center}
 .arp-gh{padding:4px 12px 8px;align-items:baseline}
 .arp-gh h3{grid-column:1 / -1;margin:0 0 2px -12px;font-weight:650}
@@ -1601,12 +1601,12 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
    gelir (105-akis-motion.jsx, AK_SEG listesi buradakiyle AYNI olmalı). Seçili düğme z-index:0'da
    kendi katmanını açar, öbürleri 1'de: hap kayarken komşu yazıların ALTINDAN geçer. */
 :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch){
-  gap:2px!important;padding:4px!important;background:var(--seg)!important;border:0!important;border-radius:14px!important;box-shadow:none!important}
+  gap:2px!important;padding:4px!important;background:var(--seg)!important;border:0!important;border-radius:7px!important;box-shadow:none!important}
 :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button{
-  position:relative;z-index:1;overflow:visible;margin:0!important;background:none!important;border:0!important;border-radius:10px!important;box-shadow:none!important;outline-offset:-2px;
+  position:relative;z-index:1;overflow:visible;margin:0!important;background:none!important;border:0!important;border-radius:4px!important;box-shadow:none!important;outline-offset:-2px;
   color:var(--text2);cursor:pointer;transition:color var(--mo-dur) var(--mo-ease),opacity .2s,transform .16s var(--mo-ease)}
 :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button::before{
-  content:'';display:block!important;position:absolute;inset:0;z-index:-1;width:auto;height:auto;border-radius:10px;background:transparent;box-shadow:none;transform:none;
+  content:'';display:block!important;position:absolute;inset:0;z-index:-1;width:auto;height:auto;border-radius:4px;background:transparent;box-shadow:none;transform:none;
   transform-origin:0 0;transition:background-color .18s ease}
 @media (hover:hover){
   :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:hover:not(:disabled){color:var(--text);outline-color:transparent}
@@ -1628,7 +1628,7 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 
 /* ═════════════ BİÇİM — köşeler ═════════════ */
 /* Panel */
-:is(:root,:root[data-theme]) :is(.panel,.iv-card,.di-panel,.dr .dr-hero,.dr .dr-card,.dr .dr-fc,.dr .dr-tbl,.wv-team>.panel,.fmr,.sprint-panel,.lm-gauge-card,.lm-trend-card,.arp-more,.pg-start){border-radius:20px}
+:is(:root,:root[data-theme]) :is(.panel,.iv-card,.di-panel,.dr .dr-hero,.dr .dr-card,.dr .dr-fc,.dr .dr-tbl,.wv-team>.panel,.fmr,.sprint-panel,.lm-gauge-card,.lm-trend-card,.arp-more,.pg-start){border-radius:10px}
 :is(:root,:root[data-theme]) :is(.dwx:not(.inline),.modal,.as-panel){border-radius:var(--r-xl)}
 :is(:root,:root[data-theme]) .dwx:not(.inline){overflow:hidden}
 :is(:root,:root[data-theme]) .di-loadwin{border-radius:var(--r-lg);overflow:hidden}
@@ -1640,7 +1640,7 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
   .ck-hstat,.ck-link,.ck-kpi,.cmp-row,.wv-team :is(.wv-meter,.wv-tile,.wv-wk,.wv-tm-ring,.wv-plbl),.wv-r5,.wv-ckc,.wv-ckc .ckc-card,
   .dr :is(.dr-kpi,.dr-tl-i,.dr-hl-r),.arp-box,.sp-ov>section,.plyo-kpi,.plyo-dist,.plyo-mr,.wr-cta .wr-btn,.dwx .tc-box,
   .dwx-new .dw-quickadd button,.mn :is(.mn-chart,.mn-card,.mn-days,.mn-dt,.mn-wk),.spd-top li,.spd-shots figure,.fmr-shots figure,.ag-hero){border-radius:var(--r-md)}
-:is(:root,:root[data-theme]) .wt{border-radius:13px}
+:is(:root,:root[data-theme]) .wt{border-radius:6px}
 :is(:root,:root[data-theme]) :is(.ex-card,.spd-shots figure,.fmr-shots figure,.pg-card,.pg-tplc){overflow:hidden}
 /* Düğme, alan, satır */
 :is(:root,:root[data-theme]) :is(.btn,.iv-daybtn,.iv-athchip,.iv-dchip,.iv-av,.iv-wrap .ph-row,.di-viewbtn,.tdx-tools button,.tdx-all,.tdx-in,.tdx-err,
@@ -1657,25 +1657,27 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 /* Hücre */
 :is(:root,:root[data-theme]) :is(.lb-rpe-cell,.lb-hz-cell,.ldx-cell,.sp-dl span,.sp-st span,.sp-fl2 span,.sp-wv-b,.cmc-ev,.wv-ckc :is(.wx-seg i,.wx-pzc,.wx-st span),.sp-game,.sp-now,.sp-rst,.sp-opt,.rp-md,.rp-menu-i,.rp-menu-md,.rp-menu-i em,.srx-wait,.spd-tag,.sp-angle-grid>*,.ccm-sw){border-radius:var(--r-cell)}
 :is(:root,:root[data-theme]) :is(.lb-hz-cell,.sp-wv-b){overflow:hidden}
-/* Çubuk, nokta, etiket */
+/* Etiket */
+:is(:root,:root[data-theme]) :is(.dr :is(.dr-pill,.dr-tags span,.dr-ba-tag),.pw .pw-st,.wv-ckc .ckc-pills i){border-radius:var(--r-ctl)}
+/* Çubuk, nokta */
 :is(:root,:root[data-theme]) :is(.rt-st .bar,.rt-st .bar i,.lb-bar,.lb-bar i,.wv-team .wv-meter-bar,.wv-team .wv-meter-bar em,.wv-r5-bar em,.wv-team .wv-wk-bar,.wv-team .wv-wk-bar em,
-  .plyo-dr i,.plyo-dr u,.arp i,.arp-bar,.arp-bar b,.arp-pips b,.ckl-w i,.dr :is(.dr-pill,.dr-tags span,.dr-hl-bar,.dr-hl-bar i,.dr-lg i,.dr-ba-tag),.pw .pw-st,.wv-ckc .ckc-pills i,.wv-ckc .ckc-go::after,
+  .plyo-dr i,.plyo-dr u,.arp i,.arp-bar,.arp-bar b,.arp-pips b,.ckl-w i,.dr :is(.dr-hl-bar,.dr-hl-bar i,.dr-lg i),.wv-ckc .ckc-go::after,
   .mn-zone i,.mn-st i,.mn-bar-lg i,.wv-dist-leg i,.lb-hz-leg i,.sp-lc-l i,.sp-wv-b .g i,.sp-wv-lg i,.wt-rpe-bar i,.sp-wv-b u,.dwx-secs button::after){border-radius:999px}
 :is(:root,:root[data-theme]) .wt-rpe-bar i{border-radius:3px}
-:is(:root,:root[data-theme]) .mn-wk .bar i{border-radius:6px 6px 3px 3px}
+:is(:root,:root[data-theme]) .mn-wk .bar i{border-radius:4px 4px 3px 3px}
 :is(:root,:root[data-theme]) .sp-wv-b .p i{border-radius:4px 4px 0 0}
 :is(:root,:root[data-theme]) .sp-dl u{border-radius:3px 3px 0 0}
-/* Tablo: her satır tek parça yuvarlak şerit */
-:is(:root,:root[data-theme]) :is(.lb-tbl,.pw .pw-team,.dr .dr-tbl table) :is(td,th):first-child{border-top-left-radius:12px;border-bottom-left-radius:12px}
-:is(:root,:root[data-theme]) :is(.lb-tbl,.pw .pw-team,.dr .dr-tbl table) :is(td,th):last-child{border-top-right-radius:12px;border-bottom-right-radius:12px}
-:is(:root,:root[data-theme]) :is(.spd-table,.sp-kin) :is(td,th){border-radius:8px}
+/* Tablo: her satır tek parça şerit */
+:is(:root,:root[data-theme]) :is(.lb-tbl,.pw .pw-team,.dr .dr-tbl table) :is(td,th):first-child{border-top-left-radius:6px;border-bottom-left-radius:6px}
+:is(:root,:root[data-theme]) :is(.lb-tbl,.pw .pw-team,.dr .dr-tbl table) :is(td,th):last-child{border-top-right-radius:6px;border-bottom-right-radius:6px}
+:is(:root,:root[data-theme]) :is(.spd-table,.sp-kin) :is(td,th){border-radius:5px}
 
 /* Renk işareti: yuvarlak köşede kıvrılan kenar çizgisi yerine kartın içinde yüzen kısa bir hap */
 :is(:root,:root[data-theme]) .lm-mini .m{box-shadow:none;padding-left:18px;background:linear-gradient(var(--mc),var(--mc)) 7px 50%/3px calc(100% - 22px) no-repeat,var(--srf)}
 :is(:root,:root[data-theme]) .lm-mini .m:hover{background:linear-gradient(var(--mc),var(--mc)) 7px 50%/3px calc(100% - 22px) no-repeat,var(--srf-h)}
-:is(:root,:root[data-theme]) .ev2-tile{border-radius:12px;padding-left:20px;box-shadow:none;background:linear-gradient(var(--gc),var(--gc)) 9px 50%/3px calc(100% - 26px) no-repeat,var(--srf)}
+:is(:root,:root[data-theme]) .ev2-tile{border-radius:6px;padding-left:20px;box-shadow:none;background:linear-gradient(var(--gc),var(--gc)) 9px 50%/3px calc(100% - 26px) no-repeat,var(--srf)}
 :is(:root,:root[data-theme]) .ev2-tile.on{box-shadow:inset 0 0 0 1px var(--sel);background:linear-gradient(var(--sel),var(--sel)) 9px 50%/3px calc(100% - 26px) no-repeat,color-mix(in srgb,var(--sel) 13%,var(--srf))}
-:is(:root,:root[data-theme]) .ev2-res-row{border-radius:12px}
+:is(:root,:root[data-theme]) .ev2-res-row{border-radius:6px}
 :is(:root,:root[data-theme]) .ev2-res-row.open{box-shadow:none}
 :is(:root,:root[data-theme]) .di-box::before{left:6px;top:12px;bottom:12px;width:3px;border-radius:3px}
 :is(:root,:root[data-theme]) .di-box:is(.t-good,.t-warn,.t-bad){padding-left:17px}
@@ -1789,8 +1791,8 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 :is(:root,:root[data-theme]) .sprint-panel .sp-pos th:first-child{width:34%}
 :is(:root,:root[data-theme]) .sprint-panel .sp-res :is(td,th){padding:8px 10px;border:0;background:var(--srf-h);color:var(--text);
   text-align:left;vertical-align:middle;letter-spacing:0;text-transform:none;cursor:default}
-:is(:root,:root[data-theme]) .sprint-panel .sp-res tr>:first-child{border-radius:10px 0 0 10px}
-:is(:root,:root[data-theme]) .sprint-panel .sp-res tr>:last-child{border-radius:0 10px 10px 0}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res tr>:first-child{border-radius:5px 0 0 5px}
+:is(:root,:root[data-theme]) .sprint-panel .sp-res tr>:last-child{border-radius:0 5px 5px 0}
 :is(:root,:root[data-theme]) .sprint-panel .sp-res thead tr:nth-child(n) th:nth-child(n){padding:4px 10px;background:none;font-size:11.5px;font-weight:600;color:var(--lbl)}
 :is(:root,:root[data-theme]) .sprint-panel .sp-res thead tr:nth-child(n) th.now{color:var(--sel)}
 :is(:root,:root[data-theme]) .sprint-panel .sp-res :is(tbody,tfoot) th{font-size:12.5px;font-weight:600}
@@ -1811,13 +1813,13 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 :is(:root,:root[data-theme]) .sprint-panel .sp-times tr.g th{padding:6px 10px 0;background:none;font-size:11.5px;font-weight:600;color:var(--lbl)}
 :is(:root,:root[data-theme]) .sprint-panel .sp-times tr.on>:is(td,th){background:color-mix(in srgb,var(--sel) 20%,var(--srf-h))}
 :is(:root,:root[data-theme]) .sprint-panel .sp-times tfoot :is(td,th){background:var(--seg)}
-.sp-freq{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--srf-h)}
+.sp-freq{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:8px;padding:10px 12px;border-radius:6px;background:var(--srf-h)}
 .sp-freq span{font-weight:600}
 .sp-freq b{font-size:18px;font-variant-numeric:tabular-nums}
 .sprint-panel .sp-cal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
-.sprint-panel .sp-hint{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--srf-h);font-weight:600}
+.sprint-panel .sp-hint{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-radius:6px;background:var(--srf-h);font-weight:600}
 :is(:root,:root[data-theme]) .sprint-panel .sp-hint button{background:var(--srf)}
-.sprint-panel .sp-calform{align-items:flex-end;padding:10px 12px;border-radius:12px;background:var(--srf-h)}
+.sprint-panel .sp-calform{align-items:flex-end;padding:10px 12px;border-radius:6px;background:var(--srf-h)}
 :is(:root,:root[data-theme]) .sprint-panel .sp-calform label{flex:1 1 200px;margin:0;font:inherit;color:inherit;letter-spacing:0;text-transform:none}
 :is(:root,:root[data-theme]) .sprint-panel .sp-calform :is(input,button:not(.sp-main)){background:var(--srf)}
 :is(:root,:root[data-theme]) .sprint-panel .sp-calform button{margin-bottom:4px}

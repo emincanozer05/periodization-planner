@@ -63,7 +63,7 @@ function DevBigChart({pts,col,dir,fmtV,unit,bars,target,targetLbl,id,H=210}){
       <text x={pl+6} y={Y(target)+(n>1?13:-5)} className="dr-big-tgtt">{targetLbl}</text></g>}
     {bars?pts.map((p,k)=>{const y=Y(p.v),ok=target==null||p.v>=target;
       return(<g key={k}><title>{p.t}</title>
-        <rect x={P[k][0]-bw/2} y={y} width={bw} height={Math.max(0,H-pb-y)} rx="5" fill={col} opacity={ok?1:.42} className="dr-big-bar" style={{animationDelay:Math.min(k*25,600)+'ms'}}/>
+        <rect x={P[k][0]-bw/2} y={y} width={bw} height={Math.max(0,H-pb-y)} rx="3" fill={col} opacity={ok?1:.42} className="dr-big-bar" style={{animationDelay:Math.min(k*25,600)+'ms'}}/>
         {(labelAll||k===n-1||k===bestK)&&<text x={P[k][0]} y={y-7} textAnchor="middle" className="dr-big-v">{fv(p.v)}</text>}
       </g>);})
     :<>

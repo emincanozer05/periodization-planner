@@ -65,7 +65,7 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 :is(:root,:root[data-theme]) .as-tabs button.on{background:var(--k-seg-on);border-color:var(--k-seg-on-line);color:var(--k-tab-on)}
 :is(:root,:root[data-theme]) .as-tabs button.on svg{color:currentColor}
 :is(:root,:root[data-theme]) .as-head{background:var(--panel)}
-:is(:root,:root[data-theme]) :is(.as-mark,.as-fab-i){border-radius:8px}
+:is(:root,:root[data-theme]) :is(.as-mark,.as-fab-i){border-radius:5px}
 :is(:root,:root[data-theme]) .as-fab{border-radius:var(--r-pill);background:var(--panel);border-color:var(--border2);color:var(--text);
   text-transform:none;letter-spacing:-.005em;font-weight:500;box-shadow:0 12px 30px -12px rgba(0,0,0,.6);
   transition:border-color var(--dur-2) var(--ease-out),transform var(--dur-1) var(--ease-out),background-color var(--dur-2)}
@@ -130,8 +130,8 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 :is(:root,:root[data-theme]) .su-tm-id input.su-tm-name:hover{border-color:var(--border2)!important}
 :is(:root,:root[data-theme]) .su-tm-id input.su-tm-name:focus{border-color:var(--accent)!important;background:var(--bg2)!important}
 .su-tm-id span{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.su-tm-badge{flex:none;padding:3px 10px;border-radius:999px;background:var(--accent-bg);color:var(--accent2);font-size:11px;font-weight:700;letter-spacing:.04em}
-.su-tm-sel{flex:none;padding:4px 12px;border-radius:999px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer}
+.su-tm-badge{flex:none;padding:3px 10px;border-radius:5px;background:var(--accent-bg);color:var(--accent2);font-size:11px;font-weight:700;letter-spacing:.04em}
+.su-tm-sel{flex:none;padding:4px 12px;border-radius:5px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer}
 .su-tm-sel:hover{border-color:var(--accent);color:var(--text)}
 .su-tm-del{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--dim);cursor:pointer}
 .su-tm-del:hover{background:rgba(239,68,68,.12);color:#f87171}
@@ -165,7 +165,7 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 .as-conn-p b{font-size:13px;font-weight:700}
 .as-conn-p small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .as-conn-p em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--k-blue)}
-.as-conn-logo{flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font-size:13px;font-weight:800;color:#fff;background:#555}
+.as-conn-logo{flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:13px;font-weight:800;color:#fff;background:#555}
 .as-conn-logo.as-p-gemini{background:linear-gradient(135deg,#4285f4,#9b72cb)}
 .as-conn-logo.as-p-anthropic{background:#d97757}
 .as-conn-logo.as-p-openai{background:#10a37f}
@@ -197,7 +197,7 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
    Antrenman Günlüğü). Altında iki sütun: İçsel Yük hapları ve Wellness noktaları (1–5 renkleri). */
 .ckc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px;margin-top:16px}
 .ckc{position:relative;min-width:0}
-.ckc-card{position:relative;display:flex;flex-direction:column;gap:14px;height:100%;padding:18px 18px 16px;border-radius:24px;background:var(--elevated);
+.ckc-card{position:relative;display:flex;flex-direction:column;gap:14px;height:100%;padding:18px 18px 16px;border-radius:10px;background:var(--elevated);
   -webkit-mask:radial-gradient(circle 31px at calc(100% - 26px) 26px,#0000 30px,#000 31px);
           mask:radial-gradient(circle 31px at calc(100% - 26px) 26px,#0000 30px,#000 31px)}
 .ckc.none .ckc-card{background:color-mix(in srgb,var(--elevated) 70%,transparent)}
@@ -211,9 +211,9 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 .ckc-k{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .ckc-k em{flex:none;width:7px;height:7px;border-radius:50%}
 .ckc-pills{display:flex;flex-wrap:wrap;gap:5px}
-.ckc-pills i{font-style:normal;padding:4px 10px;border-radius:999px;background:var(--hover);color:var(--text2);font-size:12px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ckc-pills i{font-style:normal;padding:4px 10px;border-radius:5px;background:var(--hover);color:var(--text2);font-size:12px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ckc-pills i.miss{background:transparent;border:1px dashed var(--border2);color:var(--dim)}
-.ckc-dots{display:inline-flex;align-self:flex-start;gap:4px;padding:4px 6px;border-radius:999px;border:1px solid var(--border2)}
+.ckc-dots{display:inline-flex;align-self:flex-start;gap:4px;padding:4px 6px;border-radius:5px;border:1px solid var(--border2)}
 .ckc-dots i{width:14px;height:14px;border-radius:50%;background:var(--hover)}
 .ckc-more{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--dim);cursor:pointer}
 .ckc-more:hover{background:var(--hover);color:var(--text)}
@@ -245,7 +245,7 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 .wv-ckc-pain{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;
   font-style:normal;font-size:11px;font-weight:800;color:#fff;box-shadow:0 0 0 2px var(--elevated)}
 .wv-ckc-m{display:flex;flex-wrap:wrap;gap:5px;padding-right:26px}
-.wv-ckc-m span{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid var(--border2);
+.wv-ckc-m span{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:5px;border:1px solid var(--border2);
   font-size:11.5px;color:var(--muted);white-space:nowrap}
 .wv-ckc-m span b{font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
 .wv-ckc-m span em{width:6px;height:6px;border-radius:50%}
@@ -258,9 +258,9 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 .wv-ckc .ckc-card{gap:10px}
 .wv-ckc .ckc-id{margin-bottom:4px}
 .wx-k{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.wx-load{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 14px;border-radius:14px;background:rgba(255,255,255,.045)}
+.wx-load{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 14px;border-radius:7px;background:rgba(255,255,255,.045)}
 .wx-load .ckc-pills{justify-content:flex-end}
-.wx-ws{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.045)}
+.wx-ws{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:8px;background:rgba(255,255,255,.045)}
 .wx-ws.none{justify-content:space-between}
 .wx-ws-l{flex:none;display:flex;flex-direction:column;gap:3px}
 .wx-ws-v{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums}
@@ -270,10 +270,10 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 .wx-seg i{height:6px;border-radius:3px;background:rgba(255,255,255,.08)}
 .wx-ws .wx-seg i{height:7px;border-radius:4px}
 .wx-st{display:flex;flex-wrap:wrap;gap:5px}
-.wx-st span{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;line-height:1.35}
+.wx-st span{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:5px;line-height:1.35}
 .wx-st .ok{background:rgba(31,223,106,.12);color:#5ee89a}
 .wx-st .w{background:rgba(255,59,79,.14);color:#ff8a96}
-.wx-pz{padding:10px 14px 12px;border-radius:16px;background:rgba(255,255,255,.045)}
+.wx-pz{padding:10px 14px 12px;border-radius:8px;background:rgba(255,255,255,.045)}
 .wx-pz.s3{box-shadow:inset 3px 0 0 #ef4444}
 .wx-pz.s2{box-shadow:inset 3px 0 0 #f97316}
 .wx-pz.s1{box-shadow:inset 3px 0 0 #eab308}
@@ -282,19 +282,19 @@ button.as-conn-p.on{border-color:var(--k-blue);background:color-mix(in srgb,var(
 .wx-pz-lg span{display:inline-flex;align-items:center;gap:5px}
 .wx-pz-lg i,.wx-pzc i{flex:none;width:7px;height:7px;border-radius:50%}
 .wx-pz-l{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.wx-pzc{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--text);background:rgba(255,255,255,.06)}
+.wx-pzc{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:5px;font-size:12.5px;font-weight:500;color:var(--text);background:rgba(255,255,255,.06)}
 .wx-pzc.s3{background:rgba(239,68,68,.14);color:#fca5a5}
 .wx-pzc.s2{background:rgba(249,115,22,.13);color:#fdba74}
 .wx-pzc.s1{background:rgba(234,179,8,.12);color:#fde047}
 .wx-pz-none{font-size:13px;font-weight:500;color:var(--text2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wx-mxs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.wx-mx{min-width:0;display:flex;flex-direction:column;gap:7px;padding:10px 10px 12px;border-radius:14px;background:rgba(255,255,255,.045)}
+.wx-mx{min-width:0;display:flex;flex-direction:column;gap:7px;padding:10px 10px 12px;border-radius:7px;background:rgba(255,255,255,.045)}
 .wx-mx-k{min-height:2.5em;font-size:12px;font-weight:600;line-height:1.25;color:var(--text2);overflow-wrap:normal;word-break:normal;hyphens:manual}
 .wx-mx-v{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .wx-mx-v b{font-size:24px;font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums}
 .wx-mx-v svg{flex:none;color:var(--dim)}
 .wx-mx.na b{color:var(--dim)}
-.wx-mxr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.045)}
+.wx-mxr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;border-radius:7px;background:rgba(255,255,255,.045)}
 .wx-mxr-k{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--text2)}
 .wx-mxr-k svg{color:var(--dim)}
 .wx-mxr b{font-size:16px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
