@@ -58467,10 +58467,12 @@ async function shxRead(head){
   return docs.flatMap(d=>JSON.parse(d.data().items));
 }
 function useSharedLibrary({uid:me,ws,ready,canWrite,exercises,setData}){
+  /* Bu oturumda en son yazılan / birleştirilen sürüm: her kayıttan sonra yeniden okunmasın. */
+  const done=useRef('');
   const owner=me===SHX_OWNER&&(!ws||ws===SHX_OWNER),guest=!!me&&me!==SHX_OWNER&&ws!==SHX_OWNER;
   useEffect(()=>{
     if(!owner||!ready||!canWrite)return;
-    const t=setTimeout(()=>{shxPublish(exercises).catch(e=>console.warn('ortak kütüphane yayımlanamadı',e&&e.code||e));},5000);
+    const t=setTimeout(()=>{if(done.current===exercises)return;shxPublish(exercises).then(()=>{done.current=exercises;}).catch(e=>console.warn('ortak kütüphane yayımlanamadı',e&&e.code||e));},5000);
     return()=>clearTimeout(t);
   },[owner,ready,canWrite,exercises]);
   useEffect(()=>{
@@ -58479,7 +58481,9 @@ function useSharedLibrary({uid:me,ws,ready,canWrite,exercises,setData}){
     try{const db=shxDb();if(!db)return;
       off=db.collection(SHX_COL).doc('head').onSnapshot(s=>{
         if(!on||!s.exists)return;
-        shxRead(s.data()).then(items=>{if(on&&items)setData(prev=>shxMerge(prev,items));}).catch(e=>console.warn('ortak kütüphane okunamadı',e&&e.code||e));
+        const head=s.data(),mark=me+'|'+(ws||'')+'|'+head.rev;
+        if(done.current===mark)return;
+        shxRead(head).then(items=>{if(on&&items){done.current=mark;setData(prev=>shxMerge(prev,items));}}).catch(e=>console.warn('ortak kütüphane okunamadı',e&&e.code||e));
       },e=>console.warn('ortak kütüphane dinlenemedi',e&&e.code||e));
     }catch(e){console.warn('ortak kütüphane',e);}
     return()=>{on=false;if(typeof off==='function')off();};
