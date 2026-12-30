@@ -176,7 +176,7 @@ async function publishCheckinLink(uid,team,token){
         verisinin içinde (parçalı, içerik adresli bir JSON blob) duruyor ve
         sunucunun onu çözmesi hem pahalı hem kırılgan olurdu.
 
-     2) EKİP ÜYESİ LİNKLERİ — CoachOS'ta ekip üyelerinin hesabı yok; kadroda birer
+     2) EKİP ÜYESİ LİNKLERİ — Atletron'da ekip üyelerinin hesabı yok; kadroda birer
         kayıtlar. Telefonlarını uyarılara bağlamanın yolu, check-in formlarında
         zaten kullanılan desen: kişiye özel, tahmin edilemez bir adres.
 

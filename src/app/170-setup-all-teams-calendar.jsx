@@ -412,7 +412,7 @@ function Setup({team,updateTeam,data,setData,sync}){
       <PrivacyLink className="btn sec"/>
       {/* KVKK m.11: verinin bir kopyası ve hesabın silinmesi (467-account.jsx). */}
       <AccountDataActions data={data}/>
-      <p className="su-lead" style={{marginTop:12,marginBottom:0}}>© {new Date().getFullYear()} CoachOS · {L('Tüm hakları saklıdır.','All rights reserved.')}</p>
+      <p className="su-lead" style={{marginTop:12,marginBottom:0}}>© {new Date().getFullYear()} Atletron · {L('Tüm hakları saklıdır.','All rights reserved.')}</p>
     </div>
 
     {zoom&&<div className="su-lb" onClick={()=>setZoom(null)}>

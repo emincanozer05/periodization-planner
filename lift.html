@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="robots" content="noindex, nofollow"/>
 <title>Antrenman Günlüğü — kg / Tekrar</title>
-<meta property="og:site_name" content="CoachOS"/>
+<meta property="og:site_name" content="Atletron"/>
 <meta property="og:type" content="website"/>
 <meta property="og:title" content="Antrenman Günlüğü — kg / Tekrar"/>
 <meta property="og:description" content="Bugünkü programına set set kg ve tekrar gir. Koçun planla gerçekleşeni karşılaştırır."/>
@@ -56,8 +56,7 @@ h1,h2{font-weight:700;letter-spacing:-.01em}
 .seg button.on{background:var(--accent);color:#fff}
 @media (max-width:420px){.wrap{padding-top:52px}.seg{top:14px}}
 header{padding:2px 0 20px}
-.brand{display:block;height:22px;width:auto;margin:0 auto 7px;opacity:.92}
-.tagline{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.16em;color:var(--dim);text-align:center;margin:0 0 18px}
+.brand{display:block;height:38px;width:auto;margin:0 auto 18px;opacity:.92}
 .team{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:500;
   display:flex;align-items:center;gap:11px;background:#000;border:1px solid var(--border);border-radius:12px;padding:8px 15px 8px 8px}
 .team.nologo{padding:7px 14px}
@@ -112,7 +111,7 @@ textarea{min-height:70px;resize:vertical}
   --accent:#0e47eb;--accent2:#2559f2;--accent-bg:rgba(14,71,235,.14);--grad:#0e47eb;--shadow:none;
 }
 body{font-family:'Plus Jakarta Sans','Archivo','Inter','Segoe UI',system-ui,sans-serif;letter-spacing:-.005em}
-.seg button,.tagline,.team,.hint,.ex-b,.ex-t,.ex-pv,.sets .hd,.sets .no{font-family:'Geist Mono',ui-monospace,monospace}
+.seg button,.team,.hint,.ex-b,.ex-t,.ex-pv,.sets .hd,.sets .no{font-family:'Geist Mono',ui-monospace,monospace}
 h1,h2{font-weight:600;letter-spacing:-.025em}
 .seg button{transition:background-color .25s cubic-bezier(.22,1,.36,1),color .2s}
 .seg button.on{background:#262626;color:#fff}
@@ -415,10 +414,9 @@ function render(){
   var logo=null;
   if(LINK.teamLogo){logo=el('img',{class:'team-logo',src:LINK.teamLogo,alt:''});logo.addEventListener('error',function(){logo.remove();team.classList.add('nologo');});}
   if(logo)team.appendChild(logo);else team.classList.add('nologo');
-  team.appendChild(el('span',{text:LINK.teamName||'CoachOS'}));
+  team.appendChild(el('span',{text:LINK.teamName||'Atletron'}));
   r.appendChild(el('header',null,[
-    el('img',{class:'brand',src:'logo-wordmark.png',alt:'CoachOS'}),
-    el('div',{class:'tagline',text:'coaching operating system'}),
+    el('img',{class:'brand',src:'logo-wordmark.png',alt:'Atletron'}),
     team,el('h1',{text:T('title')}),el('div',{class:'sub',text:T('sub')})]));
   var errBox=el('div',{class:'msg warn',style:'display:none'});
   r.appendChild(errBox);
@@ -476,7 +474,7 @@ function buildLog(){
     var name=String(r.n||'').trim();
     if(!sets.length||!name)return;
     var pl={s:String(r.pl.s||''),r:String(r.pl.r||''),l:String(r.pl.l||''),kg:r.pl.kg==null?null:r.pl.kg};
-    if(r.pl.u===1||r.pl.u===2)pl.u=r.pl.u;if(r.pl.m===1||r.pl.m===2)pl.m=r.pl.m;   // çarpanlar kayda (CoachOS liftExMult)
+    if(r.pl.u===1||r.pl.u===2)pl.u=r.pl.u;if(r.pl.m===1||r.pl.m===2)pl.m=r.pl.m;   // çarpanlar kayda (Atletron liftExMult)
     ex.push({k:String(r.k||''),n:name.slice(0,80),pl:pl,s:sets.slice(0,20)});
   });
   return ex.slice(0,40);

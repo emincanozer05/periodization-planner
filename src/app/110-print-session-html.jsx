@@ -9,16 +9,11 @@ const escHTML=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
    and an athlete handed both should not be able to tell which one each sheet came
    from. So the masthead, the session banner and the phase cards are drawn once, here,
    and both documents are built out of them. */
-const RPT_HEAD_CSS=`/* The sheet's own masthead: a black strip across the top with the product mark and what
-   it stands for on the left (split by a hairline), the date on the right. Set as plain
-   text (not the app's logo image) so it prints crisply at any size. */
+const RPT_HEAD_CSS=`/* The sheet's own masthead: a black strip across the top with the app's logo on
+   the left (ATLETRON_LOGO, inlined), the date on the right. */
 .doc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;background:#16181b;padding:9px 14px}
 .doc-top-l{display:inline-flex;align-items:center;gap:12px;min-width:0}
-.doc-top .wm{display:inline-flex;align-items:center;
-  font-weight:800;font-size:16px;letter-spacing:-.01em;color:#fff;flex:none}
-.doc-top .wm b{color:#3aa0e6;font-weight:800}
-.doc-top .wm-div{width:1px;height:16px;background:rgba(255,255,255,.35);flex:none}
-.doc-top .wm-sub{font-size:10.5px;font-weight:500;color:#c3c8cf;letter-spacing:.2px;white-space:nowrap}
+.doc-top .wm{display:block;height:24px;width:auto;flex:none}
 .doc-top-date{font-family:'Google Sans',Arial,sans-serif;font-size:12.5px;font-weight:600;color:#fff;letter-spacing:.2px;white-space:nowrap}
 
 /* Document header: the team's crest behind a hairline, what the sheet is, whose it is and
@@ -191,7 +186,7 @@ const RPT_TILE_CSS=RPT_TILE_VARS+`
    own; '' leaves it off (the Programs tab prints only the club's name there). */
 function rptDocHead(titleHTML,sub,statsHTML,logo,info,label){
   const inf=(info||[]).map(x=>String(x==null?'':x).trim()).filter(Boolean);
-  return`<div class="doc-top"><span class="doc-top-l"><span class="wm">COACH<b>OS</b></span><span class="wm-div"></span><span class="wm-sub">Coaching Operating System</span></span><span class="doc-top-date">${escHTML(String(sub==null?'':sub).replace(/,/g,' ·'))}</span></div>
+  return`<div class="doc-top"><span class="doc-top-l"><img class="wm" src="${ATLETRON_LOGO}" alt="Atletron"></span><span class="doc-top-date">${escHTML(String(sub==null?'':sub).replace(/,/g,' ·'))}</span></div>
 <div class="doc-head">
   <div class="doc-l">
     ${logo?`<span class="doc-logo-w"><img class="doc-logo" src="${escHTML(mediaSrc(logo))}" alt=""></span>`:''}
@@ -610,7 +605,7 @@ ${docHead(g.title,g.subtitle,headStats(g.sessions),g.info)}
 ${sessionsHTML(g.sessions)}
 </section>`).join('')}
 
-<div class="page-footer">${L(fdL(fmt(today))+' tarihinde oluşturuldu','Generated '+fdL(fmt(today)))} · CoachOS</div>
+<div class="page-footer">${L(fdL(fmt(today))+' tarihinde oluşturuldu','Generated '+fdL(fmt(today)))} · Atletron</div>
 
 </td></tr></tbody></table>
 </body></html>`;

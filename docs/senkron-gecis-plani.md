@@ -10,7 +10,7 @@
 
 ## 1. Amaç
 
-CoachOS'u (1) yüzlerce kullanıcının senkron sorunu yaşamadan kullanabileceği, (2) birden
+Atletron'u (1) yüzlerce kullanıcının senkron sorunu yaşamadan kullanabileceği, (2) birden
 fazla kişinin aynı takım üzerinde **veri kaybı olmadan** aynı anda çalışabileceği, (3) sonra
 mobil uygulamaya (app) çevrilebilecek bir veri yapısına taşımak.
 

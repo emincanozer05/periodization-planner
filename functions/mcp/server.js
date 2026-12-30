@@ -21,14 +21,14 @@ const data = require('./data');
 const page = require('./page');
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
-const SERVER_INFO = { name: 'coachos', title: 'CoachOS', version: '1.0.0' };
+const SERVER_INFO = { name: 'coachos', title: 'Atletron', version: '1.0.0' };
 
 const INSTRUCTIONS = [
-  'CoachOS is a basketball strength & conditioning platform. You are reading one coach\'s own data, read-only.',
+  'Atletron is a basketball strength & conditioning platform. You are reading one coach\'s own data, read-only.',
   'Start with get_overview (it also gives today\'s date in Europe/Istanbul and every field that exists now).',
   'Readiness and wellness scales are 1-5 (higher = better). Loads are sRPE × minutes (AU).',
   'Youth players are on the roster: treat pain, injury and health data with care and never share it outside this conversation.',
-  'You cannot change anything in CoachOS. Suggest changes to the coach; they decide.',
+  'You cannot change anything in Atletron. Suggest changes to the coach; they decide.',
 ].join(' ');
 
 function routeOf(req) {

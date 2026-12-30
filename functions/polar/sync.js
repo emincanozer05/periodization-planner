@@ -322,7 +322,7 @@ async function rateGate(db, now) {
 /* Bir veri türünün en yeni kaydının tarihi, senkronlar boyunca (yalnızca ileri gider).
    Ekran "bu sporcunun Polar'a en son gelen gecesi 10 Ara" diyebilsin: senkron
    başarılı ama Polar'da yeni veri yoksa sorun sporcunun saatinde / Polar Flow
-   eşitlemesinde, CoachOS'ta değil. */
+   eşitlemesinde, Atletron'da değil. */
 function mergeLatest(prev, report) {
   const out = Object.assign({}, prev && typeof prev === 'object' ? prev : {});
   for (const k of Object.keys(report)) {

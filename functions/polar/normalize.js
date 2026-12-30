@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   POLAR — gelen kaydı CoachOS alanlarına çevirme (saf fonksiyonlar)
+   POLAR — gelen kaydı Atletron alanlarına çevirme (saf fonksiyonlar)
 
    Kural: yalnızca Polar'ın GERÇEKTEN gönderdiği alanlar. Gelmeyen alan `null`
    kalıyor ve `missing` listesine yazılıyor; tahminle doldurulan hiçbir şey yok.
@@ -94,7 +94,7 @@ function sleepHrMin(raw) {
 
 /* ── Sürekli nabız (/v3/users/continuous-heart-rate) — günün özeti ───────
    Polar gün boyunca birkaç dakikada bir nabız örneği gönderiyor. Saklanan:
-   günün EN DÜŞÜK nabzı (CoachOS'ta dinlenik nabız, RHR) ve saati, en yüksek ve
+   günün EN DÜŞÜK nabzı (Atletron'da dinlenik nabız, RHR) ve saati, en yüksek ve
    ortalama nabız, örnek sayısı. Hepsi örneklerden hesaplanıyor (derived). */
 const HR_DAILY_EXPECTED = ['hrMin', 'hrMax', 'hrAvg'];
 function hrDaily(r) {

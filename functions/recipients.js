@@ -2,7 +2,7 @@
    UYARI ALICILARI — kim bildirim alacak (saf mantık, Firebase'den bağımsız)
 
    Soru şu: bir sporcunun wellness uyarısı, hangi ekip üyelerinin telefonuna
-   gidecek? Cevap tamamen mevcut CoachOS veri yapısından çıkıyor:
+   gidecek? Cevap tamamen mevcut Atletron veri yapısından çıkıyor:
 
        Sporcu → Takım → team.staff[]  →  eşleştirilmiş cihaz(lar)
 
@@ -86,7 +86,7 @@ function tokensFor(tokens, opts) {
                 kaydediliyor, bilinmiyorsa Türkçe (uygulamanın ve formun varsayılanı).
 
      alıcı    → bildirime tıklayınca açılacak adres. Koç kendi uygulamasına gidiyor;
-                ekip üyesinin CoachOS hesabı olmadığı için onun gideceği yer kendi
+                ekip üyesinin Atletron hesabı olmadığı için onun gideceği yer kendi
                 uyarı sayfası. İkisini aynı istekte göndermek, ekip üyesini
                 kullanamayacağı bir giriş ekranına düşürüyordu.
 

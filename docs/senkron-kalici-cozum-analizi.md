@@ -1,4 +1,4 @@
-# Senkron — Kalıcı Çözüm Analizi (çok kullanıcılı CoachOS)
+# Senkron — Kalıcı Çözüm Analizi (çok kullanıcılı Atletron)
 
 > **Durum:** Kararlar alındı (D1–D4, D6) · S0, S1, S2, S3 (S3a + S3b), S4, S5, S6 tamam · S7 (pilot) hazır, uygulanması sahipte: [`pilot-yonergesi.md`](pilot-yonergesi.md) · yedekler açık · **Tarih:** 2026-12-09
 > İlgili belgeler: [`senkron-gecis-plani.md`](senkron-gecis-plani.md) (kayıt bazlı yapıya geçiş, Faz 0–7),

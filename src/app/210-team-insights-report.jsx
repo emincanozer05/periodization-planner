@@ -289,7 +289,7 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10px
       `<span class="tot">${tibNum(R.srpe.total)}<u>AU</u></span>`,srpe)}
   </div>
 </div>
-<div class="footer">${L(fdL(fmt(today))+' tarihinde oluşturuldu','Generated '+fdL(fmt(today)))} · ${esc(R.teamName)} · CoachOS</div>
+<div class="footer">${L(fdL(fmt(today))+' tarihinde oluşturuldu','Generated '+fdL(fmt(today)))} · ${esc(R.teamName)} · Atletron</div>
 </div></div>
 ${pnPage?`
 <div class="scr-sp2" style="height:26px"></div>
@@ -300,7 +300,7 @@ ${pnPage?`
   <div class="ttl">${L('AĞRI<br>ÖZETİ','PAIN<br>SUMMARY')}</div>
 </div>
 ${card(pnTitle,pnSub,pnHead,painBody(pnCols))}
-<div class="footer">${L(fdL(fmt(today))+' tarihinde oluşturuldu','Generated '+fdL(fmt(today)))} · ${esc(R.teamName)} · CoachOS</div>
+<div class="footer">${L(fdL(fmt(today))+' tarihinde oluşturuldu','Generated '+fdL(fmt(today)))} · ${esc(R.teamName)} · Atletron</div>
 </div></div>`:''}
 <script>
 /* The columns above fit the usual week on the page by themselves. This is the guarantee

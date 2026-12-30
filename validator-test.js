@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    PROGRAM DENETLEYİCİ SINAMASI — üretime giden kodun kendisiyle
 
-   CoachOS'un AI program yazıcısının tek savunma hattı validateProgram(): yapay zekâ
+   Atletron'un AI program yazıcısının tek savunma hattı validateProgram(): yapay zekâ
    öneriyor, kod doğruluyor, veritabanı yalnızca doğrulanmışı kaydediyor. Bu dosya o
    savunmayı KOPYALAMADAN sınar — index.html içindeki uygulama betiği olduğu gibi
    alınır, @babel/standalone ile (tarayıcının kullandığı derleyicinin aynısıyla)

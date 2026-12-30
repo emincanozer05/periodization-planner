@@ -1,4 +1,4 @@
-# CoachOS — AI Model Failover & Reliability System
+# Atletron — AI Model Failover & Reliability System
 
 Program Yazma Asistanı (Bireyselleştirme → "Antrenmanı oluştur") artık tarayıcıda
 değil, sunucuda bir **arka plan işi** olarak çalışıyor. Bu belge kurulumu ve
@@ -41,7 +41,7 @@ Cloud Function  aiGenerationJob  (Firestore onCreate, 1. nesil, secret: GEMINI_A
   └─ AI Router (functions/ai/router.js)
         ├─ Gemini API (functions/ai/gemini.js, AbortController)
         ├─ Şema → Bütünlük → Kütüphane   (functions/ai/validate.js)
-        └─ CoachOS Kural Denetleyicisi   (uygulamadaki validateProgram — tek kopya)
+        └─ Atletron Kural Denetleyicisi   (uygulamadaki validateProgram — tek kopya)
               aday iş dokümanına yazılır (VALIDATING), uygulama sonucu ruleCheck olarak döner
   └─ COMPLETED (validationStatus: pass, calendarWriteStatus: pending) | FAILED | CANCELLED
         │
@@ -129,7 +129,7 @@ yoktu (`WRITE_STUCK_MS=45000` bulut senkronuna ait, AI ile ilgisi yok); eski ak�
 AI yanıtı → **şema** (geçerli JSON, `program.bloklar`, alan tipleri; yarıda kesilmiş
 JSON onarılmaz) → **bütünlük** (her egzersizin adı ve dozu var, en az bir egzersiz)
 → **kütüphane** ("library" diye işaretlenen her egzersiz koçun kütüphanesinde gerçekten
-var; açıkça "custom" yazılan kabul — Kural 29 korunuyor) → **CoachOS Kural
+var; açıkça "custom" yazılan kabul — Kural 29 korunuyor) → **Atletron Kural
 Denetleyicisi** (`validateProgram`: sakatlık kısıtları, ağrının kapattığı paternler,
 ekipman varlığı / adedi / yükü, kademe tavanı, temas sınırı, süre ve egzersiz sayısı,
 antrenörün sayısal sınırları) → **iş/yinelenme denetimi** (`diJobWriteGate`) → kayıt.
@@ -181,7 +181,7 @@ başka sekme/cihazın ikinci yazımını engeller) ve **o anki veriyle** yeniden
 - **Model kimlikleri canlı API'ye karşı doğrulanamadı** (bu ortamda anahtar yok).
   Router çalışma anında anahtarın model listesini okuyup listede olmayanı atlıyor;
   liste okunamazsa gerçek çağrının 404'ünden karar veriyor.
-- CoachOS Kural Denetleyicisi uygulamada çalışıyor (kuralların tek kopyası). Koç
+- Atletron Kural Denetleyicisi uygulamada çalışıyor (kuralların tek kopyası). Koç
   sayfayı iş sürerken kapatırsa kural turu yanıtsız kalır: iş `RULE_CHECK_TIMEOUT`
   ile FAILED olur, takvim değişmez. Sayfa 120 sn içinde yeniden açılırsa panel işe
   yeniden bağlanır.

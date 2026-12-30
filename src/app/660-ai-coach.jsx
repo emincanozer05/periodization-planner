@@ -221,7 +221,7 @@ function aiDebugOn(){
 }
 function aiDebugLog(provider,model,url){
   if(!aiDebugOn())return;
-  try{console.info(`[CoachOS AI] provider=${provider} model=${model}`+(url?` → ${url}`:''));}catch(e){}
+  try{console.info(`[Atletron AI] provider=${provider} model=${model}`+(url?` → ${url}`:''));}catch(e){}
 }
 /* One Gemini call, through the server. `apiKey` is kept in the signature so no caller
    has to change, and is ignored: the key is the server's (see aiProxyCall). One call,

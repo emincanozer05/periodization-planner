@@ -4,9 +4,9 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="robots" content="noindex, nofollow"/>
-<title>CoachOS — Wellness &amp; RPE</title>
-<meta property="og:site_name" content="CoachOS"/>
-<meta property="og:title" content="CoachOS — Wellness &amp; RPE"/>
+<title>Atletron — Wellness &amp; RPE</title>
+<meta property="og:site_name" content="Atletron"/>
+<meta property="og:title" content="Atletron — Wellness &amp; RPE"/>
 <meta property="og:description" content="Takımının günlük wellness ve antrenman sonrası RPE kayıtları, bildirim ayarı."/>
 <meta name="description" content="Takımının günlük wellness ve antrenman sonrası RPE kayıtları, bildirim ayarı."/>
 <link rel="icon" href="logo-mark.png"/>
@@ -39,7 +39,7 @@
     if(!k||!window.URL||!URL.createObjectURL||!window.Blob)return;
     var u=function(p){return new URL(p,location.href).href;};
     var page=u('alerts.html');
-    var mf={name:'CoachOS Wellness',short_name:'CoachOS Wellness',description:'Takımının wellness uyarıları.',
+    var mf={name:'Atletron Wellness',short_name:'Atletron Wellness',description:'Takımının wellness uyarıları.',
       lang:'tr',dir:'ltr',id:new URL(page).pathname,start_url:page+'#k='+encodeURIComponent(k),scope:page,
       display:'standalone',display_override:['standalone','minimal-ui'],background_color:'#0e0f11',
       theme_color:'#0e0f11',orientation:'any',categories:['health','sports'],
@@ -56,15 +56,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <!-- Ana ekrandaki simgenin adı. iOS bunu manifestteki short_name'den DEĞİL buradan
      okuyor; ikisi aynı kalmak zorunda (bkz. alerts.webmanifest). -->
-<meta name="apple-mobile-web-app-title" content="CoachOS Wellness"/>
-<meta name="application-name" content="CoachOS Wellness"/>
+<meta name="apple-mobile-web-app-title" content="Atletron Wellness"/>
+<meta name="application-name" content="Atletron Wellness"/>
 <!-- iOS ana ekran simgesi manifestten okunmuyor; Safari yalnızca bu etiketi görüyor. -->
 <link rel="apple-touch-icon" href="icon-192.png"/>
 <meta name="theme-color" content="#0e0f11"/>
 <!--
   EKİP ÜYESİNİN SAYFASI.
 
-  CoachOS'ta tek bir hesap var: koçunki. Ekip üyeleri (baş antrenör, yardımcı,
+  Atletron'da tek bir hesap var: koçunki. Ekip üyeleri (baş antrenör, yardımcı,
   performans antrenörü, fizyoterapist, bireysel antrenör) kadroda birer KAYIT —
   giriş yapabilecekleri bir hesapları yok ve olması da gerekmiyor. Bu sayfa,
   onlara hesap açtırmadan telefonlarını uyarılara bağlamanın yolu.
@@ -844,7 +844,7 @@ input.paste:focus{box-shadow:inset 0 0 0 2px var(--tile-lime)}
 
 /* ── Yerleşim ── */
 header{align-items:center;justify-content:space-between;margin:-6px 0 12px}
-header .mark{height:26px;padding:0}
+header .mark{height:34px;padding:0}
 .seg.lang{margin-right:-8px}
 .seg.lang button{min-height:36px;transition:color .2s ease}
 .who{background:var(--tile-bg);min-height:62px;padding:12px 14px}
@@ -938,7 +938,7 @@ header .mark{height:26px;padding:0}
   <!-- Logo ve dil aynı satırda; takım seçici altında TAM genişlikte: logonun yanında
        dururken kişinin rolü "Perfo…" diye kesiliyordu. -->
   <header>
-    <img class="mark" src="logo-wordmark.png" alt="CoachOS"/>
+    <img class="mark" src="logo-wordmark.png" alt="Atletron"/>
     <div class="seg lang" id="lang" role="group" aria-label="Dil / Language"></div>
   </header>
   <div class="who"><div class="n" id="who-n">…</div><div class="r" id="who-r"></div></div>
@@ -946,7 +946,7 @@ header .mark{height:26px;padding:0}
   <div id="setup"></div>
   <div id="install"></div>
   <div id="feed"></div>
-  <div class="foot">CoachOS</div>
+  <div class="foot">Atletron</div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -973,7 +973,7 @@ var LANG=(function(){
 })();
 var I18N={
   tr:{
-    title:'CoachOS — Wellness & RPE',
+    title:'Atletron — Wellness & RPE',
     install_h:'Uygulama olarak yükle',
     install_p:'Ana ekranına eklenir, tarayıcı çubuğu olmadan açılır ve bildirimler daha güvenilir gelir.',
     install_cancel:'Yükleme iptal edildi. Tarayıcı menüsünden "Uygulamayı yükle" ile de kurabilirsin.',
@@ -981,7 +981,7 @@ var I18N={
     install_manual:'Bu tarayıcı kurulum düğmesini burada göstermedi. Sırayla dene:',
     install_steps:['Sayfayı WhatsApp/Instagram içinden açtıysan menüden "Tarayıcıda aç" de — uygulama olarak yükleme yalnızca gerçek tarayıcıda çalışıyor.',
       'Chrome menüsü (⋮) → "Uygulamayı yükle" ya da "Ana ekrana ekle".',
-      '"Bu uygulama zaten yüklü" diyorsa: kurulu CoachOS uygulamasını kaldırıp bu sayfayı yeniden yükle, sonra ikisini de kur — eski CoachOS kaydı bu sayfayı da kendi içinde sayıyor.'],
+      '"Bu uygulama zaten yüklü" diyorsa: kurulu CoachOS (Atletron\'un eski adı) uygulamasını kaldırıp bu sayfayı yeniden yükle, sonra ikisini de kur — eski kayıt bu sayfayı da kendi içinde sayıyor.'],
     install_ios:'iPhone ve iPad\'de bildirim yalnızca ana ekrana eklenmiş sayfada çalışıyor:',
     install_ios_steps:['Safari\'de alttaki Paylaş düğmesine dokun (kutudan çıkan ok).',
       '"Ana Ekrana Ekle"yi seç ve onayla.',
@@ -992,10 +992,10 @@ var I18N={
     paste_ph:'Koçundan gelen link',
     paste_btn:'Linki kullan',
     paste_bad:'Bu bir bildirim linkine benzemiyor. Koçunun gönderdiği linkin tamamını yapıştır.',
-    open_app:'CoachOS uygulamasını aç',
+    open_app:'Atletron uygulamasını aç',
     connecting:'Bağlanılıyor…',
     team:'Takım',pick_team:'Takım seç',team_home:'Bildirimler bu takımdan',
-    team_more:'Diğer takımları burada görmek için: CoachOS → Kadro → Teknik Ekip → bu kişinin kartında "Tüm takımları görebilsin" seçeneğini aç, sonra bu sayfayı yenile.',
+    team_more:'Diğer takımları burada görmek için: Atletron → Kadro → Teknik Ekip → bu kişinin kartında "Tüm takımları görebilsin" seçeneğini aç, sonra bu sayfayı yenile.',
     link_dead:'Bu link artık geçerli değil. Koçundan güncel linki iste.',
     no_anon:'Sayfa açılamadı. Koçuna ilet: Firebase → Authentication → Anonymous açık olmalı.',
     denied:'Erişim reddedildi. Koçuna ilet: Firestore kuralları henüz yayınlanmamış olabilir.',
@@ -1074,7 +1074,7 @@ var I18N={
     months:['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],
   },
   en:{
-    title:'CoachOS — Wellness & RPE',
+    title:'Atletron — Wellness & RPE',
     install_h:'Install as an app',
     install_p:'Adds it to your home screen, opens without the browser bar and makes notifications more reliable.',
     install_cancel:'Installation cancelled. You can also install it from the browser menu with "Install app".',
@@ -1082,7 +1082,7 @@ var I18N={
     install_manual:'This browser did not show the install button here. Try in order:',
     install_steps:['If you opened the page inside WhatsApp/Instagram, choose "Open in browser" from the menu — installing only works in a real browser.',
       'Chrome menu (⋮) → "Install app" or "Add to home screen".',
-      'If it says "This app is already installed": remove the installed CoachOS app, reload this page, then install both — the old CoachOS entry counts this page as its own.'],
+      'If it says "This app is already installed": remove the installed CoachOS app (the old name of Atletron), reload this page, then install both — the old entry counts this page as its own.'],
     install_ios:'On iPhone and iPad notifications only work on a page added to the home screen:',
     install_ios_steps:['In Safari, tap the Share button at the bottom (the arrow out of a box).',
       'Choose "Add to Home Screen" and confirm.',
@@ -1093,10 +1093,10 @@ var I18N={
     paste_ph:'The link from your coach',
     paste_btn:'Use this link',
     paste_bad:'That does not look like a notification link. Paste the whole link your coach sent.',
-    open_app:'Open the CoachOS app',
+    open_app:'Open the Atletron app',
     connecting:'Connecting…',
     team:'Team',pick_team:'Pick a team',team_home:'Alerts come from this team',
-    team_more:'To see other teams here: CoachOS → Roster → Staff → turn on "Can see every team" on this person\'s card, then reload this page.',
+    team_more:'To see other teams here: Atletron → Roster → Staff → turn on "Can see every team" on this person\'s card, then reload this page.',
     link_dead:'This link is no longer valid. Ask your coach for the current link.',
     no_anon:'The page could not open. Tell your coach: Firebase → Authentication → Anonymous must be enabled.',
     denied:'Access denied. Tell your coach: the Firestore rules may not be published yet.',
@@ -1281,7 +1281,7 @@ function dayLabel(key){
 }
 
 /* Uygulamanın kendi 1-5 renk skalası — checkin.html'deki SCORE_COLORS ile aynı
-   sıra ve aynı yön: 1 kırmızı (kötü) … 5 mavi (iyi). Tonlar CoachOS'un Kinexon
+   sıra ve aynı yön: 1 kırmızı (kötü) … 5 mavi (iyi). Tonlar Atletron'un Kinexon
    katmanından (kırmızı #e5322d, yeşil #4caf50, mavi #3aa0e6). */
 var SCORE_COLORS=['#e5322d','#f0812e','#f2c230','#4caf50','#3aa0e6'];
 function scoreColor(v){
@@ -1575,7 +1575,7 @@ function drawInstall(){
 
      Üçüncü bir sebep daha var ve teşhisi zor: tarayıcı, KURULU bir uygulamanın
      kapsamına düşen sayfa için ikinci kurulum teklif etmiyor, "zaten yüklü" diyor.
-     CoachOS'un kapsamı bir zamanlar bütün siteyi kaplıyordu ve bu sayfa da onun
+     Atletron'un kapsamı bir zamanlar bütün siteyi kaplıyordu ve bu sayfa da onun
      içinde kalıyordu. Kapsam daraltıldı; ama KURULU uygulamanın kaydı telefonda
      eski kapsamla durmaya devam ediyor, o yüzden çare aşağıdaki son madde. */
   if(!IS_IOS&&INSTALL_WAITED){
@@ -1977,7 +1977,7 @@ function listenForeground(){
         /* `icon` BİLEREK yok: Android bu görseli bildirimin SAĞ kenarında büyük bir
            kutu olarak basıyor ve solda zaten aynı logo (badge) duruyor — aynı işaret
            iki kez. Kalan tek kopya soldaki. */
-        return reg.showNotification(n.title||'CoachOS',{
+        return reg.showNotification(n.title||'Atletron',{
           body:n.body||'',badge:'logo-mark.png',
           tag:d.alertId||undefined,renotify:true,
           // `coachosAlert`, worker'daki tıklama dinleyicisinin aradığı işaret.

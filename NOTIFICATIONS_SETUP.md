@@ -80,7 +80,7 @@ devam eder ve hata üretmez. Takımda o rolden kimse yoksa da aynı şey geçerl
 
 ## Ekip üyelerinin hesabı yok — nasıl bildirim alıyorlar?
 
-CoachOS'ta giriş yapan tek kişi koç. Ekip üyeleri kadroda birer **kayıt**: isim,
+Atletron'da giriş yapan tek kişi koç. Ekip üyeleri kadroda birer **kayıt**: isim,
 telefon, fotoğraf. Şifreleri, hesapları, e-postaları yok.
 
 Telefonlarını uyarılara bağlamanın yolu, uygulamanın check-in formlarında zaten
@@ -143,7 +143,7 @@ bağlı, forma değil: wellness ve RPE için tek izin yeter. Aynı kutudan **Kap
 
 - **iPhone:** Apple web bildirimini yalnızca ana ekrana eklenmiş sayfada çalıştırıyor.
   Kutu bunu görüp adımları yazıyor: Safari'de Paylaş → Ana Ekrana Ekle → formu ana
-  ekrandaki **CoachOS Form** simgesinden aç → gönder → Hatırlatmaları aç. Formun
+  ekrandaki **Atletron Form** simgesinden aç → gönder → Hatırlatmaları aç. Formun
   manifesti linki (token) kısayolun içine gömüyor; simge her açılışta takımın formunu açıyor.
 - **Instagram / Facebook içindeki tarayıcı** bildirim izni vermiyor; kutu "Chrome'da aç" diyor.
 - **Koç linkleri yenilerse** eski linkle açılmış kayıtlar sayılmıyor (link yanlış kişiye
@@ -324,8 +324,8 @@ Bunun çalışması için iki şey düzeltildi; ikisi de kurulumun ön koşuluyd
 | 5 | Uyku 5 · Zihinsel 5 · Fiziksel 5 · Kas ağrısı 5 · **yüksek ağrı** | **bildirim** (skor 5.0 ama ağrı var) |
 | 6 | bildirime tıkla (uygulama kapalı) | **`alerts.html`** — uyarı listesi açılır |
 | 7 | aynı sporcu aynı gün ikinci kez gönderir | telefonda **tek** satır (uyarı güncellenir) |
-| 8 | bildirime tıkla (uyarı sayfası **açık** bir sekmede) | o sekme öne gelir, yeni sekme açılmaz — **başka** bir CoachOS sayfası (ör. check-in formu) açıksa ona dokunulmaz |
-| 9 | CoachOS **ekranda açıkken** uyarı oluşsun | bildirim yine görünür (sayfa kendisi gösteriyor), **iki kopya çıkmaz** |
+| 8 | bildirime tıkla (uyarı sayfası **açık** bir sekmede) | o sekme öne gelir, yeni sekme açılmaz — **başka** bir Atletron sayfası (ör. check-in formu) açıksa ona dokunulmaz |
+| 9 | Atletron **ekranda açıkken** uyarı oluşsun | bildirim yine görünür (sayfa kendisi gösteriyor), **iki kopya çıkmaz** |
 | 10 | koç ya da ekip üyesi bildirime tıklar | herkeste aynı yer: **`alerts.html`** — en ağır durumdaki sporcu en üstte |
 | 11 | koç ikinci bir takıma hiç geçmemişken o takımdan uyarı | o takımın ekibi de bildirim alır |
 | 12 | aynı sporcu aynı gün 09:00 kötü, 14:00 iyi gönderir | Kadro ekranında **14:00** değerleri görünür |

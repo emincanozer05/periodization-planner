@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    POLAR — sporcunun gördüğü sayfalar (davet ve sonuç)
 
-   Sporcunun CoachOS hesabı yok; davet linkini telefonunda açıyor. Bu yüzden sayfalar
+   Sporcunun Atletron hesabı yok; davet linkini telefonunda açıyor. Bu yüzden sayfalar
    uygulamanın içinde değil, function'ın kendisinden, düz HTML olarak dönüyor.
    Sade: tek renk, gradyan / emoji / simge yok. Kullanıcıdan gelen her metin kaçışlı.
 
@@ -22,7 +22,7 @@ function shell(title, body) {
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>${esc(title)} · CoachOS</title>
+<title>${esc(title)} · Atletron</title>
 <style>
   :root{--bg:#f4f5f7;--card:#fff;--text:#14171c;--dim:#5b6472;--line:#dfe3e8;--accent:#1f4fd1;--bad:#b42318;--ok:#067647}
   @media (prefers-color-scheme: dark){:root{--bg:#121417;--card:#1b1e23;--text:#e8eaed;--dim:#9aa3ae;--line:#2c3138;--accent:#5b8cff;--bad:#f97066;--ok:#47cd89}}
@@ -39,7 +39,7 @@ function shell(title, body) {
   .small{font-size:13px;margin-top:16px}
   .ok{color:var(--ok)} .bad{color:var(--bad)}
 </style></head>
-<body><main><div class="brand">CoachOS · Polar</div><div class="card">${body}</div></main></body></html>`;
+<body><main><div class="brand">Atletron · Polar</div><div class="card">${body}</div></main></body></html>`;
 }
 
 function invitePage({ athleteName, teamName, expiresAt, ticket }) {
@@ -47,8 +47,8 @@ function invitePage({ athleteName, teamName, expiresAt, ticket }) {
   const team = teamName ? `<b>${esc(teamName)}</b> antrenör ekibi` : 'Antrenörünüz';
   return shell('Polar hesabını bağla', `
 <h1>Polar hesabını bağla</h1>
-<p>${team}, ${who} adına Polar hesabınızın CoachOS'a bağlanmasını istiyor.</p>
-<p>Bağlandığınızda Polar Flow'daki şu veriler antrenörünüzün CoachOS paneline aktarılır:</p>
+<p>${team}, ${who} adına Polar hesabınızın Atletron'a bağlanmasını istiyor.</p>
+<p>Bağlandığınızda Polar Flow'daki şu veriler antrenörünüzün Atletron paneline aktarılır:</p>
 <ul><li>Antrenmanlar (süre, kalp atım hızı, bölgeler, enerji)</li><li>Uyku</li><li>Nightly Recharge (HRV, gece kalp atım hızı, solunum)</li><li>Günlük aktivite (adım)</li></ul>
 <p>Polar'ın izin sayfasına yönlendirileceksiniz. İzni istediğiniz zaman Polar Flow ayarlarından kaldırabilirsiniz.</p>
 <form method="post" action="">
@@ -59,7 +59,7 @@ function invitePage({ athleteName, teamName, expiresAt, ticket }) {
 }
 
 const MESSAGES = {
-  OK: ['Bağlantı tamamlandı', 'Polar hesabınız CoachOS\'a bağlandı. Yeni verileriniz antrenörünüzün paneline aktarılacak. Bu sayfayı kapatabilirsiniz.', 'ok'],
+  OK: ['Bağlantı tamamlandı', 'Polar hesabınız Atletron\'a bağlandı. Yeni verileriniz antrenörünüzün paneline aktarılacak. Bu sayfayı kapatabilirsiniz.', 'ok'],
   DENIED: ['İzin verilmedi', 'Polar verilerinize erişim izni vermediniz; hiçbir veri aktarılmadı. Fikrinizi değiştirirseniz aynı davet linkini yeniden açabilirsiniz.', 'bad'],
   INVALID_TICKET: ['Link geçersiz', 'Bu davet linki geçersiz ya da yerine yeni bir link gönderilmiş. Antrenörünüzden güncel linki isteyin.', 'bad'],
   TICKET_EXPIRED: ['Linkin süresi dolmuş', 'Bu davet linkinin süresi dolmuş. Antrenörünüzden yeni bir link isteyin.', 'bad'],
@@ -67,7 +67,7 @@ const MESSAGES = {
   STATE: ['Oturum doğrulanamadı', 'Bağlantı isteği doğrulanamadı ya da süresi doldu. Davet linkini yeniden açıp işlemi aynı tarayıcıda tamamlayın.', 'bad'],
   COOKIE_MISSING: ['Tarayıcı değişti', 'İşlem başladığı tarayıcıda tamamlanmadı. Davet linkini yeniden açın ve Polar\'ın sayfası aynı tarayıcıda açıldığında izin verin.', 'bad'],
   INVALID_GRANT: ['Yetkilendirme süresi doldu', 'Polar\'dan gelen yetkilendirme kodu geçersiz ya da süresi dolmuş. Davet linkini yeniden açıp tekrar deneyin.', 'bad'],
-  POLAR_USER_TAKEN: ['Bu Polar hesabı başka bir sporcuya bağlı', 'Bu Polar hesabı CoachOS\'ta başka bir sporcuya bağlı. Bir Polar hesabı yalnızca bir sporcuya bağlanabilir. Antrenörünüzle görüşün.', 'bad'],
+  POLAR_USER_TAKEN: ['Bu Polar hesabı başka bir sporcuya bağlı', 'Bu Polar hesabı Atletron\'da başka bir sporcuya bağlı. Bir Polar hesabı yalnızca bir sporcuya bağlanabilir. Antrenörünüzle görüşün.', 'bad'],
   SERVER: ['Bağlantı kurulamadı', 'Şu anda Polar ile bağlantı kurulamadı. Birkaç dakika sonra davet linkini yeniden açıp tekrar deneyin. Sorun sürerse antrenörünüze bildirin.', 'bad'],
 };
 

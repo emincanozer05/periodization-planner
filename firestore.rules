@@ -429,7 +429,7 @@ service cloud.firestore {
        Koçun yapabildiği üç şey var:
          • kendi adına, QUEUED durumunda, yalnızca istek alanlarıyla bir iş açmak
            (aynı kimlikle ikinci bir oluşturma "create" olmadığı için reddedilir),
-         • CoachOS Kural Denetleyicisinin sonucunu (ruleCheck) yalnızca sunucunun
+         • Atletron Kural Denetleyicisinin sonucunu (ruleCheck) yalnızca sunucunun
            sorduğu tur için yazmak,
          • tamamlanmış bir işin sonucunun takvime yazımını BİR KEZ sahiplenmek
            (pending → claimed → written) ya da işi iptal istemek.

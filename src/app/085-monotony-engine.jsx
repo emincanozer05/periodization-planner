@@ -15,7 +15,7 @@
 
    Dinamik referans: takım ya da sporcu yalnız KENDİ geçmişiyle karşılaştırılır — değerlendirilen
    haftadan önceki 12 takvim haftası (içinde bulunulan hafta hariç). Pencere, en az hafta sayısı,
-   %90 tamlık ve Z sınırları CoachOS'un ayarlanabilir istatistik tercihleridir; doğrulanmış bir
+   %90 tamlık ve Z sınırları Atletron'un ayarlanabilir istatistik tercihleridir; doğrulanmış bir
    sakatlık ya da aşırı antrenman eşiği DEĞİLDİR. */
 const MONO_CFG={
   refWeeks:12,         // referans penceresi (takvim haftası)

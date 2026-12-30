@@ -120,7 +120,7 @@ const EXPDF_IMG_PX={w:480,h:360};
 /* Draws the library (from exLibraryEntries) into `doc`, an A4 portrait jsPDF in mm that
    already carries the font named in `o.font`. Nothing here fetches: `o.imageOf(ex)` hands
    in each exercise's picture as a JPEG data URL already cropped to the frame ('' for
-   none), and `o.logo` the CoachOS logo. A card never breaks across a page, and a category
+   none), and `o.logo` the Atletron logo. A card never breaks across a page, and a category
    heading never sits alone at the foot of one. */
 function exLibraryPDF(doc,lib,opts){
   const o=opts||{};
@@ -144,10 +144,10 @@ function exLibraryPDF(doc,lib,opts){
   // ── first page: the dark band with the title, the shelf and the count
   doc.setFillColor(INK);doc.rect(0,0,PW,38,'F');
   doc.setFillColor(ACC);doc.rect(0,38,PW,1.2,'F');
-  font('bold',7.5,ACC);text('COACHOS',M,10,{charSpace:0.9});
+  font('bold',7.5,ACC);text('ATLETRON',M,10,{charSpace:0.9});
   font('bold',22,'#ffffff');text(title,M,15);
   font('normal',9.5,'#cbd5e1');text(`${shelf}   ·   ${lib.total} ${unit}`,M,27.5);
-  // The library is the app's, not the club's: the band carries the CoachOS logo.
+  // The library is the app's, not the club's: the band carries the Atletron logo.
   if(o.logo){
     try{
       const p=doc.getImageProperties(o.logo);
@@ -258,7 +258,7 @@ function exLibraryPDF(doc,lib,opts){
     doc.setPage(i);
     doc.setDrawColor(LINE);doc.setLineWidth(0.3);doc.line(M,PH-11,PW-M,PH-11);
     font('normal',7,MUTED);
-    text(`CoachOS · ${title} · ${shelf}`,M,PH-9);
+    text(`Atletron · ${title} · ${shelf}`,M,PH-9);
     text(`${T('Sayfa','Page')} ${i} / ${n}`,PW-M,PH-9,{align:'right'});
   }
   return doc;
@@ -307,7 +307,7 @@ async function downloadExLibraryPDF(exercises,{ball,libTab}){
   const images=await exLibraryImages(lib);
   const doc=new window.jspdf.jsPDF({orientation:'p',unit:'mm',format:'a4',compress:true});
   const font=await pdfUseGoogleSans(doc);
-  exLibraryPDF(doc,lib,{ball,lang,untranslated,font,logo:COACHOS_LOGO,imageOf:e=>images.get(e)||''});
+  exLibraryPDF(doc,lib,{ball,lang,untranslated,font,logo:ATLETRON_LOGO,imageOf:e=>images.get(e)||''});
   doc.save(`exercise_library_${libTab}_${lang}_${new Date().toISOString().slice(0,10)}.pdf`);
 }
 /* "How to use", at the head of the .txt and the PDF alike: what an AI project reads before
@@ -331,7 +331,7 @@ function exLibraryNote(tr,unit){
       'A field an exercise does not show means the information was not entered.';
 }
 /* The same library as one plain-text file — the format the programme-writing
-   instructions describe for an AI project's reference file ("CoachOS Exercise Library",
+   instructions describe for an AI project's reference file ("Atletron Exercise Library",
    .txt): one block per exercise under its category, the name on its own line and every
    field the PDF card carries on an indented line under it. Built from the very entries
    the PDF is drawn from, so the two files can never list different things. */
@@ -341,8 +341,8 @@ function exLibraryText(lib,opts){
   const T=(a,b)=>tr?a:b;
   const heavy='='.repeat(48),light='-'.repeat(48);
   const out=[
-    T(o.ball?'COACHOS DRİL KÜTÜPHANESİ — TOP ÇALIŞMASI':'COACHOS EGZERSİZ KÜTÜPHANESİ — KUVVET VE KONDİSYON',
-      o.ball?'COACHOS DRILL LIBRARY — BALL PRACTICE':'COACHOS EXERCISE LIBRARY — STRENGTH & CONDITIONING'),
+    T(o.ball?'ATLETRON DRİL KÜTÜPHANESİ — TOP ÇALIŞMASI':'ATLETRON EGZERSİZ KÜTÜPHANESİ — KUVVET VE KONDİSYON',
+      o.ball?'ATLETRON DRILL LIBRARY — BALL PRACTICE':'ATLETRON EXERCISE LIBRARY — STRENGTH & CONDITIONING'),
     `${lib.total} ${T(o.ball?'dril':'egzersiz',o.ball?'drills':'exercises')}${o.date?` · ${T('dışa aktarım','exported')} ${o.date}`:''}`,'',
     T('NASIL KULLANILIR','HOW TO USE'),
     exLibraryNote(tr,'block')];

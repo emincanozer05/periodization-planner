@@ -155,14 +155,14 @@ function joinRegions(list, lang) {
 
 const TXT = {
   tr: {
-    title: 'CoachOS Wellness Uyarısı',
+    title: 'Atletron Wellness Uyarısı',
     wellness: 'Wellness',
     high: 'Yüksek ağrı',
     moderate: 'Orta ağrı',
     noName: 'İsimsiz sporcu',
   },
   en: {
-    title: 'CoachOS Wellness Alert',
+    title: 'Atletron Wellness Alert',
     wellness: 'Wellness',
     high: 'High pain',
     moderate: 'Moderate pain',
@@ -171,7 +171,7 @@ const TXT = {
 };
 
 /* Telefonda tek bakışta okunacak bildirim. Örnek:
-     CoachOS Wellness Uyarısı
+     Atletron Wellness Uyarısı
      Emir Papur — U16 | Wellness: 3.2/5 | Yüksek ağrı: Quadriceps
 
    Renk YOK: bildirim metninde font rengi kullanılamıyor, o yüzden şiddet

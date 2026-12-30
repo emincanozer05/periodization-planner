@@ -1,6 +1,6 @@
 rules_version = '2';
 
-/* Firebase Storage security rules for the CoachOS bucket.
+/* Firebase Storage security rules for the Atletron bucket.
    Publishing these is what makes photo/video upload work: with the default rules the
    bucket rejects every write with storage/unauthorized, the app falls back to keeping the
    picture on the device, and it never reaches the coach's other devices.

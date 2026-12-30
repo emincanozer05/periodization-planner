@@ -92,7 +92,7 @@ function StaffCard({m,role,upd,del,fresh,athletes,team}){
 
 /* Bir ekip üyesinin bildirim linki.
 
-   CoachOS'ta ekip üyelerinin hesabı yok — kadroda birer kayıtlar. Telefonlarını
+   Atletron'da ekip üyelerinin hesabı yok — kadroda birer kayıtlar. Telefonlarını
    uyarılara bağlamanın yolu, uygulamanın check-in formlarında zaten kullandığı ve
    sahada çalışan desen: kişiye özel, tahmin edilemez bir adres. Yeni bir kimlik
    sistemi, şifre ya da davet e-postası gerekmiyor.
@@ -133,8 +133,8 @@ function StaffAlertLink({m,upd,team}){
   // Telefonda yerel paylaşım sayfası (WhatsApp, Mesajlar…) — linki kişiye göndermenin en kısa yolu.
   const share=()=>{
     const name=(m.name||'').trim();
-    navigator.share({title:'CoachOS',text:L(`${name} — CoachOS wellness uyarı bildirimlerin:`,
-                                            `${name} — your CoachOS wellness alerts:`),url}).catch(()=>{});
+    navigator.share({title:'Atletron',text:L(`${name} — Atletron wellness uyarı bildirimlerin:`,
+                                            `${name} — your Atletron wellness alerts:`),url}).catch(()=>{});
   };
 
   return(<div className="stf-lnk">
@@ -468,7 +468,7 @@ const NORM=s=>(s||'').toString()
 function Backup({data,setData,sync}){
   const fRef=useRef(null);
   const exp=()=>{const b=new Blob([JSON.stringify(inlineLocalMedia(data),null,2)],{type:'application/json'});const a=document.createElement('a');
-    a.href=URL.createObjectURL(b);a.download=`periodization_backup_${fmt(today)}.json`;a.click();URL.revokeObjectURL(a.href);};
+    a.href=URL.createObjectURL(b);a.download=`atletron_backup_${fmt(today)}.json`;a.click();URL.revokeObjectURL(a.href);};
   const imp=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();
     r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(!p.teams&&!p.setup){alert(L('Geçersiz dosya','Invalid file'));return;}if(confirm(L('Tüm veriler değiştirilsin mi?','Replace all data?')))setData(migrate(p));}catch{alert(L('Okuma hatası','Read error'));}};
     r.readAsText(f);e.target.value='';};
@@ -502,7 +502,7 @@ function Backup({data,setData,sync}){
   const snapRestore=async m=>{try{restoreFrom(await snapJson(m),fd(m.day));}catch(e){alert(L('Yedek okunamadı: ','Could not read backup: ')+((e&&e.message)||'?'));}};
   const snapDownload=async m=>{try{const j=await snapJson(m);
     const b=new Blob([j],{type:'application/json'});const a=document.createElement('a');
-    a.href=URL.createObjectURL(b);a.download=`periodization_otomatik_yedek_${m.day}.json`;a.click();URL.revokeObjectURL(a.href);
+    a.href=URL.createObjectURL(b);a.download=`atletron_otomatik_yedek_${m.day}.json`;a.click();URL.revokeObjectURL(a.href);
   }catch(e){alert(L('Yedek okunamadı: ','Could not read backup: ')+((e&&e.message)||'?'));}};
   const snapNow=async()=>{const fb=FB();if(!fb||!uid)return;setSnapBusy('now');
     try{await cloudSnapshotDaily(fb,uid,data);await loadSnaps();}finally{setSnapBusy('');}};

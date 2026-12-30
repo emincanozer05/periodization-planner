@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   SPORCU İZLEME SINAMASI — CoachOS revizyon talimatı v1.4, §12 "Testler ve doğrulama"
+   SPORCU İZLEME SINAMASI — Atletron revizyon talimatı v1.4, §12 "Testler ve doğrulama"
 
    index.html'deki betiğin kendisi (tools/load-app.js) yüklenir; sınanan kod koçun
    ekranındaki koddur. Her test yapılandırmayı AÇIKÇA enjekte eder (cfg) ve beklenen

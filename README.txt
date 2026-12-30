@@ -623,7 +623,7 @@ working regardless.
     "gemini-2.5-flash". The id actually being sent is printed under
     the dropdown, so the two can never quietly disagree.
   - For Gemini the list is READ FROM THE API, not typed into the
-    app: as soon as a key is present CoachOS asks the key which
+    app: as soon as a key is present Atletron asks the key which
     models it can call and offers those, filtered to the ones that
     can generate text (embedding, image, video and speech models
     are left out). "↻ Modelleri yenile" asks again. A model Google
@@ -643,7 +643,7 @@ order to answer. The same card is behind the ⚙ in the floating
 assistant; it is one form over one setting, not two.
 
 The key is YOUR key and is never written into the app's source.
-CoachOS is a static page with no server of its own to hold one, so
+Atletron is a static page with no server of its own to hold one, so
 the key lives in your synced data and goes straight from your
 browser to the provider. (The AIza… string you can see in the page
 source is the Firebase WEB CONFIG key, which is public by design
@@ -725,7 +725,7 @@ An empty inventory applies no equipment constraint at all, which
 is what it has always meant.
 
 
-COACHOS AI ASSISTANT KNOWLEDGE DATABASE (Settings tab)
+ATLETRON AI ASSISTANT KNOWLEDGE DATABASE (Settings tab)
 ------------------------------------------------------
 The thirty rules the AI-assisted programme writer works to, on a
 screen where they can be read, edited and argued with. They cover
@@ -887,7 +887,7 @@ INSTALLATION
    (If Windows blocks it, open PowerShell here and run:
       powershell -ExecutionPolicy Bypass -File .\Install.ps1 )
 
-3. A "Periodization Planner" icon appears on your Desktop and
+3. An "Atletron" icon appears on your Desktop and
    in the Start Menu. Double-click it — done.
 
 

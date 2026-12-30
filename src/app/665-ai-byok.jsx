@@ -140,7 +140,7 @@ function aiByokHeaders(c){
   if(c.p==='anthropic')return{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
   if(c.p==='gemini')return{'content-type':'application/json','x-goog-api-key':c.key};
   const h={'content-type':'application/json',authorization:'Bearer '+c.key};
-  if(c.p==='openrouter'){try{h['HTTP-Referer']=location.origin;}catch(e){}h['X-Title']='CoachOS';}
+  if(c.p==='openrouter'){try{h['HTTP-Referer']=location.origin;}catch(e){}h['X-Title']='Atletron';}
   return h;
 }
 /* OpenAI'nin akıl yürüten modelleri (o-serisi, GPT-5) `temperature` kabul etmez ve

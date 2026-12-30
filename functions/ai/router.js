@@ -44,7 +44,7 @@ const defaultSleep = (ms, signal) => new Promise(res => {
 /* Regeneration için ek not: yalnızca doğrulayıcının söyledikleri. */
 function feedbackText(errors) {
   const list = (errors || []).slice(0, 12).map(e => '- ' + String(e && (e.text || e.message || e) || '').slice(0, 300));
-  return 'ÖNCEKİ YANIT CoachOS DOĞRULAYICISINDAN GEÇMEDİ. Aynı girdi, aynı kurallar ve aynı JSON şemasıyla '
+  return 'ÖNCEKİ YANIT Atletron DOĞRULAYICISINDAN GEÇMEDİ. Aynı girdi, aynı kurallar ve aynı JSON şemasıyla '
     + 'programı YENİDEN yaz; aşağıdaki ihlallerin hiçbiri yeni yanıtta olmasın:\n' + list.join('\n');
 }
 

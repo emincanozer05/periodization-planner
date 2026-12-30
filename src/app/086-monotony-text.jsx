@@ -82,8 +82,8 @@ function monoScale(v,ref){
   return{live:true,min,max,ticks:p.filter(x=>x>min),
     bands:ks.map((k,i)=>({k,from:at[i],to:at[i+1],c:MONO_ZONES[k].c,tr:MONO_ZONES[k].tr,en:MONO_ZONES[k].en})).filter(b=>b.to-b.from>1e-9)};
 }
-const MONO_METHOD=()=>L('Monotoni (Foster 1998) = 7 günlük yükün ortalaması ÷ günlük yüklerin standart sapması. Zorlanma = haftalık toplam yük × monotoni.\nReferans, önceki 12 tamamlanmış haftanın kendi ortalaması ± standart sapmasıdır (en az 8 geçerli hafta). Bu sınırlar CoachOS\'un ayarlanabilir istatistik tercihleridir, doğrulanmış bir sakatlık eşiği değildir; geçmişte yüksek seyreden monotoni ideal olduğu anlamına gelmez.',
-  'Monotony (Foster 1998) = mean of the 7 daily loads ÷ their standard deviation. Strain = weekly total load × monotony.\nThe reference is the squad\'s or athlete\'s own mean ± SD over the previous 12 completed weeks (at least 8 valid). These limits are CoachOS\'s adjustable statistical preferences, not validated injury thresholds; a history of high monotony does not make it ideal.');
+const MONO_METHOD=()=>L('Monotoni (Foster 1998) = 7 günlük yükün ortalaması ÷ günlük yüklerin standart sapması. Zorlanma = haftalık toplam yük × monotoni.\nReferans, önceki 12 tamamlanmış haftanın kendi ortalaması ± standart sapmasıdır (en az 8 geçerli hafta). Bu sınırlar Atletron\'un ayarlanabilir istatistik tercihleridir, doğrulanmış bir sakatlık eşiği değildir; geçmişte yüksek seyreden monotoni ideal olduğu anlamına gelmez.',
+  'Monotony (Foster 1998) = mean of the 7 daily loads ÷ their standard deviation. Strain = weekly total load × monotony.\nThe reference is the squad\'s or athlete\'s own mean ± SD over the previous 12 completed weeks (at least 8 valid). These limits are Atletron\'s adjustable statistical preferences, not validated injury thresholds; a history of high monotony does not make it ideal.');
 /* Segmented monotony scale with a marker at the value — same visual language as AcwrBar. The
    segments are the reference's own bands (monoScale), so they differ per squad and athlete. */
 function MonoBar({value,refr}){

@@ -1,6 +1,6 @@
 {
   "name": "coachos-functions",
-  "description": "CoachOS — sunucu tarafı işler (wellness uyarısı + push bildirimi)",
+  "description": "Atletron — sunucu tarafı işler (wellness uyarısı + push bildirimi)",
   "private": true,
   "main": "index.js",
   "engines": {

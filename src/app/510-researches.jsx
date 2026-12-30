@@ -72,7 +72,7 @@ function printResearch(rec){
 ${RPT_FONT}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font-family:'Google Sans',Arial,sans-serif;color:#0f172a;font-size:13px;line-height:1.65}
-/* Kinexon: üstte siyah bant (CoachOS · Araştırma), başlık altında mavi çizgi. */
+/* Kinexon: üstte siyah bant (Atletron · Araştırma), başlık altında mavi çizgi. */
 .kx-top{display:flex;justify-content:space-between;align-items:center;background:#101010;color:#fff;padding:8px 12px;margin-bottom:14px;font-size:12px;font-weight:800}
 .kx-top b{color:#3aa0e6}.kx-top span{font-size:9.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6ab8ef}
 h1{font-size:23px;font-weight:800;margin-bottom:8px;line-height:1.2}

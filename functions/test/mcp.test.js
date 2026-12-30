@@ -167,7 +167,7 @@ ta('izin sayfası: bilinmeyen istemcide yönlendirme yok, PKCE yoksa hata ile ge
   assert.ok(np.redirectTo.startsWith(REDIRECT) && /error=invalid_request/.test(np.redirectTo) && /state=s/.test(np.redirectTo));
   const ok = await call(deps, 'GET', '/oauth/authorize', { query: { client_id: reg.client_id, redirect_uri: REDIRECT, response_type: 'code', code_challenge: CHALLENGE, code_challenge_method: 'S256' } });
   assert.strictEqual(ok.statusCode, 200);
-  assert.ok(/text\/html/.test(ok.headers['content-type']) && /CoachOS/.test(ok.body));
+  assert.ok(/text\/html/.test(ok.headers['content-type']) && /Atletron/.test(ok.body));
   assert.ok(ok.headers['content-security-policy']);
 });
 

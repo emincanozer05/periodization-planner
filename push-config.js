@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   CoachOS — Web Push yapılandırması
+   Atletron — Web Push yapılandırması
 
    Buradaki iki şey de GİZLİ DEĞİL: Firebase web yapılandırması ve VAPID açık
    anahtarı tarayıcıya zaten iniyor, ikisi de tek başına hiçbir yetki vermiyor.

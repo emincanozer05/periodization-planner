@@ -1,5 +1,5 @@
 # ============================================================
-#  Periodization Planner — One-time installer
+#  Atletron — One-time installer
 #  Creates Desktop + Start Menu shortcuts that launch the app
 #  as a borderless standalone window via Edge/Chrome --app mode.
 #
@@ -54,18 +54,23 @@ function New-Shortcut($Path, $Description) {
     $sc.Save()
 }
 
-$DesktopLink   = Join-Path ([Environment]::GetFolderPath("Desktop"))   "Periodization Planner.lnk"
+$DesktopLink   = Join-Path ([Environment]::GetFolderPath("Desktop"))   "Atletron.lnk"
 $StartMenuDir  = Join-Path ([Environment]::GetFolderPath("StartMenu")) "Programs"
-$StartMenuLink = Join-Path $StartMenuDir "Periodization Planner.lnk"
+$StartMenuLink = Join-Path $StartMenuDir "Atletron.lnk"
 
-New-Shortcut $DesktopLink   "Periodization Planner — Sport Science Tool"
-New-Shortcut $StartMenuLink "Periodization Planner — Sport Science Tool"
+# Remove shortcuts created under the previous app name.
+foreach ($old in @((Join-Path ([Environment]::GetFolderPath("Desktop")) "Periodization Planner.lnk"), (Join-Path $StartMenuDir "Periodization Planner.lnk"))) {
+    if (Test-Path $old) { Remove-Item $old -Force }
+}
+
+New-Shortcut $DesktopLink   "Atletron — Sport Science Tool"
+New-Shortcut $StartMenuLink "Atletron — Sport Science Tool"
 
 Write-Host ""
 Write-Host "Installed successfully." -ForegroundColor Green
 Write-Host "Desktop shortcut    : $DesktopLink"
 Write-Host "Start Menu shortcut : $StartMenuLink"
 Write-Host ""
-Write-Host "Double-click the desktop icon (or search 'Periodization' in Start) to launch."
+Write-Host "Double-click the desktop icon (or search 'Atletron' in Start) to launch."
 Write-Host ""
 Read-Host "Press Enter to close"

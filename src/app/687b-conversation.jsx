@@ -1,4 +1,4 @@
-/* Natural dialogue is the default. A question can use a CoachOS snapshot without
+/* Natural dialogue is the default. A question can use an Atletron snapshot without
    turning every chat message into a report. Edits never run on generated text. */
 function agNeedsData(q,hasAthlete){
   const n=agNorm(q);
@@ -21,7 +21,7 @@ function agDialogue(messages,q,ids,roster,cb,facts,editable){
   // Keep private measurements out of history. Only the text the coach saw is reused.
   const turns=agMask(history.slice(-12),roster,cb);
   const question=agMask(q,roster,cb);
-  const data=facts?'\n\nCoachOS data (JSON)\n'+JSON.stringify(agMask(facts,roster,cb)):'';
+  const data=facts?'\n\nAtletron data (JSON)\n'+JSON.stringify(agMask(facts,roster,cb)):'';
   const records=editable?'\n\nEditable records (JSON)\n'+JSON.stringify(agMask(editable,roster,cb)):'';
   turns.push({role:'user',content:question+data+records});
   return turns;

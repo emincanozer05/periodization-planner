@@ -50,7 +50,7 @@ function PushCard(){
         <ol>
           <li>{L('Safari’de alttaki Paylaş düğmesine dokun.','Tap the Share button at the bottom of Safari.')}</li>
           <li>{L('"Ana Ekrana Ekle"yi seç.','Choose "Add to Home Screen".')}</li>
-          <li>{L('CoachOS’u ana ekrandan aç ve bu kartı tekrar gör.','Open CoachOS from the Home Screen and come back to this card.')}</li>
+          <li>{L('Atletron’u ana ekrandan aç ve bu kartı tekrar gör.','Open Atletron from the Home Screen and come back to this card.')}</li>
         </ol>
       </div>
     </div>);
@@ -191,7 +191,7 @@ function PushBridge({sync,openAlert}){
         const n=(payload&&payload.notification)||{};
         const reg=await navigator.serviceWorker.ready;
         if(!reg||!alive)return;
-        await reg.showNotification(n.title||'CoachOS',{
+        await reg.showNotification(n.title||'Atletron',{
           body:n.body||'',
           /* `icon` BİLEREK yok: Android bu görseli bildirimin SAĞ kenarında ikinci
              bir kutu olarak basıyor, solda zaten aynı logo (badge) duruyor. */

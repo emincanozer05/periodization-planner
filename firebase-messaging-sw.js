@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   CoachOS — arka plan bildirimleri (service worker)
+   Atletron — arka plan bildirimleri (service worker)
 
    Sekme kapalıyken gelen wellness uyarısını telefonun bildirim alanına düşüren
    parça; ayrıca koç uygulamasının (index.html) ve uyarı sayfasının (alerts.html)

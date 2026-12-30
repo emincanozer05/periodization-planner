@@ -216,7 +216,7 @@ function PolarConnect({ath,teamId}){
     }catch(e){setErr(e.message||String(e));}
     finally{setSyncing(false);}
   };
-  const inviteText=()=>L(`${ath.name||''} — Polar hesabını CoachOS'a bağlamak için bu linki aç ve Polar'da izin ver:`,`${ath.name||''} — open this link and allow access in Polar to connect your Polar account to CoachOS:`).trim();
+  const inviteText=()=>L(`${ath.name||''} — Polar hesabını Atletron'a bağlamak için bu linki aç ve Polar'da izin ver:`,`${ath.name||''} — open this link and allow access in Polar to connect your Polar account to Atletron:`).trim();
   const copy=async()=>{
     if(!invite)return;
     let ok=false;
@@ -229,7 +229,7 @@ function PolarConnect({ath,teamId}){
   };
   const share=async()=>{
     if(!invite)return;
-    if(navigator.share){try{await navigator.share({title:'CoachOS · Polar',text:inviteText(),url:invite.url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+    if(navigator.share){try{await navigator.share({title:'Atletron · Polar',text:inviteText(),url:invite.url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
     window.open('https://wa.me/?text='+encodeURIComponent(inviteText()+' '+invite.url),'_blank','noopener');
   };
 
@@ -266,8 +266,8 @@ function PolarConnect({ath,teamId}){
   ].filter(Boolean);
   const stale=status==='active'?polarStaleNight(link):null;
   const warn=[link&&link.lastError&&(status!=='active'||link.lastError.code==='SYNC_PARTIAL'||link.lastError.code==='RATE_LIMITED')&&polarErrText(link.lastError),
-    stale&&L(`Polar'a en son gelen gece: ${fd(stale)}. Polar o geceden sonra uyku / HRV kaydı göndermiyor: sporcunun saati Polar Flow'la eşitlenmiyor ya da gece takılmıyor olabilir (CoachOS tarafında sorun yok). Sporcu Polar Flow uygulamasını açıp saati eşitlesin; olmazsa bağlantıyı kesip yeniden bağlayın.`,
-      `Last night received from Polar: ${fd(stale)}. Polar has sent no sleep / HRV since: the athlete's device may not be syncing with Polar Flow or not worn at night (nothing is wrong on the CoachOS side). Ask the athlete to open Polar Flow and sync; otherwise disconnect and reconnect.`),
+    stale&&L(`Polar'a en son gelen gece: ${fd(stale)}. Polar o geceden sonra uyku / HRV kaydı göndermiyor: sporcunun saati Polar Flow'la eşitlenmiyor ya da gece takılmıyor olabilir (Atletron tarafında sorun yok). Sporcu Polar Flow uygulamasını açıp saati eşitlesin; olmazsa bağlantıyı kesip yeniden bağlayın.`,
+      `Last night received from Polar: ${fd(stale)}. Polar has sent no sleep / HRV since: the athlete's device may not be syncing with Polar Flow or not worn at night (nothing is wrong on the Atletron side). Ask the athlete to open Polar Flow and sync; otherwise disconnect and reconnect.`),
     rl&&rl.err.length>0&&L(`Alınamayan: ${rl.err.join(', ')}`,`Failed: ${rl.err.join(', ')}`)].filter(Boolean);
   /* Faz 5: Polar bağlantıları kulüp sahibinin hesabına bağlı; başka bir kulübü açan üye yönetemez. */
   if(CLUB_MEMBER)return(<div className="pl-mini"><label>{L('Polar bağlantısı','Polar connection')}</label>

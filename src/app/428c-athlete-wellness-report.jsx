@@ -197,7 +197,7 @@ ${RPT_FONT}
 :root{--ac:#1f7cc2;--ink:#0b0c0e;--bg2:#f5f6f8;--bd:#e3e5e8;--mut:#5c626c;--dim:#8b9099}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--ink);font-size:10px;background:#fff}
 .hd{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;padding:11px 16px;margin-bottom:9px}
-.hd .l{display:flex;align-items:center;gap:14px;min-width:0}.hd img{height:13px;width:auto}
+.hd .l{display:flex;align-items:center;gap:14px;min-width:0}.hd img{height:24px;width:auto}
 .hd .sep{width:1px;height:34px;background:rgba(255,255,255,.2)}
 .hd .ey{font-size:8px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6)}
 .hd h1{font-size:18px;font-weight:700;letter-spacing:.01em;text-transform:uppercase;line-height:1.15;margin-top:2px}
@@ -256,7 +256,7 @@ td.av{font-weight:700;background:var(--bg2)}td.dl{font-weight:700;color:var(--mu
 .pn{border-top:1px solid var(--bd);padding-top:6px}
 .fo{display:flex;justify-content:space-between;gap:16px;font-size:7.8px;color:var(--dim);margin-top:2px;line-height:1.4}
 </style></head><body>
-<div class="hd"><div class="l"><img src="${COACHOS_LOGO}" alt="CoachOS"><span class="sep"></span><div><div class="ey">${title}</div><h1>${esc(R.name)}</h1><div class="tm">${esc(who)}</div></div></div>
+<div class="hd"><div class="l"><img src="${ATLETRON_LOGO}" alt="Atletron"><span class="sep"></span><div><div class="ey">${title}</div><h1>${esc(R.name)}</h1><div class="tm">${esc(who)}</div></div></div>
   <div class="r"><div class="rng">${esc(R.label)}</div><div class="gd">${R.partial?L(`${fd(R.ref)} itibarıyla · `,`as of ${fd(R.ref)} · `):''}${L('Oluşturuldu','Generated')} ${gen}</div></div></div>
 <div class="kpis">${kpis}</div>
 <div class="g2">${daySec}${hlSec}</div>
@@ -264,7 +264,7 @@ ${checkSec}
 ${polarSec}
 ${loadSec}
 ${painSec}
-<div class="fo"><span>${L('Puanlar 1–5: 1 kötü · 5 iyi (check-in formunun renkleri). Δ: önceki döneme göre fark (yüklerde % değişim). Takım: sporcuların dönem ortalamalarının ortalaması. Polar gece verisi uyanılan sabahın tarihini taşır; "·": veri yok.','Scores 1–5: 1 poor · 5 good (check-in form colours). Δ: change vs the previous period (% for loads). Team: mean of the athletes\' period means. Polar night data carries the date of the morning woken up; "·": no data.')}</span><span style="white-space:nowrap">CoachOS · ${esc(R.name)}</span></div>
+<div class="fo"><span>${L('Puanlar 1–5: 1 kötü · 5 iyi (check-in formunun renkleri). Δ: önceki döneme göre fark (yüklerde % değişim). Takım: sporcuların dönem ortalamalarının ortalaması. Polar gece verisi uyanılan sabahın tarihini taşır; "·": veri yok.','Scores 1–5: 1 poor · 5 good (check-in form colours). Δ: change vs the previous period (% for loads). Team: mean of the athletes\' period means. Polar night data carries the date of the morning woken up; "·": no data.')}</span><span style="white-space:nowrap">Atletron · ${esc(R.name)}</span></div>
 <script>(function(){var go=function(){setTimeout(function(){try{window.focus();window.print();}catch(e){}},350);};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go,go);else go();})();<\/script>
 </body></html>`;

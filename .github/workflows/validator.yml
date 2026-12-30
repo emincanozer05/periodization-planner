@@ -1,6 +1,6 @@
 # Program denetleyicisinin denetimi — her değişiklikte.
 #
-# CoachOS'ta yapay zekâ öneriyor, KOD karar veriyor: bir program sporcunun
+# Atletron'da yapay zekâ öneriyor, KOD karar veriyor: bir program sporcunun
 # takvimine ancak validateProgram()'dan geçerse yazılıyor. O yüzden buradaki
 # bir gerileme sessiz olmuyor — sert bir kural çalışmayı bırakırsa, ağrının
 # kapattığı bir paterni ya da sakatlık kısıtlamasını taşıyan program kaydedilir

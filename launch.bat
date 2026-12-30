@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  Periodization Planner — Windows launcher
+REM  Atletron — Windows launcher
 REM  Opens the live app in Edge (or Chrome) "app mode" — borderless
 REM  standalone window that behaves like a real desktop app.
 REM ============================================================

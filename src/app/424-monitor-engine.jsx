@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   SPORCU İZLEME — HESAP MOTORU (CoachOS revizyon talimatı v1.4)
+   SPORCU İZLEME — HESAP MOTORU (Atletron revizyon talimatı v1.4)
 
    Sporcu Sağlığı, Yük ve Toparlanma İzleme. Sistem sakatlık olasılığı tahmin ETMEZ ve
    teşhis koymaz: sporcunun her göstergesini kendi geçmişiyle karşılaştırır, değeri,
