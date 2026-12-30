@@ -208,7 +208,7 @@ function athWellnessVal(a,field,ref){const ws=(a.wellness||[]).filter(w=>w.date&
   .sort((x,y)=>x.date.localeCompare(y.date));return ws.length?Number(ws[ws.length-1][field]):null;}
 /* `has` = the athlete has load in the 28-day window. Without it a 0 is read as "no data";
    with it, 0 is a real ACWR — nothing in the last 7 days after a loaded month — and Low. */
-function acwrZoneOf(v,has=v!==0){return !has?{t:'No data',c:'var(--dim)',dot:'#5c626c'}
+function acwrZoneOf(v,has=v!==0){return !has?{t:'No data',c:'var(--dim)',dot:'#646464'}
   :v>1.5?{t:'High risk',c:'#f43f5e',dot:'#f43f5e'}
   :(v>=0.8&&v<=1.3)?{t:'Optimal',c:'#2dd4a7',dot:'#2dd4a7'}
   :v<0.8?{t:'Low',c:'#f59e0b',dot:'#f59e0b'}

@@ -2,17 +2,18 @@ function ExercisesView({data,setData}){
   /* The library is the S&C shelf only. Ball-practice drills (lib:'ball') stay stored —
      the ball-practice blocks still name them — but are no longer a library section. */
   const libTab='sc';
+  const[openId,setOpenId]=useState(null);
   const allEx=data.exercises||[];
-  const exercises=useMemo(()=>allEx.filter(e=>exLib(e)===libTab),[allEx,libTab]);
+  const inLib=e=>exLib(e)===libTab&&(e.id===openId||!exIsBlank(e));
+  const exercises=useMemo(()=>allEx.filter(inLib),[allEx,libTab,openId]);
   // Writes go back into the ONE list the app stores: the shelf is a view of it, never a
   // second copy, so nothing on the other shelf can be dropped by a write to this one.
-  const setExercises=arr=>setData({...data,exercises:[...arr,...allEx.filter(e=>exLib(e)!==libTab)]});
+  const setExercises=arr=>setData({...data,exercises:[...arr,...allEx.filter(e=>!inLib(e))]});
   const[activeType,setActiveType]=useState(null);  // null => category grid; type name => exercises within
   const[q,setQ]=useState('');
   /* The category's filters, one value per field ({subType:'Vertical', equipment:'Band'});
      a field with no value is not filtered on. */
   const[filt,setFilt]=useState({});
-  const[openId,setOpenId]=useState(null);
   const[mdBusy,setMdBusy]=useState(false);
   const openCard=useCallback(id=>setOpenId(id),[]);   // stable, so the memoised cards hold
   const TYPES=EX_TYPES;
@@ -29,7 +30,11 @@ function ExercisesView({data,setData}){
       return{...prev,customMuscles:[...cur,v]};}),
     onForgetMuscle:m=>setData(prev=>({...prev,customMuscles:(Array.isArray(prev.customMuscles)?prev.customMuscles:[]).filter(x=>x!==m)})),
   };
-  const remove=id=>{if(window.confirm(L('Bu egzersiz silinsin mi?','Delete this exercise?'))){setExercises(exercises.filter(e=>e.id!==id));setOpenId(null);}};
+  const remove=id=>{if(window.confirm(L('Bu egzersiz silinsin mi?','Delete this exercise?'))){const gone=allEx.find(e=>e.id===id);
+    setData(prev=>({...prev,...shxForget(prev,gone),exercises:(prev.exercises||[]).filter(e=>e.id!==id)}));setOpenId(null);}};
+  /* Kart kapanınca boş bırakılan alanlar adından dolar (472). */
+  const closeCard=()=>{const id=openId;setOpenId(null);
+    if(exercises.some(e=>e.id===id&&exFill(e)!==e))setData(prev=>({...prev,exercises:(prev.exercises||[]).map(e=>e.id===id?exFill(e):e)}));};
   const addExercise=type=>{const t=type||activeType||'';
     const e={id:uid(),name:'',lib:libTab,type:t==='__uncat__'?'':t,subType:'',movePattern:'',contra:[],muscle:[],videoUrl:'',videoData:'',thumb:'',purpose:''};
     setExercises([e,...exercises]);setOpenId(e.id);};
@@ -120,7 +125,7 @@ function ExercisesView({data,setData}){
       </div>:results.length
         ?<div className="ex-grid">{results.map(e=><ExerciseCard key={e.id} ex={e} onOpen={openCard}/>)}</div>
         :<div className="ex-empty">{L('Aramanla eşleşen sonuç yok.','Nothing matches your search.')}</div>}
-      {open && <ExerciseModal ex={open} onChange={p=>patch(open.id,p)} onDelete={()=>remove(open.id)} onClose={()=>setOpenId(null)} {...muscleProps}/>}
+      {open && <ExerciseModal ex={open} onChange={p=>patch(open.id,p)} onDelete={()=>remove(open.id)} onClose={closeCard} {...muscleProps}/>}
     </div>);
   }
 
@@ -175,7 +180,7 @@ function ExercisesView({data,setData}){
       :L('Bu kategoride egzersiz yok. ','No exercises in this category. ')}
       {L('Eklemek için','Add one with')} <b>＋ {L('Egzersiz Ekle','Add Exercise')}</b>{L('\'yı kullan.','.')}</div>}
     <div className="ex-grid">{list.map(e=><ExerciseCard key={e.id} ex={e} onOpen={openCard}/>)}</div>
-    {open && <ExerciseModal ex={open} onChange={p=>patch(open.id,p)} onDelete={()=>remove(open.id)} onClose={()=>setOpenId(null)} {...muscleProps}/>}
+    {open && <ExerciseModal ex={open} onChange={p=>patch(open.id,p)} onDelete={()=>remove(open.id)} onClose={closeCard} {...muscleProps}/>}
   </div>);
 }
 

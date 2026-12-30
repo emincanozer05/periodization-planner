@@ -83,12 +83,12 @@ if(window.Chart&&window.ChartDataLabels){
 function chartLightColor(v){
   if(typeof v!=='string')return v;
   const w=v.match(/^rgba?\(\s*255\s*,\s*255\s*,\s*255\s*(?:,\s*([\d.]+)\s*)?\)$/i);
-  if(w)return w[1]!=null?`rgba(15,23,42,${w[1]})`:'#334155';
+  if(w)return w[1]!=null?`rgba(28,28,28,${w[1]})`:'#444444';
   const h=v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if(h){let x=h[1];if(x.length===3)x=x.split('').map(c=>c+c).join('');
     const[r,g,b]=[0,2,4].map(k=>parseInt(x.slice(k,k+2),16)/255);
-    if(0.2126*r+0.7152*g+0.0722*b>0.78)return'#334155';}
-  if(/^white$/i.test(v))return'#334155';
+    if(0.2126*r+0.7152*g+0.0722*b>0.78)return'#444444';}
+  if(/^white$/i.test(v))return'#444444';
   return v;
 }
 function chartLightOpts(o,key){
@@ -224,9 +224,9 @@ function WeekChartSVG({data,avg,color,dot,unit,labels}){
       :<svg width={w} height={h} style={{display:'block'}}>
         {ticks.map((t,k)=><g key={'t'+k}>
           <line x1={padL} y1={yOf(t)} x2={w-padR} y2={yOf(t)} stroke="rgba(255,255,255,.05)"/>
-          <text x={padL-8} y={yOf(t)+3} textAnchor="end" fill="#74808f" fontFamily="IBM Plex Mono" fontSize="10">{t}</text>
+          <text x={padL-8} y={yOf(t)+3} textAnchor="end" fill="#828282" fontFamily="IBM Plex Mono" fontSize="10">{t}</text>
         </g>)}
-        {labels.map((lb,i)=><text key={'x'+i} x={xOf(i)} y={h-8} textAnchor="middle" fill="#74808f" fontFamily="IBM Plex Mono" fontSize="10">{lb}</text>)}
+        {labels.map((lb,i)=><text key={'x'+i} x={xOf(i)} y={h-8} textAnchor="middle" fill="#828282" fontFamily="IBM Plex Mono" fontSize="10">{lb}</text>)}
         {area&&<path d={area} fill={color} opacity="0.15"/>}
         {avg!=null&&<line x1={padL} y1={yOf(avg)} x2={w-padR} y2={yOf(avg)} stroke={dot} strokeWidth="1.5" strokeDasharray="5 4"/>}
         {line&&<path d={line} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/>}
@@ -234,8 +234,8 @@ function WeekChartSVG({data,avg,color,dot,unit,labels}){
           const vt=five?(Number.isInteger(p.v)?String(p.v):p.v.toFixed(1)):String(Math.round(p.v));
           const ly=p.y-10<padT+4?p.y+17:p.y-10; // flip below the point when too close to the top
           return<g key={'p'+k}>
-            <circle cx={p.x} cy={p.y} r="4" fill={dot} stroke="#0d0f13" strokeWidth="1.5"><title>{(labels[p.i]||'')+': '+p.v+(five?'/5':' '+unit)}</title></circle>
-            <text x={p.x} y={ly} textAnchor="middle" fill="#e6e9ee" fontFamily="IBM Plex Mono" fontSize="11" fontWeight="bold">{vt}</text>
+            <circle cx={p.x} cy={p.y} r="4" fill={dot} stroke="#101010" strokeWidth="1.5"><title>{(labels[p.i]||'')+': '+p.v+(five?'/5':' '+unit)}</title></circle>
+            <text x={p.x} y={ly} textAnchor="middle" fill="#eaeaea" fontFamily="IBM Plex Mono" fontSize="11" fontWeight="bold">{vt}</text>
           </g>;
         })}
       </svg>}
@@ -275,7 +275,7 @@ function SparkSVG({id,data,color,avg,unit,showValues,valueColor}){
       {area&&<path d={area} fill={'url(#wlg-'+id+')'}/>}
       {line&&<path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>}
       {P.map((p,k)=><circle key={k} cx={p.x} cy={p.y} r={k===P.length-1?3.4:2} fill={valueColor?valueColor(p.v):color}/>)}
-      {showValues&&P.map((p,k)=>{const ly=p.y-7<padT-4?p.y+13:p.y-7;return<text key={'v'+k} x={p.x} y={ly} textAnchor="middle" fill={valueColor?valueColor(p.v):'#cdd3dc'} fontFamily="IBM Plex Mono" fontSize="9.5" fontWeight="700">{fmt(p.v)}</text>;})}
+      {showValues&&P.map((p,k)=>{const ly=p.y-7<padT-4?p.y+13:p.y-7;return<text key={'v'+k} x={p.x} y={ly} textAnchor="middle" fill={valueColor?valueColor(p.v):'#d4d4d4'} fontFamily="IBM Plex Mono" fontSize="9.5" fontWeight="700">{fmt(p.v)}</text>;})}
     </svg>
   </div>;
 }
@@ -295,10 +295,10 @@ function printLoadReport(R){
   const nf=v=>Math.round(Number(v)||0).toLocaleString(REPORT_LANG==='tr'?'tr-TR':'en-GB');
   const f2=v=>v==null||!v?'—':Number(v).toFixed(2);
   const f1=v=>v==null?'—':Number(v).toFixed(1);
-  const acC=v=>!v?'#8b9099':v>1.5?'#dc2626':(v>=0.8&&v<=1.3)?'#16a34a':'#d97706';
+  const acC=v=>!v?'#929292':v>1.5?'#dc2626':(v>=0.8&&v<=1.3)?'#16a34a':'#d97706';
   const acT=v=>!v?L('Veri yok','No data'):v>1.5?L('Yüksek risk','High risk'):(v>=0.8&&v<=1.3)?'Optimal':v<0.8?L('Düşük yük','Low load'):L('Dikkat','Caution');
-  const pd=m=>m?monoVerdict(m):{t:'',p:'#0b0c0e'};
-  const rdC=v=>v==null?'#8b9099':v>=4?'#16a34a':v>=3?'#d97706':'#dc2626';
+  const pd=m=>m?monoVerdict(m):{t:'',p:'#0c0c0c'};
+  const rdC=v=>v==null?'#929292':v>=4?'#16a34a':v>=3?'#d97706':'#dc2626';
   const K=R.kpi,wk=R.kind==='week';
   const title=wk?L('Haftalık Yük Raporu','Weekly Load Report'):L('Aylık Yük Raporu','Monthly Load Report');
   const tile=(k,v,sub,c)=>`<div class="kp"${c?` style="--kc:${c}"`:''}><div class="kk">${k}</div><div class="kv">${v}</div><div class="ks">${sub}</div></div>`;
@@ -342,7 +342,7 @@ function printLoadReport(R){
   /* Sporcu tablosu. */
   const mx=Math.max(1,...R.rows.flatMap(r=>r.v.map(v=>v||0)));
   const aRows=R.rows.map((r,i)=>`<tr${r.total?'':' class="off"'}><td class="n">${i+1}</td><td class="l"><b>${esc(r.name)}</b>${r.pos?`<em>${esc(r.pos)}</em>`:''}</td>
-    ${r.v.map(v=>`<td class="c"${v?` style="background:rgba(31,124,194,${(0.06+v/mx*0.34).toFixed(2)})"`:''}>${v?nf(v):`<span class="z">${v==null?'—':'·'}</span>`}</td>`).join('')}
+    ${r.v.map(v=>`<td class="c"${v?` style="background:rgba(143,108,47,${(0.06+v/mx*0.34).toFixed(2)})"`:''}>${v?nf(v):`<span class="z">${v==null?'—':'·'}</span>`}</td>`).join('')}
     <td class="t">${nf(r.total)}</td><td>${f1(r.rpe)}</td><td><b style="color:${rdC(r.rd)}">${r.rd==null?'—':f1(r.rd)}</b></td>
     <td><b style="color:${pd(r.m).p}">${monoF2(r.mono)}</b></td><td><b style="color:${acC(r.acwr)}">${r.acwr==null?'—':f2(r.acwr)}</b></td></tr>`).join('');
   const mean=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null;};
@@ -354,12 +354,12 @@ function printLoadReport(R){
       <th class="t">${L('Toplam','Total')}</th><th>sRPE</th><th>${L('Hazır','Ready')}</th><th>${L('Mono','Mono')}</th><th>ACWR</th></tr></thead>
     <tbody>${aRows||`<tr><td colspan="${R.cols.length+7}">${L('Kadroda sporcu yok','No athletes on the roster')}</td></tr>`}</tbody><tfoot>${aFoot}</tfoot></table></div>`;
   const gen=new Date().toLocaleDateString(REPORT_LANG==='tr'?'tr-TR':'en-GB');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title} — ${esc(R.teamName)} — ${esc(R.label)}</title>
+  w.document.write(thDoc(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title} — ${esc(R.teamName)} — ${esc(R.label)}</title>
 <style>
 @page{size:A4 landscape;margin:9mm}
 ${RPT_FONT}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-:root{--ac:#1f7cc2;--ink:#0b0c0e;--bg2:#f5f6f8;--bd:#e3e5e8;--mut:#5c626c;--dim:#8b9099}
+:root{--ac:#8f6c2f;--ink:#0c0c0c;--bg2:#f6f6f6;--bd:#e6e6e6;--mut:#646464;--dim:#929292}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--ink);font-size:10px;background:#fff}
 .hd{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;padding:11px 16px;margin-bottom:10px}
 .hd .l{display:flex;align-items:center;gap:14px}
@@ -401,8 +401,8 @@ table{width:100%;border-collapse:collapse}
 th{font-size:7.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#fff;background:var(--ink);padding:6px 5px;text-align:right}
 td{padding:5px 5px;border-top:1px solid var(--bd);text-align:right;font-variant-numeric:tabular-nums;font-size:9.5px}
 th.l,td.l{text-align:left;padding-left:10px}
-tbody tr:nth-child(even) td{background:#fafbfc}
-.tw tr.cur td{background:#eaf3fb!important;font-weight:700}
+tbody tr:nth-child(even) td{background:#fbfbfb}
+.tw tr.cur td{background:#f7f1e6!important;font-weight:700}
 .tg{display:inline-block;font-style:normal;font-size:7px;font-weight:700;color:var(--tc);margin-left:5px;letter-spacing:.04em;text-transform:uppercase}
 .tw .sr{display:block;font-style:normal;font-size:7px;color:var(--dim)}
 .stk{display:flex;height:10px;margin:9px 11px 4px;gap:1px}
@@ -419,13 +419,13 @@ tbody tr:nth-child(even) td{background:#fafbfc}
 .ta td.l b{font-weight:700;text-transform:uppercase;font-size:9px}
 .ta td.l em{font-style:normal;color:var(--dim);font-size:8px;margin-left:6px}
 .ta th.c,.ta td.c{text-align:center}
-.ta th.t,.ta td.t{font-weight:700;background:#eef4fa}
+.ta th.t,.ta td.t{font-weight:700;background:#f7f1e6}
 .ta th.t{background:var(--ac)}
 .ta tr.off td{color:var(--dim)}
 .ta tfoot td{background:var(--ink)!important;color:#fff;font-weight:700;border-top:2px solid var(--ac)}
 .ta tfoot td.l em{color:rgba(255,255,255,.6)}
 .ta tfoot td.t{background:var(--ac)!important}
-.z{color:#c3c7cd}
+.z{color:#c8c8c8}
 .nt{margin-top:8px;font-size:8px;color:var(--mut);line-height:1.6;border-top:1px solid var(--bd);padding-top:6px}
 .nt b{color:var(--ink)}
 .fo{display:flex;justify-content:space-between;font-size:8px;color:var(--dim);margin-top:6px}
@@ -439,7 +439,7 @@ ${RPT_SOFT_CSS}
 <div class="nt">${L('<b>AU</b> = sRPE × dakika. <b>ACWR</b> = son 7 günün yükü ÷ son 28 günün haftalık ortalaması (güvenli 0.8–1.3, &gt;1.5 yüksek risk). <b>Monotoni</b> = 7 günlük yükün ortalaması ÷ günlük yüklerin standart sapması. <b>Zorlanma</b> = haftalık toplam yük × monotoni. Takım monotonisi haftanın yedi günü de bilinen sporcuların günlük ortalamasından hesaplanır; sporcu monotonilerinin ortalaması değildir. <b>Referans</b> = takımın ya da sporcunun önceki 12 tamamlanmış haftasının ortalaması ± standart sapması (en az 8 geçerli hafta). Bu sınırlar ayarlanabilir istatistik tercihleridir, doğrulanmış bir sakatlık eşiği değildir. ACWR önce her sporcu için, sonra kadro ortalaması olarak hesaplanır.','<b>AU</b> = sRPE × minutes. <b>ACWR</b> = last 7 days\' load ÷ the 28-day weekly average (safe 0.8–1.3, &gt;1.5 high risk). <b>Monotony</b> = mean of the 7 daily loads ÷ their SD. <b>Strain</b> = weekly total load × monotony. Team monotony comes from the daily mean of the athletes with all seven days known; it is not the average of the athletes\' monotonies. <b>Reference</b> = the squad\'s or athlete\'s own mean ± SD over the previous 12 completed weeks (at least 8 valid). These limits are adjustable statistical preferences, not validated injury thresholds. ACWR is computed per athlete first, then averaged.')}</div>
 ${athSec}
 <div class="fo"><span>Atletron · ${esc(R.teamName)}</span><span>${esc(R.label)}</span></div>
-</body></html>`);
+</body></html>`));
   w.document.close();rptEnter(w);
   setTimeout(()=>{try{w.focus();w.print();}catch(e){}},500);
 }

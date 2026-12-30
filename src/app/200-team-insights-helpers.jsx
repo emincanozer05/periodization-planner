@@ -36,7 +36,7 @@ const TIB_FOCI=FOCUS_TREE.map(f=>({id:f.id,label:f.id,tr:f.tr,c:f.c}));
 /* A session the coach has not given a focus to is still on the plan and still cost the
    week its minutes, so it is reported as its own row instead of being dropped — a bar
    the coach can see is a bar the coach can go and fill in. */
-const TIB_FOCUS_NONE={id:'__none',label:'No focus set',tr:'Odak girilmemiş',c:'#64748b'};
+const TIB_FOCUS_NONE={id:'__none',label:'No focus set',tr:'Odak girilmemiş',c:'#787878'};
 const TIB_FOCUS_BY=TIB_FOCI.reduce((m,f)=>(m[f.id]=f,m),{});
 /* The check-in's 1-3 pain grading, in the coach's words. 0 is a region that was ticked
    on a question with no severity axis at all — a report without a grade, not a mild one. */
@@ -44,7 +44,7 @@ const TIB_PAIN_SEV={1:{tr:'Hafif',en:'Mild'},2:{tr:'Orta',en:'Moderate'},3:{tr:'
 const tibPainSevLabel=n=>{const z=TIB_PAIN_SEV[n];return z?L(z.tr,z.en):'';};
 /* Severity as a colour, worst to mildest, with the ungraded report in grey — the
    chip is the grading, so the word and the colour have to say the same thing. */
-const TIB_PAIN_COL={0:'#8b9099',1:'#b45309',2:'#c2410c',3:'#be123c'};
+const TIB_PAIN_COL={0:'#929292',1:'#b45309',2:'#c2410c',3:'#be123c'};
 /* ---- THE WEEK'S PAIN, REGION BY REGION ---------------------------------
    The flag list answers "who do I have to look at". This answers the question the
    coach asks the moment he gets there: where did it hurt, how badly, and how many days
@@ -179,7 +179,7 @@ function tibDevCol(pct,tol){
   const t=tol==null?5:tol;
   if(Math.abs(pct)<=t)return '#2dd4a7';
   if(pct>25)return '#f43f5e';
-  return pct>0?'#f59e0b':'#5cb8ff';
+  return pct>0?'#f59e0b':'#d5af6f';
 }
 const tibPct=v=>v==null?'—':`${v>0?'+':''}${v}%`;
 

@@ -165,7 +165,7 @@
 .mon-zbar .mk.out{background:var(--mon-dev)}
 .mon-tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
 .mon-tags:empty{display:none}
-.mon-chip{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:5px;
+.mon-chip{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:3px;
   border:1px solid var(--border2);color:var(--text2);background:var(--elevated);cursor:default}
 .mon-chip em{font-style:normal;font-weight:500;color:var(--muted);font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10.5px}
 .mon-chip.dev{border-color:var(--mon-dev);color:var(--text);background:var(--mon-dev-bg)}

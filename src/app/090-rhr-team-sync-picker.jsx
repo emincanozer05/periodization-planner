@@ -20,11 +20,11 @@
    ========================================================= */
 /* Eight categorical series steps, in this order, on this panel's surface: the
    adjacent CVD separation and the normal-vision floor were both checked against
-   #14171c before they were written down. The order is the safety mechanism, so
+   #181818 before they were written down. The order is the safety mechanism, so
    slots are handed out from the front and a ninth line is refused rather than
    given a colour already on the chart. */
 const NHR_LINE=['#3987e5','#d95926','#199e70','#c98500','#d55181','#008300','#9085e9','#e66767'];
-const NHR_TEAM='#8b9099';   /* the squad reference — grey, so it never reads as an athlete */
+const NHR_TEAM='#929292';   /* the squad reference — grey, so it never reads as an athlete */
 const NHR_WEEKS=12;         /* three months of weeks on screen at a time */
 
 /* One athlete's week → {avg,days}, or null when the week carries no reading.
@@ -267,7 +267,7 @@ function wellReadiness(w){
 /* The 1-5 colours of the check-in form's own buttons (checkin.html SCORE_COLORS) and of
    the staff phone page: 1 red · 2 orange · 3 yellow · 4 green · 5 blue. The Wellness
    tab paints a score in the colour the athlete tapped, so the two never disagree. */
-const SCORE5_COLORS=['#ef4444','#f97316','#fcd34d','#46d6a0','#0094ff'];
+const SCORE5_COLORS=['#ef4444','#f97316','#fcd34d','#46d6a0','#38bdf8'];
 const score5Color=v=>{if(v==null||isNaN(Number(v)))return null;return SCORE5_COLORS[Math.min(5,Math.max(1,Math.round(Number(v))))-1];};
 
 /* =========================================================

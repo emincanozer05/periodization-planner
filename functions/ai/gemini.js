@@ -28,13 +28,7 @@ function buildGenerationConfig(model, gen) {
     temperature: Number.isFinite(Number(g.temperature)) ? Math.max(0, Math.min(Number(g.temperature), 1.5)) : 0.6,
   };
   if (g.json) gc.responseMimeType = 'application/json';
-  // Fast mode applies to short, ordinary chat turns only. Program generation
-  // and analysis retain their own settings. Do not guess the generation of aliases.
-  if (g.quickChat && /^gemini-3(?:\.\d+)?-flash(?:-|$)/.test(model)) {
-    gc.thinkingConfig = { thinkingLevel: 'minimal' };
-  } else if (g.quickChat && /^gemini-2\.5-flash(?:-|$)/.test(model)) {
-    gc.thinkingConfig = { thinkingBudget: 0 };
-  } else if (g.thinkingBudget != null) {
+  if (g.thinkingBudget != null) {
     const tb = Number(g.thinkingBudget) || 0;
     gc.thinkingConfig = { thinkingBudget: (/pro/i.test(model) && tb < 128) ? 128 : tb };
   }

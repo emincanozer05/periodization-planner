@@ -74,7 +74,7 @@ async function buildSessionPDFBlob(title,subtitle,sessions){
   document.body.appendChild(iframe);
   try{
     const idoc=iframe.contentDocument||iframe.contentWindow.document;
-    idoc.open();idoc.write(html);idoc.close();
+    idoc.open();idoc.write(thDoc(html));idoc.close();
     // Wait for the iframe to settle and any images to load
     await new Promise(r=>setTimeout(r,50));
     // Make sure the Google Sans webfont is loaded before capture so the PDF matches the site.
@@ -160,8 +160,8 @@ async function generateCoachReport(teamName,periodLabel,days,weeks,monthWeeks,pM
   const{jsPDF}=window.jspdf;const doc=new jsPDF();
   const fontName=await pdfUseGoogleSans(doc);
   // header
-  // Kinexon: siyah başlık bandı + altında mavi çizgi; tablo başlıkları kömür grisi, sütun adları açık mavi.
-  doc.setFillColor(16,16,16);doc.rect(0,0,210,28,'F');doc.setFillColor(31,124,194);doc.rect(0,28,210,1.2,'F');
+  // Kinexon: siyah başlık bandı + altında vurgu renginde çizgi; tablo başlıkları koyu, sütun adları açık vurgu.
+  doc.setFillColor(thc('#1e1e1e'));doc.rect(0,0,210,28,'F');doc.setFillColor(thc('#d5af6f'));doc.rect(0,28,210,1.2,'F');
   doc.setTextColor(255);doc.setFontSize(18);doc.text(teamName,14,14);
   doc.setFontSize(11);doc.text(`${L('Koç Raporu','Coach Report')} — ${periodLabel}`,14,22);
   doc.setTextColor(40);

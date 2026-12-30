@@ -183,6 +183,7 @@ function TeamData({athletes,setup,Lx}){
   const[mid,setMid]=useState(null);
   const[focus,setFocus]=useState(null);
   const[sort,setSort]=useState('level');
+  const[rowSort,setRowSort]=useState('name');   // tablo sırası: ad · gelişen ölçüm · seçili test
   /* Varsayılanlar: en çok karşılaştırması (yoksa en çok ölçümü) olan kategori ve test. */
   const pick=xs=>xs.reduce((b,x)=>!b||x.cmp>b.cmp||(x.cmp===b.cmp&&x.n>b.n)?x:b,null);
   const scoredCats=model.cats.filter(c=>c.scored&&c.n);
@@ -206,9 +207,9 @@ function TeamData({athletes,setup,Lx}){
   const view=useMemo(()=>tdView(X,sort),[X,sort]);
 
   const dark=theme!=='light';
-  const grid=dark?'rgba(255,255,255,.07)':'rgba(0,0,0,.08)',tick=dark?'rgba(255,255,255,.6)':'#5d6570';
-  const AVG=dark?'#3aa0e6':'#1a8ad4',FOC=dark?'#f0a35e':'#c2570c';
-  const PAL=dark?['#3aa0e6','#f0a35e','#5bc58a','#c084fc']:['#1a8ad4','#c2570c','#2f9a5e','#8b5cf6'];
+  const grid=dark?'rgba(255,255,255,.07)':'rgba(0,0,0,.08)',tick=dark?'rgba(255,255,255,.6)':'#666666';
+  const AVG=dark?thc('#d5af6f'):'#8f6c2f',FOC=dark?'#f0a35e':'#c2570c';
+  const PAL=dark?[thc('#d5af6f'),'#f0a35e','#5bc58a','#c084fc']:['#8f6c2f','#c2570c','#2f9a5e','#8b5cf6'];
   const ptBorder=dark?'#232323':'#fff';
   const fr=view&&focus?X.by.get(focus):null;
   const multi=!!view&&view.draw.length>0;
@@ -225,11 +226,11 @@ function TeamData({athletes,setup,Lx}){
       pointRadius:3,pointHoverRadius:5,pointBackgroundColor:PAL[k%PAL.length],tension:.3,spanGaps:true,fill:false}]:[])]}});
   const chart=!view?null:!multi?(trend?{type:'line',data:{labels:view.months.map(monLbl),datasets:[
       {label:Lx('En yüksek','Highest'),data:view.per.map(p=>p.max),borderWidth:0,pointRadius:0,pointHoverRadius:0,fill:'+1',
-        backgroundColor:dark?'rgba(58,160,230,.13)':'rgba(26,138,212,.12)',tension:.3,spanGaps:true,order:3},
+        backgroundColor:dark?thc('rgba(213,175,111,.13)'):'rgba(143,108,47,.12)',tension:.3,spanGaps:true,order:3},
       {label:Lx('En düşük','Lowest'),data:view.per.map(p=>p.min),borderWidth:0,pointRadius:0,pointHoverRadius:0,fill:false,tension:.3,spanGaps:true,order:3},
       {label:Lx('Takım ortalaması','Team average'),data:view.per.map(p=>p.avg),borderColor:AVG,borderWidth:2.5,pointRadius:4.5,pointHoverRadius:6,
         pointBackgroundColor:AVG,pointBorderColor:ptBorder,pointBorderWidth:2,tension:.3,spanGaps:true,fill:false,order:1,
-        datalabels:{display:!fr,align:'top',offset:6,color:dark?'#f2f2f2':'#14181d',font:{weight:'700',size:11},formatter:v=>v==null?'':tdFmt(m,v)}},
+        datalabels:{display:!fr,align:'top',offset:6,color:dark?'#f2f2f2':'#181818',font:{weight:'700',size:11},formatter:v=>v==null?'':tdFmt(m,v)}},
       ...(fr?[{label:fr.a.name||'—',data:view.months.map(mo=>view.at(fr,mo)),borderColor:FOC,borderWidth:2,pointRadius:4,pointHoverRadius:6,
         pointBackgroundColor:FOC,pointBorderColor:ptBorder,pointBorderWidth:2,tension:.3,spanGaps:true,fill:false,order:0}]:[])]}}:null)
     :trend?{type:'line',data:{labels:view.months.map(monLbl),datasets:[
@@ -239,7 +240,7 @@ function TeamData({athletes,setup,Lx}){
         borderWidth:2,borderDash:[5,4],pointRadius:3,pointHoverRadius:5,pointBackgroundColor:PAL[k%PAL.length],tension:.3,spanGaps:true,fill:false})):[])]}}
     :{type:'bar',data:{labels:view.draw.map(({p})=>pLbl(p)),datasets:[
       {label:Lx('Takım ortalaması','Team average'),data:view.draw.map(({i})=>lastPer.p[i]),backgroundColor:view.draw.map((_,k)=>PAL[k%PAL.length]),borderRadius:3,maxBarThickness:46,
-        datalabels:{display:true,anchor:'end',align:'end',offset:2,color:dark?'#f2f2f2':'#14181d',font:{weight:'700',size:11},formatter:v=>v==null?'':tdFmt(m,v)}},
+        datalabels:{display:true,anchor:'end',align:'end',offset:2,color:dark?'#f2f2f2':'#181818',font:{weight:'700',size:11},formatter:v=>v==null?'':tdFmt(m,v)}},
       ...(fr?[{label:fr.a.name||'—',data:view.draw.map(({i})=>view.partAt(fr,lastPer.mo,i)),backgroundColor:FOC,borderRadius:3,maxBarThickness:46,
         datalabels:{display:true,anchor:'end',align:'end',offset:2,color:FOC,font:{weight:'700',size:11},formatter:v=>v==null?'':tdFmt(m,v)}}]:[])]}};
   const chartOpts={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
@@ -254,14 +255,21 @@ function TeamData({athletes,setup,Lx}){
     <div className="empty-st">{Lx('Grafik için tarihli test sonucu yok. Bir sporcuya test girince burada görünür.','No dated test results to chart yet. They show here once tests are entered.')}</div>
   </div>);
 
-  const heatRows=roster.filter(a=>cat.ms.some(x=>x.by.has(a.id)));
+  /* Tablo satırları: sporcunun bu kategorideki gelişen / karşılaştırılabilen ölçüm sayısıyla. */
+  const lvl=X.per.length?[...X.per].sort((p,q)=>m.dir==='lo'?p.last.v-q.last.v:q.last.v-p.last.v).map(p=>p.a.id):[];
+  const rankOf=id=>{const i=lvl.indexOf(id);return i<0?1e6:i;};
+  const heatRows=roster.filter(a=>cat.ms.some(x=>x.by.has(a.id))).map(a=>{let cmp=0,up=0;
+    cat.ms.forEach(x=>{const q=x.by.get(a.id);if(q&&q.g!=null&&x.cnt){cmp++;if(q.g>0)up++;}});return{a,cmp,up};});
+  if(rowSort==='gain')heatRows.sort((p,q)=>(q.cmp?q.up/q.cmp:-1)-(p.cmp?p.up/p.cmp:-1)||q.up-p.up);
+  else if(rowSort==='test')heatRows.sort((p,q)=>rankOf(p.a.id)-rankOf(q.a.id));
+  const ini=a=>(a.name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toLocaleUpperCase('tr')||'?';
+  const lastAvg=x=>x.per.length?x.per.reduce((s,q)=>s+q.last.v,0)/x.per.length:null;
   const same=X.cmp-X.up-X.dn;
   const scored=!!m.dir;
   return(<div className="td-wrap">
     {/* 1 · Başlık bandı */}
     <div className="td-hero">
       <div className="td-hero-tx">
-        <div className="td-eyebrow">{Lx('Takım Verileri','Team Data')} · {setup.teamName}</div>
         <div className="td-hero-t">{Lx('Takımın gelişimi, ilk testten son teste','How the squad developed, first test to latest')}</div>
         <div className="td-hero-s">{[span,Lx(`${nTests} test kaydı`,`${nTests} test records`),Lx(`${model.multi}/${roster.length} sporcunun 2+ testi var`,`${model.multi}/${roster.length} athletes with 2+ tests`)].filter(Boolean).join(' · ')}</div>
       </div>
@@ -298,48 +306,46 @@ function TeamData({athletes,setup,Lx}){
     {/* 3 · Gelişim haritası */}
     <div className="panel td-panel">
       <div className="td-hd">
-        <div><h2>{Lx('Gelişim haritası','Development map')} · {catLbl(cat.g)}</h2>
+        <div><h2>{Lx('Sonuç tablosu','Results table')} · {catLbl(cat.g)}</h2>
           <p>{cat.scored
-            ?Lx('Her hücre sporcunun ilk ve son testi arasındaki değişim; yön düzeltilmiş: artı her zaman gelişme. Sütun başlığına tıkla → test ayrıntısı.','Each cell is the change between the athlete\'s first and latest test, direction-corrected: plus is always improvement. Click a column header → test detail.')
-            :Lx('Her hücre sporcunun ilk ve son ölçümü arasındaki değişim; bu ölçülerde "daha iyi" yönü yok, artış ya da azalış gelişim sayılmaz. Sütun başlığına tıkla → ölçü ayrıntısı.','Each cell is the change between the athlete\'s first and latest measurement; these measures have no better direction, so a rise or fall is not counted as improvement. Click a column header → measure detail.')}</p></div>
-        <div className="td-leg" aria-hidden="true">
-          <span>{Lx('geriledi','declined')}</span><i className="td-c n3"/><i className="td-c n2"/><i className="td-c n1"/><i className="td-c z"/><i className="td-c p1"/><i className="td-c p2"/><i className="td-c p3"/><span>{Lx('gelişti','improved')}</span>
-          <span className="td-leg-1"><i className="td-c one"/>{Lx('tek test (son değer)','single test (latest value)')}</span>
+            ?Lx('Büyük sayı son test, altındaki yüzde ilk testten bu yana değişim. Yeşil gelişme, kırmızı gerileme. Başlığa tıkla: testin ayrıntısı.','The large number is the latest test, the percentage below is the change since the first. Green is improvement, red is decline. Click a heading for the test detail.')
+            :Lx('Büyük sayı son ölçüm, altındaki yüzde ilk ölçümden bu yana değişim. Bu ölçülerin "daha iyi" yönü yok. Başlığa tıkla: ölçünün ayrıntısı.','The large number is the latest measurement, the percentage below is the change since the first. These have no better direction. Click a heading for the detail.')}</p></div>
+        <div className="lb-seg td-rs" role="group" aria-label={Lx('Tablo sırası','Table order')}>
+          {[['name',Lx('Ada göre','By name')],...(cat.scored?[['gain',Lx('Gelişime göre','By progress')]]:[]),['test',Lx(`${cmpShort(m)} sırası`,`By ${cmpShort(m)}`)]].map(([k,l])=>
+            <button key={k} type="button" className={rowSort===k?'on':''} aria-pressed={rowSort===k} onClick={()=>setRowSort(k)}>{l}</button>)}
         </div>
       </div>
       <div className="td-heat-w"><table className="td-heat" key={cat.g.id}>
         <thead><tr>
           <th className="td-h-ath">{Lx('Sporcu','Athlete')}</th>
           {cat.ms.map(x=><th key={x.m.id} className={x===X?'sel':''}>
-            <button type="button" aria-pressed={x===X} title={`${cmpLabel(x.m)}${x.m.u?' · '+x.m.u:''} · ${x.m.dir==='lo'?Lx('düşük daha iyi','lower is better'):x.m.dir?Lx('yüksek daha iyi','higher is better'):Lx('yönü yok','no direction')}${x.n?'':' · '+Lx('veri yok','no data')}`}
-              onClick={()=>setMid(x.m.id)}>{cmpShort(x.m)}</button></th>)}
+            <button type="button" aria-pressed={x===X} title={`${cmpLabel(x.m)} · ${x.m.dir==='lo'?Lx('düşük daha iyi','lower is better'):x.m.dir?Lx('yüksek daha iyi','higher is better'):Lx('yönü yok','no direction')}${x.n?'':' · '+Lx('veri yok','no data')}`}
+              onClick={()=>setMid(x.m.id)}>{cmpShort(x.m)}<small>{x.m.u||'\u00a0'}{x.m.dir==='lo'?' ↓':''}</small></button></th>)}
           {cat.scored&&<th className="td-h-sum" title={Lx('Bu kategoride gelişen ölçüm / karşılaştırılabilen ölçüm','Improved measures / comparable measures in this category')}>{Lx('Gelişen','Improved')}</th>}
         </tr></thead>
-        <tbody>{heatRows.length?heatRows.map(a=>{let cmp=0,up=0;
-          const cells=cat.ms.map(x=>{const r=x.by.get(a.id);
-            if(!r)return<td key={x.m.id} className={'td-c none'+(x===X?' sel':'')}>·</td>;
-            if(r.g==null)return<td key={x.m.id} className={'td-c one'+(x===X?' sel':'')}
-              title={`${cmpLabel(x.m)} · ${fd(r.last.d)}: ${tdFmt(x.m,r.last.v)}${x.m.u?' '+x.m.u:''}`}>{tdFmt(x.m,r.last.v)}</td>;
-            if(x.cnt){cmp++;if(r.g>0)up++;}
-            return<td key={x.m.id} className={'td-c '+tdTierOf(x.m,r.g)+(x===X?' sel':'')}
-              title={`${cmpLabel(x.m)}\n${fd(r.first.d)}: ${tdFmt(x.m,r.first.v)} → ${fd(r.last.d)}: ${tdFmt(x.m,r.last.v)}${x.m.u?' '+x.m.u:''}`}>{tdPct(r.g)}</td>;});
-          return<tr key={a.id} className={focus===a.id?'foc':''}>
+        <tbody>{heatRows.length?heatRows.map(({a,cmp,up})=>
+          <tr key={a.id} className={focus===a.id?'foc':''}>
             <th className="td-h-ath"><button type="button" aria-pressed={focus===a.id} onClick={()=>toggleFocus(a.id)}
-              title={Lx('Test odağında öne çıkar','Highlight in the test focus')}>{a.name||'—'}</button></th>
-            {cells}
-            {cat.scored&&<td className="td-h-sum">{cmp?<><b>{up}</b>/{cmp}</>:'—'}</td>}</tr>;})
+              title={Lx('Test odağında öne çıkar','Highlight in the test focus')}><i>{a.photo?<img src={a.photo} alt=""/>:ini(a)}</i><span>{a.name||'—'}</span></button></th>
+            {cat.ms.map(x=>{const r=x.by.get(a.id),sel=x===X?' sel':'';
+              if(!r)return<td key={x.m.id} className={'td-c none'+sel}>—</td>;
+              if(r.g==null)return<td key={x.m.id} className={'td-c one'+sel}
+                title={`${cmpLabel(x.m)} · ${fd(r.last.d)}: ${tdFmt(x.m,r.last.v)}${x.m.u?' '+x.m.u:''}`}><b>{tdFmt(x.m,r.last.v)}</b><small>{Lx('tek test','1 test')}</small></td>;
+              return<td key={x.m.id} className={'td-c '+tdTierOf(x.m,r.g)+sel}
+                title={`${cmpLabel(x.m)}\n${fd(r.first.d)}: ${tdFmt(x.m,r.first.v)} → ${fd(r.last.d)}: ${tdFmt(x.m,r.last.v)}${x.m.u?' '+x.m.u:''}`}><b>{tdFmt(x.m,r.last.v)}</b><small>{tdPct(r.g)}</small></td>;})}
+            {cat.scored&&<td className="td-h-sum">{cmp?<><span><b>{up}</b>/{cmp}</span><i><i style={{width:Math.round(up/cmp*100)+'%'}}/></i></>:'—'}</td>}</tr>)
           :<tr><td className="td-f" colSpan={cat.ms.length+(cat.scored?2:1)}>{Lx('Bu kategoride henüz ölçüm yok.','No measurements in this category yet.')}</td></tr>}</tbody>
         {heatRows.length>0&&<tfoot>
-          <tr><th className="td-h-ath">{Lx('Takım ort. değişim','Team avg. change')}</th>
-            {cat.ms.map(x=><td key={x.m.id} className={'td-c '+tdTierOf(x.m,x.avg)+(x===X?' sel':'')}>{tdPct(x.avg)}</td>)}{cat.scored&&<td className="td-h-sum"/>}</tr>
-          {cat.scored
-            ?<tr><th className="td-h-ath">{Lx('Gelişen sporcu','Athletes improving')}</th>
-              {cat.ms.map(x=><td key={x.m.id} className={'td-f'+(x===X?' sel':'')}>{x.cmp?<><b>{x.up}</b>/{x.cmp}</>:'—'}</td>)}
-              <td className="td-h-sum">{cat.cmp?<><b>{cat.up}</b>/{cat.cmp}</>:'—'}</td></tr>
-            :<tr><th className="td-h-ath">{Lx('Ölçülen sporcu','Athletes measured')}</th>
-              {cat.ms.map(x=><td key={x.m.id} className={'td-f'+(x===X?' sel':'')}>{x.n?<b>{x.n}</b>:'—'}</td>)}</tr>}
+          <tr><th className="td-h-ath">{Lx('Takım ortalaması','Team average')}</th>
+            {cat.ms.map(x=><td key={x.m.id} className={'td-c '+tdTierOf(x.m,x.avg)+(x===X?' sel':'')}><b>{x.n?tdFmt(x.m,lastAvg(x)):'—'}</b><small>{x.avg==null?'\u00a0':tdPct(x.avg)}</small></td>)}
+            {cat.scored&&<td className="td-h-sum">{cat.cmp?<span><b>{cat.up}</b>/{cat.cmp}</span>:'—'}</td>}</tr>
+          <tr><th className="td-h-ath">{cat.scored?Lx('Gelişen sporcu','Athletes improving'):Lx('Ölçülen sporcu','Athletes measured')}</th>
+            {cat.ms.map(x=><td key={x.m.id} className={'td-f'+(x===X?' sel':'')}>{cat.scored?(x.cmp?<><b>{x.up}</b>/{x.cmp}</>:'—'):(x.n?<b>{x.n}</b>:'—')}</td>)}{cat.scored&&<td/>}</tr>
         </tfoot>}
       </table></div>
+      <div className="td-leg" aria-hidden="true">
+        <span>{Lx('geriledi','declined')}</span><i className="td-c n3"/><i className="td-c n2"/><i className="td-c n1"/><i className="td-c z"/><i className="td-c p1"/><i className="td-c p2"/><i className="td-c p3"/><span>{Lx('gelişti','improved')}</span>
+      </div>
     </div>
 
     {/* 4 · Test odağı */}

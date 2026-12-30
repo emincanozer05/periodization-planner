@@ -78,7 +78,7 @@ function PageHero({title,sub,stats,children}){
    Read-only: a click opens that session's day in its own team's planner, where it is
    edited like any other.
    ========================================================= */
-const ATC_PALETTE=['#38bdf8','#f97316','#a78bfa','#22c55e','#f43f5e','#facc15','#2dd4bf','#e879f9','#94a3b8','#fb7185'];
+const ATC_PALETTE=['#38bdf8','#f97316','#a78bfa','#22c55e','#f43f5e','#facc15','#2dd4bf','#e879f9','#a6a6a6','#fb7185'];
 const atcMins=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(t||''));return m?(+m[1])*60+(+m[2]):null;};
 const atcHHMM=m=>`${pad(Math.floor(m/60)%24)}:${pad(m%60)}`;
 /* Side-by-side lanes for sessions that share the clock: each overlapping run of the day
@@ -252,6 +252,69 @@ function AllTeamsCalendar({teams,activeTeamId,openDay}){
   </div>);
 }
 
+/* TEMA SEÇ — üç baskın renk (theme.js). Seçim yapılırken ekran anında değişir; kayıt `data.theme`'e,
+   renk seçici bırakılınca yazılır. Hazır paletler yalnız başlangıç noktası. */
+const THEME_PRESETS=[
+  {n:['Atletron','Atletron'],a:'#d5af6f',g:'#1e1e1e',s:'#4a4a4a'},
+  {n:['Lacivert – Sarı','Navy – Yellow'],a:'#ffcb05',g:'#0c2340',s:'#3f6fb5'},
+  {n:['Kırmızı – Beyaz','Red – White'],a:'#e4283c',g:'#1f1f22',s:'#f2f2f2'},
+  {n:['Yeşil – Beyaz','Green – White'],a:'#2fb36a',g:'#10231a',s:'#e8efe9'},
+  {n:['Mor – Altın','Purple – Gold'],a:'#f2b632',g:'#241338',s:'#7a4fb5'},
+  {n:['Turuncu – Siyah','Orange – Black'],a:'#ff7a1a',g:'#1b1b1b',s:'#5a5a5a'},
+];
+function ThemeCard({data,setData}){
+  const TH=window.ATL_THEME;
+  const saved=TH&&TH.norm(data.theme);
+  const[v,setV]=useState(()=>({...(TH?TH.DEF:{}),...(saved||{})}));
+  const sig=JSON.stringify(data.theme||null),timer=useRef(null),pend=useRef(null);
+  useEffect(()=>{if(TH&&!pend.current)setV({...TH.DEF,...(TH.norm(data.theme)||{})});},[sig]);
+  const write=()=>{clearTimeout(timer.current);const x=pend.current;if(!x)return;pend.current=null;setData(prev=>({...prev,theme:TH.norm(x.v)}));};
+  useEffect(()=>()=>write(),[]);
+  if(!TH)return null;
+  const put=nv=>{setV(nv);TH.apply(nv);pend.current={v:nv};clearTimeout(timer.current);timer.current=setTimeout(write,500);};
+  const isDef=!TH.norm(v);
+  const F=[
+    {k:'a',l:L('Ana renk','Main colour'),d:L('Seçili sekmeler, düğmeler ve vurgular','Selected tabs, buttons and highlights')},
+    {k:'g',l:L('Zemin rengi','Surface colour'),d:L('Kartlar ve çıktıların başlık bandı','Cards and the header band of printouts')},
+    {k:'s',l:L('İkinci renk','Second colour'),d:L('Çizgiler, ikincil düğmeler ve başlık çizgisi','Lines, secondary buttons and the title rule')},
+  ];
+  return(<div className="panel su-panel thm">
+    <div className="su-head">
+      <div>
+        <h2 style={{margin:0}}>{L('Tema Seç','Choose Theme')}</h2>
+        <div className="help su-lead" style={{margin:'6px 0 0'}}>{L('Takımının üç rengini seç. Uygulama, sporcu formları ve bütün çıktılar bu renkleri kullanır. Yazılar okunur kalsın diye renklerin tonu gereken yerde ayarlanır.',
+          'Pick your team\'s three colours. The app, the athlete forms and every printout use them. Shades are adjusted where needed so text stays readable.')}</div>
+      </div>
+      <button type="button" className="btn sec sm" disabled={isDef} onClick={()=>put({...TH.DEF})}>{L('Sıfırla','Reset')}</button>
+    </div>
+    <div className="thm-g">
+      <div className="thm-c">
+        {F.map(f=><label key={f.k} className="thm-f">
+          <span className="thm-sw" style={{background:v[f.k]}}><input type="color" value={v[f.k]} aria-label={f.l} onChange={e=>put({...v,[f.k]:e.target.value})}/></span>
+          <span className="thm-t"><b>{f.l}</b><small>{f.d}</small></span>
+          <ThemeHex value={v[f.k]} label={f.l} onSet={h=>put({...v,[f.k]:h})}/>
+        </label>)}
+      </div>
+      {/* Çıktının küçük örneği: ekran zaten canlı değişiyor, kâğıt değişmiyor gibi durmasın. */}
+      <div className="thm-p" aria-hidden="true">
+        <span className="thm-pl">{L('Çıktı örneği','Printout sample')}</span>
+        <div className="thm-paper" dangerouslySetInnerHTML={{__html:TH.doc(`<div style="background:#1e1e1e;border-bottom:3px solid #d5af6f"><b style="color:#fff">${L('Haftalık Program','Weekly Programme')}</b><i style="color:#ecd9b4">12–18</i></div>
+          <p style="color:#8f6c2f">${L('Ana Bölüm','Main Part')}</p><span></span><span></span><span style="width:62%;background:#efe2c8"></span>`)}}/>
+      </div>
+    </div>
+    <div className="thm-ps">{THEME_PRESETS.map(p=>{const on=p.a===v.a&&p.g===v.g&&p.s===v.s;
+      return<button key={p.a+p.g} type="button" className={'thm-pr'+(on?' on':'')} aria-pressed={on} onClick={()=>put({a:p.a,g:p.g,s:p.s})}>
+        <span><i style={{background:p.a}}/><i style={{background:p.g}}/><i style={{background:p.s}}/></span>{L(p.n[0],p.n[1])}</button>;})}</div>
+  </div>);
+}
+/* Renk kodu kutusu: yarım yazılan kod uygulanmaz; kutudan çıkınca geçerli renge döner. */
+function ThemeHex({value,label,onSet}){
+  const[t,setT]=useState(value);
+  useEffect(()=>setT(value),[value]);
+  return<input type="text" className="thm-hex" value={t} maxLength={7} spellCheck="false" aria-label={`${label} ${L('kodu','code')}`}
+    onClick={e=>e.preventDefault()} onBlur={()=>setT(value)}
+    onChange={e=>{const x=e.target.value.trim();setT(x);const h=x[0]==='#'?x:'#'+x;if(/^#[0-9a-f]{6}$/i.test(h))onSet(h.toLowerCase());}}/>;
+}
 function Setup({team,updateTeam,data,setData,sync}){
   const s=team.setup;const u=(k,v)=>updateTeam(team.id,{setup:{...s,[k]:v}});
   /* Several setup keys in ONE write. Two `u` calls in a row would each build their
@@ -400,8 +463,7 @@ function Setup({team,updateTeam,data,setData,sync}){
       </div>
     </div>
 
-    {/* Kişisel S&C asistanı: aç/kapat, hesapla yeniden doğrulayarak (685). */}
-    <AssistantSettingsCard sync={sync}/>
+    <ThemeCard data={data} setData={setData}/>
 
     {/* Faz 5b: davet, üyeler, roller — yalnızca sahip ve yöneticiye (469-team-access.jsx). */}
     <TeamAccessPanel sync={sync} data={data}/>

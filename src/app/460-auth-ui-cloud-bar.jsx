@@ -2,7 +2,7 @@ function LoadingScreen(){
   return(
     <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'var(--bg)'}}>
       <div style={{textAlign:'center'}}>
-        <img src="logo.png" alt="Atletron" style={{height:52,marginBottom:14,opacity:.7}}/>
+        <img src="logo.png" alt="Atletron" style={{height:52,marginBottom:14}}/>
         <div style={{color:'var(--dim)',fontSize:14}}>{L('Yükleniyor…','Loading…')}</div>
       </div>
       <LanguageSelector/>
@@ -12,7 +12,7 @@ function LoadingScreen(){
 
 function GoogleBtn({onClick,busy}){
   return(
-    <button onClick={onClick} disabled={busy} style={{width:'100%',display:'flex',alignItems:'center',justifyContent:'center',gap:10,padding:'10px 16px',borderRadius:5,border:'1px solid var(--border)',background:'#fff',color:'#1f1f1f',fontSize:14,fontWeight:600,cursor:busy?'default':'pointer',boxShadow:'0 1px 3px rgba(0,0,0,.15)'}}>
+    <button onClick={onClick} disabled={busy} style={{width:'100%',display:'flex',alignItems:'center',justifyContent:'center',gap:10,padding:'10px 16px',borderRadius:3,border:'1px solid var(--border)',background:'#fff',color:'#1f1f1f',fontSize:14,fontWeight:600,cursor:busy?'default':'pointer',boxShadow:'0 1px 3px rgba(0,0,0,.15)'}}>
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908C16.658 14.013 17.64 11.705 17.64 9.2z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z" fill="#34A853"/><path d="M3.964 10.707A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 000 9c0 1.452.348 2.826.957 4.039l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
       {busy?'…':L('Google ile Giriş Yap','Sign in with Google')}
     </button>
@@ -23,9 +23,9 @@ function GoogleBtn({onClick,busy}){
    açılan pencereydi); altında uygulamanın GERÇEK modüllerini anlatan bölümler var. Uydurma rakam,
    fiyat ya da "demo" yok. Giriş mantığı (Google, e-posta/şifre, hata mesajları) değişmedi. */
 const LN_FEATURES=[
-  {ic:'▤',t:['Sezon ve periyotlama','Season & periodization'],
-   d:['Sezonu makrosiklus, faz ve haftalara böl; her haftanın planlı hacim ve şiddetini gör. Lineer, blok, dalgalı ve diğer periyotlama modelleri.',
-      'Split the season into a macrocycle, phases and weeks and see each week\'s planned volume and intensity. Linear, block, undulating and other periodization models.']},
+  {ic:'▤',t:['Sezon planlaması','Season planning'],
+   d:['Sezonu makrosiklus, faz ve haftalara böl; her haftanın planlı hacim ve şiddetini gör. Yük dalgasını, hedefi ve gerçekleşeni birlikte izle.',
+      'Split the season into a macrocycle, phases and weeks and see each week\'s planned volume and intensity. Follow the load wave, the target and what was done together.']},
   {ic:'▣',t:['Haftalık takvim','Weekly calendar'],
    d:['Takım ve sporcu seanslarını haftalık ya da aylık planla; seansları sürükle-bırakla taşı, kopyala. Haftayı yazdır ya da PDF/görsel olarak paylaş.',
       'Plan team and athlete sessions by week or month; drag sessions to move or copy them. Print the week or share it as a PDF or image.']},

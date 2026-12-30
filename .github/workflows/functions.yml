@@ -109,21 +109,6 @@ jobs:
           --project periodization-planner
           --non-interactive
 
-      # Deploy chat separately so a new region cannot block the existing endpoint.
-      - name: Deploy European coach chat
-        id: deploy_chat
-        if: env.HAS_CREDENTIALS == 'true'
-        continue-on-error: true
-        run: >
-          npx --yes firebase-tools@15 deploy
-          --only functions:coachChatEU
-          --project periodization-planner
-          --non-interactive
-
-      - name: Chat deployment warning
-        if: steps.deploy_chat.outcome == 'failure'
-        run: echo "::warning::coachChatEU deploy failed. Chat will use geminiProxy."
-
       # checkinReminder: uyarı sayfasındaki "Hatırlatma Bildirimi Gönder" düğmesi (reminder.js).
       # processCheckins: tetikleyiciden BAĞIMSIZ ikinci kapı (HTTPS). Tetikleyici bir
       # deploy sonrası olay almayı bıraktığında gönderimler yine işleniyor.

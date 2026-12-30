@@ -28,14 +28,14 @@ const AB_Z_STRONG=60,AB_Z_WATCH=40,AB_Z_DEV=20;   // 🟢 ≥60 · 🟡 40-59 ·
    carries in the model, kept so the screen and a coach's notes agree. */
 const AB_BOXES=[
   {id:'strength',n:1,tr:'TEMEL KUVVET',                 en:'FOUNDATIONAL STRENGTH',          c:'#00ff7f'},
-  {id:'vert',    n:2,tr:'DİKEY GÜÇ',                    en:'VERTICAL POWER',                 c:'#0094ff'},
+  {id:'vert',    n:2,tr:'DİKEY GÜÇ',                    en:'VERTICAL POWER',                 c:'#d5af6f'},
   {id:'reactive',n:3,tr:'REAKTİF KUVVET / ELASTİKİYET', en:'REACTIVE STRENGTH / ELASTICITY', c:'#c000ff'},
   {id:'horiz',   n:4,tr:'YATAY GÜÇ',                    en:'HORIZONTAL POWER',               c:'#ff7c00'},
   {id:'lateral', n:5,tr:'LATERAL / TEK BACAK KAPASİTESİ',en:'LATERAL / SINGLE-LEG CAPACITY', c:'#00ffd5'},
   {id:'cod',     n:6,tr:'HIZ / YÖN DEĞİŞTİRME',         en:'SPEED / CHANGE OF DIRECTION',    c:'#ff0040'},
   {id:'conv',    n:7,tr:'KUVVET + GÜÇ DÖNÜŞÜMÜ',        en:'STRENGTH → POWER TRANSFER',      c:'#ffd400'},
   {id:'none',    n:0,tr:'BELİRGİN AÇIK YOK',            en:'NO CLEAR DEFICIT',               c:'#7dd3fc'},
-  {id:'nodata',  n:8,tr:'VERİ YETERSİZ',                en:'INSUFFICIENT DATA',              c:'#8b9099'},
+  {id:'nodata',  n:8,tr:'VERİ YETERSİZ',                en:'INSUFFICIENT DATA',              c:'#929292'},
 ];
 /* The order a tie is broken in, and the order the boxes are drawn in. `conv`,
    `none` and `nodata` are outcomes rather than measured qualities, so they are
@@ -119,7 +119,7 @@ const AB_METRICS=[
   {id:'movement',tr:'Hareket Kontrolü',      en:'Movement Control',   c:'#a78bfa'},
   {id:'mobility',tr:'Mobilite / ROM',        en:'Mobility / ROM',     c:'#f59e0b'},
   {id:'relstr',  tr:'Göreceli Kuvvet',       en:'Relative Strength',  c:'#00ff7f'},
-  {id:'vert',    tr:'Dikey Güç',             en:'Vertical Power',     c:'#0094ff'},
+  {id:'vert',    tr:'Dikey Güç',             en:'Vertical Power',     c:'#d5af6f'},
   {id:'reactive',tr:'Reaktif Kuvvet',        en:'Reactive Strength',  c:'#c000ff'},
   {id:'horiz',   tr:'Yatay Güç',             en:'Horizontal Power',   c:'#ff7c00'},
   {id:'lateral', tr:'Lateral Güç',           en:'Lateral Power',      c:'#00ffd5'},

@@ -20,7 +20,7 @@ const FOCUS_TREE=[
    sub:['Active Recovery','Regeneration','Soft Tissue','Breathing / Parasympathetic','Mobility Flow']},
   {id:'Return to Play', tr:'Sahaya Dönüş', c:'#2dd4a7',
    sub:['Reconditioning','Load Reintroduction','Return to Run','Return to Train','Return to Perform','Criteria-Based Progression']},
-  {id:'Testing', tr:'Test', c:'#94a3b8',
+  {id:'Testing', tr:'Test', c:'#a6a6a6',
    sub:['Anthropometry','Strength Testing','Power / Jump Testing','Speed Testing','Aerobic Testing','Movement Screen','Asymmetry Profiling']},
   /* A match is not a capacity trained inside a practice — it is what the practices are
      for, it is the day the season is cut around, and it is the one session type the
@@ -156,7 +156,7 @@ function athWellnessVal(a,field,ref){const ws=(a.wellness||[]).filter(w=>w.date&
   .sort((x,y)=>x.date.localeCompare(y.date));return ws.length?Number(ws[ws.length-1][field]):null;}
 
 // app/080-periods-weeks-load-monotony.jsx
-function acwrZoneOf(v,has=v!==0){return !has?{t:'No data',c:'var(--dim)',dot:'#5c626c'}
+function acwrZoneOf(v,has=v!==0){return !has?{t:'No data',c:'var(--dim)',dot:'#646464'}
   :v>1.5?{t:'High risk',c:'#f43f5e',dot:'#f43f5e'}
   :(v>=0.8&&v<=1.3)?{t:'Optimal',c:'#2dd4a7',dot:'#2dd4a7'}
   :v<0.8?{t:'Low',c:'#f59e0b',dot:'#f59e0b'}

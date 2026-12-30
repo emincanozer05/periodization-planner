@@ -175,7 +175,7 @@ function scRead(items,vals){
 /* The criteria as a radar on the 1–4 scale: four rings, one spoke per criterion, the
    athlete's shape filled in flat accent. An unscored criterion sits at the centre. */
 function ScRadar({items,vals}){
-  const N=items.length,W=460,H=420,cx=W/2,cy=H/2+4,R=122;
+  const N=items.length,W=530,H=410,cx=W/2,cy=H/2+4,R=122;
   const ang=i=>-Math.PI/2+i*2*Math.PI/N;
   const at=(i,r)=>[cx+r*Math.cos(ang(i)),cy+r*Math.sin(ang(i))];
   const poly=r=>items.map((_,i)=>at(i,r).map(v=>v.toFixed(1)).join(',')).join(' ');

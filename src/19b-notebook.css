@@ -18,25 +18,25 @@
 
 /* ═════════════ RENKLER ═════════════ */
 :root[data-theme="light"]{
-  --bg:#f4f5f7;--bg2:#f7f8fa;--panel:#ffffff;--elevated:#f7f8fa;--hover:#eef0f3;
-  --border:#e2e5ea;--border2:#cfd4db;
-  --text:#0f1720;--text2:#3a4350;--muted:#5e6774;--dim:#6b7480;
-  --accent:#0a6cdc;--accent2:#0a5fc2;--accent-bg:#e7f0fc;
-  --grad:#0a6cdc;--grad-soft:#e7f0fc;
+  --bg:#f6f6f6;--bg2:#f8f8f8;--panel:#ffffff;--elevated:#f8f8f8;--hover:#f0f0f0;
+  --border:#e6e6e6;--border2:#d5d5d5;
+  --text:#181818;--text2:#454545;--muted:#696969;--dim:#767676;
+  --accent:#d5af6f;--accent2:#e5cda6;--accent-bg:#e7f0fc;
+  --grad:#d5af6f;--grad-soft:#e7f0fc;
   --low:#e5f5ef;--med:#fbf2e0;--high:#fcebe9;--peak:#eaf0fd;
   --low-t:#0b8a64;--med-t:#9a6206;--high-t:#c53526;--peak-t:#2f5fd0;
-  --shadow:0 1px 2px rgba(15,23,42,.04);
-  --shadow-glow:0 0 0 1px rgba(10,108,220,.25);
+  --shadow:0 1px 2px rgba(28,28,28,.04);
+  --shadow-glow:0 0 0 1px rgba(var(--ac),.25);
   --glass-hi:none;--panel-glass:none;
   --tb-h:52px;--sb-w:264px;
 }
 :root:not([data-theme="light"]){
-  --bg:#111317;--bg2:#15181d;--panel:#171a1f;--elevated:#1c2026;--hover:#22262d;
-  --border:#262a31;--border2:#333841;
-  --text:#eef0f3;--text2:#bcc2cb;--muted:#9aa1ac;--dim:#7d8590;
-  --accent:#3d9bff;--accent2:#7ab8ff;--accent-bg:#16263b;
-  --grad:#3d9bff;--grad-soft:#16263b;
-  --shadow:none;--shadow-glow:0 0 0 1px rgba(61,155,255,.3);
+  --bg:#141414;--bg2:#191919;--panel:#1b1b1b;--elevated:#212121;--hover:#282828;
+  --border:#2c2c2c;--border2:#3a3a3a;
+  --text:#f0f0f0;--text2:#c4c4c4;--muted:#a3a3a3;--dim:#868686;
+  --accent:#d5af6f;--accent2:#e5cda6;--accent-bg:#282828;
+  --grad:#d5af6f;--grad-soft:#282828;
+  --shadow:none;--shadow-glow:0 0 0 1px rgba(var(--ac),.3);
   --glass-hi:none;--panel-glass:none;
   --tb-h:52px;--sb-w:264px;
 }
@@ -63,7 +63,7 @@ body{background:var(--bg)}
 :root[data-theme="light"] .mtb-logo{filter:invert(1) hue-rotate(180deg) saturate(1.4)}
 .topbar .brand-team{display:flex;flex-direction:row;align-items:center;gap:10px;padding:0;margin:0;border:0;min-width:0}
 .tb-club{font-size:12px;color:var(--muted);white-space:nowrap}
-:is(:root,:root[data-theme]) .topbar .bt-row.team-sel{background:var(--panel);border:1px solid var(--border2);border-radius:4px;padding:4px 10px;gap:8px;min-width:240px}
+:is(:root,:root[data-theme]) .topbar .bt-row.team-sel{background:var(--panel);border:1px solid var(--border2);border-radius:3px;padding:4px 10px;gap:8px;min-width:240px}
 .topbar .bt-row.team-sel select{font-size:13px;font-weight:600}
 .topbar .brand-team .bt-label{font-family:inherit;font-size:11px;letter-spacing:0;text-transform:none;color:var(--dim)}
 .tb-right{margin-left:auto;display:flex;align-items:center;gap:10px;min-width:0}
@@ -75,8 +75,8 @@ body{background:var(--bg)}
 /* Senkron hatası açıklaması çubuğu itmesin: durumun altında açılan bir kutu olarak durur. */
 .tb-sync{position:relative}
 .tb-sync>div>div:not(.team-sw){position:absolute;top:calc(100% + 8px);right:0;width:340px;z-index:70;margin:0 !important;
-  box-shadow:0 12px 30px -10px rgba(15,23,32,.25);background:var(--panel) !important}
-:is(:root,:root[data-theme]) .topbar .lang-inline{margin:0;padding:4px 10px;border-radius:4px;background:var(--panel);border-color:var(--border2)}
+  box-shadow:0 12px 30px -10px rgba(24,24,24,.25);background:var(--panel) !important}
+:is(:root,:root[data-theme]) .topbar .lang-inline{margin:0;padding:4px 10px;border-radius:3px;background:var(--panel);border-color:var(--border2)}
 .topbar .lang-inline .bt-label{display:none}
 .topbar .lang-inline-sel{font-size:12.5px;width:auto}
 
@@ -84,7 +84,7 @@ body{background:var(--bg)}
 :is(:root,:root[data-theme]) nav{gap:10px}
 :is(:root,:root[data-theme]) .nav-glabel{font-family:inherit;font-size:10.5px;font-weight:600;letter-spacing:.1em;color:var(--dim);padding:8px 10px 5px}
 :is(:root,:root[data-theme]) .nav-group{gap:1px}
-:is(:root,:root[data-theme]) .nav-item{padding:7px 10px;gap:10px;font-size:13.5px;border-radius:4px;color:var(--text2);border:1px solid transparent}
+:is(:root,:root[data-theme]) .nav-item{padding:7px 10px;gap:10px;font-size:13.5px;border-radius:3px;color:var(--text2);border:1px solid transparent}
 :is(:root,:root[data-theme]) .nav-item .ni-ic{color:var(--muted);width:16px}
 :is(:root,:root[data-theme]) .nav-item:hover{background:var(--hover);border-color:transparent;color:var(--text)}
 :is(:root,:root[data-theme]) .nav-item.active{background:var(--panel);border-color:var(--border);color:var(--text);box-shadow:var(--shadow)}
@@ -97,7 +97,7 @@ body{background:var(--bg)}
 @media(max-width:1024px){
   :is(:root,:root[data-theme]) .mtopbar{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
   :is(:root,:root[data-theme]) .sidebar{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
-  :is(:root,:root[data-theme]) .mscrim{background:rgba(15,23,32,.4);-webkit-backdrop-filter:none;backdrop-filter:none}
+  :is(:root,:root[data-theme]) .mscrim{background:rgba(24,24,24,.4);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 
 /* ═════════════ SAYFA BAŞLIĞI ═════════════ */
@@ -149,10 +149,10 @@ main .panel,main .ap-head{animation:none}
 :is(:root,:root[data-theme]) .rost-sort,
 :is(:root,:root[data-theme]) .rost-view{background:var(--elevated);border-color:var(--border)}
 :is(:root,:root[data-theme]) .modal{background:var(--panel);border:1px solid var(--border);-webkit-backdrop-filter:none;backdrop-filter:none;
-  box-shadow:0 24px 60px -12px rgba(15,23,32,.28)}
+  box-shadow:0 24px 60px -12px rgba(24,24,24,.28)}
 :is(:root,:root[data-theme]) .modal-bg,
 :is(:root,:root[data-theme]) .modal-bg.rs-bg,
-:is(:root,:root[data-theme]) .aic-scrim{background:rgba(15,23,32,.42);-webkit-backdrop-filter:none;backdrop-filter:none}
+:is(:root,:root[data-theme]) .aic-scrim{background:rgba(24,24,24,.42);-webkit-backdrop-filter:none;backdrop-filter:none}
 :root[data-theme="light"] .modal.rs-modal,
 :root[data-theme="light"] .modal.ex-modal-wide,
 :root[data-theme="light"] .aic-panel{background:var(--panel);border-color:var(--border)}
@@ -164,10 +164,10 @@ main .panel,main .ap-head{animation:none}
 :root[data-theme="light"] .ex-thumb{background:var(--elevated)}
 :root[data-theme="light"] .ex-thumb:not(:has(img,video,iframe))::after{display:none}
 /* Ortak takvim: takım rengindeki küçük başlık açık zeminde okunsun. */
-:root[data-theme="light"] .atc-ev-tm{filter:none;color:color-mix(in srgb,var(--tc) 60%,#0f1720)}
+:root[data-theme="light"] .atc-ev-tm{filter:none;color:color-mix(in srgb,var(--tc) 60%,#181818)}
 
 /* ═════════════ DÜĞMELER: bir ana, bir ikincil ═════════════ */
-:is(:root,:root[data-theme]) .btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:4px;box-shadow:none}
+:is(:root,:root[data-theme]) .btn{background:var(--accent);color:var(--on-accent);border:1px solid var(--accent);border-radius:3px;box-shadow:none}
 :is(:root,:root[data-theme]) .btn:hover{filter:none;background:var(--accent2);border-color:var(--accent2);box-shadow:none;transform:none}
 :is(:root,:root[data-theme]) .btn::after{display:none}
 :is(:root,:root[data-theme]) .btn.sec,
@@ -178,15 +178,15 @@ main .panel,main .ap-head{animation:none}
 :is(:root,:root[data-theme]) .btn.outline:hover{background:var(--hover);border-color:var(--border2);filter:none;transform:none}
 :is(:root,:root[data-theme]) .btn.danger{background:var(--high-t);border-color:var(--high-t);color:#fff}
 :is(:root,:root[data-theme]) .btn.ghost{background:transparent;color:var(--muted);border:1px dashed var(--border2)}
-:root:not([data-theme="light"]) .btn:not(.sec):not(.white):not(.outline):not(.ghost){color:#06121f}
+:root:not([data-theme="light"]) .btn:not(.sec):not(.white):not(.outline):not(.ghost){color:#121212}
 /* Kendi sınıfıyla çizilen iki ana düğme de aynı kurala uyar. */
-:is(:root,:root[data-theme]) .rost-add{background:var(--accent);color:#fff;border-radius:4px;transform:none}
+:is(:root,:root[data-theme]) .rost-add{background:var(--accent);color:var(--on-accent);border-radius:3px;transform:none}
 :is(:root,:root[data-theme]) .rost-add:hover{background:var(--accent2);transform:none;box-shadow:none}
-:is(:root,:root[data-theme]) .calm-share{background:var(--accent);border-color:var(--accent);color:#fff}
+:is(:root,:root[data-theme]) .calm-share{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 :is(:root,:root[data-theme]) .calm-share:hover{background:var(--accent2);border-color:var(--accent2);color:#fff}
 :root:not([data-theme="light"]) .rost-add,
 :root:not([data-theme="light"]) .calm-share,
-:root:not([data-theme="light"]) .calm-share:hover{color:#06121f}
+:root:not([data-theme="light"]) .calm-share:hover{color:#121212}
 
 /* Form alanları: beyaz zemin, ince çerçeve, odakta mavi halka. */
 :root[data-theme="light"] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
@@ -206,7 +206,7 @@ main .panel,main .ap-head{animation:none}
 :is(:root,:root[data-theme]) .calw-col .dh-d i{font-family:inherit;color:var(--muted)}
 :is(:root,:root[data-theme]) .calw-col.drop{background:var(--accent-bg)}
 /* Seans: türünün açık tonlu zemini, türünün renginde çerçeve, adı türünün renginde. */
-:is(:root,:root[data-theme]) .calw-ses{border:1.5px solid color-mix(in srgb,var(--sc) 70%,transparent);border-radius:4px;padding:8px 9px;
+:is(:root,:root[data-theme]) .calw-ses{border:1.5px solid color-mix(in srgb,var(--sc) 70%,transparent);border-radius:3px;padding:8px 9px;
   background:color-mix(in srgb,var(--sc) 10%,var(--panel))}
 :is(:root,:root[data-theme]) .calw-ses:hover{transform:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--sc) 45%,transparent)}
 :is(:root,:root[data-theme]) .calw-ses .nm{font-size:12.5px;color:color-mix(in srgb,var(--sc) 80%,var(--text))}
@@ -233,7 +233,7 @@ main .panel,main .ap-head{animation:none}
 .sb-account .sba-id{flex:1;min-width:0;line-height:1.25}
 .sb-account .sba-n{font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-account .sba-e{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sb-account .sba-out{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:4px;cursor:pointer;
+.sb-account .sba-out{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:3px;cursor:pointer;
   background:transparent;border:1px solid var(--border2,var(--border));color:var(--muted,var(--text));font:inherit;font-size:12px;font-weight:600;
   transition:background .15s,color .15s,border-color .15s}
 .sb-account .sba-out:hover{color:#ef4444;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.08)}

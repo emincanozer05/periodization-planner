@@ -41,17 +41,19 @@
    değişimin 1,5 katı). "Fark", "Değişim %" ve takım ortalaması hücreleri Excel formülüdür
    (sonucu da yazılı); yuvarlama ekrandaki gibi 0,1 puan.
 
-   Tasarım: koyu başlık bandı (solda takım logosu, ortada açık mavi başlık, sağda "Testi alan
-   antrenör" kutusu), koyu tablo başlıkları, gri aşama başlıkları ve açık mavi DEĞİŞİM % sütunu;
-   beyaz satırlar (bir açık bir beyaz), ince gri satır çizgisi, lacivert kalın son değer, gri ilk
+   Tasarım: koyu başlık bandı (solda takım logosu, ortada altın başlık, sağda "Testi alan
+   antrenör" kutusu), koyu tablo başlıkları, gri aşama başlıkları ve açık altın DEĞİŞİM % sütunu;
+   beyaz satırlar (bir açık bir beyaz), ince gri satır çizgisi, siyah kalın son değer, gri ilk
    değer. Sütunun aylarından farklı bir tarihte alınmış değer italiktir ve notunda tarihi yazar;
    sporcu adının notunda sezondaki test günleri. A sütunu ve 1. satır kenar boşluğu.
    Bütün sayfalar yatay A4'e basılır. Uygulamanın logosu ya da adı çıktıda yer almaz.
    ========================================================= */
-const TDX={page:'FFFFFF',ink:'0B1626',green:'7CC4FF',coach:'33475F',onInk:'FFFFFF',onInk2:'B9C6D6',
-  sub:'DFE8F2',hi:'8BCEFF',navy:'1B2559',text2:'4B5563',muted:'6B7280',dim:'9CA3AF',
-  line:'DCE4ED',zebra:'F6F9FC',soft:'EEF3F9',up:'1E8E3E',dn:'C62828',same:'B8BDC4',
+const TDX={page:'FFFFFF',ink:'1E1E1E',green:'D5AF6F',coach:'4A4A4A',onInk:'FFFFFF',onInk2:'C6C6C6',
+  sub:'E8E8E8',hi:'ECD9B4',navy:'1C1C1C',text2:'4F4F4F',muted:'707070',dim:'A3A3A3',
+  line:'E2E2E2',zebra:'F8F8F8',soft:'F1F1F1',up:'1E8E3E',dn:'C62828',same:'B8BDC4',
   posF:'9FD3AE',negF:'F2B8B8'};
+/* Palet rengi → seçilen temadaki karşılığı (Tema Seç), Excel'in ARGB biçiminde. */
+const tdxA=h=>'FF'+thc('#'+h).slice(1).toUpperCase();
 const TDX_FONT='Aptos';
 /* color-mix(a t, b): "a'nın %t'si b'nin üstünde" tonu, düz renk olarak. */
 const tdxMix=(a,b,t)=>{const p=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);
@@ -59,11 +61,11 @@ const tdxMix=(a,b,t)=>{const p=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));co
 const TDX_PCT='+0.0%;-0.0%;0.0%';
 const TDX_DATE='dd.mm.yyyy';
 const TDX_M=1.6;  // A sütunu: sol kenar boşluğu
-const tdxFill=h=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+h}});
-const tdxFont=(o={})=>({name:TDX_FONT,size:o.sz||10,bold:!!o.b,italic:!!o.i,color:{argb:'FF'+(o.fc||TDX.navy)}});
-const TDX_GAP={style:'medium',color:{argb:'FF'+TDX.page}};
-const TDX_RULE={style:'thin',color:{argb:'FF'+TDX.line}};
-const TDX_INKRULE={style:'thin',color:{argb:'FF'+TDX.ink}};
+const tdxFill=h=>({type:'pattern',pattern:'solid',fgColor:{argb:tdxA(h)}});
+const tdxFont=(o={})=>({name:TDX_FONT,size:o.sz||10,bold:!!o.b,italic:!!o.i,color:{argb:tdxA((o.fc||TDX.navy))}});
+const TDX_GAP={style:'medium',color:{argb:tdxA(TDX.page)}};
+const TDX_RULE={style:'thin',color:{argb:tdxA(TDX.line)}};
+const TDX_INKRULE={style:'thin',get color(){return{argb:tdxA(TDX.ink)};}};
 const tdxRich=(...runs)=>({richText:runs.filter(r=>r&&r.text!=null&&r.text!=='').map(r=>({text:String(r.text),font:tdxFont(r)}))});
 /* Excel sütun genişliği (karakter) → piksel, varsayılan yazı tipinde (en geniş rakam 7 px). */
 const tdxPx=w=>Math.round(w*7);
@@ -106,7 +108,7 @@ function tdxPut(ws,r,c,v,st={}){
   if(st.rule)b.bottom=TDX_RULE;
   if(st.top)b.top=st.top;
   cell.border=b;
-  if(st.note)cell.note={texts:[{font:{name:TDX_FONT,size:9,color:{argb:'FF'+TDX.ink}},text:st.note}],margins:{insetmode:'auto'}};
+  if(st.note)cell.note={texts:[{font:{name:TDX_FONT,size:9,color:{argb:tdxA(TDX.ink)}},text:st.note}],margins:{insetmode:'auto'}};
   return cell;
 }
 /* Veri satırı hücresi: yanlarda beyaz ayraç, altta gri çizgi. */
@@ -136,7 +138,7 @@ function tdxSpans(W,n,from=2,to=W.length){
    kapalı, yatay A4, genişliğe sığdır; 1. satır üst kenar boşluğu. */
 function tdxSheet(wb,name,W,tab){
   const ws=wb.addWorksheet(name,{
-    properties:{tabColor:{argb:'FF'+(tab||TDX.ink)},defaultRowHeight:18},
+    properties:{tabColor:{argb:tdxA((tab||TDX.ink))},defaultRowHeight:18},
     views:[{showGridLines:false}],
     pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,
       margins:{left:.25,right:.25,top:.35,bottom:.35,header:.15,footer:.15}}});

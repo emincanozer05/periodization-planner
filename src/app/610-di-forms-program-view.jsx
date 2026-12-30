@@ -33,7 +33,7 @@ function diFileToLibrary(instr){
     if(p.alt)file(t(p.alt.name),p.alt.link,'');
   });
 }
-function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
+function DiPatternPlan({plan,onChange:emit,bank,onSavePhase}){
   const list=diMovePatterns(plan&&plan.patterns);
   const phases=diMovePhases(plan&&plan.phases);
   /* Every edit starts from the latest plan THIS table wrote, not from the one it last drew:
@@ -122,20 +122,6 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
     return{id,list:takes?cur.list.map(p=>({...p,phase:id})):cur.list,phases:ph};
   };
   const addPhase=preset=>{const r=openPhase(latest.current,preset);commit(r.list,r.phases);};
-  /* A phase saved for this athlete before: its exercises go at the end of that ready-made phase,
-     which is opened first if it is not open yet. */
-  const addSaved=(kind,sid)=>{
-    const e=phbList(bank,kind).find(x=>x.id===sid);if(!e)return;
-    let cur=latest.current;
-    let target=cur.phases.find(x=>x.preset===kind);
-    if(!target){
-      if(cur.phases.length>=6)return;
-      const r=openPhase(cur,kind);cur={list:r.list,phases:r.phases};target={id:r.id};
-    }
-    commit([...cur.list,...phbRows(e.rows).map(p=>({...p,phase:target.id}))],cur.phases);
-    setFolded(s=>{if(!s.has(target.id))return s;const n=new Set(s);n.delete(target.id);return n;});
-  };
-  const bankView=phbView(bank);
   /* Typing the ready-made name back leaves the name unset, so it keeps following the language. */
   const renamePhase=(id,name)=>commit(latest.current.list,latest.current.phases.map(x=>{
     if(x.id!==id)return x;
@@ -311,13 +297,13 @@ function DiPatternPlan({plan,onChange:emit,bank,onForgetSaved,onSavePhase}){
   const unplaced=list.some(p=>!known(p.phase||''));
   return(<div className="di-pp">
     <PlanPhaseBar presets={DI_PHASE_PRESETS.filter(pr=>!phases.some(x=>x.preset===pr.id)).map(pr=>({id:pr.id,label:L(pr.label[0],pr.label[1])}))}
-      onAdd={id=>addPhase(id)} bank={bankView} onPickSaved={addSaved} onForgetSaved={onForgetSaved}/>
+      onAdd={id=>addPhase(id)}/>
     {phases.length===0
       ?section('',false)
       :<>{phases.map((p,i)=><PlanPhase key={p.id} cls={'pc'+(i%PH_COLORS)} folded={folded.has(p.id)} onFold={()=>toggleFold(p.id)}
           name={diPhaseName(p)} onRename={v=>renamePhase(p.id,v)} count={list.filter(x=>x.phase===p.id).length}
           acts={onSavePhase&&PHB_KINDS.includes(p.preset)?(()=>{const rows=phbRows(list.filter(x=>x.phase===p.id));
-            return<PhaseSaveBtn state={phbState(bank,p.preset,rows)} onSave={()=>onSavePhase(p.preset,rows)}/>;})():null}
+            return<PhaseSaveBtn state={phbState(bank,p.preset,rows)} onSave={()=>onSavePhase(p.preset,rows)} where={L('Kayıtlı programlar listesinde','in the saved programmes list')}/>;})():null}
           onClose={()=>closePhase(p.id)}
           onMove={phases.length>1?(d=>movePhase(p.id,d)):null} canUp={i>0} canDown={i<phases.length-1}>
           {section(p.id,false)}
@@ -409,7 +395,7 @@ function diTableFromClipboard(clip,instr){
   const goals=DI_GOAL_IDS.filter(id=>have.has(id)||want.has(id));
   return{patterns,phases:diMovePhases(phases),goals,added:patterns.length-before.length,total:rows.length};
 }
-function DiInstructionForm({instr,save,athId,date,srcKey,bank}){
+function DiInstructionForm({instr,save,athId,date,srcKey,bank,name}){
   const[pasted,setPasted]=useState('');
   const clip=useTableClipboard();
   /* A ready-made phase reaches the athlete's phase bank only through the Save button on its
@@ -445,15 +431,25 @@ function DiInstructionForm({instr,save,athId,date,srcKey,bank}){
       :L(`${r.added} / ${r.total} egzersiz eklendi — kalanlar kategori başına üst sınıra takıldı.`,`${r.added} of ${r.total} exercises added — the rest hit the per-category limit.`));
     setTimeout(()=>setPasted(''),6000);
   };
+  /* Tablonun tamamı sporcunun kayıtlı programlarına (527 → pbSave); aynı seansta yeniden
+     kaydedilirse aynı kayıt güncellenir. */
+  const saveTable=()=>{
+    const r=pbSave(athId,name,pbTableBlocks(instr),{date:date||'',session:name||'',sessionId:srcKey?`di:${srcKey}`:''});
+    setPasted(r==='ok'?L('Kayıtlı programlara eklendi.','Added to the saved programmes.')
+      :r==='dup'?L('Bu antrenman zaten kayıtlı.','This training is already saved.'):L('Kaydedilecek egzersiz yok.','There are no exercises to save.'));
+    setTimeout(()=>setPasted(''),6000);
+  };
   return(<div className="di-brief">
     <div className="di-fgrid">
       <div className="di-field wide">
         <div className="di-fhd">
           <label>{L('Antrenman tablosu','Training table')}</label>
-          <ProgramPickBtn athId={athId} cls="btn xs sec" label={L('Kayıtlı programdan doldur','Fill from a saved programme')} onPick={pasteProgram}
-            title={L('Önceden yazılmış bir programı bul; egzersizleri tabloya satır olarak eklenir','Find a programme written before; its exercises are added to the table as rows')}/>
+          <ProgramPickBtn athId={athId} cls="btn xs sec" label={L('Kayıtlı programlar','Saved programmes')} onPick={pasteProgram}
+            title={L('Bu sporcu için kaydettiğin antrenmanlar; seçtiğin tabloya eklenir','The trainings you saved for this athlete; the one you pick is added to the table')}/>
           {pasted&&<span className="di-dim" role="status">{pasted}</span>}
           <div className="di-fhd-x">
+            {athId&&<button type="button" className="btn xs" onClick={saveTable}
+              title={L('Tablonun tamamını bu sporcunun kayıtlı programlarına ekle','Add the whole table to this athlete\'s saved programmes')}>{L('Kaydet','Save')}</button>}
             <button type="button" className="btn xs sec" onClick={copyTable}
               title={L('Bu sporcunun antrenman tablosunu kopyala; başka bir sporcunun tablosuna yapıştırabilirsin','Copy this athlete\'s training table; paste it into another athlete\'s table')}>{L('Kopyala','Copy')}</button>
             <button type="button" className="btn xs sec" onClick={pasteTable} disabled={!clip}
@@ -464,7 +460,7 @@ function DiInstructionForm({instr,save,athId,date,srcKey,bank}){
           'Write the exercise, its alternative, how many and the dose of every category picked. Pick from the library or type one — a new name is filed into the library. A row left empty stays out of the session.')}</span>
         <div className="di-fctl"><DiPatternPlan key={tableKey} plan={{patterns:instr.patterns,phases:instr.phases}}
           onChange={pl=>save({...instr,patterns:pl.patterns,phases:pl.phases})}
-          bank={bank} onForgetSaved={(kind,id)=>phbForget(athId,kind,id)}
+          bank={bank}
           onSavePhase={athId&&date?((kind,rows)=>phbSave(athId,kind,rows,date,srcKey||'')):undefined}/></div>
       </div>
     </div>
@@ -599,12 +595,12 @@ function printDiProgram({ath,date,title,rows,pct,time,duration,focus,rpe,withIma
     });
     return rptPhaseCard(bl.title,bl.tag,trs);
   }).join('');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)} — ${esc(a.name||'')}</title>
+  w.document.write(thDoc(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)} — ${esc(a.name||'')}</title>
 <style>
 @page{size:A4 portrait;margin:10mm}
 ${RPT_FONT}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-:root{--accent:#1f7cc2;--border:#e5e7eb;--text:#0a0b0d;--text2:#3b4252;--muted:#5c626c;--dim:#8b9099;--bg2:#f4f5f7}
+:root{--accent:#8f6c2f;--border:#e8e8e8;--text:#0c0c0c;--text2:#464646;--muted:#646464;--dim:#929292;--bg2:#f6f6f6}
 body{color:var(--text);font-size:11px;line-height:1.4;background:#fff;padding:0 2px}
 ${RPT_HEAD_CSS}
 ${RPT_PHASE_CSS}
@@ -614,12 +610,12 @@ ${RPT_BADGE_CSS}
 .adj{font-size:9.5px;color:var(--muted);margin:0 2px 10px}
 .ex-ex-wrap{display:flex;align-items:center;gap:10px;min-width:0}
 .ex-ex-txt{min-width:0}
-.ex-imgwrap{flex:none;line-height:0;width:32mm;height:23mm;border:1px solid #e2e8f0;background:#fff;overflow:hidden}
-.dash{color:#cbd5e1;font-weight:400}
+.ex-imgwrap{flex:none;line-height:0;width:32mm;height:23mm;border:1px solid #e9e9e9;background:#fff;overflow:hidden}
+.dash{color:#d6d6d6;font-weight:400}
 .ex-img{display:block;width:100%;height:100%;object-fit:contain}
 .ft{margin-top:6px;font-size:9px;color:var(--dim);display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px}
-.print-bar{position:fixed;top:0;left:0;right:0;background:#0b1626;color:#fff;padding:12px;text-align:center;font-size:12px;z-index:9999}
-.print-bar button{background:var(--accent);color:#fff;border:none;padding:7px 16px;border-radius:8px;font-weight:600;cursor:pointer;margin:0 4px;font-size:12.5px}
+.print-bar{position:fixed;top:0;left:0;right:0;background:#1e1e1e;color:#fff;padding:12px;text-align:center;font-size:12px;z-index:9999}
+.print-bar button{background:var(--accent);color:#fff;border:none;padding:7px 16px;border-radius:5px;font-weight:600;cursor:pointer;margin:0 4px;font-size:12.5px}
 .print-bar button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
 @media print{.print-bar,.scr-sp{display:none}}
 ${RPT_FLOW_CSS}
@@ -639,7 +635,7 @@ ${blocks||`<div class="adj">${L('Programda egzersiz yok.','The programme has no 
 </div>
 </div>
 <div class="ft"><span>${esc(title)}</span><span>Atletron · ${esc(fdL(date))}</span></div>
-</body></html>`);
+</body></html>`));
   w.document.close();rptEnter(w);
   /* The thumbnails come from cloud storage: the dialog waits for them, not a fixed delay. */
   printWhenImagesReady(w,{safety:15000});

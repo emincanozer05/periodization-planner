@@ -219,7 +219,7 @@ const CWS_SES_KINDS=[
   {k:'',tr:'Diğer',en:'Other'},
 ];
 function CwsSesMix({mix}){
-  const rows=CWS_SES_KINDS.map(x=>({...x,n:mix[x.k]||0,c:SES_TYPE_COLORS[x.k]||'#64748b'})).filter(x=>x.n>0);
+  const rows=CWS_SES_KINDS.map(x=>({...x,n:mix[x.k]||0,c:SES_TYPE_COLORS[x.k]||'#787878'})).filter(x=>x.n>0);
   return(<div className="cwx">
     <div className="cwx-bar" aria-hidden="true">
       {rows.length?rows.map(r=><i key={r.k||'o'} style={{flexGrow:r.n,background:r.c}} title={`${L(r.tr,r.en)} · ${r.n}`}/>)
@@ -243,11 +243,10 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   const weekEnd=addD(weekStart,6);
   const dayCells=[];for(let i=0;i<7;i++)dayCells.push(addD(weekStart,i));
   const setWeek=d=>{const n=addD(weekStart,d*7);setSelected({year:n.getFullYear(),month:n.getMonth()+1,date:fmt(n)});};
-  /* TEK PENCERE. Bir günün her şeyi burada: `win` hangi günün, hangi seansının açık olduğunu
-     ve seans ekleme şeridinin açık olup olmadığını tutar. Seansın kendisi kopyalanmaz, her
+  /* TEK PENCERE. Bir günün her şeyi burada: `win` hangi günün, hangi seansının açık olduğunu tutar. Seansın kendisi kopyalanmaz, her
      çizimde `days`ten okunur: egzersiz satırları, saat, katılımcılar aynı kayda yazar ve başka
      bir cihazdan gelen değişiklik eski bir kopyayla ezilmez. */
-  const[win,setWin]=useState(null);              // {date,id,add}
+  const[win,setWin]=useState(null);              // {date,id}
   const[winOut,setWinOut]=useState(false);       // kapanış animasyonu sürüyor
   const winTimer=useRef(null);
   const winDate=win?win.date:null;
@@ -255,12 +254,11 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   const winRaw=(winDay&&winDay.sessions)||[];     // kayıttaki sıra: yazımlar bunun üzerinden
   const winList=sesByTime(winRaw);                // sekmeler: saat sırası
   const drawerSes=win?(winList.find(x=>x.id===win.id)||winList[0]||null):null;
-  const winAdd=!!win&&(win.add||!drawerSes);
   /* Seans seçilmeden açılan gün ilk seansı gösterir; o seans hemen sabitlenir. Yoksa saati
      değiştirilince sıra değişir ve pencere düzenleme ortasında başka seansa geçerdi. */
   const winSesId=drawerSes?drawerSes.id:null;
   useEffect(()=>{if(winSesId!=null)setWin(w=>w&&w.id==null?{...w,id:winSesId}:w);},[winDate,winSesId]);
-  const openWin=(date,id,add)=>{clearTimeout(winTimer.current);setWinOut(false);setWin({date,id:id||null,add:!!add});};
+  const openWin=(date,id)=>{clearTimeout(winTimer.current);setWinOut(false);setWin({date,id:id||null});};
   const closeWin=()=>{
     clearTimeout(winTimer.current);
     if(inline||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches)){setWin(null);return;}
@@ -331,19 +329,26 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     else saveDays(nd);
   };
   /* Yeni seans hemen açılır: eklenen seansın sekmesi seçilir, ekleme şeridi kapanır. */
-  const winPush=ns=>{svDay(winDate,{sessions:[...winRaw,ns]});setWin({date:winDate,id:ns.id,add:false});};
+  const winPush=ns=>{svDay(winDate,{sessions:[...winRaw,ns]});setWin({date:winDate,id:ns.id});};
   const winPut=(sid,ns)=>svDay(winDate,{sessions:winRaw.map(s=>s.id===sid?ns:s)});
   const winDel=sid=>{
     const i=winList.findIndex(s=>s.id===sid);const next=winList[i+1]||winList[i-1]||null;
     svDay(winDate,{sessions:winRaw.filter(s=>s.id!==sid)});
-    setWin({date:winDate,id:next?next.id:null,add:false});
+    if(next)setWin({date:winDate,id:next.id});else closeWin();
   };
   /* Sırayı saat belirler; oklar yalnız aynı saatte başlayan komşu seansların yerini değiştirir. */
   const winTie=(i,dir)=>!!(winList[i]&&winList[i+dir])&&sesClock(winList[i])===sesClock(winList[i+dir]);
   const winMv=(sid,dir)=>{const n=winList.findIndex(s=>s.id===sid);if(!winTie(n,dir))return;
     const a=[...winRaw];const i=a.indexOf(winList[n]),j=a.indexOf(winList[n+dir]);[a[i],a[j]]=[a[j],a[i]];svDay(winDate,{sessions:a});};
-  /* Takvimin "+"sı ekleme şeridi açık gelir; ay görünümünde güne tıklamak ilk seansı açar. */
-  const openDay=(k,add)=>{if(canEdit)openWin(k,null,add);else goDayView(k);};
+  /* Takvimin "+"sı ve boş güne tıklamak, basılan yerin altında küçük seans menüsünü açar (235 →
+     SesAddMenu); seçilen seans güne eklenir ve penceresi açılır. Seansı olan güne tıklamak ilk seansı açar. */
+  const[addMenu,setAddMenu]=useState(null);              // {k,r}
+  const closeAddMenu=useCallback(()=>setAddMenu(null),[]);
+  const askAdd=(k,el)=>setAddMenu({k,r:zRect(el)});
+  const addSes=(k,p)=>{const ns=SESS(p);svDay(k,{sessions:[...((days[k]&&days[k].sessions)||[]),ns]});openWin(k,ns.id);};
+  const openDay=(k,add,el)=>{if(!canEdit){goDayView(k);return;}
+    if(el&&(add||!((days[k]&&days[k].sessions)||[]).length)){askAdd(k,el);return;}
+    openWin(k);};
   /* Paste the copied training onto a day — here it lands on THIS calendar, which on an
      athlete's card is that athlete's own, so a program written for one player reaches
      another without being typed again. It is added to the day, never over what is there. */
@@ -689,7 +694,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     for(let d=1;d<=dim;d++)a.push({d:new Date(yr,mo,d),out:false});
     while(a.length%7!==0){const l=a[a.length-1].d;a.push({d:new Date(l.getFullYear(),l.getMonth(),l.getDate()+1),out:true});}
     return a;})();
-  const pickMonth=k=>{const n=parseD(k);setSelected({year:n.getFullYear(),month:n.getMonth()+1,date:k});openDay(k);};
+  const pickMonth=(k,el)=>{const n=parseD(k);setSelected({year:n.getFullYear(),month:n.getMonth()+1,date:k});openDay(k,false,el);};
   const monthLoad=useMemo(()=>calMode==='month'?monthFocusLoad(days,yr,mo):null,[calMode,days,yr,mo]);
   /* Whose load the training table's "Haftalık Yük Dağılımı" opens: this calendar's own days
      (the athlete's, or the team's), around the day being written. */
@@ -847,7 +852,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
                   session view's "Copy the Training". */}
               {canEdit&&sesClip&&<button className="add paste" onClick={e=>{e.stopPropagation();pasteSession(k);}}
                 title={`Yapıştır: ${sesClip.name||'Antrenman'}`}>📋</button>}
-              <button className="add" onClick={e=>{e.stopPropagation();openDay(k,true);}} title={L('Antrenman ekle / planla','Add / plan training')}>+</button>
+              <button className="add" onClick={e=>{e.stopPropagation();openDay(k,true,e.currentTarget);}} aria-haspopup="menu" title={L('Antrenman ekle / planla','Add / plan training')}>+</button>
             </span>
           </div>
           {/* Team averages for the day, right under the date: session RPE (0–10) and
@@ -980,7 +985,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         const auTxt=[plAU>0?`${monoSrcTxt('plan')} ${monoF0(plAU)} AU`:'',acAU>0?`${monoSrcTxt('act')} ${monoF0(acAU)} AU`:''].filter(Boolean).join(' · ');
         const tip=ss.length?ss.map(s=>`${s.time?s.time+' · ':''}${s.name||L('Seans','Session')}`).join('\n')+(auTxt?'\n'+auTxt:''):L('Planla','Plan');
         const cls=`mt-cell${c.out?' out':''}${isSel?' sel':''}${isToday?' today':''}${i%7>=5?' wk':''}${s0?' has':''}`;
-        return(<div key={k+'-'+i} className={cls} onClick={()=>pickMonth(k)} title={tip}>
+        return(<div key={k+'-'+i} className={cls} onClick={e=>pickMonth(k,e.currentTarget)} title={tip}>
           {s0&&<div className={'mt-list n'+shown.length}>
             {shown.map(s=>{
               const sub=ss.length===1?(sesKindLine(s)||sesGoalLine(s)):'';
@@ -1005,6 +1010,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     {colorMenu&&colorMenuSes&&<CardColorMenu x={colorMenu.x} y={colorMenu.y} value={colorMenuSes.color||''}
       auto={sesTypeColor(colorMenuSes)} title={colorMenuSes.name||''} onClose={closeColorMenu}
       onPick={c=>setSesColor(colorMenu.dateK,colorMenu.sid,c)}/>}
+    {addMenu&&<SesAddMenu anchor={addMenu.r} title={fdL(addMenu.k)} onPick={p=>addSes(addMenu.k,p)} onClose={closeAddMenu}/>}
     {win&&layer((<>
       {!inline&&<div className={'dw-scrim'+(winOut?' out':'')} onClick={closeWin}/>}
       <aside className={'dw dwx'+(drawerSes?'':' empty')+(inline?' inline':'')+(winOut?' out':'')} ref={inline?inlineRef:null}
@@ -1034,13 +1040,13 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               return(<div key={s.id} className={'dwx-ses'+(on?' on':'')} style={{'--tc':sesCardColor(s)||MT_SES_DEF}}>
                 {on&&canEdit&&(winTie(i,-1)||winTie(i,1))&&<button type="button" className="mv" disabled={!winTie(i,-1)} onClick={()=>winMv(s.id,-1)}
                   title={L('Seansı öne al','Move the session earlier')} aria-label={L('Seansı öne al','Move the session earlier')}>‹</button>}
-                <button type="button" role="tab" aria-selected={on} className="nm" onClick={()=>setWin({date:winDate,id:s.id,add:false})}>
+                <button type="button" role="tab" aria-selected={on} className="nm" onClick={()=>setWin({date:winDate,id:s.id})}>
                   <em>{s.time||'—'}</em><b>{s.name||L('Seans','Session')}</b></button>
                 {on&&canEdit&&(winTie(i,-1)||winTie(i,1))&&<button type="button" className="mv" disabled={!winTie(i,1)} onClick={()=>winMv(s.id,1)}
                   title={L('Seansı sona al','Move the session later')} aria-label={L('Seansı sona al','Move the session later')}>›</button>}
               </div>);})}
-            {canEdit&&<button type="button" className={'dwx-add'+(winAdd?' on':'')} aria-expanded={winAdd}
-              onClick={()=>setWin({date:winDate,id:drawerSes.id,add:!winAdd})}><i aria-hidden="true">+</i>{L('Seans Ekle','Add Session')}</button>}
+            {canEdit&&<button type="button" className={'dwx-add'+(addMenu?' on':'')} aria-haspopup="menu" aria-expanded={!!addMenu}
+              onClick={e=>askAdd(winDate,e.currentTarget)}><i aria-hidden="true">+</i>{L('Seans Ekle','Add Session')}</button>}
           </div>
           {drawerSes&&!drwKind&&<div className="dwx-secs">
             {[['genel',L('Genel','Overview')],drwPick&&['sporcu',L('Sporcular','Athletes')],['program',L('Program','Programme')]].filter(Boolean)
@@ -1048,9 +1054,9 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
                 {id==='program'&&<u>{(drawerSes.blocks||[]).reduce((t,b)=>t+(b.exercises||[]).filter(e=>String(e.name||'').trim()).length,0)}</u>}</button>)}
           </div>}
         </div>}
-        {canEdit&&winAdd&&<div className={'dwx-new'+(drawerSes?'':' solo')}>
-          {!drawerSes&&<div className="dwx-new-t">{L('Bu günde henüz seans yok. Türünü seç, aynı pencerede yazmaya başla.','No sessions on this day yet. Pick a type and start writing in this window.')}</div>}
-          <BlockAddBar onAdd={p=>winPush(SESS(p))} onPaste={row=>winPush(pbToSession(row))} athId={(ownerAth||coachAthlete||{}).id}/>
+        {canEdit&&!drawerSes&&<div className="dwx-new solo">
+          <div className="dwx-new-t">{L('Bu günde henüz seans yok. Türünü seç, aynı pencerede yazmaya başla.','No sessions on this day yet. Pick a type and start writing in this window.')}</div>
+          <BlockAddBar onAdd={p=>winPush(SESS(p))}/>
         </div>}
         {drawerSes&&<div className="dw-layout dwx-body" key={drawerSes.id} ref={bodyRef} onScroll={onBodyScroll}>
           <div className="dwx-top" data-sec="genel">

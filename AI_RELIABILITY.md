@@ -21,8 +21,7 @@ uygulama raporunu (prompt Madde 25) içerir.
    firebase deploy --only functions:aiGenerationJob,functions:geminiProxy,firestore:rules
    ```
 
-3. Uygulamayı aç. Ayarlar → Yapay Zekâ Asistanı kartında Gemini anahtar kutusunun
-   yerini "🔒 Sunucuda yönetiliyor" almış olmalı. Tarayıcıda daha önce kayıtlı bir
+3. Uygulamayı aç. (Ayarlardaki Yapay Zekâ Asistanı kartı kaldırıldı.) Tarayıcıda daha önce kayıtlı bir
    Gemini anahtarı varsa ilk açılışta senkron veriden silinir.
 
 > Firestore kuralları deploy edilmeden iş dokümanı oluşturulamaz (varsayılan ret);
@@ -186,8 +185,7 @@ başka sekme/cihazın ikinci yazımını engeller) ve **o anki veriyle** yeniden
   ile FAILED olur, takvim değişmez. Sayfa 120 sn içinde yeniden açılırsa panel işe
   yeniden bağlanır.
 - Program yazıcı sağlayıcı seçiminden bağımsız olarak her zaman Gemini zincirini
-  kullanır. Asistan için Claude seçen koçun Claude anahtarı (Gemini değil) hâlâ
-  kendi hesabında senkronlanıyor.
+  kullanır.
 - Bağlam önbelleği yalnızca sabit sistem talimatını kapsar; bilgi tabanı ve kütüphane
   her çağrıda taze gider (önbellekte bayat kalamaz ama önbellekten de yararlanmaz).
 - Regeneration, doğrulayıcının ihlal listesini modele geri gönderir; kural seti,
@@ -196,10 +194,9 @@ başka sekme/cihazın ikinci yazımını engeller) ve **o anki veriyle** yeniden
 ### 14. Manuel olarak kontrol edilmesi gereken noktalar
 1. `firebase functions:secrets:set GEMINI_API_KEY` yapıldı mı?
 2. `aiGenerationJob`, `geminiProxy` ve **Firestore kuralları** deploy edildi mi?
-3. Ayarlar → Yapay Zekâ Asistanı: "🔒 Sunucuda yönetiliyor" ve "Bağlantıyı test et" çalışıyor mu?
-4. Bireyselleştirme'de bir sporcu için "Antrenmanı oluştur": durum çubuğu, sonuçta
+3. Bireyselleştirme'de bir sporcu için "Antrenmanı oluştur": durum çubuğu, sonuçta
    "Program hazır." ve Functions loglarında `ai: ai_job_finished` satırı.
-5. Google AI Studio'da anahtarın `gemini-3.8-flash` … `gemini-3.5-flash-lite`
+4. Google AI Studio'da anahtarın `gemini-3.8-flash` … `gemini-3.5-flash-lite`
    modellerine erişimi var mı? (Yoksa router atlar; loglarda `model_skipped_unlisted`.)
-6. Cloud Functions bölgesi `us-central1` dışına taşınırsa `index.html` içindeki
+5. Cloud Functions bölgesi `us-central1` dışına taşınırsa `index.html` içindeki
    `AI_FN_REGION` da güncellenmeli.

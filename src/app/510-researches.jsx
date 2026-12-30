@@ -67,18 +67,18 @@ function printResearch(rec){
   const w=window.open('','_blank','width=900,height=1100');
   if(!w){alert('Pop-up engellendi — tarayıcıdan bu site için pop-up iznini aç.');return;}
   const esc=s=>(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(rec.title||L('Makale','Article'))}</title><style>
+  w.document.write(thDoc(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(rec.title||L('Makale','Article'))}</title><style>
 @page{size:A4 portrait;margin:18mm}
 ${RPT_FONT}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{font-family:'Google Sans',Arial,sans-serif;color:#0f172a;font-size:13px;line-height:1.65}
+body{font-family:'Google Sans',Arial,sans-serif;color:#1c1c1c;font-size:13px;line-height:1.65}
 /* Kinexon: üstte siyah bant (Atletron · Araştırma), başlık altında mavi çizgi. */
 .kx-top{display:flex;justify-content:space-between;align-items:center;background:#101010;color:#fff;padding:8px 12px;margin-bottom:14px;font-size:12px;font-weight:800}
-.kx-top b{color:#3aa0e6}.kx-top span{font-size:9.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6ab8ef}
+.kx-top b{color:#d5af6f}.kx-top span{font-size:9.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#d5af6f}
 h1{font-size:23px;font-weight:800;margin-bottom:8px;line-height:1.2}
-.meta{font-size:12px;color:#475569;margin-bottom:2px}
-.apa{font-size:12px;color:#334155;background:#f1f5f9;border-left:3px solid #1f7cc2;padding:10px 12px;border-radius:8px;margin:14px 0;word-break:break-word}
-.sumh{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#1f7cc2;margin:20px 0 8px;border-bottom:2px solid #101010;padding-bottom:5px}
+.meta{font-size:12px;color:#585858;margin-bottom:2px}
+.apa{font-size:12px;color:#444444;background:#f5f5f5;border-left:3px solid #8f6c2f;padding:10px 12px;border-radius:5px;margin:14px 0;word-break:break-word}
+.sumh{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#8f6c2f;margin:20px 0 8px;border-bottom:2px solid #101010;padding-bottom:5px}
 .sum{font-size:13px}
 .sum h2{font-size:18px;margin:.5em 0}.sum h3{font-size:15px;margin:.5em 0}.sum ul,.sum ol{padding-left:22px;margin:.4em 0}
 </style></head><body>
@@ -89,7 +89,7 @@ ${(rec.journal||rec.year)?`<div class="meta">${esc([rec.journal,rec.year].filter
 ${rec.apa?`<div class="apa">${esc(rec.apa)}</div>`:''}
 <div class="sumh">${L('Özet','Summary')}</div>
 <div class="sum">${rec.summary||L('<i>Özet girilmemiş.</i>','<i>No summary entered.</i>')}</div>
-</body></html>`);
+</body></html>`));
   w.document.close();rptEnter(w);
   setTimeout(()=>{try{w.focus();w.print();}catch(e){}},300);
 }
@@ -144,7 +144,7 @@ function ResearchModal({rec,onChange,onDelete,onClose}){
           {editing&&<label>{L('Özet / Blog','Summary / Blog')}</label>}
           {editing
             ? <RichText html={rec.summary} onChange={v=>set('summary',v)}/>
-            : <div className="rt-edit rs-paper" dangerouslySetInnerHTML={{__html:rec.summary||L('<i style="color:#9ca3af">Henüz özet yazılmamış — Düzenle’ye basıp ekleyebilirsin.</i>','<i style="color:#9ca3af">No summary written yet — press Edit to add one.</i>')}}/>}
+            : <div className="rt-edit rs-paper" dangerouslySetInnerHTML={{__html:rec.summary||L('<i style="color:#a6a6a6">Henüz özet yazılmamış — Düzenle’ye basıp ekleyebilirsin.</i>','<i style="color:#a6a6a6">No summary written yet — press Edit to add one.</i>')}}/>}
         </div>
       </div>
       <div className="modal-foot">

@@ -5,8 +5,8 @@ function printTeamInsights(R){
   /* Screen colours are picked for a dark panel; on white the mid greens and blues
      go washy, so each one is swapped for its ink-weight twin. The meaning — green
      on target, amber over, red well over, blue under — is unchanged. */
-  const ink=c=>({'#2dd4a7':'#0f9d76','#5cb8ff':'#1d6fd0','#f59e0b':'#b45309','#f43f5e':'#be123c'}[c]||c);
-  const dev=(pct,tol)=>pct==null?'#8b9099':ink(tibDevCol(pct,tol));
+  const ink=c=>({'#2dd4a7':'#0f9d76','#d5af6f':'#8f6c2f','#f59e0b':'#b45309','#f43f5e':'#be123c'}[c]||c);
+  const dev=(pct,tol)=>pct==null?'#929292':ink(tibDevCol(pct,tol));
   const bar=(pctW,color)=>`<span class="mini"><i style="width:${Math.max(1,Math.min(100,pctW||0)).toFixed(1)}%;background:${color}"></i></span>`;
 
   const kpi=(v,u,k,sub)=>`<div class="kpi"><div class="kv">${esc(v)}${u?`<u>${esc(u)}</u>`:''}</div>
@@ -123,7 +123,7 @@ function printTeamInsights(R){
 @page{size:A4 landscape;margin:8mm}
 ${RPT_FONT}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact}
-:root{--accent:#1f7cc2;--border:#e5e7eb;--text:#0a0b0d;--text2:#3b4252;--muted:#5c626c;--dim:#8b9099;--bg2:#f7f8fa}
+:root{--accent:#8f6c2f;--border:#e8e8e8;--text:#0c0c0c;--text2:#464646;--muted:#646464;--dim:#929292;--bg2:#f8f8f8}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10px;line-height:1.4;background:#fff}
 /* The sheet is laid out at the printed page's own width, on screen as well, so the
    height measured in the window is the height the printer will see. #fit is given that
@@ -142,19 +142,19 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10px
 .pg-in.fill>.card{flex:1 1 auto;margin-bottom:0}
 .brk{break-before:page;page-break-before:always}
 @media print{.scr-sp2{display:none}}
-.hdr{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#0b1626;color:#fff;border-radius:8px;margin-bottom:8px}
-.hdr .lg{width:44px;height:44px;border-radius:8px;background:#1c2030;border:2px solid rgba(31,124,194,.55);display:grid;place-items:center;flex:none;overflow:hidden;padding:3px}
+.hdr{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#1e1e1e;color:#fff;border-radius:5px;margin-bottom:8px}
+.hdr .lg{width:44px;height:44px;border-radius:5px;background:#262626;border:2px solid rgba(143,108,47,.55);display:grid;place-items:center;flex:none;overflow:hidden;padding:3px}
 .hdr .lg img{width:100%;height:100%;object-fit:contain;display:block}
 .hdr h1{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.05}
-.hdr .date{display:inline-block;margin-top:5px;font-family:'Google Sans',Arial,sans-serif;font-size:9.5px;font-weight:600;color:#fff;background:var(--accent);padding:4px 11px;border-radius:8px;letter-spacing:.06em}
+.hdr .date{display:inline-block;margin-top:5px;font-family:'Google Sans',Arial,sans-serif;font-size:9.5px;font-weight:600;color:#fff;background:var(--accent);padding:4px 11px;border-radius:5px;letter-spacing:.06em}
 .hdr .ttl{margin-left:auto;text-align:right;font-family:'Google Sans',Arial,sans-serif;font-size:11px;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:.14em;text-transform:uppercase;line-height:1.5}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:8px}
-.kpi{border:1px solid var(--border);border-radius:8px;padding:8px 11px;background:var(--bg2)}
+.kpi{border:1px solid var(--border);border-radius:5px;padding:8px 11px;background:var(--bg2)}
 .kpi .kv{font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .kpi .kv u{font-family:'Google Sans',Arial,sans-serif;font-size:9px;font-weight:500;color:var(--dim);text-decoration:none;margin-left:4px;letter-spacing:.06em}
 .kpi .kk{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;margin-top:3px}
 .kpi .ks{font-size:9px;color:var(--dim);margin-top:2px}
-.card{border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:#fff;margin-bottom:7px;display:flex;flex-direction:column}
+.card{border:1px solid var(--border);border-radius:5px;padding:10px 12px;background:#fff;margin-bottom:7px;display:flex;flex-direction:column}
 /* WHAT IS IN THE CARD FOLLOWS THE CARD. A frame stretched to the foot of the sheet with
    its rows still bunched at the top has not filled anything — it has moved the white
    space inside the border. So the body takes the height the frame was given and each
@@ -169,7 +169,7 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10px
 .srcols{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}
 .srcols .tbl{height:100%}
 .fl.wide{display:grid;gap:0 16px;align-items:stretch;align-content:stretch}
-.fl.wide .fl-r{border-bottom:1px solid #f1f2f4;padding:6px 0}
+.fl.wide .fl-r{border-bottom:1px solid #f2f2f2;padding:6px 0}
 /* Half the width means the name column has to be bought back off the others: the rank
    and the inline bar give up what they can spare, so a name still sits on one line and
    a row stays one row high. */
@@ -183,7 +183,7 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10px
 .cs{font-size:9px;color:var(--dim);margin-top:2px}
 .tot{font-family:'Google Sans',Arial,sans-serif;font-size:15px;font-weight:600;white-space:nowrap}
 .tot u{font-size:8.5px;color:var(--dim);text-decoration:none;margin-left:3px;letter-spacing:.06em}
-.count{font-family:'Google Sans',Arial,sans-serif;font-size:12px;font-weight:600;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;background:var(--bg2);color:var(--muted)}
+.count{font-family:'Google Sans',Arial,sans-serif;font-size:12px;font-weight:600;min-width:22px;height:22px;padding:0 6px;border-radius:6px;display:grid;place-items:center;background:var(--bg2);color:var(--muted)}
 .count.on{background:#fee2e2;color:#be123c}
 /* The three columns end on ONE line at the foot of the sheet. A column is a flex
    column and its LAST card takes whatever height the column was given over and above
@@ -196,29 +196,29 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10px
 .cols>div>.card:last-child{flex:1 1 auto;margin-bottom:0}
 .none{font-family:'Google Sans',Arial,sans-serif;font-size:9.5px;color:var(--muted);padding:11px 4px;text-align:center}
 .algrid{display:grid;gap:6px}
-.al{border:1px solid var(--border);border-left:3px solid #b45309;border-radius:8px;padding:6px 8px;background:#fffdf7}
+.al{border:1px solid var(--border);border-left:3px solid #b45309;border-radius:5px;padding:6px 8px;background:#fffdf7}
 .al.high{border-left-color:#be123c;background:#fff7f8}
 .al .k{font-family:'Google Sans',Arial,sans-serif;font-size:8px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:#b45309}
 .al.high .k{color:#be123c}
 .al .w{font-size:10px;font-weight:700;margin:2px 0 2px;letter-spacing:-.01em}
 .al .t{font-size:8.5px;color:var(--text2);line-height:1.4}
 .sd{display:flex;flex-direction:column}
-.sd-r{display:grid;grid-template-columns:1fr auto 62px auto;align-items:center;gap:7px;padding:3px 0;border-bottom:1px solid #f1f2f4;flex:1 1 auto}
+.sd-r{display:grid;grid-template-columns:1fr auto 62px auto;align-items:center;gap:7px;padding:3px 0;border-bottom:1px solid #f2f2f2;flex:1 1 auto}
 .sd-r:last-child{border-bottom:none}
 .sd-r .l{font-size:10px;font-weight:500;display:flex;align-items:center;gap:6px;min-width:0}
-.sd-r .l i{width:7px;height:7px;border-radius:8px;flex:none}
+.sd-r .l i{width:7px;height:7px;border-radius:5px;flex:none}
 .sd-r .n{font-family:'Google Sans',Arial,sans-serif;font-size:11px;font-weight:600}
 .sd-r .m{font-family:'Google Sans',Arial,sans-serif;font-size:9px;color:var(--dim);white-space:nowrap}
-.mini{display:inline-block;width:100%;min-width:34px;height:5px;border-radius:3px;background:#eceef1;overflow:hidden;vertical-align:middle}
-.mini i{display:block;height:100%;border-radius:8px}
+.mini{display:inline-block;width:100%;min-width:34px;height:5px;border-radius:3px;background:#eeeeee;overflow:hidden;vertical-align:middle}
+.mini i{display:block;height:100%;border-radius:5px}
 .fl{display:flex;flex-direction:column}
-.fl-r{padding:4px 0;border-bottom:1px solid #f1f2f4;flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
+.fl-r{padding:4px 0;border-bottom:1px solid #f2f2f2;flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
 .fl-r:last-child{border-bottom:none}
 .fl-r.hot .nm{color:#be123c}
 .fl-r .nm{font-size:10.5px;font-weight:700;letter-spacing:-.01em}
 .fl-r .nm u{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;font-weight:500;color:var(--dim);text-decoration:none;margin-left:6px;letter-spacing:.06em;text-transform:uppercase}
 .fl-r .tg{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
-.tag{font-family:'Google Sans',Arial,sans-serif;font-size:8px;padding:2px 6px;border-radius:8px;background:var(--bg2);border:1px solid var(--border);color:var(--muted);letter-spacing:.03em}
+.tag{font-family:'Google Sans',Arial,sans-serif;font-size:8px;padding:2px 6px;border-radius:5px;background:var(--bg2);border:1px solid var(--border);color:var(--muted);letter-spacing:.03em}
 /* A pain chip is graded by colour as well as by word — grey for a region that was
    ticked on a question that never asked how bad it is, then amber, orange, red. The
    small figure on the end is how many days of the week the region came back. */
@@ -229,7 +229,7 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10px
 .tag b{font-weight:600;margin-left:5px;padding-left:5px;border-left:1px solid currentColor;opacity:.65}
 .tbl{width:100%;border-collapse:collapse}
 .tbl th{font-family:'Google Sans',Arial,sans-serif;font-weight:500;font-size:8px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);text-align:left;padding:0 5px 5px;border-bottom:1px solid var(--border)}
-.tbl td{font-family:'Google Sans',Arial,sans-serif;font-size:9.5px;padding:2.5px 5px;border-bottom:1px solid #f1f2f4;vertical-align:middle}
+.tbl td{font-family:'Google Sans',Arial,sans-serif;font-size:9.5px;padding:2.5px 5px;border-bottom:1px solid #f2f2f2;vertical-align:middle}
 .tbl tbody tr:last-child td{border-bottom:none}
 .tbl .r{text-align:right}
 .tbl .rk{width:20px;color:var(--dim)}
@@ -239,16 +239,16 @@ body{font-family:'Google Sans',Arial,sans-serif;color:var(--text);font-size:10px
 .tbl tfoot td{border-top:1.5px solid var(--border);border-bottom:none;font-weight:700;padding-top:6px}
 .tr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:end;height:84px;margin-bottom:6px}
 .tr .c{display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end}
-.tr .bar{width:100%;max-width:34px;height:100%;background:#f1f2f4;border-radius:8px;display:flex;align-items:flex-end;overflow:hidden}
-.tr .bar i{display:block;width:100%;background:#c9cfd6;border-radius:8px}
+.tr .bar{width:100%;max-width:34px;height:100%;background:#f2f2f2;border-radius:5px;display:flex;align-items:flex-end;overflow:hidden}
+.tr .bar i{display:block;width:100%;background:#d0d0d0;border-radius:5px}
 .tr .c.on .bar i{background:var(--accent)}
 .tr .v{font-family:'Google Sans',Arial,sans-serif;font-size:10px;font-weight:600}
 .tr .l{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;color:var(--dim);letter-spacing:.05em}
 .tr .dd{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;font-weight:600}
-.legend{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;color:var(--dim);letter-spacing:.03em;padding-top:6px;border-top:1px solid #f1f2f4;margin-top:6px}
+.legend{font-family:'Google Sans',Arial,sans-serif;font-size:8.5px;color:var(--dim);letter-spacing:.03em;padding-top:6px;border-top:1px solid #f2f2f2;margin-top:6px}
 .footer{text-align:center;font-family:'Google Sans',Arial,sans-serif;font-size:8px;color:var(--dim);margin-top:4px;padding-top:6px;border-top:1px solid var(--border);letter-spacing:.06em}
-.print-bar{position:fixed;top:0;left:0;right:0;background:#0b1626;color:#fff;padding:12px;text-align:center;font-family:'Google Sans',Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:.04em;z-index:9999;box-shadow:0 2px 12px rgba(0,0,0,.25)}
-.print-bar button{background:var(--accent);color:#fff;border:none;padding:8px 18px;border-radius:8px;font-family:'Google Sans',Arial,sans-serif;font-weight:600;cursor:pointer;margin:0 4px;font-size:13px}
+.print-bar{position:fixed;top:0;left:0;right:0;background:#1e1e1e;color:#fff;padding:12px;text-align:center;font-family:'Google Sans',Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:.04em;z-index:9999;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.print-bar button{background:var(--accent);color:#fff;border:none;padding:8px 18px;border-radius:5px;font-family:'Google Sans',Arial,sans-serif;font-weight:600;cursor:pointer;margin:0 4px;font-size:13px}
 .print-bar button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
 @media print{.print-bar,.scr-sp{display:none}}
 </style></head><body>
@@ -351,7 +351,7 @@ ${card(pnTitle,pnSub,pnHead,painBody(pnCols))}
 })();
 <\/script>
 </body></html>`;
-  w.document.write(html);w.document.close();rptEnter(w);
+  w.document.write(thDoc(html));w.document.close();rptEnter(w);
   setTimeout(()=>{try{w.focus();}catch(e){}},400);
 }
 

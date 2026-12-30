@@ -232,7 +232,7 @@ function sprintDrawing(ctx, d, w, h, mpp) {
   else if (d.k === 'h') path.push([0, a[1]], [w, a[1]]);
   else path.push(...d.pts);
   // Dark casing under the white stroke keeps the line readable on any floor.
-  for (const [color, wide] of [['#0b1626', 3], ['#ffffff', 1]]) {
+  for (const [color, wide] of [['#1e1e1e', 3], ['#ffffff', 1]]) {
     ctx.strokeStyle = ctx.fillStyle = color;
     ctx.lineWidth = Math.max(2, w / 420) * wide;
     ctx.beginPath();

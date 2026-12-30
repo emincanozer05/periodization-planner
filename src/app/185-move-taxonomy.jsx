@@ -225,7 +225,7 @@ function mvGuessType(k,name){
 }
 function mvGuessDir(k,name,type){
   const ok=mvDirs(k);if(!ok.length)return'';
-  const nm=String(name||'').toLowerCase();
+  const nm=String(name||'').toLowerCase().replace(/(uni|bi|contra|ipsi)lateral/g,'');   // "Unilateral" yana demek değil
   const hit=nm&&(MV_DIR_WORDS[k]||[]).find(([re,d])=>ok.includes(d)&&re.test(nm));
   if(hit)return hit[1];
   const d=MV_DIR_FROM_TYPE[type];

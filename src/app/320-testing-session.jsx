@@ -3,7 +3,7 @@
    dynamic visual (stopwatch, jump bars, course maps, body-angle
    models …) instead of a generic form.
    ========================================================= */
-const TEST_THEME={anthro:'#0094ff',circ:'#0094ff',posture:'#a78bfa',ankleDF:'#f59e0b',aslr:'#22d3ee',ohs:'#fb923c',yBalance:'#38bdf8',verticalJump:'#e6ff55',cmj:'#fb923c',lateralCmj:'#c084fc',squatJump:'#facc15',horizontalJump:'#34d399',dropJump:'#f472b6',sprint:'#a78bfa',tTest:'#f472b6',laneAgility:'#f472b6',fiveZeroFive:'#fb7185',curvedRun:'#f97316',shuttleRun:'#22d3ee'};
+const TEST_THEME={anthro:'#d5af6f',circ:'#d5af6f',posture:'#a78bfa',ankleDF:'#f59e0b',aslr:'#22d3ee',ohs:'#fb923c',yBalance:'#38bdf8',verticalJump:'#e6ff55',cmj:'#fb923c',lateralCmj:'#c084fc',squatJump:'#facc15',horizontalJump:'#34d399',dropJump:'#f472b6',sprint:'#a78bfa',tTest:'#f472b6',laneAgility:'#f472b6',fiveZeroFive:'#fb7185',curvedRun:'#f97316',shuttleRun:'#22d3ee'};
 
 function TField({label,unit,value,onChange,step,placeholder,hint,text}){
   return(<div><label className="tf-l">{label}</label>
@@ -17,34 +17,34 @@ function TSelect({label,value,onChange,options,hint}){
 }
 
 /* ---- Per-test stage illustrations (SVG, value-driven) ---- */
-const SVG_BODY=u=>(<linearGradient id={'bodyG'+u} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#525d6b"/><stop offset="1" stopColor="#272e37"/></linearGradient>);
+const SVG_BODY=u=>(<linearGradient id={'bodyG'+u} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5e5e5e"/><stop offset="1" stopColor="#2f2f2f"/></linearGradient>);
 function AnthroStage({bmi,theme}){
   const bv=Math.max(15,Math.min(35,Number(bmi)||0));
   const gx=204,gy=148,gr=23,ga=bmi?(-120+(bv-15)/20*240):null;
-  const gcol=!bmi?'#5c626c':bmi<18.5?'#38bdf8':bmi<25?'#2dd4a7':bmi<30?'#f59e0b':'#f43f5e';
+  const gcol=!bmi?'#646464':bmi<18.5?'#38bdf8':bmi<25?'#2dd4a7':bmi<30?'#f59e0b':'#f43f5e';
   const p=(deg)=>({x:gx+gr*Math.cos((deg-90)*Math.PI/180),y:gy+gr*Math.sin((deg-90)*Math.PI/180)});
   const s=p(-120),e=p(120),nd=ga!=null?p(ga):null;
   return(<svg viewBox="0 0 240 226" width="206">
     <defs>{SVG_BODY('an')}</defs>
     <ellipse cx="128" cy="206" rx="42" ry="7" fill="#000" opacity=".35"/>
-    <rect x="96" y="200" width="64" height="11" rx="3" fill="#2a313b" stroke="#3a4150"/><rect x="100" y="203" width="56" height="3" rx="1.5" fill="#10141a"/>
-    <rect x="58" y="16" width="8" height="186" rx="2" fill="#2a313b" stroke="#3a4150"/>
-    {[0,1,2,3,4,5,6,7,8].map(i=>{const y=20+i*20;return<g key={i}><line x1="50" y1={y} x2="58" y2={y} stroke="#6b7480" strokeWidth={i%2?1:1.5}/>{i%2===0&&<text x="47" y={y+3} textAnchor="end" fontSize="6.5" fill="#7a838f" fontFamily="IBM Plex Mono">{200-i*20}</text>}</g>;})}
+    <rect x="96" y="200" width="64" height="11" rx="3" fill="#323232" stroke="#454545"/><rect x="100" y="203" width="56" height="3" rx="1.5" fill="#151515"/>
+    <rect x="58" y="16" width="8" height="186" rx="2" fill="#323232" stroke="#454545"/>
+    {[0,1,2,3,4,5,6,7,8].map(i=>{const y=20+i*20;return<g key={i}><line x1="50" y1={y} x2="58" y2={y} stroke="#767676" strokeWidth={i%2?1:1.5}/>{i%2===0&&<text x="47" y={y+3} textAnchor="end" fontSize="6.5" fill="#848484" fontFamily="IBM Plex Mono">{200-i*20}</text>}</g>;})}
     <rect x="51" y="46" width="86" height="7" rx="2" fill={theme}/><rect x="50" y="42" width="13" height="15" rx="2" fill={theme}/>
-    <g stroke="#3c4450" strokeWidth="11" strokeLinecap="round" fill="none">
+    <g stroke="#464646" strokeWidth="11" strokeLinecap="round" fill="none">
       <path d="M114 84 L104 132 L107 152"/><path d="M146 84 L156 132 L153 152"/>
       <path d="M122 160 L121 196"/><path d="M138 160 L139 196"/>
     </g>
-    <g fill="url(#bodyGan)" stroke="#10141a" strokeWidth="1">
+    <g fill="url(#bodyGan)" stroke="#151515" strokeWidth="1">
       <circle cx="130" cy="58" r="15"/><rect x="124" y="70" width="12" height="8" rx="3"/>
       <path d="M112 82 C112 75 120 72 130 72 C140 72 148 75 148 82 L144 124 L139 150 L143 164 L117 164 L121 150 L116 124 Z"/>
     </g>
-    <ellipse cx="121" cy="198" rx="7" ry="3.5" fill="#2a313b"/><ellipse cx="139" cy="198" rx="7" ry="3.5" fill="#2a313b"/>
-    <path d={`M${s.x} ${s.y} A ${gr} ${gr} 0 1 1 ${e.x} ${e.y}`} fill="none" stroke="#2a313b" strokeWidth="5"/>
+    <ellipse cx="121" cy="198" rx="7" ry="3.5" fill="#323232"/><ellipse cx="139" cy="198" rx="7" ry="3.5" fill="#323232"/>
+    <path d={`M${s.x} ${s.y} A ${gr} ${gr} 0 1 1 ${e.x} ${e.y}`} fill="none" stroke="#323232" strokeWidth="5"/>
     {nd&&<line x1={gx} y1={gy} x2={nd.x} y2={nd.y} stroke={gcol} strokeWidth="2.5" strokeLinecap="round"/>}
     <circle cx={gx} cy={gy} r="3" fill={gcol}/>
     <text x={gx} y={gy+38} textAnchor="middle" fontSize="13" fontWeight="700" fill={gcol} fontFamily="IBM Plex Mono">{bmi?bmi.toFixed(1):'—'}</text>
-    <text x={gx} y={gy+49} textAnchor="middle" fontSize="7" fill="#7a838f" fontFamily="IBM Plex Mono">BMI</text>
+    <text x={gx} y={gy+49} textAnchor="middle" fontSize="7" fill="#848484" fontFamily="IBM Plex Mono">BMI</text>
   </svg>);
 }
 function PostureStage({theme}){
@@ -54,7 +54,7 @@ function PostureStage({theme}){
     <line x1="100" y1="14" x2="100" y2="196" stroke={theme} strokeWidth="1.2" strokeDasharray="5 4"/>
     <line x1="66" y1="66" x2="134" y2="66" stroke={theme} strokeWidth="1" opacity=".5"/>
     <line x1="74" y1="120" x2="126" y2="120" stroke={theme} strokeWidth="1" opacity=".5"/>
-    <g fill="#1a1e25" stroke="#cfd6e0" strokeWidth="2">
+    <g fill="#202020" stroke="#d8d8d8" strokeWidth="2">
       <circle cx="100" cy="44" r="14"/>
       <path d="M70 66 q30 -10 60 0 l-6 56 q-24 8 -48 0 Z"/>
       <rect x="84" y="120" width="13" height="62" rx="5"/><rect x="103" y="120" width="13" height="62" rx="5"/>
@@ -67,16 +67,16 @@ function AnkleStage({deg,theme}){
   const kx=ax-len*Math.sin(rad),ky=ay-len*Math.cos(rad);
   return(<svg viewBox="0 0 240 200" width="210">
     <defs>{SVG_BODY('ak')}</defs>
-    <rect x="40" y="26" width="16" height="126" fill="#262d36"/>
-    {[40,58,76,94,112,130].map((y,i)=><line key={i} x1="40" y1={y} x2="56" y2={y} stroke="#161a20" strokeWidth="1.5"/>)}
-    <rect x="40" y="152" width="172" height="10" fill="#262d36"/><line x1="40" y1="152" x2="212" y2="152" stroke="#3a4150"/>
-    <path d="M108 151 Q103 151 103 145 L106 139 L166 141 Q175 142 175 149 L173 152 Z" fill="url(#bodyGak)" stroke="#10141a" strokeWidth="1"/>
+    <rect x="40" y="26" width="16" height="126" fill="#2e2e2e"/>
+    {[40,58,76,94,112,130].map((y,i)=><line key={i} x1="40" y1={y} x2="56" y2={y} stroke="#1b1b1b" strokeWidth="1.5"/>)}
+    <rect x="40" y="152" width="172" height="10" fill="#2e2e2e"/><line x1="40" y1="152" x2="212" y2="152" stroke="#454545"/>
+    <path d="M108 151 Q103 151 103 145 L106 139 L166 141 Q175 142 175 149 L173 152 Z" fill="url(#bodyGak)" stroke="#151515" strokeWidth="1"/>
     <line x1={ax} y1={ay} x2={kx} y2={ky} stroke="url(#bodyGak)" strokeWidth="13" strokeLinecap="round"/>
     <line x1={kx} y1={ky} x2={kx-30} y2={ky+11} stroke="url(#bodyGak)" strokeWidth="13" strokeLinecap="round"/>
-    <circle cx={kx} cy={ky} r="8" fill="#525d6b" stroke="#10141a"/>
+    <circle cx={kx} cy={ky} r="8" fill="#5e5e5e" stroke="#151515"/>
     <line x1={kx} y1={ky} x2="56" y2={ky} stroke={theme} strokeWidth="1" strokeDasharray="3 3" opacity=".7"/>
     <path d={`M${ax} ${ay-30} A 30 30 0 0 1 ${ax-30*Math.sin(rad)} ${ay-30*Math.cos(rad)}`} fill="none" stroke={theme} strokeWidth="2.5"/>
-    <rect x="150" y="38" width="58" height="28" rx="8" fill="#0a0b0d" stroke={theme}/>
+    <rect x="150" y="38" width="58" height="28" rx="8" fill="#0c0c0c" stroke={theme}/>
     <text x="179" y="50" textAnchor="middle" fontSize="7.5" fill="var(--muted)" fontFamily="IBM Plex Mono">{L('DORSİFLEKS.','DORSIFLEX.')}</text>
     <text x="179" y="61" textAnchor="middle" fontSize="13" fontWeight="700" fill={theme} fontFamily="IBM Plex Mono">{d?d+'°':'—'}</text>
     <text x="132" y="190" textAnchor="middle" fontSize="9" fill="var(--muted)" fontFamily="IBM Plex Mono">{L('DİZ-DUVAR TESTİ','KNEE-TO-WALL')}</text>
@@ -87,15 +87,15 @@ function AslrStage({score,theme}){
   const fx=120+len*Math.cos(rad),fy=150-len*Math.sin(rad);
   return(<svg viewBox="0 0 240 200" width="210">
     <defs>{SVG_BODY('as')}</defs>
-    <rect x="18" y="158" width="204" height="9" rx="3" fill="#262d36" stroke="#3a4150"/>
+    <rect x="18" y="158" width="204" height="9" rx="3" fill="#2e2e2e" stroke="#454545"/>
     <ellipse cx="120" cy="158" rx="74" ry="5" fill="#000" opacity=".22"/>
-    <path d="M118 150 L186 154" stroke="#3a4150" strokeWidth="13" strokeLinecap="round"/>
+    <path d="M118 150 L186 154" stroke="#454545" strokeWidth="13" strokeLinecap="round"/>
     <path d="M58 150 L120 150" stroke="url(#bodyGas)" strokeWidth="21" strokeLinecap="round"/>
-    <circle cx="44" cy="148" r="12" fill="url(#bodyGas)" stroke="#10141a"/>
+    <circle cx="44" cy="148" r="12" fill="url(#bodyGas)" stroke="#151515"/>
     <path d={`M120 150 L${fx} ${fy}`} stroke="url(#bodyGas)" strokeWidth="13" strokeLinecap="round"/>
     <circle cx={fx} cy={fy} r="6" fill={theme}/>
     <path d={`M154 150 A 34 34 0 0 0 ${120+34*Math.cos(rad)} ${150-34*Math.sin(rad)}`} fill="none" stroke={theme} strokeWidth="2.5"/>
-    <rect x="150" y="36" width="56" height="30" rx="8" fill="#0a0b0d" stroke={theme}/>
+    <rect x="150" y="36" width="56" height="30" rx="8" fill="#0c0c0c" stroke={theme}/>
     <text x="178" y="48" textAnchor="middle" fontSize="7.5" fill="var(--muted)" fontFamily="IBM Plex Mono">FMS</text>
     <text x="178" y="61" textAnchor="middle" fontSize="15" fontWeight="700" fill={theme} fontFamily="IBM Plex Mono">{s||'—'}</text>
     <text x="120" y="190" textAnchor="middle" fontSize="9" fill="var(--muted)" fontFamily="IBM Plex Mono">{L('AKTİF DÜZ BACAK KALDIRMA','ACTIVE STRAIGHT LEG RAISE')}</text>
@@ -105,19 +105,19 @@ function OhsStage({theme}){
   return(<svg viewBox="0 0 200 210" width="172">
     <defs>{SVG_BODY('oh')}</defs>
     <ellipse cx="100" cy="190" rx="40" ry="6" fill="#000" opacity=".3"/>
-    <rect x="44" y="20" width="112" height="6" rx="3" fill="#9aa6b4"/>
+    <rect x="44" y="20" width="112" height="6" rx="3" fill="#a7a7a7"/>
     <rect x="40" y="11" width="9" height="24" rx="2" fill={theme}/><rect x="151" y="11" width="9" height="24" rx="2" fill={theme}/>
-    <rect x="31" y="14" width="9" height="18" rx="2" fill="#6b7480"/><rect x="160" y="14" width="9" height="18" rx="2" fill="#6b7480"/>
+    <rect x="31" y="14" width="9" height="18" rx="2" fill="#767676"/><rect x="160" y="14" width="9" height="18" rx="2" fill="#767676"/>
     <g stroke="url(#bodyGoh)" strokeWidth="13" strokeLinecap="round" fill="none">
       <path d="M100 64 L78 26"/><path d="M100 64 L122 26"/>
       <path d="M83 138 L75 176"/><path d="M117 138 L125 176"/>
     </g>
-    <g fill="url(#bodyGoh)" stroke="#10141a" strokeWidth="1">
+    <g fill="url(#bodyGoh)" stroke="#151515" strokeWidth="1">
       <circle cx="100" cy="52" r="14"/>
       <path d="M84 64 C84 60 91 58 100 58 C109 58 116 60 116 64 L112 100 L100 110 L88 100 Z"/>
       <path d="M88 100 L82 140 L100 130 L118 140 L112 100 Z"/>
     </g>
-    <ellipse cx="75" cy="178" rx="7" ry="3" fill="#2a313b"/><ellipse cx="125" cy="178" rx="7" ry="3" fill="#2a313b"/>
+    <ellipse cx="75" cy="178" rx="7" ry="3" fill="#323232"/><ellipse cx="125" cy="178" rx="7" ry="3" fill="#323232"/>
     <text x="100" y="202" textAnchor="middle" fontSize="9" fill="var(--muted)" fontFamily="IBM Plex Mono">{L('BAŞ ÜSTÜ SQUAT','OVERHEAD SQUAT')}</text>
   </svg>);
 }
@@ -131,12 +131,12 @@ function VertJumpStage({value,theme,variant,uid}){
   return(<svg viewBox="0 0 240 210" width="200">
     <defs>{SVG_BODY(uid)}</defs>
     <ellipse cx="98" cy="196" rx="24" ry="5" fill="#000" opacity=".28"/>
-    <rect x="168" y="32" width="6" height="164" rx="3" fill="#2a313b" stroke="#3a4150"/>
-    <rect x="160" y="194" width="22" height="6" rx="2" fill="#3a4150"/>
-    {Array.from({length:15}).map((_,i)=>{const y=42+i*10;const reached=v>0&&y>=fillY;return<line key={i} x1="150" y1={y} x2="168" y2={y} stroke={reached?theme:'#48515d'} strokeWidth={reached?3:2} strokeLinecap="round"/>;})}
-    {v>0&&<g><line x1="60" y1={fillY} x2="150" y2={fillY} stroke={theme} strokeWidth="1.2" strokeDasharray="3 3"/><rect x="22" y={fillY-11} width="44" height="20" rx="5" fill="#0a0b0d" stroke={theme}/><text x="44" y={fillY+3} textAnchor="middle" fontSize="11" fontWeight="700" fill={theme} fontFamily="IBM Plex Mono">{v}</text></g>}
+    <rect x="168" y="32" width="6" height="164" rx="3" fill="#323232" stroke="#454545"/>
+    <rect x="160" y="194" width="22" height="6" rx="2" fill="#454545"/>
+    {Array.from({length:15}).map((_,i)=>{const y=42+i*10;const reached=v>0&&y>=fillY;return<line key={i} x1="150" y1={y} x2="168" y2={y} stroke={reached?theme:'#525252'} strokeWidth={reached?3:2} strokeLinecap="round"/>;})}
+    {v>0&&<g><line x1="60" y1={fillY} x2="150" y2={fillY} stroke={theme} strokeWidth="1.2" strokeDasharray="3 3"/><rect x="22" y={fillY-11} width="44" height="20" rx="5" fill="#0c0c0c" stroke={theme}/><text x="44" y={fillY+3} textAnchor="middle" fontSize="11" fontWeight="700" fill={theme} fontFamily="IBM Plex Mono">{v}</text></g>}
     <g stroke={`url(#bodyG${uid})`} strokeWidth="11" strokeLinecap="round" fill="none">{arms}<path d="M96 126 L86 160"/><path d="M96 126 L108 160"/></g>
-    <g fill={`url(#bodyG${uid})`} stroke="#10141a" strokeWidth="1"><circle cx="96" cy="80" r="12"/><path d="M84 92 C84 87 90 84 96 84 C102 84 108 87 108 92 L104 124 L88 124 Z"/></g>
+    <g fill={`url(#bodyG${uid})`} stroke="#151515" strokeWidth="1"><circle cx="96" cy="80" r="12"/><path d="M84 92 C84 87 90 84 96 84 C102 84 108 87 108 92 L104 124 L88 124 Z"/></g>
     <text x="96" y="206" textAnchor="middle" fontSize="7.5" fill="var(--muted)" fontFamily="IBM Plex Mono">{cap}</text>
   </svg>);
 }
@@ -145,18 +145,18 @@ function HorizJumpStage({value,theme}){
   const landX=x0+(v/max)*(xEnd-x0);
   return(<svg viewBox="0 0 240 204" width="210">
     <defs>{SVG_BODY('hj')}<pattern id="sandHJ" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#2c2820"/><circle cx="2" cy="2" r="0.8" fill="#4a4128"/><circle cx="5" cy="5" r="0.8" fill="#4a4128"/></pattern></defs>
-    <rect x="18" y={floor} width="24" height="10" fill="#3a4150"/>
+    <rect x="18" y={floor} width="24" height="10" fill="#454545"/>
     <rect x="42" y={floor} width="5" height="10" fill={theme}/>
-    <rect x="47" y={floor} width={xEnd-47+6} height="15" fill="url(#sandHJ)" stroke="#3a4150"/>
+    <rect x="47" y={floor} width={xEnd-47+6} height="15" fill="url(#sandHJ)" stroke="#454545"/>
     {[0,80,160,240,320].map(t=>{const x=x0+(t/max)*(xEnd-x0);return<g key={t}><line x1={x} y1={floor+15} x2={x} y2={floor+21} stroke="var(--muted)"/><text x={x} y={floor+31} textAnchor="middle" fontSize="7" fill="var(--muted)" fontFamily="IBM Plex Mono">{t}</text></g>;})}
     {v>0&&<path d={`M${x0} ${floor} Q ${(x0+landX)/2} ${floor-96} ${landX} ${floor}`} fill="none" stroke={theme} strokeWidth="1.5" strokeDasharray="4 3"/>}
-    {v>0&&<g><line x1={landX} y1={floor-14} x2={landX} y2={floor} stroke={theme} strokeWidth="2"/><rect x={landX-21} y={floor-36} width="42" height="19" rx="5" fill="#0a0b0d" stroke={theme}/><text x={landX} y={floor-23} textAnchor="middle" fontSize="10" fontWeight="700" fill={theme} fontFamily="IBM Plex Mono">{v}</text></g>}
+    {v>0&&<g><line x1={landX} y1={floor-14} x2={landX} y2={floor} stroke={theme} strokeWidth="2"/><rect x={landX-21} y={floor-36} width="42" height="19" rx="5" fill="#0c0c0c" stroke={theme}/><text x={landX} y={floor-23} textAnchor="middle" fontSize="10" fontWeight="700" fill={theme} fontFamily="IBM Plex Mono">{v}</text></g>}
     <g transform="translate(38,0)">
       <g stroke="url(#bodyGhj)" strokeWidth="10" strokeLinecap="round" fill="none">
         <path d="M2 110 L-16 102"/><path d="M2 110 L22 96"/>
         <path d="M14 120 L36 114"/><path d="M14 120 L30 138"/>
       </g>
-      <g fill="url(#bodyGhj)" stroke="#10141a" strokeWidth="1"><circle cx="3" cy="98" r="10"/><path d="M-6 108 L14 108 L16 122 L-2 122 Z"/></g>
+      <g fill="url(#bodyGhj)" stroke="#151515" strokeWidth="1"><circle cx="3" cy="98" r="10"/><path d="M-6 108 L14 108 L16 122 L-2 122 Z"/></g>
     </g>
   </svg>);
 }
@@ -165,17 +165,17 @@ function DropJumpStage({value,theme}){
   const a1=Math.PI*(1+pct),ex=cx+r*Math.cos(a1),ey=cy+r*Math.sin(a1);
   return(<svg viewBox="0 0 240 200" width="210">
     <defs>{SVG_BODY('dj')}</defs>
-    <rect x="20" y="166" width="200" height="8" fill="#262d36"/>
-    <path d="M34 112 L86 112 L86 166 L34 166 Z" fill="#2f3742" stroke="#3a4150"/>
-    <path d="M34 112 L46 102 L98 102 L86 112 Z" fill="#3c4654" stroke="#3a4150"/>
-    <path d="M86 112 L98 102 L98 156 L86 166 Z" fill="#222a32" stroke="#3a4150"/>
+    <rect x="20" y="166" width="200" height="8" fill="#2e2e2e"/>
+    <path d="M34 112 L86 112 L86 166 L34 166 Z" fill="#383838" stroke="#454545"/>
+    <path d="M34 112 L46 102 L98 102 L86 112 Z" fill="#484848" stroke="#454545"/>
+    <path d="M86 112 L98 102 L98 156 L86 166 Z" fill="#2a2a2a" stroke="#454545"/>
     <g transform="translate(112,0)">
       <g stroke="url(#bodyGdj)" strokeWidth="10" strokeLinecap="round" fill="none"><path d="M0 88 L-14 72"/><path d="M0 88 L14 72"/><path d="M-2 118 L-8 150"/><path d="M6 118 L12 150"/></g>
-      <g fill="url(#bodyGdj)" stroke="#10141a" strokeWidth="1"><circle cx="2" cy="62" r="11"/><path d="M-10 76 L14 76 L10 118 L-6 118 Z"/></g>
+      <g fill="url(#bodyGdj)" stroke="#151515" strokeWidth="1"><circle cx="2" cy="62" r="11"/><path d="M-10 76 L14 76 L10 118 L-6 118 Z"/></g>
     </g>
     <path d="M134 120 v30" stroke={theme} strokeWidth="2"/><path d="M134 150 l-4 -7 m4 7 l4 -7" stroke={theme} strokeWidth="2" fill="none"/>
     <path d="M152 150 v-30" stroke={theme} strokeWidth="2"/><path d="M152 120 l-4 7 m4 -7 l4 7" stroke={theme} strokeWidth="2" fill="none"/>
-    <path d={`M${cx-r} ${cy} A ${r} ${r} 0 0 1 ${cx+r} ${cy}`} fill="none" stroke="#2a313b" strokeWidth="7"/>
+    <path d={`M${cx-r} ${cy} A ${r} ${r} 0 0 1 ${cx+r} ${cy}`} fill="none" stroke="#323232" strokeWidth="7"/>
     {v>0&&<path d={`M${cx-r} ${cy} A ${r} ${r} 0 0 1 ${ex} ${ey}`} fill="none" stroke={theme} strokeWidth="7" strokeLinecap="round"/>}
     <text x={cx} y={cy-3} textAnchor="middle" fontSize="15" fontWeight="700" fill={theme} fontFamily="IBM Plex Mono">{v?v.toFixed(2):'—'}</text>
     <text x={cx} y={cy+9} textAnchor="middle" fontSize="7" fill="var(--muted)" fontFamily="IBM Plex Mono">RSI</text>
@@ -187,24 +187,24 @@ function StopwatchStage({time,theme}){
   const nx=cx+(R-13)*Math.cos(rad),ny=cy+(R-13)*Math.sin(rad);
   return(<svg viewBox="0 0 240 210" width="200">
     <defs>
-      <radialGradient id="swFace" cx="50%" cy="36%" r="72%"><stop offset="0" stopColor="#1d232b"/><stop offset="1" stopColor="#070809"/></radialGradient>
-      <linearGradient id="swBezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#727c89"/><stop offset=".5" stopColor="#39414c"/><stop offset="1" stopColor="#171b21"/></linearGradient>
+      <radialGradient id="swFace" cx="50%" cy="36%" r="72%"><stop offset="0" stopColor="#242424"/><stop offset="1" stopColor="#080808"/></radialGradient>
+      <linearGradient id="swBezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7e7e7e"/><stop offset=".5" stopColor="#424242"/><stop offset="1" stopColor="#1c1c1c"/></linearGradient>
     </defs>
-    <rect x="113" y="20" width="14" height="10" rx="2" fill="#9aa6b4"/><rect x="116" y="13" width="8" height="9" rx="2" fill={theme}/>
-    <rect x="156" y="32" width="9" height="6" rx="2" transform="rotate(42 160 35)" fill="#6b7480"/>
-    <rect x="75" y="32" width="9" height="6" rx="2" transform="rotate(-42 79 35)" fill="#6b7480"/>
-    <circle cx={cx} cy={cy} r={R+8} fill="url(#swBezel)"/><circle cx={cx} cy={cy} r={R+2} fill="#0c0f13"/>
+    <rect x="113" y="20" width="14" height="10" rx="2" fill="#a7a7a7"/><rect x="116" y="13" width="8" height="9" rx="2" fill={theme}/>
+    <rect x="156" y="32" width="9" height="6" rx="2" transform="rotate(42 160 35)" fill="#767676"/>
+    <rect x="75" y="32" width="9" height="6" rx="2" transform="rotate(-42 79 35)" fill="#767676"/>
+    <circle cx={cx} cy={cy} r={R+8} fill="url(#swBezel)"/><circle cx={cx} cy={cy} r={R+2} fill="#101010"/>
     <circle cx={cx} cy={cy} r={R} fill="url(#swFace)" stroke={theme} strokeWidth="1.5"/>
-    {Array.from({length:60}).map((_,i)=>{const a=(i*6-90)*Math.PI/180,big=i%5===0,r1=R-2,r2=big?R-9:R-5;return<line key={i} x1={cx+r1*Math.cos(a)} y1={cy+r1*Math.sin(a)} x2={cx+r2*Math.cos(a)} y2={cy+r2*Math.sin(a)} stroke={big?'#cfd6e0':'#5c626c'} strokeWidth={big?1.6:0.8}/>;})}
-    {[0,1,2,3,4,5].map(n=>{const a=(n*60-90)*Math.PI/180,rr=R-19;return<text key={n} x={cx+rr*Math.cos(a)} y={cy+rr*Math.sin(a)+3} textAnchor="middle" fontSize="8" fill="#9aa6b4" fontFamily="IBM Plex Mono">{n}</text>;})}
-    <rect x={cx-26} y={cy-28} width="52" height="15" rx="3" fill="#0a0b0d" stroke="#2a313b"/>
+    {Array.from({length:60}).map((_,i)=>{const a=(i*6-90)*Math.PI/180,big=i%5===0,r1=R-2,r2=big?R-9:R-5;return<line key={i} x1={cx+r1*Math.cos(a)} y1={cy+r1*Math.sin(a)} x2={cx+r2*Math.cos(a)} y2={cy+r2*Math.sin(a)} stroke={big?'#d8d8d8':'#646464'} strokeWidth={big?1.6:0.8}/>;})}
+    {[0,1,2,3,4,5].map(n=>{const a=(n*60-90)*Math.PI/180,rr=R-19;return<text key={n} x={cx+rr*Math.cos(a)} y={cy+rr*Math.sin(a)+3} textAnchor="middle" fontSize="8" fill="#a7a7a7" fontFamily="IBM Plex Mono">{n}</text>;})}
+    <rect x={cx-26} y={cy-28} width="52" height="15" rx="3" fill="#0c0c0c" stroke="#323232"/>
     <text x={cx} y={cy-17} textAnchor="middle" fontSize="11" fontWeight="700" fill={theme} fontFamily="IBM Plex Mono">{(t||0).toFixed(2)}</text>
-    <circle cx={cx} cy={cy+26} r="9" fill="#10141a" stroke="#3a4150"/>
+    <circle cx={cx} cy={cy+26} r="9" fill="#151515" stroke="#454545"/>
     <line x1={cx} y1={cy} x2={nx} y2={ny} stroke={theme} strokeWidth="2.5" strokeLinecap="round"/>
     <line x1={cx} y1={cy} x2={cx-7*Math.cos(rad)} y2={cy-7*Math.sin(rad)} stroke={theme} strokeWidth="2.2" strokeLinecap="round"/>
     <circle cx={cx} cy={cy} r="4" fill={theme}/>
-    <line x1="20" y1="182" x2="220" y2="182" stroke="#3a4150" strokeWidth="2"/>
-    <line x1="20" y1="194" x2="220" y2="194" stroke="#2a313b" strokeWidth="1.5" strokeDasharray="9 7"/>
+    <line x1="20" y1="182" x2="220" y2="182" stroke="#454545" strokeWidth="2"/>
+    <line x1="20" y1="194" x2="220" y2="194" stroke="#323232" strokeWidth="1.5" strokeDasharray="9 7"/>
     <g transform="translate(150,0)" stroke={theme} strokeWidth="3.4" strokeLinecap="round" fill="none">
       <circle cx="8" cy="164" r="4.5" fill={theme} stroke="none"/>
       <path d="M8 168 L18 178"/><path d="M18 178 L10 182 M18 178 L28 180"/><path d="M8 170 L-2 176 M8 170 L18 172"/>
@@ -230,7 +230,7 @@ function CourseStage({kind,theme,time}){
     <text x="135" y="118" textAnchor="start" fontSize="6.5" fill="var(--muted)" fontFamily="IBM Plex Mono">10m</text>
     <text x="90" y="64" textAnchor="middle" fontSize="6.5" fill="var(--muted)" fontFamily="IBM Plex Mono">5m</text>
     <Cone x={120} y={172} k="a"/><Cone x={120} y={62} k="b"/><Cone x={60} y={62} k="c"/><Cone x={180} y={62} k="d"/>
-    <rect x="92" y="104" width="56" height="26" rx="6" fill="#0a0b0d" stroke={theme}/>
+    <rect x="92" y="104" width="56" height="26" rx="6" fill="#0c0c0c" stroke={theme}/>
     <text x="120" y="121" textAnchor="middle" fontSize="14" fontWeight="700" fill={theme} fontFamily="IBM Plex Mono">{tval}</text>
     <text x="120" y="192" textAnchor="middle" fontSize="9" fill="var(--muted)" fontFamily="IBM Plex Mono">{L('T ÇEVİKLİK TESTİ','T-AGILITY DRILL')}</text>
   </svg>);
@@ -241,7 +241,7 @@ function CourseStage({kind,theme,time}){
     {arrowHead(54,132,'l',theme)}
     <Cone x={100} y={123} k="a" s={0.85}/><Cone x={174} y={123} k="b" s={0.85}/>
     <text x="137" y="84" textAnchor="middle" fontSize="7" fill="var(--muted)" fontFamily="IBM Plex Mono">5m</text>
-    <rect x="92" y="48" width="56" height="24" rx="6" fill="#0a0b0d" stroke={theme}/>
+    <rect x="92" y="48" width="56" height="24" rx="6" fill="#0c0c0c" stroke={theme}/>
     <text x="120" y="64" textAnchor="middle" fontSize="14" fontWeight="700" fill={theme} fontFamily="IBM Plex Mono">{tval}</text>
     <text x="120" y="176" textAnchor="middle" fontSize="9" fill="var(--muted)" fontFamily="IBM Plex Mono">{L('5-0-5 YÖN DEĞİŞTİRME','5-0-5 CHANGE OF DIRECTION')}</text>
   </svg>);
@@ -258,7 +258,7 @@ function CourseStage({kind,theme,time}){
 }
 function CustomStage({theme}){
   return(<svg viewBox="0 0 200 200" width="150">
-    <rect x="58" y="40" width="84" height="118" rx="12" fill="#12151b" stroke="var(--border)" strokeWidth="2"/>
+    <rect x="58" y="40" width="84" height="118" rx="12" fill="#161616" stroke="var(--border)" strokeWidth="2"/>
     <rect x="84" y="32" width="32" height="16" rx="5" fill={theme}/>
     <circle cx="100" cy="96" r="26" fill="none" stroke={theme} strokeWidth="3"/><circle cx="100" cy="96" r="13" fill="none" stroke={theme} strokeWidth="2" opacity=".6"/><circle cx="100" cy="96" r="3" fill={theme}/>
     <text x="100" y="150" textAnchor="middle" fontSize="9" fill="var(--muted)" fontFamily="IBM Plex Mono">{L('ÖZEL TEST','CUSTOM TEST')}</text>
@@ -272,7 +272,7 @@ const MK_TITLE={anthro:'Anthropometric Measurement',posture:'Static Posture',ank
 const MK_SOLO_UNIT={verticalJump:'cm',cmj:'cm',squatJump:'cm',horizontalJump:'cm',dropJump:'RSI',tTest:'sec',laneAgility:'sec',shuttleRun:'vo2max'};
 const MK_SHORT={anthro:'ANTHRO',circ:'CIRC',posture:'POSTURE',ankleDF:'ANKLE DF',aslr:'ASLR',ohs:'OHS',fms:'FMS',yBalance:'YBT',verticalJump:'VJ',cmj:'CMJ',lateralCmj:'LAT CMJ',squatJump:'SJ',dropJump:'DROP J',horizontalJump:'H JUMP',sprint:'20M',tTest:'T-TEST',fiveZeroFive:'505',curvedRun:'CURVED',laneAgility:'LANE',shuttleRun:'SHUTTLE',
   accel:'5-10M',hipRot:'HIP IR/ER',thomas:'THOMAS',tSpine:'T-SPINE',benchPress:'BP',trapBarDL:'TBDL',pullUp:'PULL-UP',copenhagen:'CPH',sidePlank:'SIDE PLANK',backSquat:'SQUAT',ift3015:'30-15 IFT'};
-const BADGE_COLS=['#0094ff','#a855f7','#7c3aed','#f97316','#06b6d4','#f97316','#0094ff','#f97316','#eab308','#10b981','#ec4899','#7c3aed','#0094ff','#a855f7','#f97316'];
+const BADGE_COLS=['#d5af6f','#a855f7','#7c3aed','#f97316','#06b6d4','#f97316','#d5af6f','#f97316','#eab308','#10b981','#ec4899','#7c3aed','#d5af6f','#a855f7','#f97316'];
 const OHS_SCORES=[{v:'',l:'— Select'},{v:'0',l:'0 — Pain'},{v:'1',l:'1 — Major comp.'},{v:'2',l:'2 — Minor comp.'},{v:'3',l:'3 — Functional'}];
 const FMS_OPTS=[{v:'',l:'—'},{v:'0',l:'0'},{v:'1',l:'1'},{v:'2',l:'2'},{v:'3',l:'3'}];
 
@@ -361,10 +361,10 @@ function MkUpload({photo,onChange,label}){
 }
 
 const MK_ICONS={
-  height:(<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0094ff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="2.5" width="5" height="19" rx="1"/><line x1="3" y1="7" x2="6" y2="7"/><line x1="3" y1="11" x2="6" y2="11"/><line x1="3" y1="15" x2="6" y2="15"/><line x1="3" y1="19" x2="6" y2="19"/><circle cx="15.5" cy="6" r="2"/><path d="M15.5 8v6"/><path d="M11.5 11h8"/><path d="M15.5 14l-3 6"/><path d="M15.5 14l3 6"/></svg>),
-  weight:(<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0094ff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><rect x="9" y="6.5" width="6" height="3.2" rx="1.2"/><path d="M12 17l3-5"/><circle cx="12" cy="17" r="1.4"/></svg>),
-  wingspan:(<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0094ff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="2.2"/><path d="M12 7.2v8"/><path d="M3 11h18"/><path d="M12 15.2l-3 5.5"/><path d="M12 15.2l3 5.5"/></svg>),
-  bodyfat:(<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0094ff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="1.7"/><path d="M12 6.7l-5 14"/><path d="M12 6.7l5 14"/><path d="M8.5 16h7"/></svg>),
+  height:(<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="2.5" width="5" height="19" rx="1"/><line x1="3" y1="7" x2="6" y2="7"/><line x1="3" y1="11" x2="6" y2="11"/><line x1="3" y1="15" x2="6" y2="15"/><line x1="3" y1="19" x2="6" y2="19"/><circle cx="15.5" cy="6" r="2"/><path d="M15.5 8v6"/><path d="M11.5 11h8"/><path d="M15.5 14l-3 6"/><path d="M15.5 14l3 6"/></svg>),
+  weight:(<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><rect x="9" y="6.5" width="6" height="3.2" rx="1.2"/><path d="M12 17l3-5"/><circle cx="12" cy="17" r="1.4"/></svg>),
+  wingspan:(<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="2.2"/><path d="M12 7.2v8"/><path d="M3 11h18"/><path d="M12 15.2l-3 5.5"/><path d="M12 15.2l3 5.5"/></svg>),
+  bodyfat:(<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="1.7"/><path d="M12 6.7l-5 14"/><path d="M12 6.7l5 14"/><path d="M8.5 16h7"/></svg>),
 };
 
 /* Small Y-shaped stance diagram for the Y Balance card (mirrored for left stance). */
@@ -1109,7 +1109,7 @@ function TestSession({test,ath,setup,customTests,athletes,onUpdate,onClose}){
     onUpdate({battery:ids.filter(x=>x!==id&&!(id==='fms'&&FMS_PART_IDS.includes(x)))});
   };
   const initials=(ath.name||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
-  return(<div className="panel" style={{borderColor:'var(--accent)',boxShadow:'0 0 0 1px rgba(0,148,255,.22)'}}>
+  return(<div className="panel" style={{borderColor:'var(--accent)',boxShadow:'0 0 0 1px rgba(var(--ac),.22)'}}>
     <div className="tsess-h">
       <div className="row" style={{gap:12,alignItems:'center'}}>
         {ath.photo?<img className="tsess-av" src={mediaSrc(ath.photo)} alt=""/>:<div className="tsess-avph">{initials}</div>}
@@ -1127,7 +1127,7 @@ function TestSession({test,ath,setup,customTests,athletes,onUpdate,onClose}){
     <div className="ts-wrap">
       {valid.map((id,i)=>{const cu=cTests.find(c=>c.id===id);const nm=cu?cu.name:(MK_TITLE[id]||(TEST_CATALOG.find(c=>c.id===id)||{}).name||id);return<TestCard key={id} id={id} index={i+1} test={test} onUpdate={onUpdate} custom={cu} athletes={athletes} athId={ath.id} onRemove={()=>removeTest(id,nm)}/>;})}
       {valid.length===0&&<div className="empty-st">{L('Bu bataryada test yok.','No tests in this battery.')}</div>}
-      <div className="tcard tcard-wide tcard-summary" style={{'--card-accent':'#0094ff'}}>
+      <div className="tcard tcard-wide tcard-summary" style={{'--card-accent':'var(--accent)'}}>
         <div className="tcard-hd">
           <div className="tcard-badge">{String(valid.length+1).padStart(2,'0')}</div>
           <div className="tcard-title">{L('Gözlemler ve Yorumlar','Observations & Comments')}</div>

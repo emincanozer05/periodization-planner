@@ -34,6 +34,10 @@ function App(){
   const[selected,setSelected]=useState({year:today.getFullYear(),month:today.getMonth()+1,date:fmt(today)});
   const[dayKey,setDayKey]=useState(fmt(today));
   const team=useMemo(()=>rosterByName(data.teams.find(t=>t.id===data.activeTeamId)||data.teams[0]),[data]);
+  /* Tema Seç: buluttan gelen seçim ekrana ve bu cihaza yazılır. Veri inmeden cihazdaki tema silinmez. */
+  const themeSig=JSON.stringify(data.theme||null),themeReady=!!data.theme||sync.status==='synced';
+  useLayoutEffect(()=>{if(themeReady&&window.ATL_THEME)window.ATL_THEME.apply(data.theme||null,true);},[themeSig,themeReady]);
+  useSharedLibrary({uid:sync.user&&sync.user.uid,ws:sync.v2&&sync.v2.ws,ready:sync.status==='synced',canWrite:!readOnly,exercises:data.exercises,setData});
   registerMonoCfg(team.setup);   // etkin takımın veri tamlığı eşiği (085)
   const periods=useMemo(()=>getPeriods(team.setup),[team.setup]);
   const weeks=useMemo(()=>buildWeeks(team.setup,periods,team.weekOverrides),[team.setup,periods,team.weekOverrides]);
@@ -41,23 +45,22 @@ function App(){
   useEffect(()=>{registerLibAdd(nm=>setData(prev=>{
     const exs=prev.exercises||[];
     if(exs.some(e=>(e.name||'').trim().toLowerCase()===nm.toLowerCase()))return prev;   // already in library
-    return{...prev,exercises:[{id:uid(),name:nm,type:'',subType:'',pattern:'',movePattern:'',contra:[],difficulty:'',muscle:[],videoUrl:'',videoData:'',thumb:'',purpose:''},...exs]};
+    return{...prev,exercises:[exNewCard(nm),...exs]};
   }));
   // Editing/clearing a name box: drop the old auto-added stub, add the new value.
   // Only bare stubs (no metadata) are removed, so real library entries are never lost.
-  /* A stub is a card that carries NOTHING but its name. The old test listed the fields it knew
+  /* A stub is a card that carries NOTHING but its name (and what its name alone fills in, 472). The old test listed the fields it knew
      and missed the ones added since — a picture pasted on a program row (`image` / `planImage`),
      the row's tags (`exPattern`) — so renaming or re-picking the exercise on one calendar row
      deleted an uncategorised card together with its picture, and every program showing that
      picture off the library lost it. */
   registerLibReplace((oldNm,newNm)=>setData(prev=>{
     const exs=prev.exercises||[];
-    const isStub=e=>Object.keys(e).every(k=>k==='id'||k==='name'||e[k]==null||e[k]===''||e[k]===false||(Array.isArray(e[k])&&!e[k].length));
     const lo=(oldNm||'').trim().toLowerCase();
     const nn=(newNm||'').trim();
-    let next=lo?exs.filter(e=>!((e.name||'').trim().toLowerCase()===lo&&isStub(e))):exs;
+    let next=lo?exs.filter(e=>!((e.name||'').trim().toLowerCase()===lo&&exIsStub(e))):exs;
     if(nn&&!next.some(e=>(e.name||'').trim().toLowerCase()===nn.toLowerCase()))
-      next=[{id:uid(),name:nn,type:'',subType:'',pattern:'',movePattern:'',contra:[],difficulty:'',muscle:[],videoUrl:'',videoData:'',thumb:'',purpose:''},...next];
+      next=[exNewCard(nn),...next];
     return next===exs?prev:{...prev,exercises:next};
   }));
   /* Tagging an exercise's pattern / execution on any program writes the pair onto the
@@ -74,7 +77,7 @@ function App(){
        and it is what every program writing this exercise takes. */
     const file=cur=>(force||!cur||!MV_KEYS.includes(cur.type))&&MV_KEYS.includes(pattern)
       ?{type:pattern,subType:mvTypes(pattern).includes(plane)?plane:'',dir:mvDirs(pattern).includes(dir)?dir:''}:{};
-    if(i<0)return{...prev,exercises:[{id:uid(),name:nm.trim(),type:'',subType:'',pattern:'',movePattern:'',contra:[],difficulty:'',muscle:[],videoUrl:'',videoData:'',thumb:'',purpose:'',exPattern:pattern,exPlane:plane,...file(null)},...exs]};
+    if(i<0)return{...prev,exercises:[exNewCard(nm.trim(),{exPattern:pattern,exPlane:plane,...file(null)}),...exs]};
     const cur=exs[i];
     const f=file(cur);
     const same=f.type?cur.type===f.type&&(cur.subType||'')===f.subType&&(cur.dir||'')===f.dir:true;
@@ -91,7 +94,7 @@ function App(){
     const i=exs.findIndex(e=>(e.name||'').trim().toLowerCase()===lo);
     if(i<0){
       if(!url)return prev;
-      return{...prev,exercises:[{id:uid(),name:nm.trim(),type:'',subType:'',pattern:'',movePattern:'',contra:[],difficulty:'',muscle:[],videoUrl:'',videoData:'',thumb:'',purpose:'',image:url,planImage:url},...exs]};
+      return{...prev,exercises:[exNewCard(nm.trim(),{image:url,planImage:url}),...exs]};
     }
     const cur=exs[i];
     if((cur.image||'')===url&&(cur.planImage||'')===url)return prev;
@@ -104,7 +107,7 @@ function App(){
     const exs=prev.exercises||[];
     const lo=nm.trim().toLowerCase();
     const i=exs.findIndex(e=>(e.name||'').trim().toLowerCase()===lo);
-    if(i<0)return{...prev,exercises:[{id:uid(),name:nm.trim(),type:'',subType:'',pattern:'',movePattern:'',contra:[],difficulty:'',muscle:[],videoUrl:url,videoData:'',thumb:'',purpose:''},...exs]};
+    if(i<0)return{...prev,exercises:[exNewCard(nm.trim(),{videoUrl:url}),...exs]};
     const cur=exs[i];
     if(cur.videoUrl||cur.videoData)return prev;
     const next=[...exs];next[i]={...cur,videoUrl:url};
@@ -419,10 +422,7 @@ function App(){
     {/* Every drill the coach has filed, offered as completions on any ball-practice row.
         One list for the whole app, so no two blocks can claim the same id. */}
     <datalist id="bp-lib-names">{ballNameOptions}</datalist>
-    {/* S&C Asistanı (685): kapalıysa yalnızca hesabın ayarını dinler, hiçbir şey çizmez. */}
-    <AssistantRoot sync={sync} data={data} team={team} view={view} dayKey={dayKey} calDate={selected.date} openDay={goDayView}
-      edit={readOnly?null:updateTeam} visit={(athleteId,tab,date)=>{setAthFocus({athleteId,tab,date,at:Date.now()});setView('athletes');asSet({open:false});}}/>
-    {/* Aynı sebeple burada: sporcuların check-in gönderimleri, koç hangi ekranda olursa
+    {/* Sporcuların check-in gönderimleri, koç hangi ekranda olursa
         olsun dinlenir ve günlüğe işlenir. */}
     {!clubMember&&<CheckinInbox sync={sync} setData={setData}/>}
     {/* Antrenman günlüğü (lift.html): sporcunun kg/tekrar girişleri dinlenir; açıksa takvimdeki

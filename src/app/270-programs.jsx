@@ -24,7 +24,7 @@
    `prevention`, `rehab` yalnızca yeniden adlandırıldı; `other` artık seçilemez (`old`),
    eski kayıtlarda etiketi görünmeye devam eder. */
 const PG_TYPES=[
-  {id:'strength',    tr:'Kuvvet',                        en:'Strength',                 c:'#3aa0e6'},
+  {id:'strength',    tr:'Kuvvet',                        en:'Strength',                 c:'#d5af6f'},
   {id:'power',       tr:'Güç & Patlayıcılık',            en:'Power',                    c:'#f97316'},
   {id:'hypertrophy', tr:'Hipertrofi',                    en:'Hypertrophy',              c:'#a78bfa'},
   {id:'plyo',        tr:'Pliyometrik',                   en:'Plyometrics',              c:'#fb7185'},
@@ -34,11 +34,11 @@ const PG_TYPES=[
   {id:'prevention',  tr:'Sakatlık Riskini Azaltma',      en:'Injury Risk Reduction',    c:'#22c55e'},
   {id:'rehab',       tr:'Rehabilitasyon & Sahaya Dönüş', en:'Rehab & Return to Play',   c:'#ec4899'},
   {id:'recovery',    tr:'Toparlanma',                    en:'Recovery',                 c:'#06b6d4'},
-  {id:'other',       tr:'Diğer',                         en:'Other',                    c:'#8b93a1',old:true},
+  {id:'other',       tr:'Diğer',                         en:'Other',                    c:'#969696',old:true},
 ];
 const PG_TYPE_BY=Object.fromEntries(PG_TYPES.map(t=>[t.id,t]));
 const pgTypeLbl=id=>{const t=PG_TYPE_BY[id];return t?L(t.tr,t.en):L('Türsüz','Untyped');};
-const pgTypeCol=id=>(PG_TYPE_BY[id]||{c:'#8b93a1'}).c;
+const pgTypeCol=id=>(PG_TYPE_BY[id]||{c:'#969696'}).c;
 const pgIsTpl=p=>!p||p.kind!=='prog';
 const pgNow=()=>new Date().toISOString();
 const pgJson=o=>o==null?o:JSON.parse(JSON.stringify(o));
@@ -199,7 +199,7 @@ function PgTypePick({value,onChange}){
       setHi(h=>{const n=list.length;return((h<0?0:h)+(e.key==='ArrowDown'?1:-1)+n)%n;});return;}
     if((e.key==='Enter'||e.key===' ')&&open&&hi>=0){e.preventDefault();pick(list[hi].id);}
   };
-  return(<div className={'pg-tdd'+(open?' open':'')} ref={ref} style={{'--tc':cur?cur.c:'#8b93a1'}} onKeyDown={key}>
+  return(<div className={'pg-tdd'+(open?' open':'')} ref={ref} style={{'--tc':cur?cur.c:'#969696'}} onKeyDown={key}>
     <button type="button" className={'pg-tdd-b'+(cur?'':' empty')} aria-haspopup="listbox" aria-expanded={open}
       aria-label={L('Antrenman türü','Training type')}
       onClick={()=>{setOpen(o=>!o);setHi(list.findIndex(t=>t.id===value));}}>

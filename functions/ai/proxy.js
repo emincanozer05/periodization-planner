@@ -2,7 +2,7 @@
    GEMINI PROXY — uygulamanın geri kalan AI çağrıları için (Madde 17)
 
    Program yazıcı arka plan işi olarak job.js'ten geçiyor. Uygulamada modele soru
-   soran başka yerler de var (köşedeki asistan, ayarlardaki bağlantı testi, model
+   soran başka yerler de var (bağlantı testi, model
    listesi, program tasarım sekmesi). Anahtar tarayıcıdan tamamen çıktığı için
    onlar da buradan, oturum açmış kullanıcının kimliğiyle ve sunucudaki anahtarla
    geçiyor. Tek çağrı, yeniden deneme yok — davranış önceki doğrudan çağrının
@@ -16,7 +16,7 @@ const USER_MSG = {
   QUOTA_EXHAUSTED_DAILY: 'Bu modelin günlük kotası doldu. Ayarlardan başka bir model seç ya da yarın tekrar dene.',
   RATE_LIMITED_USER: 'Bu saat için AI kullanım sınırına ulaşıldı. Biraz sonra tekrar dene.',
   SUBSCRIPTION_REQUIRED: 'Yapay zekâ için aktif abonelik gerekiyor. Aboneliğini Ayarlar → Abonelik\'ten yenileyebilirsin.',
-  MODEL_UNAVAILABLE: 'Seçili model şu anda kullanılamıyor. Ayarlar → Yapay Zekâ Asistanı\'ndan başka bir model seç.',
+  MODEL_UNAVAILABLE: 'Seçili model şu anda kullanılamıyor. Biraz sonra yeniden dene.',
   AUTH_ERROR: 'Sunucudaki AI yapılandırması geçersiz. Yöneticiye bildir.',
   PERMISSION_DENIED: 'Sunucudaki AI anahtarının bu modele erişimi yok. Yöneticiye bildir.',
   SERVER_NOT_CONFIGURED: 'AI servisi sunucuda henüz yapılandırılmamış (GEMINI_API_KEY). Yöneticiye bildir.',
@@ -83,7 +83,6 @@ async function handle(data, auth, deps) {
   const tm = setTimeout(() => ctrl.abort('CALL_TIMEOUT'), C.PER_CALL_TIMEOUT_MS);
   try {
     const r = await gemini.generate({ apiKey, model, system, messages, signal: ctrl.signal, now, generation: {
-      quickChat: g.quickChat === true,
       maxOutputTokens: Math.min(Number(g.maxOutputTokens) || 6000, C.MAX_OUTPUT_TOKENS),
       temperature: g.temperature, json: !!g.json, thinkingBudget: g.thinkingBudget,
     } });

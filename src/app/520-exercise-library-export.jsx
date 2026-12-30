@@ -129,8 +129,8 @@ function exLibraryPDF(doc,lib,opts){
   const F=o.font||'helvetica';
   const UP=s=>String(s).toLocaleUpperCase(tr?'tr':'en');
   const PW=210,PH=297,M=14,CW=PW-2*M,BOTTOM=PH-16;
-  const ACC=o.ball?'#ea8c2a':'#1f7cc2';
-  const INK='#101010',MUTED='#64748b',SOFT='#334155',LINE='#e2e8f0',FRAME='#cbd5e1';
+  const ACC=o.ball?'#ea8c2a':thc('#8f6c2f');
+  const INK='#101010',MUTED='#787878',SOFT='#444444',LINE='#e9e9e9',FRAME='#d6d6d6';
   const IW=EXPDF_IMG.w,IH=EXPDF_IMG.h,PAD=4,GAP=6,CARD_GAP=4;
   const TX=M+PAD+IW+GAP,TW=PW-M-PAD-TX,COLS=3,COL_GAP=3.5,COL=(TW-COL_GAP*(COLS-1))/COLS;
   const lh=fs=>fs*0.3528*1.3;   // line height in mm for a size in pt
@@ -146,7 +146,7 @@ function exLibraryPDF(doc,lib,opts){
   doc.setFillColor(ACC);doc.rect(0,38,PW,1.2,'F');
   font('bold',7.5,ACC);text('ATLETRON',M,10,{charSpace:0.9});
   font('bold',22,'#ffffff');text(title,M,15);
-  font('normal',9.5,'#cbd5e1');text(`${shelf}   ·   ${lib.total} ${unit}`,M,27.5);
+  font('normal',9.5,'#d6d6d6');text(`${shelf}   ·   ${lib.total} ${unit}`,M,27.5);
   // The library is the app's, not the club's: the band carries the Atletron logo.
   if(o.logo){
     try{
@@ -164,7 +164,7 @@ function exLibraryPDF(doc,lib,opts){
   font('normal',7.5);
   const noteL=doc.splitTextToSize(note,CW-10);
   const noteH=lh(6.5)+1.2+noteL.length*lh(7.5)+6;
-  doc.setFillColor('#f8fafc');doc.setDrawColor(LINE);doc.setLineWidth(0.3);doc.roundedRect(M,y,CW,noteH,0,0,'FD');
+  doc.setFillColor('#fafafa');doc.setDrawColor(LINE);doc.setLineWidth(0.3);doc.roundedRect(M,y,CW,noteH,0,0,'FD');
   doc.setFillColor(ACC);doc.rect(M,y+2,0.9,noteH-4,'F');
   font('bold',6.5,MUTED);text(UP(T('Nasıl kullanılır','How to use')),M+5,y+3,{charSpace:0.5});
   font('normal',7.5,SOFT);text(noteL,M+5,y+3+lh(6.5)+1.2,{lineHeightFactor:1.3});
@@ -225,7 +225,7 @@ function exLibraryPDF(doc,lib,opts){
         doc.setDrawColor(LINE);doc.setLineWidth(0.3);doc.rect(fx,fy,IW,IH,'S');
       }else{
         // No picture: the same frame, empty, so this card lines up with the rest.
-        doc.setFillColor('#f8fafc');doc.rect(fx,fy,IW,IH,'F');
+        doc.setFillColor('#fafafa');doc.rect(fx,fy,IW,IH,'F');
         doc.setDrawColor(FRAME);doc.setLineWidth(0.3);doc.setLineDashPattern([1.2,1],0);
         doc.rect(fx,fy,IW,IH,'S');doc.setLineDashPattern([],0);
       }

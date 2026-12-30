@@ -9,7 +9,7 @@
    siyah; ikincil düğme ince çerçeveli koyu hap ("Filters"). Görünüm değiştiriciler haplı
    segment ("Margin | Food Cost"). Menüde seçili satır ince çerçeveli kabarık hap ("Reports"),
    sayaç beyaz daire. Tablolar başlık satırı silik zeminli, zebrasız, ince ayraçlı.
-   Vurgu renkleri: mavi #3b82f6 (grafik / seçim), menekşe #8b5cf6, turuncu #f97316,
+   Vurgu renkleri: mavi var(--accent) (grafik / seçim), menekşe #8b5cf6, turuncu #f97316,
    yeşil #22c55e (artış), kırmızı #ef4444.
 
    Yazı tipi: Geist (gövde) + Geist Mono (etiketler). İkisi de fonts/ altında, OFL.
@@ -39,10 +39,10 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
 
 /* ═════════════ ORTAK ═════════════ */
 :root{
-  --s-blue:#3b82f6;--s-blue-l:#60a5fa;--s-violet:#8b5cf6;--s-orange:#f97316;--s-peach:#fdba74;
+  --s-blue:var(--accent);--s-blue-l:var(--accent2);--s-violet:#8b5cf6;--s-orange:#f97316;--s-peach:#fdba74;
   --s-green:#22c55e;--s-red:#ef4444;--s-yellow:#eab308;
-  --k-blue:var(--accent);--k-blue-d:#2563eb;--k-red:var(--s-red);--k-green:var(--s-green);
-  --r-xs:4px;--r-sm:4px;--r-md:5px;--r-lg:5px;--r-xl:6px;--r-pill:5px;
+  --k-blue:var(--accent);--k-blue-d:var(--accent2);--k-red:var(--s-red);--k-green:var(--s-green);
+  --r-xs:3px;--r-sm:3px;--r-md:3px;--r-lg:3px;--r-xl:4px;--r-pill:3px;
   --ease-out:cubic-bezier(.22,1,.36,1);--ease-soft:cubic-bezier(.4,0,.2,1);
   --dur-1:120ms;--dur-2:200ms;--dur-3:300ms;--dur-4:460ms;
 }
@@ -53,11 +53,11 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
   --bg:#111111;--bg2:#0d0d0d;--panel:#161616;--elevated:#1c1c1c;--hover:#222222;
   --border:#232323;--border2:#2e2e2e;
   --text:#f2f2f2;--text2:#cfcfcf;--muted:#8f8f8f;--dim:#767676;
-  --accent:#3b82f6;--accent2:#60a5fa;--accent-bg:rgba(59,130,246,.14);--on-accent:#ffffff;
-  --grad:#3b82f6;--grad-soft:rgba(59,130,246,.14);
+  --accent:#d5af6f;--accent2:#e5cda6;--accent-bg:rgba(var(--ac),.14);--on-accent:#ffffff;
+  --grad:#d5af6f;--grad-soft:rgba(var(--ac),.14);
   --red:#f87171;--green:#4ade80;--orange:#fb923c;--yellow:#facc15;--purple:#a78bfa;
-  --shadow:none;--shadow-glow:0 0 0 1px rgba(96,165,250,.35);
-  --ring:#60a5fa;
+  --shadow:none;--shadow-glow:0 0 0 1px rgba(var(--ac),.35);
+  --ring:#d5af6f;
   /* Sonraki katmanların okuduğu adlar (19l–19p) */
   --k-chrome:var(--s-shell);--k-side:var(--s-shell);--k-line:#1c1c1c;
   --k-ctl:#141414;--k-ctl-line:#2a2a2a;
@@ -80,11 +80,11 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
   --bg:#f6f6f6;--bg2:#f1f1f1;--panel:#ffffff;--elevated:#f4f4f4;--hover:#ececec;
   --border:#e4e4e4;--border2:#d4d4d4;
   --text:#111111;--text2:#3f3f3f;--muted:#5f5f5f;--dim:#6b6b6b;
-  --accent:#2563eb;--accent2:#1d4ed8;--accent-bg:rgba(37,99,235,.10);--on-accent:#ffffff;
-  --grad:#2563eb;--grad-soft:rgba(37,99,235,.10);
-  --low:rgba(22,163,74,.13);--med:rgba(202,138,4,.15);--high:rgba(220,38,38,.12);--peak:rgba(37,99,235,.12);
-  --shadow:0 1px 2px rgba(17,17,17,.04);--shadow-glow:0 0 0 1px rgba(37,99,235,.3);
-  --ring:#2563eb;
+  --accent:#d5af6f;--accent2:#e5cda6;--accent-bg:rgba(var(--ac),.10);--on-accent:#ffffff;
+  --grad:#d5af6f;--grad-soft:rgba(var(--ac),.10);
+  --low:rgba(22,163,74,.13);--med:rgba(202,138,4,.15);--high:rgba(220,38,38,.12);--peak:rgba(var(--ac),.12);
+  --shadow:0 1px 2px rgba(17,17,17,.04);--shadow-glow:0 0 0 1px rgba(var(--ac),.3);
+  --ring:#d5af6f;
   --k-chrome:var(--s-shell);--k-side:var(--s-shell);--k-line:#dedede;
   --k-ctl:#ffffff;--k-ctl-line:#dcdcdc;
   --k-panel-line:#e4e4e4;--k-title:var(--muted);--k-tab-on:var(--text);
@@ -109,7 +109,7 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
 :is(:root,:root[data-theme]) :is(.calm-cell.today .ch .d,.sbar .sn,.rost-view button.on,.rc:hover .rc-go,.atc-tg-dh.today .atc-tg-dd,
   .tcard-summary .tcard-badge,.ln-lang button.on,.ap-paste,.wv-cal-d.today .wv-cal-n,.td-heat thead th.sel button,.rp-day.today .rp-num,
   .srpe-bar button.on,.iv-slotacts button.pst.on:hover,.ep2-chip.num,.sp-now,.rp-add:hover,.rp-day.open .rp-add,.pg-day.on,.pg-chip,.pg-ath.on .pg-ath-ck,
-  .blk-sn,.as-ai-mark,.as-go.done .as-go-i,.as-av,.as-mark,.as-fab-i,.rlang-seg button.on,.aic-msg.user,.aic-send,.dw-ex .ss,.dw-rpe-seg button.on,
+  .blk-sn,.rlang-seg button.on,.aic-msg.user,.aic-send,.dw-ex .ss,.dw-rpe-seg button.on,
   .sk-seg button.on,.seg.gp,.en-badge,.subnav button.active,.ex-vbadge,.ev2-vt button.on,.ev2-step-n,.aicb-in button,.lp-btn.accent){color:var(--on-accent)}
 
 /* Mono etiketler: küçük, büyük harfli, aralıklı (örnekteki "TOTAL REVENUE"). */
@@ -165,14 +165,14 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
   :is(:root,:root[data-theme]) .sidebar .nav-item.active::after{display:none}
   /* Sayaç: beyaz daire, siyah rakam (örnekteki "Alerts 4"). */
   :is(:root,:root[data-theme]) .sidebar .nav-item .ni-count{color:var(--s-badge-t);background:var(--s-badge);
-    border-radius:5px;min-width:19px;height:19px;padding:0 5px;display:inline-grid;place-items:center;font-size:10.5px;font-weight:600;
+    border-radius:3px;min-width:19px;height:19px;padding:0 5px;display:inline-grid;place-items:center;font-size:10.5px;font-weight:600;
     font-family:var(--f-mono)!important}
   /* Hesap kartı: örnekteki "Weekly report" kutusu gibi. */
   :is(:root,:root[data-theme]) .sidebar .sb-account{border:1px solid var(--k-panel-line);border-radius:var(--r-lg);background:var(--panel);
     padding:10px 10px 10px 12px;margin-top:auto}
   .sidebar .sb-account .sba-n{color:var(--text)}
   .sidebar .sb-account .sba-e{color:var(--muted)}
-  .sidebar .sb-account .sba-av{background:var(--elevated);border-color:var(--border2);color:var(--text);border-radius:5px}
+  .sidebar .sb-account .sba-av{background:var(--elevated);border-color:var(--border2);color:var(--text);border-radius:3px}
   .sidebar .sb-account .sba-out{border-color:var(--border2);background:var(--elevated);color:var(--text2);border-radius:var(--r-pill);
     transition:color var(--dur-2),border-color var(--dur-2),background var(--dur-2)}
   .sidebar .sb-account .sba-out:hover{color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.1)}
@@ -250,8 +250,8 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
 :is(:root,:root[data-theme]) main table thead th,
 :is(:root,:root[data-theme]) .modal table thead th{background:var(--k-th-bg);color:var(--k-th-t);font-size:11.5px;font-weight:500;
   text-transform:none;letter-spacing:0;border-color:var(--k-td-line);border-bottom:1px solid var(--border);box-shadow:none}
-:is(:root,:root[data-theme]) main table thead tr:first-child th:first-child{border-top-left-radius:5px}
-:is(:root,:root[data-theme]) main table thead tr:first-child th:last-child{border-top-right-radius:5px}
+:is(:root,:root[data-theme]) main table thead tr:first-child th:first-child{border-top-left-radius:3px}
+:is(:root,:root[data-theme]) main table thead tr:first-child th:last-child{border-top-right-radius:3px}
 :is(:root,:root[data-theme]) main table tbody tr>td,
 :is(:root,:root[data-theme]) .modal table tbody tr>td{background-color:transparent;transition:background-color var(--dur-2) var(--ease-out)}
 :is(:root,:root[data-theme]) main table tbody tr:hover>td{background-color:color-mix(in srgb,var(--text) 2.5%,transparent)}
@@ -335,7 +335,7 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
 /* Açık temada bantlar koyu kalır: içlerindeki yazı, halka ve kutular koyu zemine göre çizilmiş. */
 :root[data-theme="light"] :is(.wv-hero,.td-hero,.dr-hero){
   --panel:#161616;--elevated:#1c1c1c;--hover:#222222;--border:#2a2a2a;--border2:#343434;
-  --text:#f2f2f2;--text2:#cfcfcf;--muted:#a1a1a1;--dim:#8f8f8f;--accent:#60a5fa;--on-accent:#0a0a0a;
+  --text:#f2f2f2;--text2:#cfcfcf;--muted:#a1a1a1;--dim:#8f8f8f;--accent:#d5af6f;--on-accent:#0a0a0a;
   --k-panel-line:#161616;--k-btn:#f2f2f2;--k-btn-h:#fff;--k-btn-t:#0a0a0a;
   --k-btn2:#1f1f1f;--k-btn2-line:#343434;--k-btn2-t:#f2f2f2;--k-btn2-h:#262626;--k-btn2-hl:#3f3f3f;
   --k-inp:#121212;--k-inp-line:#2a2a2a;--k-card:#1b1b1b;--k-card-line:#272727;--k-chip:#1e1e1e;

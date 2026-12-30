@@ -91,7 +91,7 @@ async function buildWeekImageBlob(title,weekStart,days,athletes,scale=2,opts){
   document.body.appendChild(iframe);
   try{
     const idoc=iframe.contentDocument||iframe.contentWindow.document;
-    idoc.open();idoc.write(html);idoc.close();
+    idoc.open();idoc.write(thDoc(html));idoc.close();
     await new Promise(r=>setTimeout(r,50));
     try{if(idoc.fonts&&idoc.fonts.ready)await idoc.fonts.ready;}catch(e){}
     const imgs=Array.from(idoc.images||[]);

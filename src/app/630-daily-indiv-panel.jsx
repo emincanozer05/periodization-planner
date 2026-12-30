@@ -142,6 +142,9 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,srcName,date,exerci
     diFileToLibrary(instr);
     setErr('');
     if(writeOne)writeOne(plan.ath.id,prog);
+    /* Onaylanan antrenman sporcunun kayıtlı programlarında da durur (aynı seans → aynı kayıt). */
+    const nm=(L0.plan.meta&&L0.plan.meta.name)||'';
+    pbSave(plan.ath.id,nm,pbTableBlocks(instr),{date,session:nm,sessionId:`di:${srcKey}`});
   };
   const undo=()=>diWriteReview(team,updateTeam,srcKey,plan.ath.id,date,{decision:null,decided_at:null});
 
@@ -156,7 +159,6 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,srcName,date,exerci
   const acwr=bundle.load.acwr;
   const zone=acwr?acwrZoneOf(acwr):null;
   const acwrTone=acwr==null?null:(acwr>1.5?'bad':(acwr>=0.8&&acwr<=1.3)?'good':'warn');
-  const adjTone=adj.pct<=-25?'bad':adj.pct<0?'warn':'good';
 
   const progTitle=(calEdited&&String(calSes.name||'').trim())||(program&&program.session_name)||L('Önerilen program','Proposed session');
   const progRows=calRows||rows;
@@ -215,8 +217,7 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,srcName,date,exerci
     {side==='brief'&&<>
 
     <DiSection title={date===fmt(today)?L('Bugünün tablosu','Today at a glance')
-        :L(`${fd(date)} tablosu`,`${fd(date)} at a glance`)}
-      meta={L('hesaplanan değerler — model bunları üretmez','computed — the model does not produce these')}>
+        :L(`${fd(date)} tablosu`,`${fd(date)} at a glance`)}>
       <div className="di-grid">
         <DiTile label={L('Hazır oluş','Readiness')}
           value={rd.score!=null?rd.score:'—'} unit="/5"
@@ -240,24 +241,12 @@ function DailyIndivPanel({plan,bundle,team,updateTeam,srcKey,srcName,date,exerci
           <DiTile label={L('Son maç süresi','Last game minutes')} value={bundle.playing_time.last.minutes}
             unit={L(' dk',' min')}
             sub={`${fd(bundle.playing_time.last.date)}${bundle.competition.back_to_back?L(' · arka arkaya',' · back-to-back'):''}`}/>}
-        {/* The one number the model is not allowed to move, on the same row as the rest:
-            whatever the session comes back as, this percentage comes off it. */}
-        <DiTile label={L('Hacim ayarı','Volume adjustment')} text={!adj.pct}
-          value={adj.pct?`${adj.pct>0?'+':''}${adj.pct}%`:L('yok','none')}
-          fill={adj.pct?Math.min(100,Math.abs(adj.pct)/Math.abs(adj.floor)*100):0} tone={adjTone}
-          title={adj.reasons.map(r=>`${r.label} → ${r.pct}%`).join('\n')}
-          sub={adj.coach
-            ?L(`antrenör ayarı · sistem önerisi ${adj.auto?`${adj.auto}%`:'yok'}`,`set by the coach · system ${adj.auto?`${adj.auto}%`:'none'}`)
-            :adj.reasons.length
-            ?adj.reasons.map(r=>r.label).join(' · ')
-            :L('hazır oluş normal','readiness normal')}/>
       </div>
       </DiSection>
 
-    <DiSection title={L('Antrenör talimatı','Coach brief')}
-      meta={diInstrFilled(instr)?L('bu güne ve bu sporcuya ait','for this athlete, this day'):L('tamamı isteğe bağlı','every field optional')}>
+    <DiSection title={L('Antrenör talimatı','Coach brief')}>
       <PlanLoadCtx.Provider value={loadCtx}>
-        <DiInstructionForm instr={instr} save={saveInstr} athId={plan.ath.id} date={date} srcKey={srcKey} bank={plan.ath.phaseBank}/>
+        <DiInstructionForm instr={instr} save={saveInstr} athId={plan.ath.id} date={date} srcKey={srcKey} bank={plan.ath.phaseBank} name={(plan.meta&&plan.meta.name)||''}/>
       </PlanLoadCtx.Provider>
       {/* The table reaches the athlete's calendar only through this press: until then the
           calendar is HELD — neither this session nor the plain copy of the team session is

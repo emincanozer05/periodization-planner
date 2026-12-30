@@ -2,33 +2,14 @@
    CONSTANTS
    ========================================================= */
 const SPORTS=['Basketball','Football (Soccer)','Volleyball','Handball','Tennis','Track & Field','Swimming','Rugby','Other'];
-/* Periodization models. Each carries its explanation in both languages — shown in a
-   small box when the pointer rests on the model in the Periodization Model panel. The
-   names follow the app's language (tr / name).
-   The list was eleven models and is five. A season saved with one of the six retired
-   models is read as the nearest one kept (MODEL_LEGACY) rather than dropped to Linear. */
-const MODELS=[
-  {id:'linear',name:'Traditional / Linear Periodization',tr:'Geleneksel / Doğrusal Periodizasyon',d:[
-    'Antrenman yükünün uzun dönem içerisinde sistematik ve genellikle kademeli şekilde değiştirildiği modeldir. Çoğunlukla başlangıçta daha yüksek hacim ve daha düşük yoğunluk kullanılır; zaman ilerledikçe hacim azaltılır ve yoğunluk artırılır. Genel fiziksel hazırlıktan kuvvet, power ve performansa doğru ilerleyen klasik bir yapı oluşturur.',
-    'The model in which training load is changed systematically, and usually gradually, over a long period. It mostly starts with higher volume and lower intensity; as time goes on, volume is reduced and intensity raised. It forms the classic progression from general physical preparation towards strength, power and performance.']},
-  {id:'block',name:'Block Periodization',tr:'Blok Periodizasyon',d:[
-    'Belirli adaptasyonların sınırlı bir zaman diliminde yüksek öncelikle geliştirildiği ardışık bloklardan oluşur. Klasik yapıda Accumulation → Transmutation → Realization şeklinde ilerler. Bir blokta geliştirilen kapasite sonraki blokta daha spesifik bir performans özelliğine dönüştürülür. Özellikle belirli bir performans hedefinin önceliklendirildiği dönemlerde kullanılabilir.',
-    'Made of consecutive blocks in which specific adaptations are developed with high priority over a limited time. The classic structure runs Accumulation → Transmutation → Realization. The capacity built in one block is turned into a more specific performance quality in the next. It can be used especially in periods where a particular performance goal is prioritised.']},
-  {id:'undulating',name:'Undulating Periodization',tr:'Dalgalı Periodizasyon',d:[
-    'Antrenman hacmi, yoğunluğu veya egzersiz odağının daha kısa zaman aralıklarında değiştirildiği periodizasyon modelidir. Uzun süre tek bir fiziksel özelliğe odaklanmak yerine farklı özellikler günler veya haftalar içerisinde dönüşümlü olarak çalıştırılabilir. Takım sporlarında sezon boyunca değişen ihtiyaçlara uyum sağlamak için kullanılabilir.',
-    'The periodization model in which training volume, intensity or exercise focus changes over shorter time spans. Instead of focusing on one physical quality for a long time, different qualities can be trained in rotation across days or weeks. In team sports it can be used to adapt to needs that change through the season.']},
-  {id:'hybrid',name:'Hybrid Periodization',tr:'Hibrit Periodizasyon',d:[
-    'Tek bir periodizasyon modeline bağlı kalmak yerine birden fazla modelin programın farklı dönemlerinde veya aynı program içerisinde birleştirilmesidir. Örneğin preseason\'da Block Periodization, in-season\'da Undulating Periodization kullanılabilir. Uzun ve karmaşık takım sporları sezonlarında oldukça esnek bir yapı sağlar.',
-    'Instead of sticking to a single periodization model, several models are combined in different periods of the program or within the same program. For example Block Periodization can be used in the preseason and Undulating Periodization in-season. It gives long, complex team-sport seasons a very flexible structure.']},
-  {id:'auto',name:'Autoregulated / Flexible Periodization',tr:'Otoregülasyonlu / Esnek Periodizasyon',d:[
-    'Önceden belirlenen antrenman planının sporcunun gerçek zamanlı veya günlük durumuna göre değiştirilmesine dayanır. Readiness, RPE, wellness, HRV, performans testleri veya önceki antrenman yükleri gibi bilgiler kullanılarak hacim, yoğunluk veya egzersiz seçimi düzenlenebilir. Aslında diğer periodizasyon modellerinin yerine geçmek zorunda değildir; Linear, Block, Undulating veya Vertical Integration gibi modellerin üzerine uygulanabilen bir yük yönetimi yaklaşımıdır.',
-    'Based on adjusting the pre-set training plan to the athlete\'s real-time or daily state. Volume, intensity or exercise selection can be adjusted using information such as readiness, RPE, wellness, HRV, performance tests or previous training loads. It does not have to replace the other periodization models; it is a load-management approach that can be laid over models such as Linear, Block, Undulating or Vertical Integration.']}
-];
+/* Periyotlama modeli artık ekranda seçilmiyor; haftaların varsayılan odağı (defWeek, 080) hâlâ
+   buradan okunur, böylece eskiden model seçilmiş sezonların haftaları değişmez. Emekli edilmiş
+   modeller en yakın olana okunur (MODEL_LEGACY). */
+const MODELS=['linear','block','undulating','hybrid','auto'].map(id=>({id}));
 /* Season phases. Each reads its dates off the macrocycle: the off-season is General
    Preparation, the preseason Specific Preparation, the postseason Transition. Competition
    splits in two — the playoffs are its closing stretch (the last 15%, or from three weeks
-   before a fixture named like a playoff game), the rest is in-season. A phase can run its
-   own periodization model; one left unset follows the season's model. */
+   before a fixture named like a playoff game), the rest is in-season. */
 const SEASON_PHASES=[
   {id:'off',    period:'gp',   c:'#3b6ef5',name:'Transition / Off-Season',tr:'Geçiş / Sezon Dışı'},
   {id:'pre',    period:'sp',   c:'#facc15',name:'Preseason',tr:'Sezon Öncesi'},
@@ -66,9 +47,6 @@ function seasonPhaseAt(ranges,ds,periodId){
    develops qualities one after another, block by block. */
 const MODEL_LEGACY={reverse:'linear',dup:'undulating',wup:'undulating',conjugate:'undulating',vertical:'undulating',horizontal:'block'};
 const modelId=id=>MODELS.some(m=>m.id===id)?id:(MODEL_LEGACY[id]||null);
-const modelOf=id=>MODELS.find(m=>m.id===modelId(id))||null;
-const modelLabel=m=>m?L(m.tr||m.name,m.name):'';
-const phaseLabel=ph=>ph?L(ph.tr||ph.name,ph.name):'';
 function phaseModel(setup,ph){
   const pm=(setup&&setup.phaseModels)||{};
   return modelId(pm[ph])||modelId(setup&&setup.model)||'linear';
@@ -109,7 +87,7 @@ const FOCUS_TREE=[
    sub:['Active Recovery','Regeneration','Soft Tissue','Breathing / Parasympathetic','Mobility Flow']},
   {id:'Return to Play', tr:'Sahaya Dönüş', c:'#2dd4a7',
    sub:['Reconditioning','Load Reintroduction','Return to Run','Return to Train','Return to Perform','Criteria-Based Progression']},
-  {id:'Testing', tr:'Test', c:'#94a3b8',
+  {id:'Testing', tr:'Test', c:'#a6a6a6',
    sub:['Anthropometry','Strength Testing','Power / Jump Testing','Speed Testing','Aerobic Testing','Movement Screen','Asymmetry Profiling']},
   /* A match is not a capacity trained inside a practice — it is what the practices are
      for, it is the day the season is cut around, and it is the one session type the
@@ -452,7 +430,7 @@ const STAFF_ROLES=[
   {id:'head',       tr:'Baş Antrenör',            en:'Head Coach',
    str:'baş antrenör',      sen:'head coach',        c:'#f59e0b', bg:'rgba(245,158,11,.12)'},
   {id:'assistant',  tr:'Yardımcı Antrenörler',    en:'Assistant Coaches',
-   str:'yardımcı antrenör', sen:'assistant coach',   c:'#0094ff', bg:'rgba(0,148,255,.12)'},
+   str:'yardımcı antrenör', sen:'assistant coach',   c:'#d5af6f', bg:'rgba(213,175,111,.12)'},
   {id:'performance',tr:'Performans Antrenörleri', en:'Performance Coaches',
    str:'performans antrenörü',sen:'performance coach',c:'#10b981', bg:'rgba(16,185,129,.12)'},
   {id:'physio',     tr:'Fizyoterapistler',        en:'Physiotherapists',
@@ -595,7 +573,7 @@ const CHART_DARK={
   animation:{duration:950,easing:'easeOutQuart',
     delay:ctx=>(ctx.type==='data'&&ctx.mode==='default')?Math.min((ctx.dataIndex||0)*28,640):0},
   animations:{y:{from:ctx=>{const s=ctx.chart&&ctx.chart.scales&&ctx.chart.scales.y;return s?s.getPixelForValue(0):undefined;}}},
-  scales:{x:{ticks:{color:'#475569'},grid:{color:'rgba(15,23,42,.08)'}},y:{ticks:{color:'#475569'},grid:{color:'rgba(15,23,42,.07)'},beginAtZero:true}},
-  plugins:{legend:{labels:{color:'#334155',font:{family:"'Archivo','Space Grotesk',sans-serif"}}}}
+  scales:{x:{ticks:{color:'#585858'},grid:{color:'rgba(28,28,28,.08)'}},y:{ticks:{color:'#585858'},grid:{color:'rgba(28,28,28,.07)'},beginAtZero:true}},
+  plugins:{legend:{labels:{color:'#444444',font:{family:"'Archivo','Space Grotesk',sans-serif"}}}}
 };
 

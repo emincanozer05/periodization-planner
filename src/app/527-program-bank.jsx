@@ -11,9 +11,9 @@
    takvim çekmecesi ve Hafta/Gün planlayıcısı (yeni seans ya da mevcut seansa blok), ve
    Bireyselleştirme'nin Antrenman tablosu (bloktan tablo satırlarına çevrilir).
 
-   Seçici (`ProgramPicker`) yapıştırılan yerin sporcusu belliyse YALNIZCA o sporcunun programlarını
-   gösterir (seans onun takviminde ya da Bireyselleştirme'de onun kartında yazılıyorsa). Sporcu belli
-   değilse (takım takvimi, Hafta/Gün planı) hangi sporcunun programı olduğunu seçtirir. Okunan liste
+   Seçici (`ProgramPicker`) yapıştırılan yerin sporcusu belliyse YALNIZCA o sporcu için KAYDEDİLMİŞ
+   programları, kaydedildikleri tarihle gösterir (`pbSavedRows`: `ath.programs` + faz bankası; takvim
+   geçmişi ve Programlar sekmesi bu listeye girmez). Sporcu belli değilse (takım takvimi, Hafta/Gün planı) hangi sporcunun programı olduğunu seçtirir. Okunan liste
    `registerProgramBank` ile uygulamanın tepesinden verilir (kütüphane listesiyle aynı yol:
    setLibItems); yazma da aynı yoldan, `_pbWrite` ile, sporcunun güncel hâline uygulanır.
    Sporcunun Takvim sekmesindeki eski panel (Antrenman Programları) kaldırıldı; kayıtlar seçiciden okunur.
@@ -122,6 +122,51 @@ function pbRowsOf(ath,teamName){
     });
   });
   return out.sort((a,b)=>(a.kind===b.kind?0:a.kind==='saved'?-1:1)||String(b.at).localeCompare(String(a.at)));
+}
+/* Bir sporcu için kaydedilmiş antrenmanlar, en son kaydedilen başta: adıyla ya da takvimden kaydedilen
+   programlar ve Bireyselleştirme tablosunda faz faz "Kaydet" denenler. Aynı günün aynı seansında
+   kaydedilen fazlar (Hazırlık + Ana + Soğuma) tek satırda, tek antrenman olarak durur. */
+function pbSavedRows(ath){
+  if(!ath)return[];
+  const out=pbRowsOf(ath,'').filter(r=>r.kind==='saved');
+  const groups=new Map();
+  PHB_KINDS.forEach(kind=>phbList(ath.phaseBank,kind).forEach(e=>{
+    const k=e.date?`${e.date}|${e.src||''}`:`${kind}|${e.id}`;
+    if(!groups.has(k))groups.set(k,{});
+    const g=groups.get(k);
+    if(!g[kind])g[kind]=e;else groups.set(k+'|'+e.id,{[kind]:e});   // aynı yuvada iki kayıt olmaz; eski veride varsa ayrı satır
+  }));
+  groups.forEach((g,k)=>{
+    const kinds=PHB_KINDS.filter(x=>g[x]);
+    const exercises=kinds.flatMap(x=>g[x].rows.filter(phbNamed).map(p=>phbRowToEx(p,PHB_BLK[x])));
+    const lbl=x=>{const pr=DI_PHASE_PRESETS.find(q=>q.id===x);return pr?L(pr.label[0],pr.label[1]):'';};
+    const names=exercises.map(e=>e.name).filter(Boolean);
+    const e0=g[kinds[0]];
+    out.push({key:`phase:${ath.id}:${k}`,kind:'phase',ids:kinds.map(x=>[x,g[x].id]),athId:ath.id,athName:ath.name||'',teamName:'',
+      name:kinds.map(lbl).join(' + '),date:e0.date||'',at:kinds.map(x=>String(g[x].at||'')).sort().pop()||e0.date||'',note:'',
+      blocks:[{...BLK('','sc'),phases:kinds.map(x=>PHB_BLK[x]),exercises}],exNames:names,exCount:names.length,
+      text:phNorm([kinds.map(lbl).join(' '),e0.date||'',...names].join(' '))});
+  });
+  return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+}
+function pbForget(row){
+  if(!_pbWrite||!row||!row.athId)return;
+  _pbWrite(row.athId,a=>{
+    if(row.kind==='saved')return{programs:(a.programs||[]).filter(p=>!p||p.id!==row.id)};
+    if(row.kind!=='phase')return{};
+    const bank={...(a.phaseBank||{})};
+    row.ids.forEach(([k,id])=>{bank[k]=(Array.isArray(bank[k])?bank[k]:[]).filter(e=>!e||e.id!==id);});
+    return{phaseBank:bank};
+  });
+}
+/* Bireyselleştirme tablosunun tamamı, saklanabilir tek bir blok olarak (`pbToPatterns`'ın tersi):
+   hazır fazlar takvimin fazlarına, koçun adlandırdıkları kendi adlarıyla çevrilir. */
+function pbTableBlocks(instr){
+  const phases=diMovePhases(instr&&instr.phases),ids={},names={};
+  phases.forEach(p=>{const id=PHB_BLK[p.preset]||newPhaseId();ids[p.id]=id;if(p.name)names[id]=p.name;});
+  const exercises=diMovePatterns(instr&&instr.patterns).filter(p=>String(p.exercise||'').trim())
+    .map(p=>phbRowToEx({...p,image:/^data:/.test(p.image||'')?'':p.image},ids[p.phase]||''));
+  return exercises.length?[{...BLK('','sc'),phases:phases.map(p=>ids[p.id]),...(Object.keys(names).length?{phaseNames:names}:{}),exercises}]:[];
 }
 /* Programlar sekmesinin satırları: sporcusuz, türüyle (`athName` yerine türün adı yazılır). */
 function pbLibRows(){
@@ -242,11 +287,11 @@ function PbRow({r,open,onToggle,showAth,children}){
   </div>);
 }
 
-/* Yapıştırılacak programı seçtiren pencere. `onPick(row)` çağrılır, pencere kapanır. */
-function ProgramPicker({onClose,onPick,athId,title}){
-  /* Yazılan yerin sporcusu belliyse yalnızca onun programları; başkasının programı hiç gelmez. */
-  const rows=useMemo(()=>pbAllRows().filter(r=>!athId||r.kind==='lib'||r.athId===athId),[]);
-  const[f,setF]=useState(()=>({q:'',ath:athId||'',
+/* Sporcusu belli olmayan yerlerde (takım seansı) yapıştırılacak programı seçtiren pencere. `onPick(row)` çağrılır, pencere kapanır. */
+function ProgramPicker(p){return p.athId?<AthProgramPicker {...p}/>:<AnyProgramPicker {...p}/>;}
+function AnyProgramPicker({onClose,onPick,title}){
+  const rows=useMemo(()=>pbAllRows(),[]);
+  const[f,setF]=useState(()=>({q:'',ath:'',
     /* Kayıtlı programlar önde: takvim geçmişi kalabalık olur. Hiç kayıtlı yoksa boş liste açılmasın. */
     src:rows.some(r=>r.kind==='saved')?'saved':rows.some(r=>r.kind==='lib')?'lib':''}));
   const[open,setOpen]=useState(null);
@@ -261,19 +306,18 @@ function ProgramPicker({onClose,onPick,athId,title}){
   const shown=useMemo(()=>pbFilter(rows,f),[rows,f]);
   const nSaved=rows.filter(r=>r.kind==='saved').length;
   const nLib=rows.filter(r=>r.kind==='lib').length;
-  const athName=useMemo(()=>{let n='';_pbTeams.forEach(t=>(t.athletes||[]).forEach(a=>{if(a.id===athId)n=a.name||'';}));return n;},[]);
   return ReactDOM.createPortal(
     <div className="modal-bg" onClick={onClose}>
       <div className="modal pbk-modal" role="dialog" aria-modal="true" aria-label={title||L('Kayıtlı program','Saved programme')} onClick={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2 style={{margin:0,fontSize:17,flex:1}}>{title||L('Kayıtlı programdan yapıştır','Paste a saved programme')}{athName&&<small className="pbk-for"> · {athName}</small>}</h2>
+        <div className="modal-head"><h2 style={{margin:0,fontSize:17,flex:1}}>{title||L('Kayıtlı programdan yapıştır','Paste a saved programme')}</h2>
           <button className="x-btn" onClick={onClose} aria-label={L('Kapat','Close')}>✕</button></div>
-        <div className={'pbk-filters'+(athId?' one':'')}>
+        <div className="pbk-filters">
           <input type="search" autoFocus placeholder={L('Ara: egzersiz, program adı, sporcu, tarih…','Search: exercise, programme, athlete, date…')}
             value={f.q} onChange={e=>set('q',e.target.value)} aria-label={L('Ara','Search')}/>
-          {!athId&&<select value={f.ath} onChange={e=>set('ath',e.target.value)} aria-label={L('Sporcu','Athlete')}>
+          <select value={f.ath} onChange={e=>set('ath',e.target.value)} aria-label={L('Sporcu','Athlete')}>
             <option value="">{L('Tüm sporcular','All athletes')}</option>
             {aths.map(([id,nm])=><option key={id} value={id}>{nm}</option>)}
-          </select>}
+          </select>
           <select value={f.src} onChange={e=>set('src',e.target.value)} aria-label={L('Kaynak','Source')}>
             <option value="saved">{L(`Kayıtlı programlar (${nSaved})`,`Saved programmes (${nSaved})`)}</option>
             {nLib>0&&<option value="lib">{L(`Programlar sekmesi (${nLib})`,`Programs tab (${nLib})`)}</option>}
@@ -283,14 +327,63 @@ function ProgramPicker({onClose,onPick,athId,title}){
         </div>
         <div className="pbk-list">
           {shown.length===0&&<div className="ex-empty">{rows.length===0
-            ?(athId?L('Bu sporcu için henüz program yazılmamış. Takvimine bir antrenman yazdıkça burada görünür.','Nothing has been written for this athlete yet. Sessions you write on their calendar show up here.')
-              :L('Henüz program yok. Bir sporcunun takvimine program yaz.','No programmes yet. Write one on an athlete\'s calendar.'))
+            ?L('Henüz program yok. Bir sporcunun takvimine program yaz.','No programmes yet. Write one on an athlete\'s calendar.')
             :L('Bu aramaya uyan program yok.','No programme matches this search.')}</div>}
-          {shown.slice(0,limit).map(r=><PbRow key={r.key} r={r} showAth={!athId} open={open===r.key} onToggle={()=>setOpen(open===r.key?null:r.key)}>
+          {shown.slice(0,limit).map(r=><PbRow key={r.key} r={r} showAth open={open===r.key} onToggle={()=>setOpen(open===r.key?null:r.key)}>
             <button type="button" className="btn sm" onClick={()=>{onPick(r);onClose();}}>{L('Yapıştır','Paste')}</button>
           </PbRow>)}
           {shown.length===0&&f.src==='saved'&&pbFilter(rows,{...f,src:''}).length>0&&<button type="button" className="btn sm sec"
             onClick={()=>set('src','')}>{L(`Takvim geçmişinde ${pbFilter(rows,{...f,src:''}).length} eşleşme var — göster`,`${pbFilter(rows,{...f,src:''}).length} match(es) in the calendar history — show`)}</button>}
+          {shown.length>limit&&<button type="button" className="btn sm sec" onClick={()=>setLimit(n=>n+30)}>{L(`Daha göster (${shown.length-limit})`,`Show more (${shown.length-limit})`)}</button>}
+        </div>
+      </div>
+    </div>,document.body);
+}
+/* Bir sporcunun kaydedilmiş antrenmanları: yalnızca onunkiler, her satırda kaydedildiği tarih. */
+const pbSavedAt=at=>{const d=new Date(at||'');if(isNaN(d))return'';
+  const day=d.toLocaleDateString(L('tr-TR','en-GB'),{day:'numeric',month:'long',year:'numeric'});
+  return /T/.test(String(at))?`${day}, ${d.toLocaleTimeString(L('tr-TR','en-GB'),{hour:'2-digit',minute:'2-digit'})}`:day;};
+function AthProgramPicker({onClose,onPick,athId,title}){
+  const[gone,setGone]=useState([]);
+  const[q,setQ]=useState('');
+  const[open,setOpen]=useState(null);
+  const[limit,setLimit]=useState(30);
+  const ath=useMemo(()=>{for(const t of _pbTeams)for(const a of(t.athletes||[]))if(a.id===athId)return a;return null;},[]);
+  const all=useMemo(()=>pbSavedRows(ath),[ath]);
+  const rows=all.filter(r=>!gone.includes(r.key));
+  const shown=pbFilter(rows,{q});
+  useEffect(()=>{
+    const onKey=e=>{if(e.key==='Escape')onClose();};
+    document.addEventListener('keydown',onKey);
+    return()=>document.removeEventListener('keydown',onKey);
+  },[]);
+  const del=r=>{if(!confirm(L('Bu kayıt silinsin mi? Takvimdeki seanslar etkilenmez.','Delete this saved training? Sessions on the calendar are not affected.')))return;
+    pbForget(r);setGone(g=>[...g,r.key]);};
+  return ReactDOM.createPortal(
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal pbk-modal" role="dialog" aria-modal="true" aria-label={title||L('Kayıtlı programlar','Saved programmes')} onClick={e=>e.stopPropagation()}>
+        <div className="modal-head"><h2 className="pbk-h">{title||L('Kayıtlı programlar','Saved programmes')}{ath&&ath.name&&<small className="pbk-for">{ath.name}</small>}</h2>
+          <button className="x-btn" onClick={onClose} aria-label={L('Kapat','Close')}>✕</button></div>
+        {rows.length>5&&<div className="pbk-filters solo">
+          <input type="search" placeholder={L('Ara: egzersiz, program adı, tarih…','Search: exercise, programme, date…')}
+            value={q} onChange={e=>{setQ(e.target.value);setLimit(30);}} aria-label={L('Ara','Search')}/></div>}
+        <div className="pbk-list">
+          {shown.length===0&&<div className="ex-empty">{rows.length===0
+            ?L('Bu sporcu için kaydedilmiş program yok. Tablodaki "Kaydet" düğmesine bastığın antrenmanlar burada, kaydedildiği tarihle görünür.','No saved programme for this athlete yet. Trainings you save with the "Save" button appear here with the date they were saved.')
+            :L('Bu aramaya uyan kayıt yok.','No saved programme matches this search.')}</div>}
+          {shown.slice(0,limit).map(r=>{const on=open===r.key,first=r.exNames.slice(0,4).join(', ')+(r.exNames.length>4?` +${r.exNames.length-4}`:'');
+            return(<div key={r.key} className={'pbs'+(on?' open':'')}>
+              <button type="button" className="pbs-sum" aria-expanded={on} onClick={()=>setOpen(on?null:r.key)}>
+                <span className="pbs-d">{pbSavedAt(r.at)||'—'}</span>
+                <b>{r.name||first||'—'}</b>
+                <span className="pbs-x">{L(`${r.exCount} egzersiz`,`${r.exCount} exercise${r.exCount!==1?'s':''}`)} · {first}</span>
+              </button>
+              <div className="pbs-a">
+                <button type="button" className="btn sm" onClick={()=>{onPick(r);onClose();}}>{L('Ekle','Add')}</button>
+                <button type="button" className="btn sm sec" onClick={()=>del(r)}>{L('Sil','Delete')}</button>
+              </div>
+              {on&&<div className="pbk-body"><PbBlocks blocks={r.blocks}/>{r.note&&<div className="help" style={{marginTop:8}}>{r.note}</div>}</div>}
+            </div>);})}
           {shown.length>limit&&<button type="button" className="btn sm sec" onClick={()=>setLimit(n=>n+30)}>{L(`Daha göster (${shown.length-limit})`,`Show more (${shown.length-limit})`)}</button>}
         </div>
       </div>
@@ -301,7 +394,7 @@ function ProgramPickBtn({onPick,athId,label,title,cls}){
   const[open,setOpen]=useState(false);
   return(<>
     <button type="button" className={cls||'btn xs sec'} onClick={()=>setOpen(true)}
-      title={title||L('Önceden yazılmış bir programı bul ve yapıştır','Find a programme written before and paste it')}>📋 {label||L('Kayıtlı program','Saved programme')}</button>
+      title={title||L('Önceden yazılmış bir programı bul ve yapıştır','Find a programme written before and paste it')}>{label||L('Kayıtlı program','Saved programme')}</button>
     {open&&<ProgramPicker athId={athId} onClose={()=>setOpen(false)} onPick={onPick}/>}
   </>);
 }

@@ -566,8 +566,7 @@ exports.aiGenerationJob = functions
     return null;
   });
 
-// Both endpoints use the same subscription and per-user quota. Keep the
-// original URL for old clients and run chat near the eur3 database on Gen 1.
+// Sunucu üzerinden Gemini: abonelik ve hesap başına kota burada denetlenir.
 async function handleGemini(data, context) {
   try {
     return await aiProxy.handle(data, context.auth, {
@@ -583,13 +582,6 @@ async function handleGemini(data, context) {
 }
 const proxyOptions = { secrets: [AI_SECRET], timeoutSeconds: 120, memory: '256MB' };
 exports.geminiProxy = functions.region(REGION).runWith(proxyOptions).https.onCall(handleGemini);
-exports.coachChatEU = functions.region('europe-west1').runWith({ ...proxyOptions, maxInstances: 20 })
-  .https.onCall((data, context) => {
-    if (!['generate', 'listModels'].includes(data?.op)) {
-      throw new functions.https.HttpsError('invalid-argument', 'Invalid operation');
-    }
-    return handleGemini(data, context);
-  });
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ABONELİK DURUMU (docs/yayina-hazirlik-plani.md §3)

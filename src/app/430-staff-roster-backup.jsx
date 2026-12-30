@@ -425,7 +425,7 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
         <div className="rr-m"><div className="k">{L('Hazır Oluş','Readiness')}</div>
           <div className="v" style={{color:readyColor(r.rd)}}>{r.rd!=null?r.rd.toFixed(1):'—'}<small>/5</small></div></div>
         <div className="rr-m"><div className="k">{L('7g yük','7d load')}</div>
-          <div className="v" style={{color:'#3b6ef5'}}>{fmtLoad(r.l7)}</div></div>
+          <div className="v" style={{color:'var(--accent)'}}>{fmtLoad(r.l7)}</div></div>
         <div className="rr-m"><div className="k">{L('Antrenman günü','Training days')}</div>
           <div className="v"><span style={{color:'var(--green)'}}>{r.td.attended}</span>
             <span style={{color:'var(--dim)',fontWeight:500,margin:'0 2px'}}>/</span>

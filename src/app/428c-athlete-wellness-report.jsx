@@ -124,7 +124,7 @@ function athleteWellnessReportHtml(R){
   const title=wk?L('Haftalık Wellness Raporu','Weekly Wellness Report'):L('Aylık Wellness Raporu','Monthly Wellness Report');
   const r=R.rows;
   /* ── göstergeler ── */
-  const dCol=(d,good)=>d==null||!good?'#5c626c':d*good>=0.3?'#16a34a':d*good<=-0.3?'#dc2626':'#5c626c';
+  const dCol=(d,good)=>d==null||!good?'#646464':d*good>=0.3?'#16a34a':d*good<=-0.3?'#dc2626':'#646464';
   const tile=(k,v,sub,c)=>`<div class="kp"${c?` style="--kc:${c}"`:''}><div class="kk">${k}</div><div class="kv">${v}</div><div class="ks">${sub}</div></div>`;
   const five=id=>tile(M[id],f1(r[id].avg)+'<small>/5</small>',
     r[id].delta==null?`${prevLbl}: —`:`${prevLbl}: ${f1(r[id].prev)} <b style="color:${dCol(r[id].delta,1)}">(${sg(r[id].delta,1)})</b>`,sc(r[id].avg));
@@ -136,7 +136,7 @@ function athleteWellnessReportHtml(R){
     tile(L('Uyku süresi','Sleep time'),r.sleepH.avg==null?'—':hm(r.sleepH.avg),r.sleepH.delta==null?L('Polar · gece ortalaması','Polar · night mean'):`${prevLbl}: ${hm(r.sleepH.prev)}`),
   ].join('');
   /* ── günlük hazır oluş ── */
-  const bars=R.daily.map((d,i)=>{const h=d.v==null?0:Math.max(4,(d.v-1)/4*100);const c=sc(d.v)||'#c3c7cd';const dt=parseD(d.k);
+  const bars=R.daily.map((d,i)=>{const h=d.v==null?0:Math.max(4,(d.v-1)/4*100);const c=sc(d.v)||'#c8c8c8';const dt=parseD(d.k);
     const tl=d.team==null?'':`<i class="tl" style="bottom:${((d.team-1)/4*100).toFixed(1)}%"></i>`;
     return`<div class="bc${d.fut?' fut':''}${!wk&&[0,6].includes(dt.getDay())?' we':''}"><div class="bg">${tl}<div class="bv" style="color:${c}">${d.v==null?'':f1(d.v)}</div><div class="br" style="height:${h}%;background:${c}"></div></div>
       <div class="bl">${wk?`<b>${DN[i]}</b>${fd(d.k).slice(0,5)}`:dt.getDate()}</div></div>`;}).join('');
@@ -148,23 +148,23 @@ function athleteWellnessReportHtml(R){
   if(rd.avg!=null){
     hl.push([sc(rd.avg),L(`Hazır oluş ortalaması <b>${f1(rd.avg)}</b>`,`Mean readiness <b>${f1(rd.avg)}</b>`)+(rd.delta!=null?L(` · ${wk?'önceki haftaya':'önceki aya'} göre <b>${sg(rd.delta,1)}</b>`,` · <b>${sg(rd.delta,1)}</b> vs the previous ${wk?'week':'month'}`):'')]);
     if(R.tm.readiness!=null){const df=rd.avg-R.tm.readiness;
-      hl.push(['#8b9099',Math.abs(df)<0.2?L(`Takım ortalamasıyla aynı düzeyde (${f1(R.tm.readiness)})`,`In line with the team mean (${f1(R.tm.readiness)})`)
+      hl.push(['#929292',Math.abs(df)<0.2?L(`Takım ortalamasıyla aynı düzeyde (${f1(R.tm.readiness)})`,`In line with the team mean (${f1(R.tm.readiness)})`)
         :L(`Takım ortalamasının (${f1(R.tm.readiness)}) <b>${Math.abs(df).toFixed(1)}</b> ${df>0?'üstünde':'altında'}`,`<b>${Math.abs(df).toFixed(1)}</b> ${df>0?'above':'below'} the team mean (${f1(R.tm.readiness)})`)]);}
     if(R.minDay&&R.maxDay&&R.minDay.k!==R.maxDay.k)hl.push([sc(R.minDay.v),L(`En düşük gün ${dn(R.minDay.k)} (<b>${f1(R.minDay.v)}</b>) · en yüksek ${dn(R.maxDay.k)} (<b>${f1(R.maxDay.v)}</b>)`,`Lowest day ${dn(R.minDay.k)} (<b>${f1(R.minDay.v)}</b>) · highest ${dn(R.maxDay.k)} (<b>${f1(R.maxDay.v)}</b>)`)]);
     if(R.lowDays.length)hl.push(['#dc2626',L(`<b>${R.lowDays.length}</b> gün hazır oluş 3'ün altında: ${R.lowDays.slice(0,6).map(dn).join(', ')}`,`Readiness below 3 on <b>${R.lowDays.length}</b> day(s): ${R.lowDays.slice(0,6).map(dn).join(', ')}`)]);
   }
   hl.push([R.nCheck===R.nDone?'#16a34a':'#ca8a04',L(`Check-in uyumu: ${R.nDone} günün <b>${R.nCheck}</b> günü`,`Check-in on <b>${R.nCheck}</b> of ${R.nDone} days`)]);
   if(R.painDays.length)hl.push(['#ea580c',L(`<b>${R.painDays.length}</b> gün ağrı bildirimi: ${esc(R.pain.slice(0,3).map(p=>p.region).join(', '))}`,`Pain reported on <b>${R.painDays.length}</b> day(s): ${esc(R.pain.slice(0,3).map(p=>p.region).join(', '))}`)]);
-  if(r.sleepH.avg!=null)hl.push(['#1f7cc2',L(`Polar uyku ortalaması <b>${hm(r.sleepH.avg)}</b>`,`Polar mean sleep <b>${hm(r.sleepH.avg)}</b>`)+(r.sleepH.delta!=null?` (${DL.sleepH(r.sleepH.delta)})`:'')]);
-  if(r.nightHR.avg!=null)hl.push(['#1f7cc2',L(`Gece nabzı ortalaması <b>${f0(r.nightHR.avg)} bpm</b>`,`Mean night HR <b>${f0(r.nightHR.avg)} bpm</b>`)+(r.nightHR.delta!=null?` (${sg(r.nightHR.delta)})`:'')
+  if(r.sleepH.avg!=null)hl.push(['#8f6c2f',L(`Polar uyku ortalaması <b>${hm(r.sleepH.avg)}</b>`,`Polar mean sleep <b>${hm(r.sleepH.avg)}</b>`)+(r.sleepH.delta!=null?` (${DL.sleepH(r.sleepH.delta)})`:'')]);
+  if(r.nightHR.avg!=null)hl.push(['#8f6c2f',L(`Gece nabzı ortalaması <b>${f0(r.nightHR.avg)} bpm</b>`,`Mean night HR <b>${f0(r.nightHR.avg)} bpm</b>`)+(r.nightHR.delta!=null?` (${sg(r.nightHR.delta)})`:'')
     +(R.tm.nightHR!=null?L(` · takım ${f0(R.tm.nightHR)}`,` · team ${f0(R.tm.nightHR)}`):'')]);
-  const hlSec=`<div class="sec"><div class="sh"><span class="st">${L('Öne çıkanlar','Highlights')}</span></div><div class="wl">${hl.length?hl.slice(0,7).map(([c,t])=>`<div class="wr"><span class="wd" style="background:${c||'#c3c7cd'}"></span><span>${t}</span></div>`).join(''):`<div class="ok">${L('Bu dönemde veri yok.','No data in this period.')}</div>`}</div></div>`;
+  const hlSec=`<div class="sec"><div class="sh"><span class="st">${L('Öne çıkanlar','Highlights')}</span></div><div class="wl">${hl.length?hl.slice(0,7).map(([c,t])=>`<div class="wr"><span class="wd" style="background:${c||'#c8c8c8'}"></span><span>${t}</span></div>`).join(''):`<div class="ok">${L('Bu dönemde veri yok.','No data in this period.')}</div>`}</div></div>`;
   /* ── tablolar ── */
   const cell5=v=>{if(v==null)return'<td class="c e">·</td>';const c=sc(v);return`<td class="c" style="background:${c}1f;color:${c}"><b>${f1(v)}</b></td>`;};
   const cellN=(v,id)=>v==null?'<td class="c e">·</td>':`<td class="c r">${FM[id](v)}</td>`;
   const colHead=R.cols.map(c=>`<th class="c">${c.lab}<i>${c.sub}</i></th>`).join('');
   const checkT=`<table class="tm"><thead><tr><th class="l">${L('Check-in','Check-in')}</th>${colHead}<th>${L('Ort.','Avg')}</th><th>${prevLbl}</th><th>Δ</th><th>${L('Takım','Team')}</th></tr></thead><tbody>
-    ${AWR_CHECK.map(id=>`<tr${id==='readiness'?' class="hi"':''}><td class="l">${M[id]}</td>${r[id].cells.map(cell5).join('')}<td class="av" style="color:${sc(r[id].avg)||'#8b9099'}">${f1(r[id].avg)}</td><td>${f1(r[id].prev)}</td>
+    ${AWR_CHECK.map(id=>`<tr${id==='readiness'?' class="hi"':''}><td class="l">${M[id]}</td>${r[id].cells.map(cell5).join('')}<td class="av" style="color:${sc(r[id].avg)||'#929292'}">${f1(r[id].avg)}</td><td>${f1(r[id].prev)}</td>
       <td class="dl" style="color:${dCol(r[id].delta,1)}">${sg(r[id].delta,1)}</td><td class="tmc">${f1(R.tm[id])}</td></tr>`).join('')}</tbody></table>`;
   const numT=(ids,head,sumLbl,withTeam)=>`<table class="tm"><thead><tr><th class="l">${head}</th>${colHead}<th>${sumLbl}</th><th>${prevLbl}</th><th>Δ</th>${withTeam?`<th>${L('Takım','Team')}</th>`:''}</tr></thead><tbody>
     ${ids.map(id=>{const x=r[id];const dl=DL[id]?DL[id](x.delta):AWR_SUM[id]?(x.delta==null||!x.prev?'—':(x.delta>0?'+':'−')+Math.round(Math.abs(x.delta)/x.prev*100)+'%'):sg(x.delta,id==='ans'?1:0);
@@ -194,7 +194,7 @@ function athleteWellnessReportHtml(R){
 @page{size:A4 portrait;margin:9mm}
 ${RPT_FONT}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-:root{--ac:#1f7cc2;--ink:#0b0c0e;--bg2:#f5f6f8;--bd:#e3e5e8;--mut:#5c626c;--dim:#8b9099}
+:root{--ac:#8f6c2f;--ink:#0c0c0c;--bg2:#f6f6f6;--bd:#e6e6e6;--mut:#646464;--dim:#929292}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--ink);font-size:10px;background:#fff}
 .hd{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;padding:11px 16px;margin-bottom:9px}
 .hd .l{display:flex;align-items:center;gap:14px;min-width:0}.hd img{height:24px;width:auto}
@@ -237,7 +237,7 @@ th i{display:block;font-style:normal;font-weight:500;color:rgba(255,255,255,.6);
 td{padding:4.5px 3px;border-top:1px solid var(--bd);text-align:center;font-variant-numeric:tabular-nums;font-size:9px}
 th.l,td.l{text-align:left;padding-left:10px;width:25%}
 td.l{font-size:8.8px;color:var(--mut)}tr.hi td.l{color:var(--ink);font-weight:700}
-td.c b{font-weight:700}td.e{color:#c3c7cd}td.r{color:var(--ink)}
+td.c b{font-weight:700}td.e{color:#c8c8c8}td.r{color:var(--ink)}
 td.av{font-weight:700;background:var(--bg2)}td.dl{font-weight:700;color:var(--mut)}td.tmc{color:var(--mut)}
 .zn{padding:8px 11px 9px;border-top:1px solid var(--bd)}
 .zk{font-size:8.5px;color:var(--mut);margin-bottom:5px}.zk b{color:var(--ink)}
@@ -276,7 +276,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go,go);else go
 async function openAthleteWellnessReport({ath,team,kind,anchor,pnhr}){
   const w=window.open('','_blank','width=980,height=1200');
   if(!w){alert(L('Pop-up engellendi — tarayıcıdan bu site için pop-up iznini aç.','Pop-up blocked — allow pop-ups for this site.'));return;}
-  try{w.document.open();w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>${L('Hazırlanıyor…','Preparing…')}</title><body style="font:14px system-ui,sans-serif;color:#3a4350;padding:32px">${L('Wellness raporu hazırlanıyor…','Preparing the wellness report…')}</body>`);w.document.close();}catch(e){}
+  try{w.document.open();w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>${L('Hazırlanıyor…','Preparing…')}</title><body style="font:14px system-ui,sans-serif;color:#454545;padding:32px">${L('Wellness raporu hazırlanıyor…','Preparing the wellness report…')}</body>`);w.document.close();}catch(e){}
   const d=parseD(anchor);let from,to,label;
   if(kind==='week'){from=fmt(sow(d));to=fmt(addD(sow(d),6));label=`${fd(from)} – ${fd(to)}`;}
   else{from=fmt(new Date(d.getFullYear(),d.getMonth(),1));to=fmt(new Date(d.getFullYear(),d.getMonth()+1,0));label=`${MN[d.getMonth()]} ${d.getFullYear()}`;}
@@ -295,5 +295,5 @@ async function openAthleteWellnessReport({ath,team,kind,anchor,pnhr}){
     }catch(e){polarNote=L('Polar verisi alınamadı: ','Polar data could not be loaded: ')+(e.message||String(e));}
   }
   const R=buildAthleteWellnessReport({ath,team,kind,from,to,label,polar,polarNote,pnhr});
-  try{w.document.open();w.document.write(athleteWellnessReportHtml(R));w.document.close();rptEnter(w);}catch(e){}
+  try{w.document.open();w.document.write(thDoc(athleteWellnessReportHtml(R)));w.document.close();rptEnter(w);}catch(e){}
 }

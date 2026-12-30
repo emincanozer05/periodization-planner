@@ -520,12 +520,12 @@ function PlanPhaseBar({presets,onAdd,bank,onPickSaved,onForgetSaved}){
    list beside the phase in the bar above). Nothing is banked on its own. `state` comes from
    phbState: 'empty' (nothing written yet), 'saved' (this exact phase is already in the bank),
    'dirty' (can be saved). */
-function PhaseSaveBtn({state,onSave}){
-  const saved=state==='saved';
+function PhaseSaveBtn({state,onSave,where}){
+  const saved=state==='saved',at=where||L('Fazlar çubuğundaki listesinde','in its list on the Phases bar');
   return(<button type="button" className={'pp-save'+(saved?' done':'')} disabled={state!=='dirty'} onClick={onSave}
-    title={saved?L('Bu faz kayıtlı — Fazlar çubuğundaki listesinde','This phase is saved — in its list on the Phases bar')
+    title={saved?L(`Bu faz kayıtlı: ${at}`,`This phase is saved: ${at}`)
       :state==='empty'?L('Kaydedilecek egzersiz yok','No exercises to save')
-      :L('Bu fazı kaydet — Fazlar çubuğundaki listesine eklenir, sonra tek tıkla geri eklenebilir','Save this phase — it goes into its list on the Phases bar, to add back in one click')}>
+      :L(`Bu fazı kaydet; ${at} durur, sonra tek tıkla geri eklenebilir`,`Save this phase; it stays ${at}, to add back in one click`)}>
     {saved?'✓ '+L('Kayıtlı','Saved'):L('Kaydet','Save')}</button>);
 }
 /* One phase: `cls` is its colour (pc0…pc5, or 'loose' for the tray), `name` its name with

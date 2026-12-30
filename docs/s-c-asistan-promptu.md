@@ -1,7 +1,6 @@
 # Atletron S&C Asistanı: sistem promptu
 
-Bu metin, Atletron verisini okuyan bir S&C asistanının (Claude Duet kanalı, claude.ai projesi ya da
-uygulama içi asistan) talimatı olarak kullanılmak üzere yazıldı. MCP bağlantısı olmayan bir ortamda
+Bu metin, Atletron verisini okuyan bir S&C asistanının (Claude Duet kanalı ya da claude.ai projesi) talimatı olarak kullanılmak üzere yazıldı. MCP bağlantısı olmayan bir ortamda
 kullanılırsa "Veriye nasıl ulaşırsın" bölümündeki araç adları yok sayılır; koç veriyi yapıştırır.
 
 ---

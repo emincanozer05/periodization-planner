@@ -90,9 +90,9 @@ function loadApp() {
     'DI_ADJ_BANDS', 'DI_SET_FLOOR', 'DI_REP_FLOOR', 'DI_RD_REDUCE', 'DI_RD_REVIEW',
     'DI_PAIN_BLOCK', 'DI_MIN_PER_EX', 'DI_SIM_SELF', 'DI_SIM_PEER', 'DI_TIER_CAPS',
     'IV_PATTERNS', 'fmt', 'addD', 'parseD', 'recNum',
-    'aiKeyOf', 'aiByokSave', 'aiByokGet', 'aiByokAsk', 'aiByokAskFallback', 'asAiEngine', 'migrate', 'diPain', 'diFlag', 'blkPhases', 'exPhase', 'blkPhaseLbl', 'buildIndivPlan', 'planToSession',
+    'aiKeyOf', 'migrate', 'diPain', 'diFlag', 'blkPhases', 'exPhase', 'blkPhaseLbl', 'buildIndivPlan', 'planToSession',
     'geminiListModels', 'diWriteReviews', 'diManualProgram', 'diMovePatterns', 'diPickTags', 'buildSessionHTMLDoc', 'rememberExerciseLink', 'libLinkOf', 'setLibItems', 'registerLibLink', 'diMovePhases', 'diReadReview',
-    'atpClassify', 'atpExposure', 'atpSnapshot', 'atpRead', 'ATP_QUALITIES', 'ATP_GROUPS', 'ATP_JOINTS', 'ATP_JOINT_ROWS', 'L', 'painRegionEn', 'monthFocusLoad', 'buildMonthHTMLDoc', 'MODELS', 'phaseModel', 'modelOf', 'defWeek', 'exDesc', 'descI18nFor', 'descLangOf', 'indivSig', 'exLibraryEntries', 'exLibraryPDF', 'exPicture', 'EXPDF_IMG', 'exLibraryDescriptions', 'syncCompetitions', 'merge3', 'mergeCloud', 'backfillMatchesFromComps', 'compRowToSesPatch', 'diCompetition', 'diBrief', 'DN', 'MN', 'exLibraryText', 'IV_PATTERNS', 'exLibraryNote', 'ctLabelIn', 'exPatternOf', 'diMovePatterns', 'DI_MOVE_PATTERNS', 'diMoveIdOf', 'ATP_HIGH_MAX', 'atpT', 'athACWR', 'athDayLoad', 'acwrZoneOf', 'loadWindows', 'athLoadWindows', 'athFirstLoad', 'firstLoadKey', 'diVolumeAdj', 'DI_INTENSITY',
+    'atpClassify', 'atpExposure', 'atpSnapshot', 'atpRead', 'ATP_QUALITIES', 'ATP_GROUPS', 'ATP_JOINTS', 'ATP_JOINT_ROWS', 'L', 'painRegionEn', 'monthFocusLoad', 'buildMonthHTMLDoc', 'phaseModel', 'modelId', 'defWeek', 'exDesc', 'descI18nFor', 'descLangOf', 'indivSig', 'exLibraryEntries', 'exLibraryPDF', 'exPicture', 'EXPDF_IMG', 'exLibraryDescriptions', 'syncCompetitions', 'merge3', 'mergeCloud', 'backfillMatchesFromComps', 'compRowToSesPatch', 'diCompetition', 'diBrief', 'DN', 'MN', 'exLibraryText', 'IV_PATTERNS', 'exLibraryNote', 'ctLabelIn', 'exPatternOf', 'diMovePatterns', 'DI_MOVE_PATTERNS', 'diMoveIdOf', 'ATP_HIGH_MAX', 'atpT', 'athACWR', 'athDayLoad', 'acwrZoneOf', 'loadWindows', 'athLoadWindows', 'athFirstLoad', 'firstLoadKey', 'diVolumeAdj', 'DI_INTENSITY',
     'nightSleepMin', 'athLatestTests', 'scRead', 'SC_TECH', 'weekMono', 'athWeekLoads', 'cardCol', 'CARD_COLORS', 'CardColorMenu', 'sesTypeColor', 'sesCardColor', 'SPRESETS',
     'phvOffset', 'phvCompute', 'phvStatus', 'phvAgeAt', 'phvGrowthVelocity', 'isxAnalyse', 'isxSeverity', 'isxDaysLost', 'isxExposure',
     'fvVertical', 'fvSprint', 'fvOptSlope', 'fvJumpHeight', 'phEntries', 'phFilter', 'phTemplates', 'phNorm',
@@ -495,14 +495,9 @@ group('13 / 19 — Site içinde otomatik program üretimi yok');
 group('AI güvenliği — Gemini anahtarı tarayıcıda yok');
 {
   const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
-  /* Tek istisna 665: koçun KENDİ anahtarıyla (yalnız bu cihazda) doğrudan bağlantı. Sunucunun
-     anahtarı yine hiçbir yerde yok; o parçanın dışındaki betik Gemini'ye doğrudan gitmiyor. */
-  const byok = fs.readFileSync(__dirname + '/src/app/665-ai-byok.jsx', 'utf8');
-  const script = html.slice(html.indexOf('<script type="text/babel"')).replace(byok, '');
-  check('kişisel bağlantı parçası betikte olduğu gibi var (aşağıdaki denetim onu atlıyor)', html.includes(byok));
-  check('uygulama Gemini API\'sine doğrudan istek atmıyor (665 dışında)', !/generativelanguage\.googleapis\.com/.test(script));
-  check('x-goog-api-key başlığı istemcide yok (665 dışında)', !/x-goog-api-key/.test(script));
-  check('665 anahtarı senkron veriden okumuyor (yalnız localStorage)', !/data\.ai|\.gkey|\.akey|firestore\(\)/.test(byok));
+  const script = html.slice(html.indexOf('<script type="text/babel"'));
+  check('uygulama Gemini API\'sine doğrudan istek atmıyor', !/generativelanguage\.googleapis\.com/.test(script));
+  check('x-goog-api-key başlığı istemcide yok', !/x-goog-api-key/.test(script));
   check('Gemini için anahtar okuması senkron veriden değil', A.aiKeyOf({ provider: 'gemini', gkey: 'AIzaSECRET' }) !== 'AIzaSECRET');
   const m = A.migrate({ teams: [], exercises: [], templates: [], ai: { provider: 'gemini', gkey: 'AIzaSECRET', gmodel: 'gemini-3.5-flash' } });
   check('eski gkey senkron veriden siliniyor, sağlayıcı ve model kalıyor',
@@ -565,63 +560,6 @@ group('16 — Seçilen model gerçekten tele gidiyor');
     let threw = false;
     try { await A.askGeminiFallback('gemini-3.8-flash', 'sys', [{ role: 'user', content: 'x' }], {}); } catch (e) { threw = true; }
     check('16h — koçun kendi kota hatasında yedek model denenmiyor', threw && tried.length === 1, JSON.stringify(tried));
-  }
-
-  group('16i — Kişisel model bağlantısı (kendi anahtarı)');
-  {
-    check('bağlantı yokken asistan sunucudaki Gemini\'yi kullanıyor', A.asAiEngine(null).p === 'gemini');
-    A.aiByokSave('coach1', { p: 'openai', key: 'sk-test-123456', model: 'gpt-5-mini', label: 'GPT-5 mini' });
-    const e = A.asAiEngine({ provider: 'gemini' });
-    check('bağlıyken asistan koçun modelini kullanıyor', e.p === 'byok' && e.model === 'gpt-5-mini' && e.conn.p === 'openai', JSON.stringify(e));
-    check('anahtar başka hesapta görünmüyor', A.aiByokGet('coach2') === null && !!A.aiByokGet('coach1'));
-    const seen = [];
-    global.fetch = async (url, opt) => { seen.push({ url: String(url), body: JSON.parse(opt.body), headers: opt.headers || {} });
-      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'Merhaba koç' } }] }) }; };
-    try {
-      const r = await A.aiByokAsk(A.aiByokGet('coach1'), 'sys', [{ role: 'user', content: 'x' }], { maxTokens: 100, temperature: 0.5 });
-      check('OpenAI: seçilen model ve koçun anahtarı doğrudan api.openai.com\'a gidiyor',
-        r.text === 'Merhaba koç' && seen[0].url === 'https://api.openai.com/v1/chat/completions' && seen[0].body.model === 'gpt-5-mini'
-        && seen[0].headers.authorization === 'Bearer sk-test-123456' && !('temperature' in seen[0].body) && seen[0].body.messages[0].role === 'system',
-        JSON.stringify(seen[0]));
-    } catch (err) { check('OpenAI çağrısı', false, err.message); }
-    global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: 'Incorrect API key' } }) });
-    let er = null;
-    try { await A.aiByokAsk({ p: 'anthropic', key: 'bad', model: 'claude-sonnet-5-5' }, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { er = err; }
-    check('geçersiz anahtar koçun okuyacağı bir hatayla dönüyor', er && er.byok && er.status === 401 && /Anthropic/.test(er.message), er && er.message);
-    // Google 429: "billing" dese de bakiye değil kota; sınır 0 ise açıkça söylenir ve daha hafif modele geçilir
-    const g429 = { error: { code: 429, status: 'RESOURCE_EXHAUSTED',
-      message: 'You exceeded your current quota, please check your plan and billing details. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-3.8-flash',
-      details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] },
-                { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '31s' }] } };
-    const tried = [];
-    global.fetch = async url => { const id = /models\/([^:]+):/.exec(String(url))[1]; tried.push(id);
-      if (id === 'gemini-3.8-flash') return { ok: false, status: 429, json: async () => g429 };
-      return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'Merhaba' }] } }] }) }; };
-    const gc = { p: 'gemini', key: 'AQ.x', model: 'gemini-3.8-flash' };
-    let ge = null;
-    try { await A.aiByokAsk(gc, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { ge = err; }
-    check('Google 429 kota olarak sınıflanıyor, "bakiye yok" denmiyor; sınır 0 açıkça söyleniyor',
-      ge && ge.kind === 'quota' && ge.quota.zero && ge.quota.free && ge.quota.retry === 31 && /sınır 0|limit 0/.test(ge.message) && !/bakiye|out of credit/.test(ge.message), ge && ge.message);
-    tried.length = 0;
-    const fr = await A.aiByokAskFallback(gc, 's', [{ role: 'user', content: 'x' }], {});
-    check('kota dolunca aynı anahtarla daha hafif Gemini modeline geçiliyor ve bildiriliyor',
-      fr.text === 'Merhaba' && fr.model === 'gemini-3.5-flash-lite' && fr.fellBack && fr.fellBack.kind === 'quota' && tried.join() === 'gemini-3.8-flash,gemini-3.5-flash-lite', JSON.stringify({ tried, m: fr.model }));
-    tried.length = 0;
-    global.fetch = async url => { tried.push(String(url)); return { ok: false, status: 400, json: async () => ({ error: { message: 'API key not valid. Please pass a valid API key.' } }) }; };
-    let ae = null;
-    try { await A.aiByokAskFallback(gc, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { ae = err; }
-    check('geçersiz anahtarda yedek model denenmiyor', ae && ae.kind === 'auth' && tried.length === 1, JSON.stringify(tried));
-    global.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'Rate limit', type: 'tokens', code: 'rate_limit_exceeded' } }) });
-    tried.length = 0;
-    let oe = null;
-    try { await A.aiByokAskFallback({ p: 'openai', key: 'k', model: 'gpt-5' }, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { oe = err; }
-    check('OpenAI\'da model kendiliğinden değiştirilmiyor', oe && oe.kind === 'quota', oe && oe.message);
-    global.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'You exceeded your current quota', code: 'insufficient_quota' } }) });
-    let be = null;
-    try { await A.aiByokAsk({ p: 'openai', key: 'k', model: 'gpt-5' }, 's', [{ role: 'user', content: 'x' }], {}); } catch (err) { be = err; }
-    check('OpenAI insufficient_quota bakiye olarak söyleniyor', be && be.kind === 'billing', be && be.message);
-    A.aiByokSave('coach1', null);
-    check('bağlantıyı kesince sunucuya dönülüyor', A.aiByokGet('coach1') === null && A.asAiEngine(null).p === 'gemini');
   }
 
   group('17 — Doğrudan / bypass kayıt denemesi');
@@ -1275,18 +1213,15 @@ group('16 — Seçilen model gerçekten tele gidiyor');
       JSON.stringify(empty.weeks));
   }
 
-  group('Ek — Periyotlama modelleri: beş model, eski seçimler en yakın modele');
+  group('Ek — Periyotlama modeli ekrandan kalktı: kayıtlı eski seçimler hesapta korunuyor');
   {
-    check('model listesi sadeleşti: beş model, istenen sırada',
-      A.MODELS.map(m => m.id).join(',') === 'linear,block,undulating,hybrid,auto' &&
-      A.MODELS.every(m => m.name && m.d && m.d[0] && m.d[1]), A.MODELS.map(m => m.id).join(','));
     const legacy = { reverse: 'linear', dup: 'undulating', wup: 'undulating', conjugate: 'undulating', vertical: 'undulating', horizontal: 'block' };
     check('kayıtlı eski model en yakın kalan modele okunuyor (sezon modeli ve aşama modeli)',
       Object.entries(legacy).every(([o, n]) => A.phaseModel({ model: o }, 'in') === n && A.phaseModel({ model: 'auto', phaseModels: { pre: o } }, 'pre') === n &&
-        A.modelOf(o) && A.modelOf(o).id === n));
+        A.modelId(o) === n));
     check('geçerli seçim korunuyor; bilinmeyen ya da boş model Linear',
       A.phaseModel({ model: 'hybrid', phaseModels: { in: 'block' } }, 'in') === 'block' && A.phaseModel({ model: 'hybrid' }, 'post') === 'hybrid' &&
-      A.phaseModel({ model: 'bogus' }, 'in') === 'linear' && A.phaseModel(null, 'in') === 'linear' && A.modelOf('bogus') === null);
+      A.phaseModel({ model: 'bogus' }, 'in') === 'linear' && A.phaseModel(null, 'in') === 'linear' && A.modelId('bogus') === null);
     const P = { id: 'sp' };
     check('Horizontal Integration seçmiş sezonun haftaları Block olarak hesaplanıyor',
       ['Accumulation', 'Transmutation', 'Realization'].every((f, i) => A.defWeek(A.phaseModel({ model: 'horizontal' }, 'pre'), P, i, [], '2026-09-07').focus === f));
@@ -1728,15 +1663,6 @@ group('16 — Seçilen model gerçekten tele gidiyor');
       const kept = load.teams[0].athletes[0].days[D2];
       check('sporcunun kendi takviminde taşınan bireysel program yeniden yüklemede duruyor',
         !!kept && kept.sessions.length === 1 && kept.sessions[0].indiv.srcKey === `ath:${D2}:a:CA` && !A.indivHandEdited(own) && own.indiv.base.blocks === prog.blocks);
-      let st = team();
-      const edit = (id, f) => { st = { ...st, ...f(st) }; };
-      const base = { teamId: 'T', id: 'team', name: 'T' };
-      const acts = [{ ...base, date: D1, kind: 'session-delete', old: ts }, { ...base, date: D2, kind: 'session', record: ts, movedFrom: D1 }];
-      const e1 = A.agCommitAll(acts, edit);
-      const ok1 = !e1 && (st.athletes[0].days[D2] || {}).sessions?.[0].id === 'CA' && !!st.indiv.ai[`${D2}|${k2}|a`];
-      const e2 = A.agCommitAll(acts, edit, true);
-      check('asistanla taşıma bireysel programı götürüyor, geri alma geri getiriyor',
-        ok1 && !e2 && st.athletes[0].days[D1].sessions[0].indiv.srcKey === k1 && !!st.indiv.ai[`${D1}|${k1}|a`], e1 + '/' + e2);
     }
 
     /* Fazlar: her faz programda kendi adıyla bir bölüm; fazsız satırlar sona kalıyor. */
