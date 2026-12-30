@@ -65,7 +65,10 @@ const sesFocus=s=>uniq(sesFocusRaw(s).map(f=>FOCUS_BY[f]?f:FOCUS_L1_FROM_LEGACY[
 const sesRpeTarget=s=>{const v=Math.round(Number(s?.rpeTarget));return(v>=1&&v<=10)?v:7;};
 
 // app/020-constants-session-focus.jsx
-const SES_KINDS=['tp','match','test'];
+const SES_KINDS=['tp','match','test','blank'];
+
+// app/020-constants-session-focus.jsx
+const isBlankSes=s=>!!s&&s.kind==='blank';
 
 // app/020-constants-session-focus.jsx
 const sesKind=s=>{
@@ -229,6 +232,7 @@ const dayStatusOf=day=>day&&DAY_STATUS.includes(day.dayStatus)?day.dayStatus:'';
 
 // app/085-monotony-engine.jsx
 function monoPlannedSes(s,own){
+  if(isBlankSes(s))return{v:0,src:'none'};         // boş kutu antrenman değil: yükü bilinmiyor değil, yok
   const pa=_mNum(s.planAU);if(pa!=null&&pa>=0)return{v:pa,src:'au'};
   const dur=_mNum(s.duration);
   const au=_mNum(s.au),r=_mNum(s.sRPE);
@@ -339,7 +343,7 @@ function monoActualDay(teamDays,a,dk,tk){
   const rec=monoLogIndex(a).get(dk);
   if(rec)return rec;
   const own=((a&&a.days)||{})[dk],team=(teamDays||{})[dk];
-  const ownS=((own&&own.sessions)||[]).filter(Boolean),teamS=((team&&team.sessions)||[]).filter(Boolean);
+  const real=d=>((d&&d.sessions)||[]).filter(s=>s&&!isBlankSes(s)),ownS=real(own),teamS=real(team);   // boş kutudan sRPE beklenmez
   const os=dayStatusOf(own),ts=dayStatusOf(team);
   const mine=teamS.some(s=>teamSessionCovers(s,a&&a.id));
   if(os==='absent')return{v:0,st:'absent'};
@@ -1023,4 +1027,4 @@ function liftMerge(team,docs){
   return touched?{athletes,touched}:null;
 }
 
-module.exports = { CHECKIN_DRAFT_MS, CONSTRAINT_TAGS, DAY_STATUS, FOCUS_BY, FOCUS_L1_FROM_LEGACY, FOCUS_TREE, LEGACY_FOCUS_MAP, MONO_CFG, NORM, SES_KINDS, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _MNOATHS, _MNODAYS, _MSLOT, _mApprox, _mChg, _mDayRec, _mKey, _mMemo, _mNum, _mRow, _mShift, _mSlot, _monoCtxs, _monoFirst, _monoIdx, _monoMinPct, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinMoved, checkinRow, checkinSrcId, checkinWins, dayStatusOf, fmt, getAthleteRisks, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, monoActualDay, monoClass, monoCombos, monoCtx, monoEligible, monoEval, monoFirstSeen, monoLogIndex, monoPlannedDay, monoPlannedSes, monoReadinessChange, monoRef, monoRefStat, monoRollEnd, monoRolling, monoWin, pad, painEntries, painTagsFromMap, parseD, recNum, sesFocus, sesFocusRaw, sesKind, sesRpeTarget, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, teamSessionCovers, today, uniq, weekMono, wellFatigue, wellReadiness };
+module.exports = { CHECKIN_DRAFT_MS, CONSTRAINT_TAGS, DAY_STATUS, FOCUS_BY, FOCUS_L1_FROM_LEGACY, FOCUS_TREE, LEGACY_FOCUS_MAP, MONO_CFG, NORM, SES_KINDS, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _MNOATHS, _MNODAYS, _MSLOT, _mApprox, _mChg, _mDayRec, _mKey, _mMemo, _mNum, _mRow, _mShift, _mSlot, _monoCtxs, _monoFirst, _monoIdx, _monoMinPct, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinMoved, checkinRow, checkinSrcId, checkinWins, dayStatusOf, fmt, getAthleteRisks, isBlankSes, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, monoActualDay, monoClass, monoCombos, monoCtx, monoEligible, monoEval, monoFirstSeen, monoLogIndex, monoPlannedDay, monoPlannedSes, monoReadinessChange, monoRef, monoRefStat, monoRollEnd, monoRolling, monoWin, pad, painEntries, painTagsFromMap, parseD, recNum, sesFocus, sesFocusRaw, sesKind, sesRpeTarget, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, teamSessionCovers, today, uniq, weekMono, wellFatigue, wellReadiness };

@@ -126,7 +126,7 @@ const tibZoneLabel=t=>L(TIB_ZONE_TR[t]||t,t);
    Deliberately NOT the same thing as the app's `au`/`sRPE` figures, which are
    what the session turned out to cost once it was rated; those are the ACTUAL
    side of the comparison and come from teamDailyLoadMap. */
-const tibPlanSes=s=>sesRpeTarget(s)*(Number(s&&s.duration)||0);
+const tibPlanSes=s=>isBlankSes(s)?0:sesRpeTarget(s)*(Number(s&&s.duration)||0);
 /* A day's planned load PER ATHLETE, because the actual it is compared against is
    per athlete too (teamDailyLoadMap averages the squad's logs). Summing every
    session on the day instead would count a morning that runs guards, forwards and

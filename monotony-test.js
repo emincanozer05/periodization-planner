@@ -12,7 +12,7 @@ const A = loadApp(['weekMono', 'monoCtx', 'monoWin', 'monoWeek', 'monoEval', 'mo
   'monoPlannedSes', 'monoPlannedDay', 'monoActualDay', 'monoLogIndex', 'setDayStatus', 'monoReadinessChange', 'monoDefaultSrc', 'monoScale',
   'monoZoneOf', 'monoVerdict', 'monoStatusText', 'monoF2', 'monoMinPctOf', 'MONO_CFG', 'MonoBar', 'getAthleteRisks', 'athACWR', 'athDayLoad', 'fmt', 'addD',
   'parseD', 'sow', 'today', 'setLang', 'syncSessionsToAthletes', 'migrateTeamAthlete', 'mergeCheckins', 'plannedDayLoadMap', 'teamDailyLoadMap',
-  'wltRows', 'spActualMap', 'buildLoadReport', 'buildWeekHTMLDoc', 'weekShareText', 'smEnc', 'smDec']);
+  'wltRows', 'spActualMap', 'buildLoadReport', 'buildWeekHTMLDoc', 'weekShareText', 'smEnc', 'smDec', 'SESS', 'SP_BLANK', 'spData', 'sesKind', 'sesConvert', 'sesTypeOf', 'athTrainingDays', 'tibPlanSes']);
 A.setLang('tr');
 
 let pass = 0, fail = 0;
@@ -267,6 +267,22 @@ group('Haftalık plan kartı (180): gerçekleşen yük, eksik kayıt, uyarılar'
   check('dönemin kendi fazı değişiklik sayılmaz, başka faz sayılır', !ed({ phase: 'perf' }).edited && !ed({ phase: 'perf' }).set.phase && ed({ phase: 'gp' }).set.phase && ed({ phase: 'gp' }).edited);
   const s1 = ed({ emphasis: 'speed' }).steps, s2 = ed({ emphasis: 'power', emphasis2: 'power' }).steps;
   check('iki odak aynı olamaz', s1.emphasis === 'speed' && s1.emphasis2 === 'power' && s2.emphasis2 === 'none', [s1, s2]);
+}
+
+group('Boş Kutu: yalnız saat ve süre, antrenman değil');
+{
+  const b = () => A.SESS(A.spData(A.SP_BLANK)), k = MON, day = (...sessions) => ({ [k]: { date: k, sessions } });
+  check('kendi türüyle açılır, adı ve odağı boştur', A.sesKind(b()) === 'blank' && A.sesTypeOf(b()) === 'Blank' && b().name === '' && !b().focus.length && b().duration === 60, b());
+  check('planlanan yükü 0, bilinmiyor değil', A.monoPlannedSes(b()).v === 0 && A.tibPlanSes(b()) === 0);
+  const p1 = A.monoPlannedDay(day(ses({ rpeTarget: 6 })), k), p2 = A.monoPlannedDay(day(ses({ rpeTarget: 6 }), b()), k);
+  check('günün planlanan yükünü değiştirmez', p1.v === 360 && p2.v === 360 && !p2.est, [p1, p2]);
+  const st = d => A.monoActualDay(d, ath('b'), k, TK).st;
+  check('kaydı beklenmez: yalnız boş kutu olan gün boş gün gibidir', st(day(b())) === 'unverified' && st(day(ses())) === 'missing_srpe', [st(day(b())), st(day(ses()))]);
+  check('doğrulanmış dinlenme gününü bozmaz', st(A.setDayStatus(day(b()), k, 'rest')) === 'rest');
+  const td = A.athTrainingDays(day(b()), 'b', null, null);
+  check('devamsızlık sayılmaz', td.attended === 0 && td.missed === 0, td);
+  const sc = A.sesConvert(b(), 'Strength & Power'), back = A.sesConvert({ ...sc, name: 'Video' }, 'Blank');
+  check('türü değişince tam seans olur, geri çevrilir ve adı korunur', A.sesKind(sc) === '' && sc.focus.length > 0 && sc.name !== '' && A.sesKind(back) === 'blank' && !back.focus.length && back.name === 'Video', [sc, back]);
 }
 
 console.log('\n' + '─'.repeat(64) + `\n  ${pass} geçti, ${fail} kaldı\n` + '─'.repeat(64));

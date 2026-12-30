@@ -763,8 +763,6 @@
 
 /* Başlık */
 .dwx .dw-h{position:relative;align-items:center;border-bottom:0;padding:18px 24px 16px}
-.dwx .dw-h::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--sc,var(--sel));
-  transform-origin:left;transition:background-color .35s var(--mo-ease);animation:dwx-line .7s .08s cubic-bezier(.16,1,.3,1) backwards}
 :is(:root,:root[data-theme]) .dwx .dw-h .x{width:40px;height:40px;border:0;background:var(--srf);color:var(--text);
   transition:background var(--mo-dur) var(--mo-ease),color var(--mo-dur) var(--mo-ease)}
 :is(:root,:root[data-theme]) .dwx .dw-h .x:hover{background:var(--sel);color:var(--sel-ink)}
@@ -836,6 +834,7 @@
 /* Ölçü şeritleri, sporcular, içerik ve notlar kart zemininde */
 :is(:root,:root[data-theme]) .dwx .sk-stats{gap:var(--g2);background:transparent;border:0;overflow:visible}
 .dwx .dw-b>.sk-stats{margin:14px 0 0}
+.dwx .dwx-acts+.sk{margin-top:14px}
 .dwx .dw-b>.sk-stats+.sk-stats-f{margin-top:var(--g2)}
 :is(:root,:root[data-theme]) .dwx .sk-st{background:var(--srf)}
 :is(:root,:root[data-theme]) .dwx .sk-st:is(:hover,:focus-within){background:var(--srf-h)}

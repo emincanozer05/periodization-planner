@@ -5,10 +5,10 @@
    hovering it (or tabbing onto it) opens a small card saying what that block covers, in
    the language the app is showing. The card is portalled to <body> with fixed
    coordinates, so the scrolling drawer it sits in can never clip it. */
-/* "Boş Kutu": türü, odağı ve adı yazılmamış seans; antrenör adını ve türünü pencerede verir. */
+/* "Boş Kutu": yalnız adı, saati ve süresi olan kutu (`kind:'blank'`, 020 → isBlankSes). Türü pencerede değiştirilebilir. */
 const SP_BLANK={name:'Blank',tr:'Boş Kutu',
-  dTr:'Adı, türü ve içeriği boş bir seans. Hepsini kendin yazarsın.',dEn:'A session with no name, type or content. You write all of it.',
-  d:{name:'',blank:true,time:'17:00',duration:60,bl:[]}};
+  dTr:'Yalnız adı, saati ve süresi olan bir kutu: toplantı, video, yolculuk… Yük hesabına girmez.',dEn:'A box with only a name, a time and a duration: a meeting, video, travel… It does not count towards load.',
+  d:{name:'',blank:true,kind:'blank',loadType:'Mechanical load',purpose:'',focus:[],sub:[],time:'17:00',duration:60,bl:[]}};
 const spAll=()=>[...SPRESETS,SP_BLANK];
 function BlockAddBar({onAdd,variant}){
   const[tip,setTip]=useState(null);
@@ -72,7 +72,7 @@ function SesAddMenu({anchor,title,onPick,onClose}){
 
 /* The kind's name, and the short line a week card shows for it in place of the goals —
    who the match is against and how it ended, how many tests the day held. */
-const sesKindName=k=>k==='tp'?L('Basketbol','Team Practice'):k==='match'?L('Müsabaka','Competition'):k==='test'?L('Test','Test'):'';
+const sesKindName=k=>k==='tp'?L('Basketbol','Team Practice'):k==='match'?L('Müsabaka','Competition'):k==='test'?L('Test','Test'):k==='blank'?spLabel(SP_BLANK):'';
 const sesKindLine=s=>{
   const k=sesKind(s);
   if(k==='match'){
@@ -404,6 +404,7 @@ function SkSuggest({field,value,onChange,placeholder,className,ariaLabel}){
      match  opponent, the score, location, time, home or away, the 12-man squad, who
             was left out, each player's minutes and RPE / sRPE, notes
      test   the day, the time and which tests were taken
+     blank  time and duration, nothing else
    `onPatch` merges into the session. `roster` is the team's athletes (absent on a
    personal calendar); `rpe` reads and writes their ratings (absent in the day editor,
    where the ratings are not collected). */
@@ -417,7 +418,7 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
   const team=Array.isArray(roster);
   const fromTeam=!!s.sourceId;
   const timeTile=<SkStat k={L('Saat','Time')} ac="#22d3ee" ic={<SkIcClock/>}
-    sub={kind==='tp'?<span className="sk-st-sub">{skEnd(s)?L(`bitiş ${skEnd(s)}`,`ends ${skEnd(s)}`):L('başlangıç saati','start time')}</span>:null}>
+    sub={kind==='tp'||kind==='blank'?<span className="sk-st-sub">{skEnd(s)?L(`bitiş ${skEnd(s)}`,`ends ${skEnd(s)}`):L('başlangıç saati','start time')}</span>:null}>
     {readOnly?<div className="sk-st-v">{s.time||'—'}</div>
       :<input type="time" className="dw-inp sk-st-in" value={s.time||''} onChange={e=>u({time:e.target.value})}/>}
   </SkStat>;
@@ -442,6 +443,8 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
     {readOnly?<div className="plan-note-view">{s.planNote||'—'}</div>
       :<LiveTextarea className="sk-ta" value={s.planNote||''} onChange={v=>u({planNote:v})} placeholder={L('Notlar…','Notes…')}/>}
   </SkSec>;
+
+  if(kind==='blank')return(<div className="sk"><div className="sk-stats">{timeTile}{durTile}</div></div>);
 
   if(kind==='tp'){
     const rT=sesRpeTarget(s);const z=rpeZone(rT);
@@ -606,13 +609,13 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
    bir ad korunur. Saat, süre, katılımcılar, egzersizler, notlar ve yük hiç değişmez. */
 const sesTypeOf=s=>{
   const k=sesKind(s);
-  if(k==='tp')return'Team Practice';if(k==='match')return'Competition';if(k==='test')return'Test';
+  if(k==='tp')return'Team Practice';if(k==='match')return'Competition';if(k==='test')return'Test';if(k==='blank')return SP_BLANK.name;
   const f=sesFocus(s).join('|');
   const p=SPRESETS.find(x=>!x.d.kind&&x.d.focus.join('|')===f);
   return p?p.name:'';
 };
 const sesConvert=(s,name)=>{
-  const p=SPRESETS.find(x=>x.name===name);if(!p)return s;
+  const p=spAll().find(x=>x.name===name);if(!p)return s;
   const d=p.d;const nm=String((s&&s.name)||'').trim();
   /* 'Takım Antrenmanı': türün eski Türkçe adı (artık 'Basketbol'); o adla kaydedilmiş seanslar da varsayılan sayılır. */
   const isDefault=!nm||nm==='Takım Antrenmanı'||SPRESETS.some(x=>[x.name,x.tr,x.trName,x.d.name].includes(nm));
@@ -621,7 +624,7 @@ const sesConvert=(s,name)=>{
     kind:d.kind||'sc',rpeCat:d.rpeCat||((ld.includes('mechanical')||ld.includes('neuromuscular'))?'sc':'tp'),
     ...(isDefault?{name:L(p.trName||d.name,d.name)}:{})};
 };
-/* The kind as a dropdown: the same nine types the "add a training block" bar offers. */
+/* The kind as a dropdown: the same types the "add a training block" bar offers. */
 function SesTypeSelect({session,onPick,className}){
   const cur=sesTypeOf(session);
   return(<select className={'ses-type-sel'+(className?' '+className:'')} value={cur}
@@ -631,12 +634,12 @@ function SesTypeSelect({session,onPick,className}){
          written exercises disappear behind it (they are kept, and come back if the
          session is turned back into an S&C type). */
       const nEx=((session&&session.blocks)||[]).reduce((t,b)=>t+((b&&b.exercises)||[]).length,0);
-      const to=SPRESETS.find(x=>x.name===v);
+      const to=spAll().find(x=>x.name===v);
       if(to&&to.d.kind&&nEx>0&&!confirm(L(`Bu seanstaki ${nEx} egzersiz "${spLabel(to)}" görünümünde gösterilmez (silinmez; türü geri çevirince yeniden görünür). Devam edilsin mi?`,
         `The ${nEx} exercise(s) in this session are not shown in the "${spLabel(to)}" view (they are kept and return if you change the type back). Continue?`)))return;
       onPick(sesConvert(session,v));}}>
     {!cur&&<option value="">{L('Tür seç…','Pick type…')}</option>}
-    {SPRESETS.map(p=><option key={p.name} value={p.name}>{spLabel(p)}</option>)}
+    {spAll().map(p=><option key={p.name} value={p.name}>{spLabel(p)}</option>)}
   </select>);
 }
 

@@ -418,7 +418,8 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   // tagged with sessionId so re-entering a value updates it instead of duplicating.
   const aInit=n=>(n||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
   const srpeSlot=lt=>{const x=(lt||'').toLowerCase();return(x.includes('mechanical')||x.includes('neuromuscular'))?'sc':'tp';};
-  const rpeCatOf=ses=>(ses&&ses.rpeCat)||(sesKind(ses)==='match'?'game':srpeSlot(ses&&ses.loadType));
+  /* A blank box is rated by nobody, so it takes no slot from the day's real sessions. */
+  const rpeCatOf=ses=>isBlankSes(ses)?'':(ses&&ses.rpeCat)||(sesKind(ses)==='match'?'game':srpeSlot(ses&&ses.loadType));
   /* Who the session is for: the athletes assigned to it, or the whole roster while none
      are — the same list the RPE panel shows and the team sRPE averages. */
   const rpeRoster=ses=>{
@@ -921,9 +922,9 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               <div className="wt-nm">{s.name||L('Seans','Session')}</div>
               {sub&&<div className="wt-sub"><span>{sub}</span></div>}
               <div className="wt-bot">{(()=>{
-                /* A match, a test day and a recovery session carry no planned RPE band. */
+                /* A match, a test day, a recovery session and a blank box carry no planned RPE band. */
                 const fo=sesFocus(s);
-                if(isMatchSes(s)||sesKind(s)==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return<span/>;
+                if(isMatchSes(s)||isBlankSes(s)||sesKind(s)==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return<span/>;
                 const[rlo,rhi]=sesRpeRange(s);const rz=rpeZone(sesRpeTarget(s));
                 /* Hedef bant, 1–10'luk ölçekte dolu çubuklar: kartın kendi yazı renginde. */
                 return<span className="wt-rpe" title={L(`Hedeflenen RPE ${rlo}-${rhi} — ${rz.tr}`,`Target RPE ${rlo}-${rhi} — ${rz.en}`)}>
@@ -1013,8 +1014,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     {addMenu&&<SesAddMenu anchor={addMenu.r} title={fdL(addMenu.k)} onPick={p=>addSes(addMenu.k,p)} onClose={closeAddMenu}/>}
     {win&&layer((<>
       {!inline&&<div className={'dw-scrim'+(winOut?' out':'')} onClick={closeWin}/>}
-      <aside className={'dw dwx'+(drawerSes?'':' empty')+(inline?' inline':'')+(winOut?' out':'')} ref={inline?inlineRef:null}
-        style={drawerSes?{'--sc':sesCardColor(drawerSes)||MT_SES_DEF}:undefined}>
+      <aside className={'dw dwx'+(drawerSes?'':' empty')+(inline?' inline':'')+(winOut?' out':'')} ref={inline?inlineRef:null}>
         <div className="dw-h">
           <div style={{flex:1,minWidth:0}}>
             {/* The title is the session's name as the calendar shows it — editable in

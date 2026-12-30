@@ -196,7 +196,7 @@ function monBuild(ath,opts){
     const k=monKey(n);
     const rows=rowsBy[k]||[];
     rows.forEach(e=>srpeRows.push({tarih:k,at:e.submittedAt||null}));
-    const ss=(((ath.days||{})[k]||{}).sessions)||[];
+    const ss=((((ath.days||{})[k]||{}).sessions)||[]).filter(s=>s&&s.kind!=='blank');   // boş kutu antrenman değil
     const d=monLoadDay(rows,ss,cfg);
     if(d.st==='gecersiz')d.g.forEach(x=>q(k,x.alan,x.deger,x.kural));
     S.load.set(n,d);
