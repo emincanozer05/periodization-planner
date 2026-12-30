@@ -22,7 +22,7 @@
 :is(:root,:root[data-theme]) .ev2-step-n{width:auto;height:auto;border-radius:0;background:none;color:var(--dim);
   display:block;border:none;box-shadow:none;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;letter-spacing:.04em;padding-top:5px}
 .ev2-step-n::before{content:"0"}
-:is(:root,:root[data-theme]) .ev2-tpl-x{font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:5px}
+:is(:root,:root[data-theme]) .ev2-tpl-x{font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:3px}
 :is(:root,:root[data-theme]) .ev2-tpl-x:hover{background:var(--bg2)}
 
 /* ---- seçici kutuları: düz başlık, çerçevesiz kod, ince grup şeridi ---- */
@@ -36,7 +36,7 @@
 :is(:root,:root[data-theme]) .ev2-tile-x{font-size:10.5px;font-weight:600;bottom:9px}
 :is(:root,:root[data-theme]) .ev2-tile.add .ev2-tile-t{font-size:13px}
 :is(:root,:root[data-theme]) .ev2-cat{font-weight:600;border-radius:var(--r-sm)}
-.ev2-go-n{display:inline-block;min-width:22px;margin-left:8px;padding:1px 7px;border-radius:5px;background:rgba(0,0,0,.18);font-family:'IBM Plex Mono',monospace;font-size:12px;text-align:center}
+.ev2-go-n{display:inline-block;min-width:22px;margin-left:8px;padding:1px 7px;border-radius:3px;background:rgba(0,0,0,.18);font-family:'IBM Plex Mono',monospace;font-size:12px;text-align:center}
 :is(:root,:root[data-theme]) .ev2-go{border-radius:var(--r-sm)}
 
 /* ---- kayıt satırları ---- */
@@ -54,7 +54,7 @@
 :is(:root,:root[data-theme]) .ev2-res-tags .bat-tag{background:transparent;border:1px solid var(--border);border-radius:4px;color:var(--muted);font-size:9.5px;padding:1px 6px}
 :is(:root,:root[data-theme]) .ev2-res-row.open .bat-tag{color:var(--text2);border-color:var(--border2)}
 :is(:root,:root[data-theme]) .ev2-res-a{gap:6px;padding:12px 14px}
-:is(:root,:root[data-theme]) .ev2-res-a .btn{border-radius:7px}
+:is(:root,:root[data-theme]) .ev2-res-a .btn{border-radius:4px}
 :is(:root,:root[data-theme]) .ev2-res-row .ev2-res-a .btn.btn.danger{background:transparent;border:1px solid transparent;color:var(--red,#ef4444);opacity:1;box-shadow:none}
 :is(:root,:root[data-theme]) .ev2-res-row .ev2-res-a .btn.btn.danger:hover{background:transparent;border-color:var(--red,#ef4444);color:var(--red,#ef4444)}
 :is(:root,:root[data-theme]) .ev2-res-bat{padding:0 14px 14px}
@@ -64,7 +64,7 @@
 
 /* ---- oturum başlığı ---- */
 :is(:root,:root[data-theme]) .tsess-h{align-items:center;padding-bottom:16px}
-:is(:root,:root[data-theme]) .tsess-av,:is(:root,:root[data-theme]) .tsess-avph{width:52px;height:64px;border-radius:7px;border:1px solid var(--border2)}
+:is(:root,:root[data-theme]) .tsess-av,:is(:root,:root[data-theme]) .tsess-avph{width:52px;height:64px;border-radius:4px;border:1px solid var(--border2)}
 :is(:root,:root[data-theme]) .tsess-avph{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;color:var(--text2)}
 :is(:root,:root[data-theme]) .tsess-nm{font-size:20px;text-transform:uppercase;letter-spacing:.01em}
 :is(:root,:root[data-theme]) .tsess-meta{font-size:11px;margin-top:4px;letter-spacing:.03em}
@@ -78,11 +78,11 @@
 :is(:root,:root[data-theme]) .tcard-tag{padding:0;border:none;border-radius:0;background:none;font-size:9.5px;font-weight:600;letter-spacing:.1em;color:var(--dim)}
 :is(:root,:root[data-theme]) .tcard-col,:is(:root,:root[data-theme]) .tcard-body-wide{padding-top:8px}
 :is(:root,:root[data-theme]) .mk-flbl,:is(:root,:root[data-theme]) .tc-obs-l{letter-spacing:.08em;color:var(--dim)}
-:is(:root,:root[data-theme]) .mk-input{border-radius:7px}
+:is(:root,:root[data-theme]) .mk-input{border-radius:4px}
 
 /* asimetri: nokta yok, düz çerçeveli değer */
 .mk-asym-pill::before{display:none}
-:is(:root,:root[data-theme]) .mk-asym-pill{border-radius:5px}
+:is(:root,:root[data-theme]) .mk-asym-pill{border-radius:3px}
 
 /* ---- fotoğraf kutuları: kamera / bağlantı simgesi yerine yazı ---- */
 :is(:root,:root[data-theme]) .mk-up-box{width:78px;height:78px;border-radius:var(--r-sm);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
@@ -131,7 +131,7 @@
    Kartın üstüne gelince biraz belirginleşir; düğmenin kendisine gelince ya da klavyeyle
    odaklanınca hafif kırmızı zemin ve kırmızı simge alır, "sil" olduğu o an anlaşılır. */
 .tcard-x{flex:none;margin-left:2px;width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;
-  color:var(--dim);opacity:.55;background:transparent;border:1px solid transparent;border-radius:6px;cursor:pointer;
+  color:var(--dim);opacity:.55;background:transparent;border:1px solid transparent;border-radius:4px;cursor:pointer;
   transition:background-color .15s,border-color .15s,color .15s,opacity .15s}
 .tcard-x svg{display:block}
 .tcard:hover .tcard-x{opacity:.9}

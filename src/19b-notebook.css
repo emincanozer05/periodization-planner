@@ -63,7 +63,7 @@ body{background:var(--bg)}
 :root[data-theme="light"] .mtb-logo{filter:invert(1) hue-rotate(180deg) saturate(1.4)}
 .topbar .brand-team{display:flex;flex-direction:row;align-items:center;gap:10px;padding:0;margin:0;border:0;min-width:0}
 .tb-club{font-size:12px;color:var(--muted);white-space:nowrap}
-:is(:root,:root[data-theme]) .topbar .bt-row.team-sel{background:var(--panel);border:1px solid var(--border2);border-radius:7px;padding:4px 10px;gap:8px;min-width:240px}
+:is(:root,:root[data-theme]) .topbar .bt-row.team-sel{background:var(--panel);border:1px solid var(--border2);border-radius:4px;padding:4px 10px;gap:8px;min-width:240px}
 .topbar .bt-row.team-sel select{font-size:13px;font-weight:600}
 .topbar .brand-team .bt-label{font-family:inherit;font-size:11px;letter-spacing:0;text-transform:none;color:var(--dim)}
 .tb-right{margin-left:auto;display:flex;align-items:center;gap:10px;min-width:0}
@@ -76,7 +76,7 @@ body{background:var(--bg)}
 .tb-sync{position:relative}
 .tb-sync>div>div:not(.team-sw){position:absolute;top:calc(100% + 8px);right:0;width:340px;z-index:70;margin:0 !important;
   box-shadow:0 12px 30px -10px rgba(15,23,32,.25);background:var(--panel) !important}
-:is(:root,:root[data-theme]) .topbar .lang-inline{margin:0;padding:4px 10px;border-radius:7px;background:var(--panel);border-color:var(--border2)}
+:is(:root,:root[data-theme]) .topbar .lang-inline{margin:0;padding:4px 10px;border-radius:4px;background:var(--panel);border-color:var(--border2)}
 .topbar .lang-inline .bt-label{display:none}
 .topbar .lang-inline-sel{font-size:12.5px;width:auto}
 
@@ -84,7 +84,7 @@ body{background:var(--bg)}
 :is(:root,:root[data-theme]) nav{gap:10px}
 :is(:root,:root[data-theme]) .nav-glabel{font-family:inherit;font-size:10.5px;font-weight:600;letter-spacing:.1em;color:var(--dim);padding:8px 10px 5px}
 :is(:root,:root[data-theme]) .nav-group{gap:1px}
-:is(:root,:root[data-theme]) .nav-item{padding:7px 10px;gap:10px;font-size:13.5px;border-radius:7px;color:var(--text2);border:1px solid transparent}
+:is(:root,:root[data-theme]) .nav-item{padding:7px 10px;gap:10px;font-size:13.5px;border-radius:4px;color:var(--text2);border:1px solid transparent}
 :is(:root,:root[data-theme]) .nav-item .ni-ic{color:var(--muted);width:16px}
 :is(:root,:root[data-theme]) .nav-item:hover{background:var(--hover);border-color:transparent;color:var(--text)}
 :is(:root,:root[data-theme]) .nav-item.active{background:var(--panel);border-color:var(--border);color:var(--text);box-shadow:var(--shadow)}
@@ -167,7 +167,7 @@ main .panel,main .ap-head{animation:none}
 :root[data-theme="light"] .atc-ev-tm{filter:none;color:color-mix(in srgb,var(--tc) 60%,#0f1720)}
 
 /* ═════════════ DÜĞMELER: bir ana, bir ikincil ═════════════ */
-:is(:root,:root[data-theme]) .btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:7px;box-shadow:none}
+:is(:root,:root[data-theme]) .btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:4px;box-shadow:none}
 :is(:root,:root[data-theme]) .btn:hover{filter:none;background:var(--accent2);border-color:var(--accent2);box-shadow:none;transform:none}
 :is(:root,:root[data-theme]) .btn::after{display:none}
 :is(:root,:root[data-theme]) .btn.sec,
@@ -180,7 +180,7 @@ main .panel,main .ap-head{animation:none}
 :is(:root,:root[data-theme]) .btn.ghost{background:transparent;color:var(--muted);border:1px dashed var(--border2)}
 :root:not([data-theme="light"]) .btn:not(.sec):not(.white):not(.outline):not(.ghost){color:#06121f}
 /* Kendi sınıfıyla çizilen iki ana düğme de aynı kurala uyar. */
-:is(:root,:root[data-theme]) .rost-add{background:var(--accent);color:#fff;border-radius:7px;transform:none}
+:is(:root,:root[data-theme]) .rost-add{background:var(--accent);color:#fff;border-radius:4px;transform:none}
 :is(:root,:root[data-theme]) .rost-add:hover{background:var(--accent2);transform:none;box-shadow:none}
 :is(:root,:root[data-theme]) .calm-share{background:var(--accent);border-color:var(--accent);color:#fff}
 :is(:root,:root[data-theme]) .calm-share:hover{background:var(--accent2);border-color:var(--accent2);color:#fff}
@@ -206,7 +206,7 @@ main .panel,main .ap-head{animation:none}
 :is(:root,:root[data-theme]) .calw-col .dh-d i{font-family:inherit;color:var(--muted)}
 :is(:root,:root[data-theme]) .calw-col.drop{background:var(--accent-bg)}
 /* Seans: türünün açık tonlu zemini, türünün renginde çerçeve, adı türünün renginde. */
-:is(:root,:root[data-theme]) .calw-ses{border:1.5px solid color-mix(in srgb,var(--sc) 70%,transparent);border-radius:7px;padding:8px 9px;
+:is(:root,:root[data-theme]) .calw-ses{border:1.5px solid color-mix(in srgb,var(--sc) 70%,transparent);border-radius:4px;padding:8px 9px;
   background:color-mix(in srgb,var(--sc) 10%,var(--panel))}
 :is(:root,:root[data-theme]) .calw-ses:hover{transform:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--sc) 45%,transparent)}
 :is(:root,:root[data-theme]) .calw-ses .nm{font-size:12.5px;color:color-mix(in srgb,var(--sc) 80%,var(--text))}
@@ -233,7 +233,7 @@ main .panel,main .ap-head{animation:none}
 .sb-account .sba-id{flex:1;min-width:0;line-height:1.25}
 .sb-account .sba-n{font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-account .sba-e{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sb-account .sba-out{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:7px;cursor:pointer;
+.sb-account .sba-out{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:4px;cursor:pointer;
   background:transparent;border:1px solid var(--border2,var(--border));color:var(--muted,var(--text));font:inherit;font-size:12px;font-weight:600;
   transition:background .15s,color .15s,border-color .15s}
 .sb-account .sba-out:hover{color:#ef4444;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.08)}

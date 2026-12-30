@@ -14,7 +14,7 @@
   --sp-line2:color-mix(in srgb,var(--text) 20%,transparent);
   --sp-teal:#22b8a0;--sp-amber:#f59e0b;
   --sp-shadow:0 18px 40px -14px rgba(0,0,0,.75);
-  --sp-r:8px;--sp-rs:6px;
+  --sp-r:5px;--sp-rs:4px;
 }
 :root[data-theme="light"] .sp{
   --sp-card:color-mix(in srgb,var(--panel) 65%,#fff);
@@ -119,7 +119,7 @@
   background:var(--elevated);border:1px solid var(--sp-line2);border-radius:var(--sp-r);box-shadow:var(--sp-shadow);
   animation:spMenu .14s ease-out;transform-origin:top}
 @keyframes spMenu{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
-.sp-opt{display:flex;align-items:center;gap:8px;min-height:30px;padding:5px 8px;border:0;border-radius:5px;background:none;cursor:pointer;
+.sp-opt{display:flex;align-items:center;gap:8px;min-height:30px;padding:5px 8px;border:0;border-radius:3px;background:none;cursor:pointer;
   font-family:inherit;font-size:12.5px;font-weight:500;color:var(--text2);text-align:left}
 .sp-opt:hover,.sp-opt:focus-visible{outline:none;background:color-mix(in srgb,var(--oc) 15%,transparent);color:var(--text)}
 .sp-opt.on{color:var(--text);font-weight:600}
@@ -166,7 +166,7 @@
 .rp-ed{display:flex;flex-direction:column;gap:6px;margin-bottom:4px;padding:12px;background:var(--sp-box);border:1px solid var(--sp-line);border-radius:var(--sp-r);
   animation:spIn .18s ease}
 .rp-ed-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:6px 4px;border-bottom:1px solid var(--sp-line)}
-.rp-ed-sw{flex:none;width:22px;height:22px;border-radius:5px;background:var(--tc)}
+.rp-ed-sw{flex:none;width:22px;height:22px;border-radius:3px;background:var(--tc)}
 .rp-ed-n{flex:0 1 200px;min-width:120px;height:34px;padding:0 10px;font-size:13.5px;font-weight:600;border-radius:var(--sp-rs)}
 .rp-ed-cols{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 280px}
 .rp-ed-cols>button{width:20px;height:20px;padding:0;border-radius:50%;border:2px solid transparent;cursor:pointer;
@@ -192,14 +192,14 @@
 .rp-grid{display:grid;grid-template-columns:150px repeat(7,minmax(0,1fr));gap:var(--g2)}
 .rp-hd{padding:8px 10px;font-size:12px;font-weight:550;color:var(--k-th-t,var(--muted))}
 .rp-hd.we{color:var(--dim)}
-.rp-wk{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 10px 10px 18px;border-radius:12px;
+.rp-wk{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 10px 10px 18px;border-radius:6px;
   background:linear-gradient(var(--pc),var(--pc)) 7px 50%/3px calc(100% - 20px) no-repeat,var(--sp-card)}
 .rp-wk.cur{background-color:color-mix(in srgb,var(--accent) 14%,var(--sp-card))}
 .rp-wk>b{font-size:14px;font-weight:800;color:var(--text);margin-bottom:2px}
 .rp-wk>b.none{font-size:11.5px;font-weight:600;color:var(--dim)}
 .rp-wk>span{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:1.3;color:var(--text2);overflow-wrap:anywhere}
 .rp-wk>span i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--oc)}
-.rp-day{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:112px;padding:6px 6px 8px;border-radius:12px;background:var(--sp-card);cursor:pointer;
+.rp-day{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:112px;padding:6px 6px 8px;border-radius:6px;background:var(--sp-card);cursor:pointer;
   transition:background .12s ease,box-shadow .12s ease}
 .rp-day.we{background:color-mix(in srgb,var(--text) 2.5%,var(--sp-card))}
 .rp-day:hover{background:color-mix(in srgb,var(--text) 4.5%,var(--sp-card))}
@@ -209,10 +209,10 @@
 .rp-day.over{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-bg)}
 .rp-day.open{z-index:20}
 .rp-day-h{display:flex;align-items:center;justify-content:space-between;gap:4px;height:32px}
-.rp-num{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 4px;border-radius:9px;
+.rp-num{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 4px;border-radius:5px;
   font-size:16px;font-weight:600;color:var(--num);font-variant-numeric:tabular-nums}
 .rp-add{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;cursor:pointer;
-  font-size:15px;font-weight:600;line-height:1;color:var(--lbl);background:color-mix(in srgb,var(--text) 7%,transparent);border:0;border-radius:9px;
+  font-size:15px;font-weight:600;line-height:1;color:var(--lbl);background:color-mix(in srgb,var(--text) 7%,transparent);border:0;border-radius:5px;
   transition:color .12s ease,background .12s ease}
 .rp-day.today .rp-num,.rp-day.open .rp-add,.rp-add:hover{background:var(--sel);color:var(--sel-ink)}
 .rp-add:focus-visible{opacity:1}
@@ -226,7 +226,7 @@
 .rp-menu.r{left:auto;right:4px}
 .rp-menu.up{top:auto;bottom:calc(100% - 30px);transform-origin:bottom}
 .rp-menu-h{padding:6px 8px 5px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.rp-menu-i{display:flex;align-items:center;gap:9px;min-height:34px;padding:5px 8px;border:0;border-radius:5px;background:none;cursor:pointer;
+.rp-menu-i{display:flex;align-items:center;gap:9px;min-height:34px;padding:5px 8px;border:0;border-radius:3px;background:none;cursor:pointer;
   font-family:inherit;font-size:13px;font-weight:500;color:var(--text);text-align:left}
 .rp-menu-i i{flex:none;width:9px;height:9px;border-radius:3px;background:var(--tc)}
 .rp-menu-none{padding:6px 8px;font-size:12px;color:var(--dim)}
@@ -261,7 +261,7 @@
    kartın renginde ince çerçeve ve isim, altında saat · lokasyon. Ay hücresine göre biraz sıkı. */
 .rp-chips{display:flex;flex-direction:column;gap:var(--g2);min-width:0}
 /* Yalnız çerçeve renkli, içi boş (Takvim kartının açık tonlu zemini burada yok). */
-:is(:root,:root[data-theme]) .rp-chips>.calw-ses.rp-ses{border-radius:9px;background:color-mix(in srgb,var(--sc) 14%,var(--srf))}
+:is(:root,:root[data-theme]) .rp-chips>.calw-ses.rp-ses{border-radius:5px;background:color-mix(in srgb,var(--sc) 14%,var(--srf))}
 .rp-chips>.calw-ses.rp-ses{padding:6px 8px;cursor:grab;animation:rpIn .18s cubic-bezier(.2,.7,.3,1)}
 @keyframes rpIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 .rp-chips>.calw-ses.rp-ses:active{cursor:grabbing}
@@ -277,7 +277,7 @@
 @media (hover:none){.rp-chips>.calw-ses.rp-ses .calw-ses-act{opacity:1}}
 /* Kart düzenleyici: sağ tıkta imlecin yanında açılır (Takvim'in kart rengi menüsü gibi). */
 .rpbx{position:fixed;z-index:9000;width:290px;padding:12px;display:flex;flex-direction:column;gap:10px;
-  background:var(--elevated);border:1px solid var(--border2);border-top:3px solid var(--tc);border-radius:8px;
+  background:var(--elevated);border:1px solid var(--border2);border-top:3px solid var(--tc);border-radius:5px;
   box-shadow:0 18px 40px -14px rgba(0,0,0,.75);color:var(--text);animation:spMenu .14s ease-out}
 :root[data-theme="light"] .rpbx{box-shadow:0 18px 40px -14px rgba(15,23,42,.28)}
 .rpbx-h{display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -286,10 +286,10 @@
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rpbx-f{display:flex;flex-direction:column;gap:4px;min-width:0;margin:0}
 .rpbx-f>span{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
-.rpbx-f input:not([type=color]){width:100%;height:32px;padding:0 9px;font-size:13px;border-radius:6px}
+.rpbx-f input:not([type=color]){width:100%;height:32px;padding:0 9px;font-size:13px;border-radius:4px}
 .rpbx-row{display:grid;grid-template-columns:112px 1fr;gap:8px}
 .rpbx-sws{display:flex;flex-wrap:wrap;gap:6px}
-.rpbx-sw{position:relative;width:22px;height:22px;padding:0;border-radius:5px;border:2px solid transparent;cursor:pointer;
+.rpbx-sw{position:relative;width:22px;height:22px;padding:0;border-radius:3px;border:2px solid transparent;cursor:pointer;
   outline:1px solid color-mix(in srgb,var(--text) 15%,transparent);outline-offset:-1px;transition:transform .12s ease}
 .rpbx-sw:hover{transform:scale(1.1)}
 .rpbx-sw.on{border-color:var(--text);box-shadow:inset 0 0 0 2px var(--elevated)}
@@ -308,7 +308,7 @@
 .rpbx-loc-car:hover{color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent)}
 .rpbx-loc.open .rpbx-loc-car .sp-chev{transform:rotate(180deg)}
 .rpbx-loc-l{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:2;max-height:168px;overflow:auto;padding:4px;
-  background:var(--panel);border:1px solid var(--border2);border-radius:6px;box-shadow:0 12px 28px -10px rgba(0,0,0,.6)}
+  background:var(--panel);border:1px solid var(--border2);border-radius:4px;box-shadow:0 12px 28px -10px rgba(0,0,0,.6)}
 :root[data-theme="light"] .rpbx-loc-l{box-shadow:0 12px 28px -10px rgba(15,23,42,.25)}
 .rpbx-loc-r{display:flex;align-items:center;border-radius:4px}
 .rpbx-loc-r:hover,.rpbx-loc-r:focus-within{background:color-mix(in srgb,var(--text) 7%,transparent)}
@@ -320,7 +320,7 @@
   background:none;cursor:pointer;font-size:15px;line-height:1;color:var(--dim)}
 .rpbx-loc-x:hover,.rpbx-loc-x:focus-visible{outline:none;color:var(--k-red,#e5322d);background:color-mix(in srgb,var(--k-red,#e5322d) 12%,transparent)}
 .rpbx-act{display:flex;align-items:center;gap:6px;padding-top:10px;border-top:1px solid var(--border)}
-.rpbx-del{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer;
+.rpbx-del{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid transparent;border-radius:4px;background:none;cursor:pointer;
   font-family:inherit;font-size:12px;font-weight:600;color:var(--k-red,#e5322d)}
 .rpbx-del:hover{border-color:color-mix(in srgb,var(--k-red,#e5322d) 55%,transparent);background:color-mix(in srgb,var(--k-red,#e5322d) 10%,transparent)}
 

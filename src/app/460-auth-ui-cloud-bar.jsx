@@ -12,7 +12,7 @@ function LoadingScreen(){
 
 function GoogleBtn({onClick,busy}){
   return(
-    <button onClick={onClick} disabled={busy} style={{width:'100%',display:'flex',alignItems:'center',justifyContent:'center',gap:10,padding:'10px 16px',borderRadius:8,border:'1px solid var(--border)',background:'#fff',color:'#1f1f1f',fontSize:14,fontWeight:600,cursor:busy?'default':'pointer',boxShadow:'0 1px 3px rgba(0,0,0,.15)'}}>
+    <button onClick={onClick} disabled={busy} style={{width:'100%',display:'flex',alignItems:'center',justifyContent:'center',gap:10,padding:'10px 16px',borderRadius:5,border:'1px solid var(--border)',background:'#fff',color:'#1f1f1f',fontSize:14,fontWeight:600,cursor:busy?'default':'pointer',boxShadow:'0 1px 3px rgba(0,0,0,.15)'}}>
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908C16.658 14.013 17.64 11.705 17.64 9.2z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z" fill="#34A853"/><path d="M3.964 10.707A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 000 9c0 1.452.348 2.826.957 4.039l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
       {busy?'…':L('Google ile Giriş Yap','Sign in with Google')}
     </button>
@@ -345,7 +345,7 @@ function SyncDiag({sync,onClose}){
           setProbe(sync.probe?await sync.probe():'—');setProbing(false);}}>
         {L('Bağlantıyı sına','Test connection')}
       </button>
-      {probe&&<div style={{marginTop:8,padding:'8px 10px',borderRadius:6,fontSize:11.5,lineHeight:1.5,
+      {probe&&<div style={{marginTop:8,padding:'8px 10px',borderRadius:4,fontSize:11.5,lineHeight:1.5,
         border:'1px solid var(--border)',background:'rgba(0,0,0,.25)',color:'var(--text2)'}}>{probe}</div>}
       {/* Veri büyükse (her kayıt durumun tamamını taşır) neyin yer kapladığı ve dosyaların
           buluta neden taşınamadığı buradan okunur. */}
@@ -362,7 +362,7 @@ function SyncDiag({sync,onClose}){
       <button className="btn sec sm" style={{width:'100%',marginTop:8}} onClick={()=>{setPfRep(L('hesaplanıyor…','measuring…'));
         setTimeout(()=>{try{setPfRep(sync.preflight?sync.preflight():'—');}catch(e){setPfRep('hata: '+(e.message||e));}},30);}}>
         {L('Yeni yapı ön kontrolü','New structure pre-check')}</button>
-      {pfRep&&<pre style={{marginTop:8,maxHeight:260,overflow:'auto',padding:8,borderRadius:6,background:'rgba(0,0,0,.3)',
+      {pfRep&&<pre style={{marginTop:8,maxHeight:260,overflow:'auto',padding:8,borderRadius:4,background:'rgba(0,0,0,.3)',
         border:'1px solid var(--border)',fontSize:10.5,lineHeight:1.45,whiteSpace:'pre-wrap',wordBreak:'break-word',color:'var(--text2)'}}>{pfRep}</pre>}
       {/* Senkron Faz 3/4 — pilot: bu hesabı yeni yapıya taşı. Önce cihaza tam yedek iner. */}
       {pilot&&!ownV2&&<button className="btn sm" style={{width:'100%',marginTop:8}} disabled={mgBusy} onClick={async()=>{
@@ -397,19 +397,19 @@ function SyncDiag({sync,onClose}){
         setMgBusy(false);
         if(ok)setTimeout(()=>{try{location.reload();}catch(e){}},1500);
       }}>{mgBusy?L('Geri dönülüyor…','Rolling back…'):L('Eski senkrona dön (pilot)','Back to old sync (pilot)')}</button>}
-      {mgLog&&<pre style={{marginTop:8,maxHeight:200,overflow:'auto',padding:8,borderRadius:6,background:'rgba(0,0,0,.3)',
+      {mgLog&&<pre style={{marginTop:8,maxHeight:200,overflow:'auto',padding:8,borderRadius:4,background:'rgba(0,0,0,.3)',
         border:'1px solid var(--border)',fontSize:10.5,lineHeight:1.45,whiteSpace:'pre-wrap',color:'var(--text2)'}}>{mgLog}</pre>}
-      {stProbe&&<div style={{marginTop:8,padding:'8px 10px',borderRadius:6,fontSize:11.5,lineHeight:1.5,
+      {stProbe&&<div style={{marginTop:8,padding:'8px 10px',borderRadius:4,fontSize:11.5,lineHeight:1.5,
         border:'1px solid var(--border)',background:'rgba(0,0,0,.25)',color:'var(--text2)'}}>{L('Bulut depolama','Cloud storage')}: {stProbe}</div>}
-      {sizeRep&&<pre style={{marginTop:8,maxHeight:260,overflow:'auto',padding:8,borderRadius:6,background:'rgba(0,0,0,.3)',
+      {sizeRep&&<pre style={{marginTop:8,maxHeight:260,overflow:'auto',padding:8,borderRadius:4,background:'rgba(0,0,0,.3)',
         border:'1px solid var(--border)',fontSize:10.5,lineHeight:1.45,whiteSpace:'pre-wrap',wordBreak:'break-word',color:'var(--text2)'}}>{sizeRep}</pre>}
       <div style={{marginTop:14,fontSize:11,color:'var(--muted)',textTransform:'uppercase',letterSpacing:.4}}>{L('Son olaylar','Recent events')}</div>
-      <pre style={{marginTop:6,maxHeight:220,overflow:'auto',padding:8,borderRadius:6,background:'rgba(0,0,0,.3)',
+      <pre style={{marginTop:6,maxHeight:220,overflow:'auto',padding:8,borderRadius:4,background:'rgba(0,0,0,.3)',
         border:'1px solid var(--border)',fontSize:10.5,lineHeight:1.45,whiteSpace:'pre-wrap',wordBreak:'break-word',color:'var(--dim)'}}>
         {slogText()||L('(henüz olay yok)','(no events yet)')}</pre>
       {prev&&<>
         <div style={{marginTop:12,fontSize:11,color:SYNC_LOG_PREV.clean?'var(--muted)':'var(--yellow)',textTransform:'uppercase',letterSpacing:.4}}>{prevHead}</div>
-        <pre style={{marginTop:6,maxHeight:180,overflow:'auto',padding:8,borderRadius:6,background:'rgba(0,0,0,.3)',
+        <pre style={{marginTop:6,maxHeight:180,overflow:'auto',padding:8,borderRadius:4,background:'rgba(0,0,0,.3)',
           border:'1px solid var(--border)',fontSize:10.5,lineHeight:1.45,whiteSpace:'pre-wrap',wordBreak:'break-word',color:'var(--dim)'}}>{prev}</pre>
       </>}
       <div style={{display:'flex',gap:8,marginTop:12}}>
@@ -449,7 +449,7 @@ function CloudBar({sync,onOpen}){
         available from the status row's tooltip. */}
     {diagOpen&&<SyncDiag sync={sync} onClose={()=>setDiagOpen(false)}/>}
     {status==='error'&&syncErr&&(
-      <div style={{marginTop:6,padding:'8px 10px',background:'rgba(239,68,68,.12)',border:'1px solid var(--red)',borderRadius:6,fontSize:11,color:'var(--red)',lineHeight:1.5}}>
+      <div style={{marginTop:6,padding:'8px 10px',background:'rgba(239,68,68,.12)',border:'1px solid var(--red)',borderRadius:4,fontSize:11,color:'var(--red)',lineHeight:1.5}}>
         {syncErr==='empty-overwrite-blocked'?(
           <>⚠ {L('Boş veri mevcut kayıtların üzerine yazılmadı. Değişikliklerini yedekleyip takımını kontrol et.',
             'An empty workspace was blocked from overwriting your records. Back up your changes and check your team.')}</>
@@ -465,7 +465,7 @@ function CloudBar({sync,onOpen}){
       </div>
     )}
     {outdated&&(
-      <div role="alert" style={{margin:'6px 0 0',padding:'8px 10px',border:'1px solid var(--yellow)',borderRadius:6,
+      <div role="alert" style={{margin:'6px 0 0',padding:'8px 10px',border:'1px solid var(--yellow)',borderRadius:4,
                    background:'rgba(250,204,21,.08)',color:'var(--yellow)',fontSize:11,lineHeight:1.5}}>
         <b>{L('Uygulamanın yeni sürümü var.','A new version of the app is available.')}</b> {L('Verin güvende; bu sürüm değişiklik kaydetmiyor. Devam etmek için sayfayı yenile.','Your data is safe; this version does not save changes. Reload the page to continue.')}
         <a style={{display:'block',marginTop:6,color:'var(--accent2)',cursor:'pointer',fontWeight:600}}
@@ -473,7 +473,7 @@ function CloudBar({sync,onOpen}){
       </div>
     )}
     {held&&(
-      <div role="alert" style={{margin:'6px 0 0',padding:'8px 10px',border:'1px solid var(--yellow)',borderRadius:6,
+      <div role="alert" style={{margin:'6px 0 0',padding:'8px 10px',border:'1px solid var(--yellow)',borderRadius:4,
                    background:'rgba(250,204,21,.08)',color:'var(--yellow)',fontSize:11,lineHeight:1.5}}>
         <b>{L('Son değişiklik '+held.n+' kaydı birden siliyor.','Your last change deletes '+held.n+' records at once.')}</b> {L('Bilerek yaptıysan gönder. Yapmadıysan geri al: buluttaki veri değişmeden kalır.','If you meant it, send it. If not, undo: the data in the cloud stays as it is.')}
         <div style={{display:'flex',gap:12,marginTop:6}}>
@@ -483,7 +483,7 @@ function CloudBar({sync,onOpen}){
       </div>
     )}
     {!syncErr&&syncWarn&&(
-      <div role="status" style={{margin:'6px 0 0',padding:'8px 10px',border:'1px solid var(--yellow)',borderRadius:6,
+      <div role="status" style={{margin:'6px 0 0',padding:'8px 10px',border:'1px solid var(--yellow)',borderRadius:4,
                    background:'rgba(250,204,21,.08)',color:'var(--yellow)',fontSize:11,lineHeight:1.5}}>
         <b>{L('Kayıt yavaşlatıldı.','Saving slowed down.')}</b> {L(syncWarn,'Something keeps changing the data without you touching it. Cloud saves were slowed so this tab does not wear out; nothing is lost and your own edits still save at once.')}
         <a style={{display:'block',marginTop:6,color:'var(--accent2)',cursor:'pointer',fontWeight:600}}
@@ -491,7 +491,7 @@ function CloudBar({sync,onOpen}){
       </div>
     )}
     {!syncErr&&syncNote&&(
-      <div style={{margin:'6px 0 0',padding:'8px 10px',border:'1px solid var(--yellow)',borderRadius:6,
+      <div style={{margin:'6px 0 0',padding:'8px 10px',border:'1px solid var(--yellow)',borderRadius:4,
                    background:'rgba(250,204,21,.08)',color:'var(--yellow)',fontSize:11,lineHeight:1.5}}>
         <b>{L('Veri geri yüklendi.','Data was restored.')}</b> {syncNote}
         <a style={{display:'block',marginTop:6,color:'var(--accent2)',cursor:'pointer',fontWeight:600}}

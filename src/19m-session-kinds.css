@@ -163,7 +163,7 @@ select.ses-type-sel{-webkit-appearance:none;appearance:none;cursor:pointer;min-h
   background-repeat:no-repeat!important;background-position:right 8px center!important;background-size:9px 6px!important}
 select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;letter-spacing:0;font-family:inherit}
 .iv-block-hd select.ses-type-sel.sk-kind{background-color:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.55)!important;
-  color:#fff!important;padding:4px 24px 4px 10px!important;font-size:10px!important;height:auto!important;border-radius:999px!important}
+  color:#fff!important;padding:4px 24px 4px 10px!important;font-size:10px!important;height:auto!important;border-radius:5px!important}
 .iv-block-hd select.ses-type-sel.sk-kind:hover{background-color:rgba(255,255,255,.22)!important}
 .dw-h select.ses-type-sel.dw-type{background-color:transparent!important;border:0!important;border-bottom:1px dashed var(--border2,rgba(255,255,255,.3))!important;
   border-radius:0!important;color:inherit!important;font:inherit!important;padding:0 18px 1px 0!important;height:auto!important;
@@ -269,7 +269,7 @@ select.ses-type-sel option{background:#1b1e24;color:#fff;text-transform:none;let
   font-size:13px;font-weight:600;color:var(--text2)}
 .sk-sug-o.hi{background:var(--hover);color:var(--text)}
 .sk-sug-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sk-sug-x{flex:none;width:24px;height:24px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dim);
+.sk-sug-x{flex:none;width:24px;height:24px;padding:0;border:0;border-radius:3px;background:transparent;color:var(--dim);
   font-size:15px;line-height:1;cursor:pointer;opacity:0;transition:opacity .12s ease}
 .sk-sug-o.hi .sk-sug-x{opacity:1}
 .sk-sug-x:hover{color:var(--red,#ef4444);background:color-mix(in srgb,var(--red,#ef4444) 12%,transparent)}

@@ -278,7 +278,7 @@ function TeamReports({team,weeks,selected,setSelected,updateTeam}){
         <div className="chart-box" style={{flex:1,minHeight:240}}>
           {/* One week fits weekday names; longer windows would crowd, so those stay dd/mm. */}
           <ChartC type="bar" chartData={{labels:lmTrend.map(d=>lmWin===7?DN[(parseD(d.k).getDay()+6)%7]:fd(d.k).slice(0,5)),datasets:[
-            {type:'bar',label:L('Günlük','Daily'),data:lmTrend.map((d,i)=>lmZOn[i]?null:d.daily),stack:'load',yAxisID:'y',backgroundColor:vGrad('rgba(99,140,255,.95)','rgba(59,110,245,.12)'),hoverBackgroundColor:vGrad('rgba(130,165,255,1)','rgba(59,110,245,.3)'),borderRadius:6,borderSkipped:false,order:3,categoryPercentage:.82,barPercentage:.9},
+            {type:'bar',label:L('Günlük','Daily'),data:lmTrend.map((d,i)=>lmZOn[i]?null:d.daily),stack:'load',yAxisID:'y',backgroundColor:vGrad('rgba(99,140,255,.95)','rgba(59,110,245,.12)'),hoverBackgroundColor:vGrad('rgba(130,165,255,1)','rgba(59,110,245,.3)'),borderRadius:4,borderSkipped:false,order:3,categoryPercentage:.82,barPercentage:.9},
             {type:'line',label:L('Akut 7g','Acute 7d'),data:lmTrend.map(d=>d.acute),borderColor:'#f59e0b',backgroundColor:vGrad('rgba(245,158,11,.28)','rgba(245,158,11,0)'),tension:.4,borderWidth:2.5,pointRadius:0,pointHoverRadius:5,pointBackgroundColor:'#f59e0b',fill:true,order:1,stack:'acute'},
             {type:'line',label:L('Kronik 28g','Chronic 28d'),data:lmTrend.map(d=>d.chronic),borderColor:'#a78bfa',backgroundColor:'#a78bfa',borderDash:[6,5],tension:.4,borderWidth:2,pointRadius:0,pointHoverRadius:4,fill:false,order:2,stack:'chronic'},
             ...lmZs
@@ -441,7 +441,7 @@ function MonotonyPanel({team,refWeek,updateTeam}){
         <div className="mn-k">{L('Günlük yük dağılımı','Daily load spread')} · {monoSrcTxt(src)}<em>{src==='plan'?L('takım planı, AU','team plan, AU'):ap||ev.isComplete?L(`${sh.included} sporcunun ortalaması, AU`,`mean of ${sh.included} athletes, AU`):L('kaydı olanların ortalaması, AU','mean of those with a record, AU')}</em></div>
         <div className="chart-box" style={{height:210}}>
           <ChartC type="bar" chartData={{labels:DN,datasets:[
-            {label:L('Günlük yük','Daily load'),data:sh.days.map(d=>d.v==null?null:Math.round(d.v)),backgroundColor:z.dot+'bf',borderRadius:6,borderSkipped:false,maxBarThickness:40,order:3,
+            {label:L('Günlük yük','Daily load'),data:sh.days.map(d=>d.v==null?null:Math.round(d.v)),backgroundColor:z.dot+'bf',borderRadius:4,borderSkipped:false,maxBarThickness:40,order:3,
               datalabels:{display:ctx=>ctx.dataset.data[ctx.dataIndex]>0,anchor:'end',align:'end',offset:1,color:'#cdd3dc',font:{size:10},formatter:v=>v>0?monoF0(v):''}},
             ...(sh.mean!=null?[{type:'line',label:L('Ortalama','Mean'),data:sh.days.map(()=>sh.mean),borderColor:'rgba(205,211,220,.8)',borderWidth:1.5,pointRadius:0,fill:false,order:1,datalabels:{display:false}}]:[])]}}
             options={{responsive:true,maintainAspectRatio:false,layout:{padding:{top:16}},...CHART_DARK,
@@ -466,7 +466,7 @@ function MonotonyPanel({team,refWeek,updateTeam}){
               {label:L('Monotoni','Monotony'),data:weeks.map(w=>w.monotony),order:3,
                 backgroundColor:weeks.map((w,i)=>monoVerdict(w).dot+(i===selIx?'':'8c')),
                 borderColor:weeks.map((w,i)=>i===selIx?'#ffffff':'transparent'),borderWidth:weeks.map((w,i)=>i===selIx?1.5:0),
-                borderRadius:6,borderSkipped:false,maxBarThickness:34,
+                borderRadius:4,borderSkipped:false,maxBarThickness:34,
                 datalabels:{display:ctx=>NW<=12&&ctx.dataset.data[ctx.dataIndex]!=null,anchor:'end',align:'end',offset:2,
                   color:ctx=>ctx.dataIndex===selIx?'#f3f4f6':'#8a8f98',
                   font:ctx=>({weight:ctx.dataIndex===selIx?'bold':'normal',size:10.5}),formatter:v=>v==null?'':monoF2(v)}},
@@ -564,7 +564,7 @@ function PhotoCell({photo,onChange,label,size=68}){
   const ref=useRef(null);
   return(<div style={{textAlign:'center',display:'inline-block'}}>
     <div onClick={()=>ref.current?.click()}
-      style={{width:size,height:size,borderRadius:8,background:'var(--elevated)',border:hasMedia(photo)?'1px solid var(--accent)':'1px dashed var(--border)',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',overflow:'hidden',transition:'border-color .15s'}}>
+      style={{width:size,height:size,borderRadius:5,background:'var(--elevated)',border:hasMedia(photo)?'1px solid var(--accent)':'1px dashed var(--border)',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',overflow:'hidden',transition:'border-color .15s'}}>
       {hasMedia(photo)?<img src={mediaSrc(photo)} alt={label} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{color:'var(--dim)',fontSize:22}}>📷</span>}
     </div>
     <div style={{fontSize:10,color:'var(--muted)',marginTop:4,fontWeight:500}}>{label}</div>

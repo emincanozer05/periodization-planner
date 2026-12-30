@@ -25,7 +25,7 @@
 .pt-img.busy{opacity:.7;cursor:progress}
 .pt-img-ph small{font-size:10px;font-weight:600;color:var(--accent);opacity:0;transition:opacity .15s}
 .pt-img.paste:hover .pt-img-ph small,.pt-img.paste:focus-visible .pt-img-ph small{opacity:1}
-.pt-img-x{position:absolute;top:6px;right:6px;z-index:1;width:24px;height:24px;border:0;border-radius:6px;background:rgba(10,11,13,.6);
+.pt-img-x{position:absolute;top:6px;right:6px;z-index:1;width:24px;height:24px;border:0;border-radius:4px;background:rgba(10,11,13,.6);
   color:#fff;font-size:11px;cursor:pointer;opacity:0;transition:opacity .12s}
 .pt-img:hover .pt-img-x,.pt-img-x:focus-visible{opacity:1}
 .pt-img-ph{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--dim);text-align:center;padding:6px}
@@ -50,7 +50,7 @@
 .pt-catsel select:focus-visible,.pt-type select:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(45,212,167,.18)}
 .pt-cat:not(.on) .pt-catsel select{border-style:dashed;color:var(--dim);font-weight:500}
 .pt-cat:not(.on) .pt-dot{background:transparent;border:1.5px dashed var(--border2)}
-.pt-catx{flex:none;width:22px;height:22px;border:0;border-radius:6px;background:none;color:var(--dim);font-size:11px;cursor:pointer;
+.pt-catx{flex:none;width:22px;height:22px;border:0;border-radius:4px;background:none;color:var(--dim);font-size:11px;cursor:pointer;
   transition:background .12s,color .12s}
 .pt-catx:hover,.pt-catx:focus-visible{color:#fda4af;background:rgba(244,63,94,.12);outline:none}
 .pt-tdr{flex:0 1 250px;display:flex;flex-direction:row;gap:8px;min-width:0}
@@ -91,7 +91,7 @@
 .pt-item.mv{grid-template-columns:var(--pt-iw) minmax(0,1fr) auto}
 /* The running order's ↑ / ↓: a slim column at the card's right edge, ↑ at the top, ↓ at the foot. */
 .pt-mvcol{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;gap:6px;margin-left:-6px}
-.pt-mvcol button{position:relative;width:22px;height:22px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer;
+.pt-mvcol button{position:relative;width:22px;height:22px;border:1px solid transparent;border-radius:4px;background:none;cursor:pointer;
   padding:0;opacity:.6;transition:opacity .12s,background .12s,border-color .12s}
 .pt-mvcol button::before{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-2px 0 0 -4px;
   border-left:1.6px solid var(--text2);border-top:1.6px solid var(--text2);transform:rotate(45deg)}
@@ -100,7 +100,7 @@
 .pt-mvcol button:hover:not(:disabled){background:var(--hover);border-color:var(--border)}
 .pt-mvcol button:focus-visible{outline:none;border-color:var(--accent)}
 .pt-mvcol button:disabled{cursor:default;opacity:.2}
-.pt-x{flex:none;align-self:center;width:24px;height:24px;border:0;border-radius:6px;background:none;color:var(--dim);font-size:11px;cursor:pointer;
+.pt-x{flex:none;align-self:center;width:24px;height:24px;border:0;border-radius:4px;background:none;color:var(--dim);font-size:11px;cursor:pointer;
   opacity:.55;transition:opacity .12s,background .12s,color .12s}
 .pt-item:hover .pt-x,.pt-x:focus-visible{opacity:1}
 .pt-x:hover{color:#fda4af;background:rgba(244,63,94,.12)}
@@ -152,14 +152,14 @@
 .pt-sec{display:flex;flex-direction:column;gap:9px;padding-top:9px;border-top:1px dashed var(--border)}
 .pt-alt{display:flex;align-items:center;gap:8px;min-width:0}
 .pt-altk{flex:none;width:var(--pt-h);text-align:center;font-size:14px;color:var(--dim)}
-.pt-altx{flex:none;width:24px;height:24px;border:0;background:none;color:var(--dim);font-size:11px;cursor:pointer;border-radius:6px}
+.pt-altx{flex:none;width:24px;height:24px;border:0;background:none;color:var(--dim);font-size:11px;cursor:pointer;border-radius:4px}
 .pt-altx:hover{color:#fda4af;background:rgba(244,63,94,.12)}
 
 /* The row's "more": execution, image, link, the reason for the alternative, order. */
 .pt-detail{padding:0 12px 12px 12px;border-top:1px dashed var(--border)}
 .pt-det{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--elevated);padding:10px 12px;margin-top:10px}
 .pt-dl{display:flex;flex-direction:column;gap:4px;margin:0;font-size:11px;font-weight:600;color:var(--dim);text-transform:none;letter-spacing:normal}
-.pt-dl select,.pt-dl input{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 9px;font-size:12px}
+.pt-dl select,.pt-dl input{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:6px 9px;font-size:12px}
 .pt-dl.wide{flex:1 1 260px;min-width:220px}
 .pt-dl.wide>input,.pt-dl.wide .exlink{width:100%}
 .pt-dacts{display:flex;gap:6px;margin-left:auto}
@@ -190,7 +190,7 @@
 .pp-bar-l{flex:none;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9.5px;font-weight:600;letter-spacing:.11em;
   text-transform:uppercase;color:var(--muted,var(--dim));margin-right:2px}
 .pp-bar-add{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.pp-add{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;background:transparent;
+.pp-add{display:inline-flex;align-items:center;padding:5px 12px;border-radius:5px;background:transparent;
   border:1px dashed var(--border2);color:var(--text2);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;
   transition:border-color .14s,color .14s,background .14s}
 .pp-add:hover{border-color:var(--accent);border-style:solid;color:var(--text);background:var(--hover)}
@@ -200,7 +200,7 @@
 .pp-split{display:inline-flex;align-items:stretch}
 .pp-split>.pp-add{border-top-right-radius:0;border-bottom-right-radius:0;border-right:0}
 .pp-bank{position:relative;display:inline-flex}
-.pp-bank-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:var(--elevated);
+.pp-bank-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:5px;background:var(--elevated);
   border:1px solid var(--border2);color:var(--text2);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;
   font-variant-numeric:tabular-nums;transition:border-color .14s,color .14s,background .14s}
 .pp-split .pp-bank-btn{border-top-left-radius:0;border-bottom-left-radius:0}
@@ -222,7 +222,7 @@
 .pp-bank-top b{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 .pp-bank-top em{font-style:normal;font-size:11px;color:var(--dim);margin-left:auto}
 .pp-bank-ex{font-size:11.5px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pp-bank-x{flex:none;width:28px;border:0;background:none;color:var(--dim);border-radius:6px;cursor:pointer;font-size:11px}
+.pp-bank-x{flex:none;width:28px;border:0;background:none;color:var(--dim);border-radius:4px;cursor:pointer;font-size:11px}
 .pp-bank-x:hover{color:#fda4af;background:rgba(244,63,94,.12)}
 .pp-bank-row.on .pp-bank-pick{border-color:var(--accent);background:var(--hover)}
 /* The hover preview: beside the list, or under it where the screen is too narrow. */
@@ -242,7 +242,7 @@
 .pp-peek-cat{font-style:normal;color:var(--dim);margin-right:8px}
 .pp-peek-alt,.pp-peek-note{font-size:11px;color:var(--dim)}
 .pp-add:focus-visible,.pp-load:focus-visible,.pp-ch:focus-visible,.pp-x:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(45,212,167,.3)}
-.pp-load{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
+.pp-load{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:5px;
   background:var(--elevated);border:1px solid var(--border2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;
   cursor:pointer;white-space:nowrap;transition:border-color .14s,background .14s}
 .pp-load i{font-style:normal;font-size:14px;line-height:1;color:var(--accent)}
@@ -258,33 +258,33 @@
 .pp-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:var(--elevated)!important;
   border-bottom:1px solid var(--border)}
 .pp-sec.folded .pp-h{border-bottom:0}
-.pp-ch{flex:none;border:0;background:none;color:var(--dim);font-size:10px;cursor:pointer;padding:4px 5px;margin:0 -4px 0 -4px;border-radius:5px}
+.pp-ch{flex:none;border:0;background:none;color:var(--dim);font-size:10px;cursor:pointer;padding:4px 5px;margin:0 -4px 0 -4px;border-radius:3px}
 .pp-ch:hover{background:var(--panel);color:var(--text)}
 .pp-dot{flex:none;width:9px;height:9px;border-radius:3px;background:var(--pp-c)}
 .pp-nm{background:transparent;border:0;outline:none;color:var(--text);font-family:inherit;font-size:12.5px;font-weight:800;
-  letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;margin:0 0 0 -6px;border-radius:6px;min-width:4ch;max-width:100%;box-shadow:none}
+  letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;margin:0 0 0 -6px;border-radius:4px;min-width:4ch;max-width:100%;box-shadow:none}
 @supports (field-sizing:content){input.pp-nm{field-sizing:content;width:auto!important}}
 input.pp-nm:hover,input.pp-nm:focus{background:var(--panel)}
 .pp-nm.static{color:var(--text2)}
-.pp-n{flex:none;font-size:11.5px;font-weight:600;color:var(--dim);padding:1px 9px;border-radius:999px;border:1px solid var(--border);
+.pp-n{flex:none;font-size:11.5px;font-weight:600;color:var(--dim);padding:1px 9px;border-radius:5px;border:1px solid var(--border);
   font-variant-numeric:tabular-nums}
 .pp-note{flex:1 1 160px;min-width:0;font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pp-acts{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 /* "Kaydet" on a ready-made phase's header (PhaseSaveBtn): puts the phase into the phase bank. */
-.pp-save{flex:none;height:26px;padding:0 12px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:700;
+.pp-save{flex:none;height:26px;padding:0 12px;border-radius:4px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:700;
   color:var(--text);background:var(--panel);border:1px solid var(--border2);white-space:nowrap;transition:border-color .15s ease,color .15s ease}
 .pp-save:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 .pp-save:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(45,212,167,.3)}
 .pp-save:disabled{cursor:default;color:var(--dim);background:transparent;border-color:var(--border)}
 .pp-save.done:disabled{color:#4ade80;border-color:rgba(74,222,128,.35)}
-.pp-x{flex:none;border:0;background:none;color:var(--dim);width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:11px}
+.pp-x{flex:none;border:0;background:none;color:var(--dim);width:26px;height:26px;border-radius:4px;cursor:pointer;font-size:11px}
 .pp-x:hover{color:#fda4af;background:rgba(244,63,94,.12)}
 .pp-ord{display:inline-flex;gap:2px}
 .pp-o{flex:none;border:0;background:none;color:var(--dim);width:24px;height:26px;border-radius:0;cursor:pointer;font-size:12px;font-family:inherit}
 .pp-o:hover:not(:disabled){color:var(--text);background:var(--bg3,rgba(255,255,255,.06))}
 .pp-o:disabled{opacity:.3;cursor:default}
 .pp-o:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(45,212,167,.3)}
-.pp-mv{background:none;border:1px solid var(--border2);color:var(--text2);border-radius:999px;padding:3px 10px;font-family:inherit;
+.pp-mv{background:none;border:1px solid var(--border2);color:var(--text2);border-radius:5px;padding:3px 10px;font-family:inherit;
   font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
 .pp-mv:hover{border-color:var(--accent);color:var(--text)}
 .pp-body{min-width:0}
@@ -341,7 +341,7 @@ input.pp-nm:hover,input.pp-nm:focus{background:var(--panel)}
 .dg-arr{position:absolute;right:15px;top:50%;width:7px;height:7px;margin-top:-6px;border-right:1.6px solid var(--text2);
   border-bottom:1.6px solid var(--text2);transform:rotate(45deg);transition:transform .15s,margin .15s}
 .dg.open .dg-arr{transform:rotate(-135deg);margin-top:-2px}
-.dg-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:999px;background:rgba(45,212,167,.12);
+.dg-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:5px;background:rgba(45,212,167,.12);
   border:1px solid rgba(45,212,167,.35);color:var(--text);font-size:12px;font-weight:600;white-space:nowrap}
 .dg-chip button{width:18px;height:18px;border:0;border-radius:50%;background:none;color:var(--dim);font-size:9px;cursor:pointer;padding:0}
 .dg-chip button:hover{color:#fda4af;background:rgba(244,63,94,.14)}
@@ -353,7 +353,7 @@ input.pp-nm:hover,input.pp-nm:focus{background:var(--panel)}
 .dg-clear:hover{text-decoration:underline}
 .dg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
 .dg-gh{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:0 0 4px 4px}
-.dg-opt{display:flex;align-items:center;gap:8px;margin:0;padding:6px 6px;border-radius:7px;font-size:12.5px;font-weight:500;color:var(--text);
+.dg-opt{display:flex;align-items:center;gap:8px;margin:0;padding:6px 6px;border-radius:4px;font-size:12.5px;font-weight:500;color:var(--text);
   cursor:pointer;text-transform:none;letter-spacing:normal}
 .dg-opt:hover{background:var(--hover)}
 .dg-opt input{position:absolute;opacity:0;pointer-events:none}
@@ -366,7 +366,7 @@ input.pp-nm:hover,input.pp-nm:focus{background:var(--panel)}
 @media (max-width:440px){.dg-grid{grid-template-columns:1fr}}
 
 /* Tekrar / Yük başlığındaki "her taraf" / "çift" anahtarı (PtPill): kaldırılan yükün ×2'si. */
-.pt-pill{margin-left:6px;padding:1px 7px;border:1px solid var(--border2);border-radius:999px;background:none;
+.pt-pill{margin-left:6px;padding:1px 7px;border:1px solid var(--border2);border-radius:5px;background:none;
   font:inherit;font-size:10px;font-weight:700;line-height:1.5;color:var(--dim);cursor:pointer;vertical-align:1px;transition:background .12s,color .12s,border-color .12s}
 .pt-pill:hover{color:var(--text);border-color:var(--text2)}
 .pt-pill:focus-visible{outline:none;box-shadow:0 0 0 2px var(--accent)}
