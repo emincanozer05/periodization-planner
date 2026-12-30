@@ -117,7 +117,7 @@ body{font-family:'Google Sans',Arial,sans-serif;font-size:10px;color:var(--text)
 .pg:last-child{break-after:auto;page-break-after:auto}
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px;padding:12px 18px;background:#0b1626;color:#fff;border-radius:8px}
 .hdr-l{min-width:0;display:flex;align-items:center;gap:14px}
-.hdr-logo{height:18px;width:auto;flex:none;display:block}
+.hdr-logo{height:26px;width:auto;flex:none;display:block}
 .hdr h1{font-size:19px;font-weight:700;letter-spacing:-.015em;line-height:1.1}
 .hdr .sub{font-family:'Google Sans',Arial,sans-serif;font-size:10.5px;opacity:.66;margin-top:4px}
 .hdr-r{display:flex;align-items:center;gap:9px;flex:none}

@@ -117,7 +117,7 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
 
 /* ═════════════ KABUK (masaüstü) ═════════════ */
 @media(min-width:1025px){
-  :root{--tb-h:64px;--sb-w:256px;--lg-over:22px}   /* --lg-over: logonun üst çubuktan aşağı taşan payı; menü bunun altından başlar */
+  :root{--tb-h:64px;--sb-w:256px;--lg-over:40px}   /* --lg-over: logonun üst çubuktan aşağı taşan payı; menü bunun altından başlar */
   :is(:root,:root[data-theme]) .topbar{background:var(--s-shell);border-bottom:0;color:var(--text);padding-right:14px;gap:12px}
   /* Logo menü genişliğinde: üst çubuktan aşağı taşar, takım seçici içerik sütununda kalır. */
   :is(:root,:root[data-theme]) .topbar{padding-left:calc(var(--sb-w) + 12px)}

@@ -151,7 +151,7 @@ function exLibraryPDF(doc,lib,opts){
   if(o.logo){
     try{
       const p=doc.getImageProperties(o.logo);
-      const k=Math.min(58/p.width,12/p.height),w=p.width*k,h=p.height*k;
+      const k=Math.min(58/p.width,14/p.height),w=p.width*k,h=p.height*k;
       doc.addImage(o.logo,'PNG',PW-M-w,7+(24-h)/2,w,h);
     }catch(e){}
   }

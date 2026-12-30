@@ -233,7 +233,7 @@ nav{
   .mham{flex:none;width:40px;height:40px;border-radius:var(--r-sm);border:1px solid var(--border2);background:var(--elevated);color:var(--text);font-size:19px;cursor:pointer;display:grid;place-items:center;line-height:1}
   .mham:active{background:var(--hover)}
   .brand .brand-logo{max-width:150px}   /* çekmecede kapat düğmesinin altına girmesin */
-  .mtb-logo{height:20px;width:auto}
+  .mtb-logo{height:28px;width:auto}
   .mtb-team{font-weight:600;font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:2px}
   nav{flex-direction:column}
 }
@@ -6612,7 +6612,7 @@ html,body{overscroll-behavior-y:none}
    değişkenlerinden: açık temada da kendiliğinden doğru. */
 .ln{min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--text)}
 .ln-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(16px,4vw,48px)}
-.ln-logo{height:30px;width:auto}
+.ln-logo{height:42px;width:auto}
 .ln-lang{display:inline-flex;border:1px solid var(--border2);border-radius:5px;padding:3px;background:var(--panel)}
 .ln-lang button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;
   letter-spacing:.06em;padding:6px 12px;border-radius:5px;cursor:pointer}

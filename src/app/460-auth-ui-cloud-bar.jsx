@@ -2,7 +2,7 @@ function LoadingScreen(){
   return(
     <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'var(--bg)'}}>
       <div style={{textAlign:'center'}}>
-        <img src="logo.png" alt="Atletron" style={{height:36,marginBottom:14,opacity:.7}}/>
+        <img src="logo.png" alt="Atletron" style={{height:52,marginBottom:14,opacity:.7}}/>
         <div style={{color:'var(--dim)',fontSize:14}}>{L('Yükleniyor…','Loading…')}</div>
       </div>
       <LanguageSelector/>

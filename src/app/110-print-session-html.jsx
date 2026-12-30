@@ -13,7 +13,7 @@ const RPT_HEAD_CSS=`/* The sheet's own masthead: a black strip across the top wi
    the left (ATLETRON_LOGO, inlined), the date on the right. */
 .doc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;background:#0b1626;padding:9px 14px}
 .doc-top-l{display:inline-flex;align-items:center;gap:12px;min-width:0}
-.doc-top .wm{display:block;height:17px;width:auto;flex:none}
+.doc-top .wm{display:block;height:24px;width:auto;flex:none}
 .doc-top-date{font-family:'Google Sans',Arial,sans-serif;font-size:12.5px;font-weight:600;color:#fff;letter-spacing:.2px;white-space:nowrap}
 
 /* Document header: the team's crest behind a hairline, what the sheet is, whose it is and
