@@ -896,7 +896,7 @@ ${RPT_FONT}
 :root{--ac:#1f7cc2;--ink:#0b0c0e;--bg2:#f5f6f8;--bd:#e3e5e8;--mut:#5c626c;--dim:#8b9099}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--ink);font-size:10px;background:#fff}
 .hd{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;padding:11px 16px;margin-bottom:10px}
-.hd .l{display:flex;align-items:center;gap:14px}.hd img{height:24px;width:auto}
+.hd .l{display:flex;align-items:center;gap:14px}.hd img{height:17px;width:auto}
 .hd .sep{width:1px;height:26px;background:rgba(255,255,255,.2)}
 .hd h1{font-size:16px;font-weight:700;letter-spacing:.01em;text-transform:uppercase;line-height:1.1}
 .hd .tm{font-size:10px;color:rgba(255,255,255,.65);margin-top:3px}
