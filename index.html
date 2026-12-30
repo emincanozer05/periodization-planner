@@ -10545,9 +10545,14 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
 
 /* ═════════════ KABUK (masaüstü) ═════════════ */
 @media(min-width:1025px){
-  :root{--tb-h:64px;--sb-w:256px}
+  :root{--tb-h:64px;--sb-w:256px;--lg-over:40px}   /* --lg-over: logonun üst çubuktan aşağı taşan payı; menü bunun altından başlar */
   :is(:root,:root[data-theme]) .topbar{background:var(--s-shell);border-bottom:0;color:var(--text);padding-right:14px;gap:12px}
-  :is(:root,:root[data-theme]) .tb-logo{filter:none;background:transparent;height:32px}
+  /* Logo menü genişliğinde: üst çubuktan aşağı taşar, takım seçici içerik sütununda kalır. */
+  :is(:root,:root[data-theme]) .topbar{padding-left:calc(var(--sb-w) + 12px)}
+  :is(:root,:root[data-theme]) .tb-logo{filter:none;background:transparent;position:absolute;left:26px;top:24px;
+    width:204px;height:auto;padding:0;margin:0}
+  :is(:root,:root[data-theme]) .sidebar{margin-top:var(--lg-over);top:calc(var(--tb-h) + var(--lg-over));
+    height:calc(100vh - var(--tb-h) - var(--lg-over));height:calc(100dvh - var(--tb-h) - var(--lg-over))}
   :root[data-theme="light"] .tb-logo{filter:invert(1) hue-rotate(180deg) saturate(1.4)}
   :is(:root,:root[data-theme]) .app .sidebar{background:var(--s-shell)!important;border-right:0;padding:6px 12px 14px}
   /* İçerik tuvali: kabuğun içinde yuvarlatılmış, bir ton açık yüzey. */
@@ -14550,7 +14555,7 @@ button.ldx-line:hover{background:var(--tile-bg-h);box-shadow:inset 3px 0 0 var(-
   .tryo-body{height:calc(100dvh / .9 - 214px)}
   .ct-zoom-panel .ct-board{height:calc(100vh / .9 - 190px)}
   /* Masaüstü kabuğu (19b, 19z): üst çubuğun altındaki kenar çubuğu ve içerik tuvali */
-  :is(:root,:root[data-theme]) .sidebar{height:calc(100dvh / .9 - var(--tb-h))}
+  :is(:root,:root[data-theme]) .sidebar{height:calc(100dvh / .9 - var(--tb-h) - var(--lg-over))}
   :is(:root,:root[data-theme]) .content{min-height:calc(100dvh / .9 - var(--tb-h) - 12px)}
 }
 /* Assistant coach */
