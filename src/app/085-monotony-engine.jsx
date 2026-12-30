@@ -58,6 +58,7 @@ function setDayStatus(days,dk,st){
    srpePatchFor), yani GERÇEKLEŞEN yüktür; plana asla karışmaz. Maç, test ve hedefi seçilmemiş
    toparlanma seansının planlanmış bir yoğunluğu yoktur: yükü yazılmadıysa bilinmiyor (null). */
 function monoPlannedSes(s,own){
+  if(isBlankSes(s))return{v:0,src:'none'};         // boş kutu antrenman değil: yükü bilinmiyor değil, yok
   const pa=_mNum(s.planAU);if(pa!=null&&pa>=0)return{v:pa,src:'au'};
   const dur=_mNum(s.duration);
   const au=_mNum(s.au),r=_mNum(s.sRPE);
@@ -160,7 +161,7 @@ function monoActualDay(teamDays,a,dk,tk){
   const rec=monoLogIndex(a).get(dk);
   if(rec)return rec;
   const own=((a&&a.days)||{})[dk],team=(teamDays||{})[dk];
-  const ownS=((own&&own.sessions)||[]).filter(Boolean),teamS=((team&&team.sessions)||[]).filter(Boolean);
+  const real=d=>((d&&d.sessions)||[]).filter(s=>s&&!isBlankSes(s)),ownS=real(own),teamS=real(team);   // boş kutudan sRPE beklenmez
   const os=dayStatusOf(own),ts=dayStatusOf(team);
   const mine=teamS.some(s=>teamSessionCovers(s,a&&a.id));
   if(os==='absent')return{v:0,st:'absent'};

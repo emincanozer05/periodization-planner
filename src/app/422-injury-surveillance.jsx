@@ -56,7 +56,7 @@ function isxExposure(ath,from,to){
     if(k<from||k>to||out.has(k))return;
     ((d&&d.sessions)||[]).forEach(s=>{
       const kind=sesKind(s);
-      if(kind==='test')return;
+      if(kind==='test'||kind==='blank')return;
       const m=Number(s.duration)||0;
       if(m<=0)return;
       if(kind==='match')r.match+=m;else r.train+=m;

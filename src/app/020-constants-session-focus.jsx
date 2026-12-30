@@ -535,13 +535,17 @@ const SPRESETS=[
 const spLabel=p=>L(p.tr||p.name,p.name);
 const spDesc=p=>L(p.dTr||'',p.dEn||'');
 const spData=p=>({...p.d,name:L(p.trName||p.d.name,p.d.name)});
-/* Which window a session opens in: 'tp' (team practice), 'match', 'test', or '' for the
+/* Which window a session opens in: 'tp' (team practice), 'match', 'test', 'blank', or '' for the
    S&C sessions that keep the exercise editor. Sessions written before `kind` existed are
    read off their focus — a Competition session is a match, a session that is nothing but
    Testing is a test day, one that is nothing but Technical / Tactical a team practice —
    but only while they carry no exercises, so work already written on one is never hidden
    behind a window that does not show it. */
-const SES_KINDS=['tp','match','test'];
+const SES_KINDS=['tp','match','test','blank'];
+/* "Boş Kutu" (235, SP_BLANK): toplantı, video, yolculuk gibi yalnız saati ve süresi olan kutu.
+   Antrenman değildir: hedef RPE'si, odağı, programı ve yükü yoktur; yük, devam ve maruziyet
+   hesaplarına girmez. */
+const isBlankSes=s=>!!s&&s.kind==='blank';
 const sesKind=s=>{
   if(!s)return'';
   if(SES_KINDS.includes(s.kind))return s.kind;

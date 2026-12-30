@@ -13087,8 +13087,6 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 
 /* Başlık */
 .dwx .dw-h{position:relative;align-items:center;border-bottom:0;padding:18px 24px 16px}
-.dwx .dw-h::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--sc,var(--sel));
-  transform-origin:left;transition:background-color .35s var(--mo-ease);animation:dwx-line .7s .08s cubic-bezier(.16,1,.3,1) backwards}
 :is(:root,:root[data-theme]) .dwx .dw-h .x{width:40px;height:40px;border:0;background:var(--srf);color:var(--text);
   transition:background var(--mo-dur) var(--mo-ease),color var(--mo-dur) var(--mo-ease)}
 :is(:root,:root[data-theme]) .dwx .dw-h .x:hover{background:var(--sel);color:var(--sel-ink)}
@@ -13160,6 +13158,7 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 /* Ölçü şeritleri, sporcular, içerik ve notlar kart zemininde */
 :is(:root,:root[data-theme]) .dwx .sk-stats{gap:var(--g2);background:transparent;border:0;overflow:visible}
 .dwx .dw-b>.sk-stats{margin:14px 0 0}
+.dwx .dwx-acts+.sk{margin-top:14px}
 .dwx .dw-b>.sk-stats+.sk-stats-f{margin-top:var(--g2)}
 :is(:root,:root[data-theme]) .dwx .sk-st{background:var(--srf)}
 :is(:root,:root[data-theme]) .dwx .sk-st:is(:hover,:focus-within){background:var(--srf-h)}
@@ -15193,13 +15192,17 @@ const SPRESETS=[
 const spLabel=p=>L(p.tr||p.name,p.name);
 const spDesc=p=>L(p.dTr||'',p.dEn||'');
 const spData=p=>({...p.d,name:L(p.trName||p.d.name,p.d.name)});
-/* Which window a session opens in: 'tp' (team practice), 'match', 'test', or '' for the
+/* Which window a session opens in: 'tp' (team practice), 'match', 'test', 'blank', or '' for the
    S&C sessions that keep the exercise editor. Sessions written before `kind` existed are
    read off their focus — a Competition session is a match, a session that is nothing but
    Testing is a test day, one that is nothing but Technical / Tactical a team practice —
    but only while they carry no exercises, so work already written on one is never hidden
    behind a window that does not show it. */
-const SES_KINDS=['tp','match','test'];
+const SES_KINDS=['tp','match','test','blank'];
+/* "Boş Kutu" (235, SP_BLANK): toplantı, video, yolculuk gibi yalnız saati ve süresi olan kutu.
+   Antrenman değildir: hedef RPE'si, odağı, programı ve yükü yoktur; yük, devam ve maruziyet
+   hesaplarına girmez. */
+const isBlankSes=s=>!!s&&s.kind==='blank';
 const sesKind=s=>{
   if(!s)return'';
   if(SES_KINDS.includes(s.kind))return s.kind;
@@ -18373,7 +18376,7 @@ function athTrainingDays(teamDays,athId,setup,joinDate){
   const to=(win&&win.to<todayKey)?win.to:todayKey;
   let attended=0,missed=0;
   for(const key of Object.keys(teamDays||{})){
-    const sessions=(teamDays[key]||{}).sessions||[];
+    const sessions=((teamDays[key]||{}).sessions||[]).filter(s=>!isBlankSes(s));
     if(!sessions.length||key>to||(from&&key<from))continue;
     if(sessions.some(s=>(s.athletes||[]).includes(athId)))attended++;else missed++;
   }
@@ -18965,6 +18968,7 @@ function setDayStatus(days,dk,st){
    srpePatchFor), yani GERÇEKLEŞEN yüktür; plana asla karışmaz. Maç, test ve hedefi seçilmemiş
    toparlanma seansının planlanmış bir yoğunluğu yoktur: yükü yazılmadıysa bilinmiyor (null). */
 function monoPlannedSes(s,own){
+  if(isBlankSes(s))return{v:0,src:'none'};         // boş kutu antrenman değil: yükü bilinmiyor değil, yok
   const pa=_mNum(s.planAU);if(pa!=null&&pa>=0)return{v:pa,src:'au'};
   const dur=_mNum(s.duration);
   const au=_mNum(s.au),r=_mNum(s.sRPE);
@@ -19067,7 +19071,7 @@ function monoActualDay(teamDays,a,dk,tk){
   const rec=monoLogIndex(a).get(dk);
   if(rec)return rec;
   const own=((a&&a.days)||{})[dk],team=(teamDays||{})[dk];
-  const ownS=((own&&own.sessions)||[]).filter(Boolean),teamS=((team&&team.sessions)||[]).filter(Boolean);
+  const real=d=>((d&&d.sessions)||[]).filter(s=>s&&!isBlankSes(s)),ownS=real(own),teamS=real(team);   // boş kutudan sRPE beklenmez
   const os=dayStatusOf(own),ts=dayStatusOf(team);
   const mine=teamS.some(s=>teamSessionCovers(s,a&&a.id));
   if(os==='absent')return{v:0,st:'absent'};
@@ -20796,7 +20800,8 @@ function buildSessionHTMLDoc(title,subtitle,sessions,opts){
     const ss=list||[];
     if(!ss.length)return'';
     const vol=rptVolStats(ss.flatMap(s=>(s.blocks||[]).flatMap(b=>b.exercises||[])));
-    const rr=ss.map(sesRpeRange);
+    const rr=ss.filter(s=>!isBlankSes(s)).map(sesRpeRange);
+    if(!rr.length)return'';
     return rptHeadStats(vol,Math.min(...rr.map(r=>r[0])),Math.max(...rr.map(r=>r[1])));
   };
   const docHead=(t,sub,statsHTML,info)=>rptDocHead(t,sub,statsHTML,logo,info,opts&&opts.headLabel);
@@ -23017,8 +23022,8 @@ function wltRows(team,weeks){
   const rows=weeks.map((w,i)=>{
     const ws=parseD(w.week),end=fmt(addD(ws,6));
     let ses=0,due=0,got=0;
-    const dl=Array.from({length:7},(_,d)=>{const k=fmt(addD(ws,d)),n=((days[k]&&days[k].sessions)||[]).length,x=daily[k],md=asMdOf(matches,k);
-      ses+=n;if((n||md.mdN===0)&&dayStatusOf(days[k])!=='cancelled'){due++;if(x&&x.v>0)got++;}
+    const dl=Array.from({length:7},(_,d)=>{const k=fmt(addD(ws,d)),all=(days[k]&&days[k].sessions)||[],n=all.filter(s=>!isBlankSes(s)).length,x=daily[k],md=asMdOf(matches,k);
+      ses+=all.length;if((n||md.mdN===0)&&dayStatusOf(days[k])!=='cancelled'){due++;if(x&&x.v>0)got++;}
       return{k,au:Math.round(x?x.v:0),est:!!(x&&x.est),md};});
     const au=dl.reduce((n,d)=>n+d.au,0),est=dl.reduce((n,d)=>n+(d.est?d.au:0),0);
     /* Haftanın maçları: fikstür + takvimdeki müsabaka seansları. Aynı güne iki maç yazılabilir,
@@ -25157,7 +25162,7 @@ const tibZoneLabel=t=>L(TIB_ZONE_TR[t]||t,t);
    Deliberately NOT the same thing as the app's `au`/`sRPE` figures, which are
    what the session turned out to cost once it was rated; those are the ACTUAL
    side of the comparison and come from teamDailyLoadMap. */
-const tibPlanSes=s=>sesRpeTarget(s)*(Number(s&&s.duration)||0);
+const tibPlanSes=s=>isBlankSes(s)?0:sesRpeTarget(s)*(Number(s&&s.duration)||0);
 /* A day's planned load PER ATHLETE, because the actual it is compared against is
    per athlete too (teamDailyLoadMap averages the squad's logs). Summing every
    session on the day instead would count a morning that runs guards, forwards and
@@ -26441,7 +26446,8 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   // tagged with sessionId so re-entering a value updates it instead of duplicating.
   const aInit=n=>(n||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
   const srpeSlot=lt=>{const x=(lt||'').toLowerCase();return(x.includes('mechanical')||x.includes('neuromuscular'))?'sc':'tp';};
-  const rpeCatOf=ses=>(ses&&ses.rpeCat)||(sesKind(ses)==='match'?'game':srpeSlot(ses&&ses.loadType));
+  /* A blank box is rated by nobody, so it takes no slot from the day's real sessions. */
+  const rpeCatOf=ses=>isBlankSes(ses)?'':(ses&&ses.rpeCat)||(sesKind(ses)==='match'?'game':srpeSlot(ses&&ses.loadType));
   /* Who the session is for: the athletes assigned to it, or the whole roster while none
      are — the same list the RPE panel shows and the team sRPE averages. */
   const rpeRoster=ses=>{
@@ -26944,9 +26950,9 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
               <div className="wt-nm">{s.name||L('Seans','Session')}</div>
               {sub&&<div className="wt-sub"><span>{sub}</span></div>}
               <div className="wt-bot">{(()=>{
-                /* A match, a test day and a recovery session carry no planned RPE band. */
+                /* A match, a test day, a recovery session and a blank box carry no planned RPE band. */
                 const fo=sesFocus(s);
-                if(isMatchSes(s)||sesKind(s)==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return<span/>;
+                if(isMatchSes(s)||isBlankSes(s)||sesKind(s)==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return<span/>;
                 const[rlo,rhi]=sesRpeRange(s);const rz=rpeZone(sesRpeTarget(s));
                 /* Hedef bant, 1–10'luk ölçekte dolu çubuklar: kartın kendi yazı renginde. */
                 return<span className="wt-rpe" title={L(`Hedeflenen RPE ${rlo}-${rhi} — ${rz.tr}`,`Target RPE ${rlo}-${rhi} — ${rz.en}`)}>
@@ -27036,8 +27042,7 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
     {addMenu&&<SesAddMenu anchor={addMenu.r} title={fdL(addMenu.k)} onPick={p=>addSes(addMenu.k,p)} onClose={closeAddMenu}/>}
     {win&&layer((<>
       {!inline&&<div className={'dw-scrim'+(winOut?' out':'')} onClick={closeWin}/>}
-      <aside className={'dw dwx'+(drawerSes?'':' empty')+(inline?' inline':'')+(winOut?' out':'')} ref={inline?inlineRef:null}
-        style={drawerSes?{'--sc':sesCardColor(drawerSes)||MT_SES_DEF}:undefined}>
+      <aside className={'dw dwx'+(drawerSes?'':' empty')+(inline?' inline':'')+(winOut?' out':'')} ref={inline?inlineRef:null}>
         <div className="dw-h">
           <div style={{flex:1,minWidth:0}}>
             {/* The title is the session's name as the calendar shows it — editable in
@@ -27210,10 +27215,10 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
    hovering it (or tabbing onto it) opens a small card saying what that block covers, in
    the language the app is showing. The card is portalled to <body> with fixed
    coordinates, so the scrolling drawer it sits in can never clip it. */
-/* "Boş Kutu": türü, odağı ve adı yazılmamış seans; antrenör adını ve türünü pencerede verir. */
+/* "Boş Kutu": yalnız adı, saati ve süresi olan kutu (`kind:'blank'`, 020 → isBlankSes). Türü pencerede değiştirilebilir. */
 const SP_BLANK={name:'Blank',tr:'Boş Kutu',
-  dTr:'Adı, türü ve içeriği boş bir seans. Hepsini kendin yazarsın.',dEn:'A session with no name, type or content. You write all of it.',
-  d:{name:'',blank:true,time:'17:00',duration:60,bl:[]}};
+  dTr:'Yalnız adı, saati ve süresi olan bir kutu: toplantı, video, yolculuk… Yük hesabına girmez.',dEn:'A box with only a name, a time and a duration: a meeting, video, travel… It does not count towards load.',
+  d:{name:'',blank:true,kind:'blank',loadType:'Mechanical load',purpose:'',focus:[],sub:[],time:'17:00',duration:60,bl:[]}};
 const spAll=()=>[...SPRESETS,SP_BLANK];
 function BlockAddBar({onAdd,variant}){
   const[tip,setTip]=useState(null);
@@ -27277,7 +27282,7 @@ function SesAddMenu({anchor,title,onPick,onClose}){
 
 /* The kind's name, and the short line a week card shows for it in place of the goals —
    who the match is against and how it ended, how many tests the day held. */
-const sesKindName=k=>k==='tp'?L('Basketbol','Team Practice'):k==='match'?L('Müsabaka','Competition'):k==='test'?L('Test','Test'):'';
+const sesKindName=k=>k==='tp'?L('Basketbol','Team Practice'):k==='match'?L('Müsabaka','Competition'):k==='test'?L('Test','Test'):k==='blank'?spLabel(SP_BLANK):'';
 const sesKindLine=s=>{
   const k=sesKind(s);
   if(k==='match'){
@@ -27609,6 +27614,7 @@ function SkSuggest({field,value,onChange,placeholder,className,ariaLabel}){
      match  opponent, the score, location, time, home or away, the 12-man squad, who
             was left out, each player's minutes and RPE / sRPE, notes
      test   the day, the time and which tests were taken
+     blank  time and duration, nothing else
    `onPatch` merges into the session. `roster` is the team's athletes (absent on a
    personal calendar); `rpe` reads and writes their ratings (absent in the day editor,
    where the ratings are not collected). */
@@ -27622,7 +27628,7 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
   const team=Array.isArray(roster);
   const fromTeam=!!s.sourceId;
   const timeTile=<SkStat k={L('Saat','Time')} ac="#22d3ee" ic={<SkIcClock/>}
-    sub={kind==='tp'?<span className="sk-st-sub">{skEnd(s)?L(`bitiş ${skEnd(s)}`,`ends ${skEnd(s)}`):L('başlangıç saati','start time')}</span>:null}>
+    sub={kind==='tp'||kind==='blank'?<span className="sk-st-sub">{skEnd(s)?L(`bitiş ${skEnd(s)}`,`ends ${skEnd(s)}`):L('başlangıç saati','start time')}</span>:null}>
     {readOnly?<div className="sk-st-v">{s.time||'—'}</div>
       :<input type="time" className="dw-inp sk-st-in" value={s.time||''} onChange={e=>u({time:e.target.value})}/>}
   </SkStat>;
@@ -27647,6 +27653,8 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
     {readOnly?<div className="plan-note-view">{s.planNote||'—'}</div>
       :<LiveTextarea className="sk-ta" value={s.planNote||''} onChange={v=>u({planNote:v})} placeholder={L('Notlar…','Notes…')}/>}
   </SkSec>;
+
+  if(kind==='blank')return(<div className="sk"><div className="sk-stats">{timeTile}{durTile}</div></div>);
 
   if(kind==='tp'){
     const rT=sesRpeTarget(s);const z=rpeZone(rT);
@@ -27811,13 +27819,13 @@ function SesKindForm({session,dateKey,onPatch,readOnly,roster,rpe,teamName}){
    bir ad korunur. Saat, süre, katılımcılar, egzersizler, notlar ve yük hiç değişmez. */
 const sesTypeOf=s=>{
   const k=sesKind(s);
-  if(k==='tp')return'Team Practice';if(k==='match')return'Competition';if(k==='test')return'Test';
+  if(k==='tp')return'Team Practice';if(k==='match')return'Competition';if(k==='test')return'Test';if(k==='blank')return SP_BLANK.name;
   const f=sesFocus(s).join('|');
   const p=SPRESETS.find(x=>!x.d.kind&&x.d.focus.join('|')===f);
   return p?p.name:'';
 };
 const sesConvert=(s,name)=>{
-  const p=SPRESETS.find(x=>x.name===name);if(!p)return s;
+  const p=spAll().find(x=>x.name===name);if(!p)return s;
   const d=p.d;const nm=String((s&&s.name)||'').trim();
   /* 'Takım Antrenmanı': türün eski Türkçe adı (artık 'Basketbol'); o adla kaydedilmiş seanslar da varsayılan sayılır. */
   const isDefault=!nm||nm==='Takım Antrenmanı'||SPRESETS.some(x=>[x.name,x.tr,x.trName,x.d.name].includes(nm));
@@ -27826,7 +27834,7 @@ const sesConvert=(s,name)=>{
     kind:d.kind||'sc',rpeCat:d.rpeCat||((ld.includes('mechanical')||ld.includes('neuromuscular'))?'sc':'tp'),
     ...(isDefault?{name:L(p.trName||d.name,d.name)}:{})};
 };
-/* The kind as a dropdown: the same nine types the "add a training block" bar offers. */
+/* The kind as a dropdown: the same types the "add a training block" bar offers. */
 function SesTypeSelect({session,onPick,className}){
   const cur=sesTypeOf(session);
   return(<select className={'ses-type-sel'+(className?' '+className:'')} value={cur}
@@ -27836,12 +27844,12 @@ function SesTypeSelect({session,onPick,className}){
          written exercises disappear behind it (they are kept, and come back if the
          session is turned back into an S&C type). */
       const nEx=((session&&session.blocks)||[]).reduce((t,b)=>t+((b&&b.exercises)||[]).length,0);
-      const to=SPRESETS.find(x=>x.name===v);
+      const to=spAll().find(x=>x.name===v);
       if(to&&to.d.kind&&nEx>0&&!confirm(L(`Bu seanstaki ${nEx} egzersiz "${spLabel(to)}" görünümünde gösterilmez (silinmez; türü geri çevirince yeniden görünür). Devam edilsin mi?`,
         `The ${nEx} exercise(s) in this session are not shown in the "${spLabel(to)}" view (they are kept and return if you change the type back). Continue?`)))return;
       onPick(sesConvert(session,v));}}>
     {!cur&&<option value="">{L('Tür seç…','Pick type…')}</option>}
-    {SPRESETS.map(p=><option key={p.name} value={p.name}>{spLabel(p)}</option>)}
+    {spAll().map(p=><option key={p.name} value={p.name}>{spLabel(p)}</option>)}
   </select>);
 }
 
@@ -46651,7 +46659,7 @@ function isxExposure(ath,from,to){
     if(k<from||k>to||out.has(k))return;
     ((d&&d.sessions)||[]).forEach(s=>{
       const kind=sesKind(s);
-      if(kind==='test')return;
+      if(kind==='test'||kind==='blank')return;
       const m=Number(s.duration)||0;
       if(m<=0)return;
       if(kind==='match')r.match+=m;else r.train+=m;
@@ -47153,7 +47161,7 @@ function monBuild(ath,opts){
     const k=monKey(n);
     const rows=rowsBy[k]||[];
     rows.forEach(e=>srpeRows.push({tarih:k,at:e.submittedAt||null}));
-    const ss=(((ath.days||{})[k]||{}).sessions)||[];
+    const ss=((((ath.days||{})[k]||{}).sessions)||[]).filter(s=>s&&s.kind!=='blank');   // boş kutu antrenman değil
     const d=monLoadDay(rows,ss,cfg);
     if(d.st==='gecersiz')d.g.forEach(x=>q(k,x.alan,x.deger,x.kural));
     S.load.set(n,d);

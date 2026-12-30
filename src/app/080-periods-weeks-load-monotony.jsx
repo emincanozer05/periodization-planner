@@ -196,7 +196,7 @@ function athTrainingDays(teamDays,athId,setup,joinDate){
   const to=(win&&win.to<todayKey)?win.to:todayKey;
   let attended=0,missed=0;
   for(const key of Object.keys(teamDays||{})){
-    const sessions=(teamDays[key]||{}).sessions||[];
+    const sessions=((teamDays[key]||{}).sessions||[]).filter(s=>!isBlankSes(s));
     if(!sessions.length||key>to||(from&&key<from))continue;
     if(sessions.some(s=>(s.athletes||[]).includes(athId)))attended++;else missed++;
   }

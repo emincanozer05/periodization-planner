@@ -458,7 +458,8 @@ function buildSessionHTMLDoc(title,subtitle,sessions,opts){
     const ss=list||[];
     if(!ss.length)return'';
     const vol=rptVolStats(ss.flatMap(s=>(s.blocks||[]).flatMap(b=>b.exercises||[])));
-    const rr=ss.map(sesRpeRange);
+    const rr=ss.filter(s=>!isBlankSes(s)).map(sesRpeRange);
+    if(!rr.length)return'';
     return rptHeadStats(vol,Math.min(...rr.map(r=>r[0])),Math.max(...rr.map(r=>r[1])));
   };
   const docHead=(t,sub,statsHTML,info)=>rptDocHead(t,sub,statsHTML,logo,info,opts&&opts.headLabel);

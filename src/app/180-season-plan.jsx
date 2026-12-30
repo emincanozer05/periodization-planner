@@ -146,8 +146,8 @@ function wltRows(team,weeks){
   const rows=weeks.map((w,i)=>{
     const ws=parseD(w.week),end=fmt(addD(ws,6));
     let ses=0,due=0,got=0;
-    const dl=Array.from({length:7},(_,d)=>{const k=fmt(addD(ws,d)),n=((days[k]&&days[k].sessions)||[]).length,x=daily[k],md=asMdOf(matches,k);
-      ses+=n;if((n||md.mdN===0)&&dayStatusOf(days[k])!=='cancelled'){due++;if(x&&x.v>0)got++;}
+    const dl=Array.from({length:7},(_,d)=>{const k=fmt(addD(ws,d)),all=(days[k]&&days[k].sessions)||[],n=all.filter(s=>!isBlankSes(s)).length,x=daily[k],md=asMdOf(matches,k);
+      ses+=all.length;if((n||md.mdN===0)&&dayStatusOf(days[k])!=='cancelled'){due++;if(x&&x.v>0)got++;}
       return{k,au:Math.round(x?x.v:0),est:!!(x&&x.est),md};});
     const au=dl.reduce((n,d)=>n+d.au,0),est=dl.reduce((n,d)=>n+(d.est?d.au:0),0);
     /* Haftanın maçları: fikstür + takvimdeki müsabaka seansları. Aynı güne iki maç yazılabilir,
