@@ -1,4 +1,4 @@
-# Tally → CoachOS bağlantısı (adım adım)
+# Tally → Atletron bağlantısı (adım adım)
 
 > ## ⚠ ARTIK KULLANILMIYOR
 >
@@ -9,7 +9,7 @@
 >
 > Bu dosya ve `tally-worker.js`, eski kurulumu olanlar için kayıt olarak duruyor.
 
-Sporcular **Tally formunu** doldurur → veriler otomatik olarak CoachOS'a düşer.
+Sporcular **Tally formunu** doldurur → veriler otomatik olarak Atletron'a düşer.
 Arada, Tally'den veriyi çekip uygulamaya temiz JSON veren küçük bir **Cloudflare Worker**
 vardır. Bir kez kurulur; sonra **Auto-sync** açıkken yeni cevaplar kendiliğinden gelir.
 
@@ -58,7 +58,7 @@ Notlar:
 - **Ağrı matrisi**: soruyu Tally'de *Matrix* olarak kurduysan (satırlar = bölgeler
   — Boyun, Omuz, Sırt, Bel, Kalça, Hamstring… ; sütunlar = **Hafif / Orta / Fazla**),
   Worker bunu `Boyun: Orta, Bel: Fazla` biçiminde tek bir `Pain Map` alanına çevirir.
-  CoachOS bunu check-in'e `painMap` olarak yazar ve **Wellness Heatmap**'te o günün
+  Atletron bunu check-in'e `painMap` olarak yazar ve **Wellness Heatmap**'te o günün
   kutucuğunun içinde gösterir. Bölge adları formda yazdığın gibi korunur — uygulamanın
   etiketi olmayan bölgeler (Boyun, Göğüs, Karın…) de görünür. Sütun başlıkları
   Türkçe (Hafif/Orta/Fazla), İngilizce (Mild/Moderate/Severe) ya da 1/2/3 olabilir.
@@ -72,7 +72,7 @@ Notlar:
 - Wellness formunda **Readiness sorusu yok**; Worker, Readiness'i `Sleep`, `Fatigue`,
   `Soreness` ortalamasından otomatik hesaplıyor (istemezsen `tally-worker.js` içindeki
   ilgili bloğu sil — söyle, ben kaldırayım).
-- `Sporcu ismi` açılır listesindeki adlar, CoachOS kadrosundaki adlarla aynı olsun.
+- `Sporcu ismi` açılır listesindeki adlar, Atletron kadrosundaki adlarla aynı olsun.
   Eşleştirme büyük/küçük harf ve Türkçe karakter farklarını yok sayar — `İsmail`/`ismail`,
   `Bakırcı`/`Bakirci`, `Öztürk`/`Ozturk` aynı sporcu sayılır. Gerçekten farklı bir ad
   ise **atlanır** (Sync Status'ta "Kadroda bulunmadığı için atlanan isimler" satırında
@@ -103,7 +103,7 @@ https://tally.so/forms/<FORM_ID>/edit
 ## 5) Uygulamaya bağla
 1. Worker adresini kopyala: `https://tally-sync.<KULLANICIADIN>.workers.dev`
    (sonuna **`/sync` ekleme** — uygulama kendi ekliyor).
-2. CoachOS → **Tally Sync** → **WORKER URL** kutusuna yapıştır → **Save URL**.
+2. Atletron → **Tally Sync** → **WORKER URL** kutusuna yapıştır → **Save URL**.
 3. **Auto-sync**'i AÇ (ON) ve **Sync Now**'a bas. Bundan sonra forma gelen her cevap
    birkaç dakikada bir otomatik düşer.
 
@@ -171,7 +171,7 @@ uygulama kalanını otomatik istiyor — böylece kaç gönderim olursa olsun he
 
 **Düzeltmenin devreye girmesi için Cloudflare'deki Worker kodunu bu repodaki güncel
 `tally-worker.js` ile değiştirip yeniden Deploy etmelisin.** Eski sürüm hâlâ
-yayındaysa CoachOS → Tally Sync ekranı bunu uyarı olarak gösterir. Senkron sonrası
+yayındaysa Atletron → Tally Sync ekranı bunu uyarı olarak gösterir. Senkron sonrası
 "sRPE submissions from Tally" satırındaki sayı, formdaki toplam gönderim sayısına
 eşit olmalı.
 
@@ -224,7 +224,7 @@ hiç girmez ve üstelik anında gelir.
 ## Her check-in'de "Bölge adı gelmedi" yazıyorsa: Worker'ı yeniden deploy et
 Tally, matris cevabını **satır kimlikleriyle** yollar
 (`{"eeb7ce0e-…":["Orta"]}`). Bu kimlikleri bölge adına çevirmek Worker'ın işi;
-çeviremezse CoachOS bölgeyi adlandıramaz ve bütün sporcularda **"Bölge adı gelmedi"**
+çeviremezse Atletron bölgeyi adlandıramaz ve bütün sporcularda **"Bölge adı gelmedi"**
 görünür.
 
 Güncel `tally-worker.js` bunu bulabildiği **bütün** kaynaklardan çözüyor: gönderim
@@ -239,14 +239,14 @@ biçiminde geliyor.
 > atlamıyor.
 
 Yapman gereken: Cloudflare'deki Worker kodunu bu repodaki güncel `tally-worker.js`
-ile değiştirip **yeniden Deploy et**, sonra CoachOS → Tally Sync → **Sync Now**.
+ile değiştirip **yeniden Deploy et**, sonra Atletron → Tally Sync → **Sync Now**.
 Worker artık kendi sürümünü `meta.worker.version` olarak bildiriyor; eski bir sürüm
 yayındaysa Tally Sync ekranı bunu uyarı olarak gösterir ve "Ağrı bölgesi isimsiz gelen
 check-in" satırında kaç check-in'in etkilendiğini yazar.
 
 Ek not: bölge hâlâ isimsiz geliyorsa Tally'de matris **satır başlıklarının boş
 olmadığını** ve `TALLY_API_KEY`'in o formu okuyabildiğini kontrol et. Formda serbest
-metin "Ağrın hangi bölgede?" sorusu da varsa, kimlik çözülemediği durumda CoachOS o
+metin "Ağrın hangi bölgede?" sorusu da varsa, kimlik çözülemediği durumda Atletron o
 kısa cevabı bölge adı olarak kullanır — yani hiç değilse bölge boş kalmaz.
 
 ### Tanı: `/diag`
@@ -346,7 +346,7 @@ Tarayıcıda `https://tally-sync.KULLANICIADIN.workers.dev/webhook` adresini aç
 - `signed` → imza kontrolü açık mı.
 - `held` → şu an Worker'da duran gönderim sayısı, form form.
 
-Sonra formu **bir kez kendin doldur**: `held` sayısı 1 artmalı. CoachOS → Tally Sync →
+Sonra formu **bir kez kendin doldur**: `held` sayısı 1 artmalı. Atletron → Tally Sync →
 **Sync Now**: "Webhook ile anında düşen gönderim" satırı ekranda görünür.
 
 ### Bilinmesi gerekenler

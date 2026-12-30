@@ -38,7 +38,7 @@ const dialogue=A.agDialogue(turns,'Peki neden?', ['c'],team.athletes,A.asCodeboo
 assert.deepEqual(dialogue.map(x=>x.role),['user','assistant','user','assistant','user']);
 assert.equal(dialogue[1].content,'45 dakikalık program');
 assert.equal(dialogue.at(-1).content,'Peki neden?');
-assert.doesNotMatch(JSON.stringify(dialogue),/Cenk|Kongur|Yarım|Başka|CoachOS data/);
+assert.doesNotMatch(JSON.stringify(dialogue),/Cenk|Kongur|Yarım|Başka|Atletron data/);
 assert.equal(A.agDialogue(turns,'Merhaba',[],[],A.asCodebook([]),null).length,1);
 
 assert.equal(cmd('Yarın kuvvet seansı ekle','c').id,'c');

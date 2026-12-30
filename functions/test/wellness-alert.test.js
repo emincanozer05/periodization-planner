@@ -194,12 +194,12 @@ const SUB = {
 
 t('başlık + gövde: sporcu, takım, skor, ağrı', () => {
   const n = buildNotification(SUB, 'U16', 'tr');
-  assert.strictEqual(n.title, 'CoachOS Wellness Uyarısı');
+  assert.strictEqual(n.title, 'Atletron Wellness Uyarısı');
   assert.strictEqual(n.body, 'Emir Papur — U16 | Wellness: 3.3/5 | Yüksek ağrı: Quadriceps');
 });
 t('İngilizce karşılığı', () => {
   const n = buildNotification(SUB, 'U16', 'en');
-  assert.strictEqual(n.title, 'CoachOS Wellness Alert');
+  assert.strictEqual(n.title, 'Atletron Wellness Alert');
   assert.strictEqual(n.body, 'Emir Papur — U16 | Wellness: 3.3/5 | High pain: Quadriceps');
 });
 t('ağrı yoksa ağrı satırı hiç yazılmıyor', () => {

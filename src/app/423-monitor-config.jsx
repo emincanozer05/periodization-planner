@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   SPORCU İZLEME — YAPILANDIRMA (CoachOS revizyon talimatı v1.4, §0.7 · §3.4)
+   SPORCU İZLEME — YAPILANDIRMA (Atletron revizyon talimatı v1.4, §0.7 · §3.4)
 
    Sporcu İzleme'nin (424 hesap motoru, 428b arayüz) bütün mühendislik ve gösterim
    parametreleri tek yerde, açıklamalarıyla. Hesap kodu sayı gömmez: her işlev bu nesneyi

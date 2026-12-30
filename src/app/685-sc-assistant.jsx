@@ -30,7 +30,7 @@
 
    AÇMA / KAPAMA. Ayar paylaşılan çalışma alanında değil, kişinin KENDİ hesabında durur:
    users/{uid}/prefs/assistant (kurallar: yalnızca sahibi okur/yazar). Açmak için koç
-   CoachOS hesabıyla yeniden doğrulanır (şifre ya da Google); kapatmak tek tıktır.
+   Atletron hesabıyla yeniden doğrulanır (şifre ya da Google); kapatmak tek tıktır.
    Ayar hesaba bağlı olduğu için her cihazda aynıdır.
    ========================================================= */
 
@@ -990,7 +990,7 @@ STYLE
 }
 const asLangName=()=>L('Türkçe','English');
 function asSystemDaily(){
-  return`You are the personal assistant of a strength & conditioning coach inside the CoachOS app. You receive the facts the app computed for TODAY (and tomorrow).
+  return`You are the personal assistant of a strength & conditioning coach inside the Atletron app. You receive the facts the app computed for TODAY (and tomorrow).
 Write the coach's morning briefing:
 - one opening sentence: what kind of day this is (match-day label, phase) and the single most important thing,
 - 2 to 4 bullets: decisions for today, and for tomorrow only if something must be prepared today,
@@ -1000,7 +1000,7 @@ At most 140 words.
 ${asRules()}`;
 }
 function asSystemEval(){
-  return`You are the personal assistant of a strength & conditioning coach inside the CoachOS app. The coach asks you to review ONE day of the calendar. You receive the facts: the day's timing, where it sits relative to matches, its program (team sessions, individual programs, tests), the neighbouring days, the athletes' status, the loads and the app's own fit score with its findings.
+  return`You are the personal assistant of a strength & conditioning coach inside the Atletron app. The coach asks you to review ONE day of the calendar. You receive the facts: the day's timing, where it sits relative to matches, its program (team sessions, individual programs, tests), the neighbouring days, the athletes' status, the loads and the app's own fit score with its findings.
 If the day is upcoming or today, write:
 - one sentence on how well the program fits this day, consistent with the app's score,
 - 2 to 4 bullets of concrete adjustments, each tied to a finding or a fact; if it already fits, say why and keep changes optional.
@@ -1010,7 +1010,7 @@ Never change the score. At most 170 words.
 ${asRules()}`;
 }
 function asSystemWeek(){
-  return`You are the personal assistant of a strength & conditioning coach inside the CoachOS app. The coach asks you to review the WHOLE WEEK. You receive every day (Mon–Sun) with its timing (past/today/upcoming), match-day label, sessions and exercises, tests, individual programs, intensity, load and the app's fit score and findings; plus the week totals, the season phase and the app's weekly score.
+  return`You are the personal assistant of a strength & conditioning coach inside the Atletron app. The coach asks you to review the WHOLE WEEK. You receive every day (Mon–Sun) with its timing (past/today/upcoming), match-day label, sessions and exercises, tests, individual programs, intensity, load and the app's fit score and findings; plus the week totals, the season phase and the app's weekly score.
 Write, in this order:
 - one or two sentences on how the week is built around the match(es) and the phase, consistent with the app's weekly score (you may refer to past days here as what already happened),
 - **${L('Güçlü yanlar','What works')}**: 1–2 bullets,
@@ -1175,7 +1175,7 @@ function asAuthError(e){
   if(/too-many-requests/.test(c))return L('Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.','Too many attempts. Try again in a few minutes.');
   if(/popup-closed-by-user|cancelled-popup-request/.test(c))return L('Doğrulama penceresi kapatıldı.','The sign-in window was closed.');
   if(/popup-blocked/.test(c))return L('Tarayıcı açılır pencereyi engelledi. Bu site için açılır pencerelere izin verip tekrar dene.','The browser blocked the pop-up. Allow pop-ups for this site and try again.');
-  if(/user-mismatch/.test(c))return L('Farklı bir hesap seçildi. CoachOS\'a girdiğin hesabın kendisiyle doğrula.','A different account was chosen. Verify with the account you are signed in with.');
+  if(/user-mismatch/.test(c))return L('Farklı bir hesap seçildi. Atletron\'a girdiğin hesabın kendisiyle doğrula.','A different account was chosen. Verify with the account you are signed in with.');
   if(/network-request-failed|internal-error|timeout/.test(c))return L('Google doğrulama sayfasına ulaşılamadı. Aşağıdaki “Açık oturumumla onayla” ile devam edebilirsin.','The Google sign-in page could not be reached. You can continue with “Confirm with my current session” below.');
   if(/requires-recent-login|user-token-expired|user-disabled|user-not-found/.test(c))return L('Oturumun geçersiz — çıkış yapıp tekrar gir.','Your session is no longer valid — sign out and sign in again.');
   return String((e&&e.message)||e||L('Doğrulanamadı.','Could not verify.'));
@@ -1261,7 +1261,7 @@ function AsAiCard({ai,restore,title,emptyCta,auto,noCta}){
     {!ai.busy&&!ai.err&&txt&&<>
       {ai.stale&&<button type="button" className="as-stale" onClick={()=>ai.run()}><AsIcon k="refresh" size={12}/> {L('Program değişti — yeniden değerlendir','The program changed — review again')}</button>}
       <div className="as-ai-txt" dangerouslySetInnerHTML={{__html:recMd(txt)}}/>
-      <div className="as-ai-f">{L('Sayılar CoachOS\'tan; yorum yapay zekâdan','Numbers from CoachOS; commentary by AI')}{ai.model?` · ${ai.model}`:''}{ai.at?` · ${new Date(ai.at).toLocaleTimeString(REPORT_LANG==='tr'?'tr-TR':'en-GB',{hour:'2-digit',minute:'2-digit'})}`:''}</div>
+      <div className="as-ai-f">{L('Sayılar Atletron\'dan; yorum yapay zekâdan','Numbers from Atletron; commentary by AI')}{ai.model?` · ${ai.model}`:''}{ai.at?` · ${new Date(ai.at).toLocaleTimeString(REPORT_LANG==='tr'?'tr-TR':'en-GB',{hour:'2-digit',minute:'2-digit'})}`:''}</div>
     </>}
     {idle&&!auto&&<button type="button" className="btn as-cta" onClick={()=>ai.run()}><AsIcon k="spark" size={14}/> {emptyCta}</button>}
   </div>);
@@ -1505,7 +1505,7 @@ function AsPanel({team,user,ai,ctxDate,openDay,onClose,chat}){
   return(<aside className={'as-panel ag-panel'+(closing?' ag-out':'')} role="dialog" aria-modal="false" aria-label={L('Asistan koç','Assistant coach')} tabIndex={-1} ref={ref}>
     <div className="ag-head">
       <AgentMark/>
-      <div><b>{L('Asistan Koç','Assistant Coach')}</b><small>{team.setup.teamName||'CoachOS'}</small></div>
+      <div><b>{L('Asistan Koç','Assistant Coach')}</b><small>{team.setup.teamName||'Atletron'}</small></div>
       {chat.messages.length>0&&<button onClick={()=>{chat.reset();asSet({tab:'chat'});}} className="as-ib" title={L('Yeni sohbet','New chat')} aria-label={L('Yeni sohbet','New chat')}><AgentIcon k="plus"/></button>}
       <button type="button" className="as-ib" onClick={close} title={L('Küçült','Minimize')} aria-label={L('Küçült','Minimize')}><AgentIcon k="minus"/></button>
     </div>
@@ -1610,8 +1610,8 @@ function AsEnableModal({user,onClose,onDone}){
         <h2 style={{margin:0,fontSize:17,flex:1}}>{L('S&C Asistanını aç','Turn on the S&C Assistant')}</h2>
         <button type="button" className="x-btn" onClick={onClose} disabled={!!busy} aria-label={L('Kapat','Close')}>✕</button></div>
       <div className="as-modal-b">
-        <p className="as-modal-lead"><AsIcon k="lock" size={15}/> {L('Güvenlik için CoachOS hesabınla yeniden doğrula. Asistan bu hesaba bağlanır ve her cihazında açık olur.',
-          'For security, verify again with your CoachOS account. The assistant is tied to this account and is on on every device you use.')}</p>
+        <p className="as-modal-lead"><AsIcon k="lock" size={15}/> {L('Güvenlik için Atletron hesabınla yeniden doğrula. Asistan bu hesaba bağlanır ve her cihazında açık olur.',
+          'For security, verify again with your Atletron account. The assistant is tied to this account and is on on every device you use.')}</p>
         <div className="as-acct"><span className="as-av" aria-hidden="true">{String(user.displayName||user.email||'?').slice(0,1).toUpperCase()}</span>
           <div><b>{user.displayName||user.email}</b>{user.displayName&&<span>{user.email}</span>}</div></div>
         {hasPw&&<form onSubmit={e=>{e.preventDefault();go('password');}} className="as-pwf">
@@ -1687,8 +1687,8 @@ function AsModelConnect({user}){
       <span className="as-conn-ic"><AsIcon k="plug" size={15}/></span>
       <div><b>{L('Model bağlantısı','Model connection')}</b>
         <span>{conn?L(`Asistan senin ${P.vendor} hesabınla konuşuyor. Anahtar yalnızca bu cihazda saklanır.`,`The assistant talks through your ${P.vendor} account. The key stays on this device only.`)
-          :L(`Şu an CoachOS sunucusundaki ${asGeminiLabel(GEMINI_SEED_MODELS[0].id)} kullanılıyor. Kendi API anahtarını bağlarsan asistan koç seçtiğin modelle konuşur.`,
-             `The assistant uses ${asGeminiLabel(GEMINI_SEED_MODELS[0].id)} on the CoachOS server. Connect your own API key to talk through the model you choose.`)}</span></div>
+          :L(`Şu an Atletron sunucusundaki ${asGeminiLabel(GEMINI_SEED_MODELS[0].id)} kullanılıyor. Kendi API anahtarını bağlarsan asistan koç seçtiğin modelle konuşur.`,
+             `The assistant uses ${asGeminiLabel(GEMINI_SEED_MODELS[0].id)} on the Atletron server. Connect your own API key to talk through the model you choose.`)}</span></div>
     </div>
     {conn?<div className="as-conn-on">
       <div className="as-conn-id"><span className={`as-conn-logo as-p-${conn.p}`}>{P.label.slice(0,1)}</span>

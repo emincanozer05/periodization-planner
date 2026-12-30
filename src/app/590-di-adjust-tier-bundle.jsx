@@ -238,7 +238,7 @@ function diTier(ath,ref){
   };
 }
 /* What the effective tier CAPS, as numbers a check can be run against. Read straight
-   off PW_TIERS' own wording so this adds no threshold CoachOS had not already stated:
+   off PW_TIERS' own wording so this adds no threshold Atletron had not already stated:
    tier 1 is "2-3 set", tier 2 "3-4", tier 3 "4-5", and the per-session exercise counts
    sit in the same sentence. Plyometric volume is stated per WEEK in that table, so it
    is not turned into a per-session contact ceiling here — rule 27 states that one, and
@@ -510,7 +510,7 @@ function diPeerPrograms(team,date,athId){
     .map(e=>({athId:e.athId,names:diProgramNames(e.rec.program),
       diff:((e.rec.differentiators)||[]).map(d=>d.text)}));
 }
-/* NOT A COACHOS NUMBER. CoachOS defines no similarity threshold — these two are this
+/* NOT A ATLETRON NUMBER. Atletron defines no similarity threshold — these two are this
    module's own, they drive WARNINGS ONLY and never block a save, and they are named
    here so they can be argued with in one place. */
 const DI_SIM_SELF=0.7;

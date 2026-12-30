@@ -1,4 +1,4 @@
-# src/ — CoachOS kaynağı
+# src/ — Atletron kaynağı
 
 `index.html` **üretilmiş bir dosya**: bu klasördeki parçalar `manifest.json`'daki sırayla,
 araya hiçbir şey konmadan art arda yapıştırılarak oluşuyor. Tarayıcıya giden kod tek betik,

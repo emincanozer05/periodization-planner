@@ -135,7 +135,7 @@ function AgentReply({m,chat}){
     {m.notice&&<small role="status">{m.notice}</small>}
     {m.choices?.map(a=><button className="ag-choice" key={a.id} onClick={()=>chat.choose(m,a.id)}>{a.name} {a.number?'#'+a.number:''}</button>)}
     {m.tables&&<details className="ag-evidence" open={m.error&&!m.offline?true:undefined}>
-      <summary>{L('CoachOS verileri','CoachOS data')}</summary>
+      <summary>{L('Atletron verileri','Atletron data')}</summary>
       <div className="ag-text">{m.text}</div>
       {m.polarNote&&<small>{m.polarNote}</small>}
     {m.tables.map((t,i)=><div key={i} className="ag-block">
@@ -288,7 +288,7 @@ function useAgentChat({team,ai,edit,visit,customTests,ctxDate}){
     const cmd=agCommand(q,team,now,scope,choice);
     if(cmd?.choices){add(cmd);return;}
     if(cmd?.record){
-      add({text:'',target:cmd.name,source:'CoachOS',proposal:{items:[agCommandItem(cmd)],status:'pending',skipped:0}});
+      add({text:'',target:cmd.name,source:'Atletron',proposal:{items:[agCommandItem(cmd)],status:'pending',skipped:0}});
       return;
     }
     const n=agNorm(q),named=agNames(q,roster);

@@ -78,7 +78,7 @@ function alertLink(appUrl, alertId) {
 
 /* BİLDİRİMİN adresi — ekip üyesi de koç da buraya geliyor.
 
-   Ekip üyesi için ayrı bir adres olmak ZORUNDAYDI: onun CoachOS hesabı yok, bildirimi
+   Ekip üyesi için ayrı bir adres olmak ZORUNDAYDI: onun Atletron hesabı yok, bildirimi
    koçun uygulamasına açmak onu doğrudan bir giriş ekranına düşürüyordu — elinde
    hiç kullanamayacağı bir şifre kutusu. Gitmesi gereken yer, telefonunu uyarılara
    bağlarken açtığı sayfa; sayfa kendi kayıtlı adresini (token) hatırlıyor, o yüzden

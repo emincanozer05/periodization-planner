@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    SUNUCU TARAFI DOĞRULAMA — şema ve bütünlük (Madde 13'ün ilk yarısı)
 
-   Sıra:  AI yanıtı → ŞEMA → BÜTÜNLÜK → KÜTÜPHANE → (istemcide) CoachOS Kural
+   Sıra:  AI yanıtı → ŞEMA → BÜTÜNLÜK → KÜTÜPHANE → (istemcide) Atletron Kural
           Denetleyicisi → yinelenen iş / iş geçerliliği → kayıt.
 
-   Bu dosya ilk üç kapıyı tutar. CoachOS Kural Denetleyicisi (validateProgram —
+   Bu dosya ilk üç kapıyı tutar. Atletron Kural Denetleyicisi (validateProgram —
    sakatlık kısıtları, ağrının kapattığı paternler, ekipman varlığı/adedi/yükü,
    kademe tavanı, temas sınırı, antrenörün sayısal sınırları) kodun TEK kopyası
    olarak uygulamada duruyor ve iş, istemcinin o denetleyiciden aldığı sonucu
@@ -16,7 +16,7 @@
    koçun Egzersiz Kütüphanesinde GERÇEKTEN bulunmak zorunda — kütüphaneden
    geliyormuş gibi yazılan uydurma bir kayıt reddedilir (Test 15). Kütüphane
    dışından AÇIKÇA "custom" diye yazılan egzersiz kabul edilir; bu, bilgi
-   tabanının 29. kuralı ve mevcut CoachOS davranışıdır, değiştirilmedi.
+   tabanının 29. kuralı ve mevcut Atletron davranışıdır, değiştirilmedi.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const PHASES = new Set(['hazirlik', 'ana', 'tamamlayici']);

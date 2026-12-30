@@ -19,7 +19,7 @@
      POST /staff-sync   { athleteId }  → "Polar Verilerini Al": o sporcunun manuel senkronu
 
    Neden callback'te Firebase oturumu yok: Polar dönüşü tarayıcının düz bir
-   yönlendirmesi, ID token taşıyamaz; üstelik izni veren kişi sporcu ve onun CoachOS
+   yönlendirmesi, ID token taşıyamaz; üstelik izni veren kişi sporcu ve onun Atletron
    hesabı yok. Kimlik, daveti üreten istekte (ID token) doğrulanıyor; state ve çerez
    bu kimliği callback'e kadar taşıyor (Madde 4).
    ═══════════════════════════════════════════════════════════════════════════ */

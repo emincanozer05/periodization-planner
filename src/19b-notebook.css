@@ -57,7 +57,7 @@ body{background:var(--bg)}
   .content{min-width:0}
 }
 /* Logo kenar çubuğuyla aynı genişlikte bir kutuda: takım seçici içerik sütununun hizasından başlar. */
-.tb-logo{height:19px;width:auto;flex:none;margin-right:26px}
+.tb-logo{height:32px;width:auto;flex:none;margin-right:26px}
 @media(min-width:1025px){.tb-logo{width:var(--sb-w);padding:0 20px;margin-right:12px;box-sizing:border-box;object-fit:contain;object-position:left center}}
 :root[data-theme="light"] .tb-logo,
 :root[data-theme="light"] .mtb-logo{filter:invert(1) hue-rotate(180deg) saturate(1.4)}

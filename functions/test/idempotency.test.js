@@ -158,7 +158,7 @@ t('link içindeki kimlik kaçırılıyor', () => {
 });
 
 /* BİLDİRİMİN adresi — koç da ekip üyesi de buraya geliyor (index.js tek link
-   gönderiyor). Ekip üyesinin CoachOS hesabı yok: bildirimi koçun uygulamasına
+   gönderiyor). Ekip üyesinin Atletron hesabı yok: bildirimi koçun uygulamasına
    açmak onu kullanamayacağı bir giriş ekranına düşürüyordu. Koç için de aynı
    sayfa tercih edildi: uygulamanın içine açılan tıklama telefonda açık duran
    başka bir sayfaya (çoğu zaman check-in formuna) düşebiliyordu. */

@@ -619,7 +619,7 @@ table.rt{width:100%;table-layout:fixed;border:1px solid var(--ln);border-radius:
 ${groups}
 ${custom}
 ${notes}
-<div class="ft"><span>${esc(setup.teamName||'')} · CoachOS</span><span>${L(`${today_} tarihinde oluşturuldu`,`Generated ${today_}`)}</span></div>
+<div class="ft"><span>${esc(setup.teamName||'')} · Atletron</span><span>${L(`${today_} tarihinde oluşturuldu`,`Generated ${today_}`)}</span></div>
 </body></html>`;
   w.document.open();w.document.write(html);w.document.close();
   // The athlete's own photos (posture, OHS, FMS) are full-size and remote, so give them a longer

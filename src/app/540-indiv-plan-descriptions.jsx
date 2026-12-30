@@ -315,7 +315,7 @@ async function descTrFlush(){
         done(b.k,v||null);
       });
     }catch(e){
-      try{console.warn('[CoachOS] description translation failed:',(e&&e.message)||e);}catch(_){}
+      try{console.warn('[Atletron] description translation failed:',(e&&e.message)||e);}catch(_){}
       list.forEach(b=>{descTrFailed.add(b.k);done(b.k,null);});
     }
   }

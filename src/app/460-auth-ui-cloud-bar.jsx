@@ -2,7 +2,7 @@ function LoadingScreen(){
   return(
     <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'var(--bg)'}}>
       <div style={{textAlign:'center'}}>
-        <img src="logo.png" alt="CoachOS" style={{height:52,marginBottom:14,opacity:.7}}/>
+        <img src="logo.png" alt="Atletron" style={{height:52,marginBottom:14,opacity:.7}}/>
         <div style={{color:'var(--dim)',fontSize:14}}>{L('Yükleniyor…','Loading…')}</div>
       </div>
       <LanguageSelector/>
@@ -134,7 +134,7 @@ function LoginPage({sync}){
   return(
     <div className="ln">
       <header className="ln-top">
-        <img className="ln-logo" src="logo-wordmark.png" alt="CoachOS"/>
+        <img className="ln-logo" src="logo-wordmark.png" alt="Atletron"/>
         <LangSeg/>
       </header>
       <main className="ln-hero">
@@ -186,7 +186,7 @@ function LoginPage({sync}){
         </section>
       </main>
       <section className="ln-feats" aria-label={L('Neler yapabilirsin','What you can do')}>
-        <h2 className="ln-h2">{L('CoachOS ile neler yapabilirsin','What you can do with CoachOS')}</h2>
+        <h2 className="ln-h2">{L('Atletron ile neler yapabilirsin','What you can do with Atletron')}</h2>
         <div className="ln-grid">
           {LN_FEATURES.map((f,i)=><article key={i} className="ln-feat">
             <div className="ln-feat-ic" aria-hidden="true">{f.ic}</div>
@@ -197,7 +197,7 @@ function LoginPage({sync}){
         <div className="ln-extras">{LN_EXTRAS.map((x,i)=><span key={i}>{L(x[0],x[1])}</span>)}</div>
       </section>
       <footer className="ln-foot">
-        <span>© {new Date().getFullYear()} CoachOS · {L('Tüm hakları saklıdır.','All rights reserved.')}</span>
+        <span>© {new Date().getFullYear()} Atletron · {L('Tüm hakları saklıdır.','All rights reserved.')}</span>
         <PrivacyLink/>
       </footer>
     </div>

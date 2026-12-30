@@ -2,7 +2,7 @@
    CLAUDE DUET BAĞLANTISI — OAuth 2.1 (yetkilendirme sunucusu)
 
    Claude'un "custom connector" akışı: Claude kendini kaydeder (dinamik istemci kaydı,
-   RFC 7591), koçu /authorize sayfasına gönderir; koç CoachOS hesabıyla (Firebase)
+   RFC 7591), koçu /authorize sayfasına gönderir; koç Atletron hesabıyla (Firebase)
    girer ve izin verir; Claude dönen kodu PKCE ile erişim anahtarına çevirir.
 
    Kim bağlanabilir: YALNIZCA config/mcp belgesindeki allowedUids listesindeki
@@ -123,7 +123,7 @@ async function approve(deps, body) {
   try { tok = await deps.verifyIdToken(String(q.idToken || '')); }
   catch (e) { throw new OAuthError(401, 'login_required', 'Oturum doğrulanamadı. Yeniden giriş yap.'); }
   const provider = tok && tok.firebase && tok.firebase.sign_in_provider;
-  if (!tok || !tok.uid || provider === 'anonymous') throw new OAuthError(401, 'login_required', 'CoachOS hesabınla giriş yapmalısın.');
+  if (!tok || !tok.uid || provider === 'anonymous') throw new OAuthError(401, 'login_required', 'Atletron hesabınla giriş yapmalısın.');
   const cfg = await readConfig(deps);
   if (!allowed(cfg, tok.uid)) {
     const e = new OAuthError(403, 'not_allowed', cfg.enabled ? 'Bu hesap Claude bağlantısı için izinli değil.' : 'Claude bağlantısı kapalı.');
@@ -211,7 +211,7 @@ function metadata(issuer, resource) {
   return {
     protectedResource: {
       resource, authorization_servers: [issuer], scopes_supported: [SCOPE],
-      bearer_methods_supported: ['header'], resource_name: 'CoachOS',
+      bearer_methods_supported: ['header'], resource_name: 'Atletron',
     },
     authorizationServer: {
       issuer,

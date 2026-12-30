@@ -59,7 +59,7 @@ const fmtMin=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;
   return h?`${h} ${L('sa','h')}${r?` ${r} ${L('dk','min')}`:''}`:`${r} ${L('dk','min')}`;};
 
 /* The month on paper: the calendar grid on the first A4 landscape page, the loading
-   table on the second. The same header the weekly sheet wears — CoachOS on the left,
+   table on the second. The same header the weekly sheet wears — Atletron on the left,
    the club on the right — so the two read as one set. */
 function buildMonthHTMLDoc(title,yr,mo,days){
   const ML=REPORT_LANG==='tr'?MN_TR:MN_EN;
@@ -97,7 +97,7 @@ function buildMonthHTMLDoc(title,yr,mo,days){
   const crest=hasMedia(teamLogo())?escHTML(mediaSrc(teamLogo())):'';
   const club=escHTML(clubNameNow());
   const hdr=sub=>`<div class="hdr">
-  <div class="hdr-l"><img class="hdr-logo" src="${COACHOS_LOGO}" alt="CoachOS"><span class="hdr-div"></span>
+  <div class="hdr-l"><img class="hdr-logo" src="${ATLETRON_LOGO}" alt="Atletron"><span class="hdr-div"></span>
     <div class="hdr-tx"><h1>${escHTML(title)}</h1><div class="sub">${sub}</div></div></div>
   <div class="hdr-r">
     <div class="hstat"><span class="hstat-l">${L('Seans','Sessions')}</span><span class="hstat-v">${F.sessions}</span></div>
@@ -117,7 +117,7 @@ body{font-family:'Google Sans',Arial,sans-serif;font-size:10px;color:var(--text)
 .pg:last-child{break-after:auto;page-break-after:auto}
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px;padding:12px 18px;background:#0a0b0d;color:#fff;border-radius:2px}
 .hdr-l{min-width:0;display:flex;align-items:center;gap:14px}
-.hdr-logo{height:18px;width:auto;flex:none;display:block}
+.hdr-logo{height:26px;width:auto;flex:none;display:block}
 .hdr h1{font-size:19px;font-weight:700;letter-spacing:-.015em;line-height:1.1}
 .hdr .sub{font-family:'Google Sans',Arial,sans-serif;font-size:10.5px;opacity:.66;margin-top:4px}
 .hdr-r{display:flex;align-items:center;gap:9px;flex:none}

@@ -266,7 +266,7 @@ ${PW_SHEET_CSS}
   <div class="r">${hasMedia(setup.logo)||setup.teamName?`<div class="tm">${hasMedia(setup.logo)?`<img src="${esc(mediaSrc(setup.logo))}" alt=""/>`:''}${setup.teamName?`<span>${esc(setup.teamName)}</span>`:''}</div>`:''}<div class="t">${L('Sporcu Bilgi Formu','Athlete Information Sheet')}</div><div class="d">${today_}</div></div>
 </div>
 ${s1}${s2}${s3}${s4}${s5}${s6}
-<div class="ft"><span>${esc(setup.teamName||'')} · CoachOS</span><span>${L(`${today_} tarihinde oluşturuldu`,`Generated ${today_}`)}</span></div>
+<div class="ft"><span>${esc(setup.teamName||'')} · Atletron</span><span>${L(`${today_} tarihinde oluşturuldu`,`Generated ${today_}`)}</span></div>
 <script>
 (function(){var go=function(){setTimeout(function(){try{window.focus();window.print();}catch(e){}},350);};
 var imgs=[].slice.call(document.images);var left=imgs.filter(function(i){return!i.complete;}).length;

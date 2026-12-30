@@ -1,6 +1,6 @@
 # Claude Duet bağlantısı (MCP)
 
-Claude Duet'in (ya da claude.ai'nin) CoachOS'taki verini **salt okunur** görmesi için bir uç.
+Claude Duet'in (ya da claude.ai'nin) Atletron'daki verini **salt okunur** görmesi için bir uç.
 Claude sporcuları, yük panosunu, wellness ve sRPE kayıtlarını, takvimi ve Polar verisini okur;
 hiçbir şeyi değiştiremez.
 
@@ -30,7 +30,7 @@ günceller (CI bunu denetliyor). Yeni bir şey için talimat yazman gerekmez.
 
 ## Güvenlik
 
-- Giriş OAuth 2.1 (PKCE + dinamik istemci kaydı). Onay ekranında CoachOS hesabınla girersin.
+- Giriş OAuth 2.1 (PKCE + dinamik istemci kaydı). Onay ekranında Atletron hesabınla girersin.
 - Yalnızca Firestore'daki `config/mcp` belgesinin `allowedUids` listesindeki hesaplar bağlanabilir.
   Belge yoksa ya da liste boşsa **kimse bağlanamaz**.
 - Her hesap yalnızca kendi verisini görür (`workspaces/{uid}` ya da `kullanici_verileri/{uid}`).
@@ -53,10 +53,10 @@ zamanı (timestamp) yaz.
    - `allowedUids` (array): içine kendi hesabının uid'ini yaz (Authentication → Users listesinde
      "User UID"). Bilmiyorsan 3. adımda onay ekranı sana gösterir.
 3. Claude Duet → Settings → Plugins (sende Connections görünüyorsa orası) → **Add custom connector**:
-   - Ad: `CoachOS`
+   - Ad: `Atletron`
    - URL: `https://periodization-planner-rust.vercel.app/api/mcp`
    - OAuth Client ID / Secret alanlarını boş bırak.
-4. Bağlan dediğinde CoachOS onay sayfası açılır: Google ya da e-posta ile gir, **İzin ver**.
+4. Bağlan dediğinde Atletron onay sayfası açılır: Google ya da e-posta ile gir, **İzin ver**.
    "Bu hesap izinli değil" yazarsa sayfadaki uid'i 2. adımdaki listeye ekleyip tekrar dene.
 5. İsteğe bağlı: Firestore → TTL politikaları → `mcp_codes` ve `mcp_tokens` için `expiresAt`
    alanı. Süresi dolan kayıtlar kendiliğinden silinir (yoksa da çalışır, yalnızca birikir).

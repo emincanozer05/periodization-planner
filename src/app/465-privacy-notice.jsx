@@ -18,8 +18,8 @@ function privacySections(){
   const c=PRIVACY_CONTROLLER;
   return[
     [L('1. Veri sorumlusu','1. Data controller'),
-     [L(`6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu, CoachOS'u işleten ${c.name}'dir (adres: ${c.address}, e-posta: ${c.email}).`,
-        `Under the Turkish Personal Data Protection Law No. 6698 ("KVKK"), the data controller is ${c.name}, who operates CoachOS (address: ${c.address}, email: ${c.email}).`)]],
+     [L(`6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu, Atletron'u işleten ${c.name}'dir (adres: ${c.address}, e-posta: ${c.email}).`,
+        `Under the Turkish Personal Data Protection Law No. 6698 ("KVKK"), the data controller is ${c.name}, who operates Atletron (address: ${c.address}, email: ${c.email}).`)]],
     [L('2. İşlenen kişisel veriler','2. Personal data we process'),
      [L('Hesap verileri: e-posta adresi; Google ile girişte adın ve profil bilgin; oturum ve kimlik doğrulama kayıtları.',
         'Account data: email address; your name and profile details when you sign in with Google; session and authentication records.'),

@@ -1,6 +1,6 @@
 # EWMA yöntem belgesi — Standart ve Uyarlanmış EWMA
 
-> Bu dosya `node tools/gen-ewma-doc.js` ile **uygulamanın kendi kodundan** (index.html → `monEwmaStandard`, `monEwmaAdjusted`) üretilir; elle düzenlenmez. CoachOS revizyon talimatı v1.4 §6.
+> Bu dosya `node tools/gen-ewma-doc.js` ile **uygulamanın kendi kodundan** (index.html → `monEwmaStandard`, `monEwmaAdjusted`) üretilir; elle düzenlenmez. Atletron revizyon talimatı v1.4 §6.
 
 ## Formüller
 
@@ -134,7 +134,7 @@ Elle doğrulanmış fikstür (60 gün sabit 100 AU, seed 0; 61. gün bilinmiyor;
 
 ## MNAR uyarısı (§6.3)
 
-Uyarlanmış EWMA’daki yeniden normalizasyon, bilinmeyen günlerin ağırlığını bilinen günlere **orantılı** dağıtır: eksik günlerin yük açısından rastgele eksik olduğunu (bilinenlerle benzer) varsayar. Bilinmeyen günler sistematik olarak düşük yüklüyse (ör. kaydedilmeyen dinlenme günleri) uyarlanmış EWMA yükü **olduğundan yüksek** gösterir. Bu yüzden "doğrulanmış dinlenme günü" kaydı önerilir; CoachOS’ta şu an takvimde seansı olmayan geçmiş gün dinlenme sayılıyor (kullanıcı kararı).
+Uyarlanmış EWMA’daki yeniden normalizasyon, bilinmeyen günlerin ağırlığını bilinen günlere **orantılı** dağıtır: eksik günlerin yük açısından rastgele eksik olduğunu (bilinenlerle benzer) varsayar. Bilinmeyen günler sistematik olarak düşük yüklüyse (ör. kaydedilmeyen dinlenme günleri) uyarlanmış EWMA yükü **olduğundan yüksek** gösterir. Bu yüzden "doğrulanmış dinlenme günü" kaydı önerilir; Atletron’da şu an takvimde seansı olmayan geçmiş gün dinlenme sayılıyor (kullanıcı kararı).
 
 ## Etiketleme kuralları
 

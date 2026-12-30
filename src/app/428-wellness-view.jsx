@@ -783,7 +783,7 @@ function WellnessView({team,updateTeam,focus}){
 
 /* ═══════════════════════════════════════════════════════════════════════════
    WELLNESS ÇIKTISI — haftalık ve aylık (A4 yatay), Kinexon rapor dili
-   Sayfa 1: başlık (küçük CoachOS logosu), yedi gösterge (check-in uyumu ve beş sorunun +
+   Sayfa 1: başlık (küçük Atletron logosu), yedi gösterge (check-in uyumu ve beş sorunun +
    Polar gece nabzının takım ortalaması), takımın günlük hazır oluşu, dikkat gerektiren sporcular ve
    kadro özeti (her sporcunun gün/hafta hazır oluşu, soru ortalamaları, check-in, ağrı).
    Sonraki sayfalar: her sporcunun kartı — metrik × gün (hafta) ya da metrik × hafta (ay)
@@ -896,7 +896,7 @@ ${RPT_FONT}
 :root{--ac:#1f7cc2;--ink:#0b0c0e;--bg2:#f5f6f8;--bd:#e3e5e8;--mut:#5c626c;--dim:#8b9099}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--ink);font-size:10px;background:#fff}
 .hd{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;padding:11px 16px;margin-bottom:10px}
-.hd .l{display:flex;align-items:center;gap:14px}.hd img{height:13px;width:auto}
+.hd .l{display:flex;align-items:center;gap:14px}.hd img{height:24px;width:auto}
 .hd .sep{width:1px;height:26px;background:rgba(255,255,255,.2)}
 .hd h1{font-size:16px;font-weight:700;letter-spacing:.01em;text-transform:uppercase;line-height:1.1}
 .hd .tm{font-size:10px;color:rgba(255,255,255,.65);margin-top:3px}
@@ -957,13 +957,13 @@ td.pn{text-align:left;font-size:8px;color:var(--mut);white-space:nowrap;overflow
 .pg.s1{color:#ca8a04;border-color:#ca8a0466;background:#ca8a0412}
 .fo{display:flex;justify-content:space-between;font-size:8px;color:var(--dim);margin-top:8px}
 </style></head><body>
-<div class="hd"><div class="l"><img src="${COACHOS_LOGO}" alt="CoachOS"><span class="sep"></span><div><h1>${title}</h1><div class="tm">${esc(R.teamName)}</div></div></div>
+<div class="hd"><div class="l"><img src="${ATLETRON_LOGO}" alt="Atletron"><span class="sep"></span><div><h1>${title}</h1><div class="tm">${esc(R.teamName)}</div></div></div>
   <div class="r"><div class="rng">${esc(R.label)}</div><div class="gd">${R.partial?L(`${fd(R.ref)} itibarıyla · `,`as of ${fd(R.ref)} · `):''}${L('Oluşturuldu','Generated')} ${gen}</div></div></div>
 <div class="kpis">${kpis}</div>
 <div class="g2">${daySec}${watchSec}</div>
 ${sumSec}
 <div class="cards">${cards}</div>
-<div class="fo"><span>${L('Puanlar 1–5: 1 kötü · 5 iyi (check-in formunun renkleri). Gece nabzı: Polar Nightly Recharge, uyanılan sabahın tarihiyle. Δ: önceki döneme göre hazır oluş farkı.','Scores 1–5: 1 poor · 5 good (check-in form colours). Night HR: Polar Nightly Recharge, dated by the morning woken up. Δ: readiness change vs previous period.')}</span><span>CoachOS · ${esc(R.teamName)} · ${esc(R.label)}</span></div>
+<div class="fo"><span>${L('Puanlar 1–5: 1 kötü · 5 iyi (check-in formunun renkleri). Gece nabzı: Polar Nightly Recharge, uyanılan sabahın tarihiyle. Δ: önceki döneme göre hazır oluş farkı.','Scores 1–5: 1 poor · 5 good (check-in form colours). Night HR: Polar Nightly Recharge, dated by the morning woken up. Δ: readiness change vs previous period.')}</span><span>Atletron · ${esc(R.teamName)} · ${esc(R.label)}</span></div>
 </body></html>`);
   w.document.close();
   setTimeout(()=>{try{w.focus();w.print();}catch(e){}},500);

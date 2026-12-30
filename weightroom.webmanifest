@@ -3,7 +3,7 @@
     "Ağırlık Salonu sayfasının (weightroom.html) kendi manifesti; alerts.webmanifest ile aynı",
     "desen. Manifest olmadan Chrome 'Uygulamayı yükle / Ana ekrana ekle' teklif etmiyordu.",
     "",
-    "KAPSAM './weightroom.html': CoachOS'un kapsamı './index.html', uyarı sayfasınınki",
+    "KAPSAM './weightroom.html': Atletron'un kapsamı './index.html', uyarı sayfasınınki",
     "'./alerts.html'; kesişmedikleri için üçü aynı cihaza ayrı ayrı kurulabiliyor.",
     "",
     "TOKEN: tabletin linki weightroom.html#k=TOKEN. Bu dosyadaki start_url'de token yok;",
@@ -12,7 +12,7 @@
     "başındaki betik). İkisinin alanları birebir aynı kalmak zorunda. iOS simgenin adını",
     "weightroom.html'deki apple-mobile-web-app-title etiketinden okuyor."
   ],
-  "name": "CoachOS Ağırlık Salonu",
+  "name": "Atletron Ağırlık Salonu",
   "short_name": "Ağırlık Salonu",
   "description": "Salondaki tablet: set set kilo girişi.",
   "lang": "tr",

@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    SPORCU İZLEME — Wellness sporcu sayfasının en altındaki bölüm (eski "Uyku ve HRV"nin yeri)
 
-   CoachOS revizyon talimatı v1.4'ün arayüzü; hesapların hepsi 424 (monBuild, monEval …),
+   Atletron revizyon talimatı v1.4'ün arayüzü; hesapların hepsi 424 (monBuild, monEval …),
    parametreler 423 (MON_CFG). Sayfanın seçili günü değerlendirme günüdür.
 
    Üç kategori birbirine TOPLANMAZ; tek skor, ortak renk ya da ortak sıralama yok:

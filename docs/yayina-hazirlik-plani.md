@@ -1,7 +1,7 @@
 # Yayına Hazırlık Planı — senkron, abonelik, KVKK
 
 > **Durum:** Onaylandı (kararlar 2026-11-12) · **Son güncelleme:** 2026-11-12
-> Bu dosya CoachOS'u herkese açık, ücretli bir hizmete çevirmenin **üst planıdır**.
+> Bu dosya Atletron'u herkese açık, ücretli bir hizmete çevirmenin **üst planıdır**.
 > Senkronun ayrıntısı [`senkron-gecis-plani.md`](senkron-gecis-plani.md)'de; burada yalnızca
 > sırası ve öbür iki işle bağı var. Her PR sonunda en alttaki **İlerleme** güncellenir.
 
@@ -73,7 +73,7 @@ Veri hiçbir zaman ödeme yüzünden silinmez ya da gizlenmez (KVKK erişim hakk
 | Verinin dışa aktarılması (JSON) | Kod | ✅ Ayarlar → "Verilerimi indir" (Yedek sekmesindekiyle aynı içerik) |
 | Aydınlatma metni onayının ve sürümünün kaydı (kayıtta) | Kod | ✅ girişte `users/{uid}/legal/privacy` (gösterilen sürüm) |
 | Sporcu check-in formunda aydınlatma + sağlık verisi açık rızası; 18 yaş altı veli onayı | Kod | ⏳ |
-| Kullanım şartları + veri işleme sözleşmesi (koç = veri sorumlusu, CoachOS = veri işleyen) **taslağı** | Kod (taslak) → Avukat | ⏳ |
+| Kullanım şartları + veri işleme sözleşmesi (koç = veri sorumlusu, Atletron = veri işleyen) **taslağı** | Kod (taslak) → Avukat | ⏳ |
 | Mesafeli satış sözleşmesi + ön bilgilendirme formu **taslağı** | Kod (taslak) → Avukat | ⏳ |
 | Veri sorumlusu bilgileri (`465-privacy-notice.jsx` → `PRIVACY_CONTROLLER`) | Sen | ⏳ |
 | Rol modelinin (sorumlu/işleyen) ve metinlerin onayı | Avukat | ⏳ |
@@ -83,7 +83,7 @@ Veri hiçbir zaman ödeme yüzünden silinmez ya da gizlenmez (KVKK erişim hakk
 | Fotoğraf klasörü (Storage `users/{uid}`) yalnızca sahibine açık; indirme adresleri çalışmaya devam eder | Kod | ✅ |
 | Güvenlik kurallarının dış gözle incelenmesi (senkron Faz 1 sonrası) | Dışarıdan Firebase uzmanı | ⏳ |
 | Kulüple sözleşme: fikrî haklar uygulama sahibinde; kulüp masrafları karşılar, karşılığında münhasır olmayan kullanım lisansı alır; kulübün sporcu verisi kulübündür (FSEK m.18 riskine karşı) | Avukat | ⏳ |
-| "CoachOS" adı ve logosu için marka araştırması + TÜRKPATENT tescili | Sen / marka vekili | ⏳ |
+| "Atletron" adı ve logosu için marka araştırması + TÜRKPATENT tescili | Sen / marka vekili | ⏳ |
 | GitHub, Firebase projesi, alan adı ve ödeme hesabı uygulama sahibinin adında kalır | Sen | ⏳ |
 
 ## 5. Sıra

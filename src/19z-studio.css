@@ -119,7 +119,7 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
 @media(min-width:1025px){
   :root{--tb-h:64px;--sb-w:256px}
   :is(:root,:root[data-theme]) .topbar{background:var(--s-shell);border-bottom:0;color:var(--text);padding-right:14px;gap:12px}
-  :is(:root,:root[data-theme]) .tb-logo{filter:none;background:transparent;height:20px}
+  :is(:root,:root[data-theme]) .tb-logo{filter:none;background:transparent;height:32px}
   :root[data-theme="light"] .tb-logo{filter:invert(1) hue-rotate(180deg) saturate(1.4)}
   :is(:root,:root[data-theme]) .app .sidebar{background:var(--s-shell)!important;border-right:0;padding:6px 12px 14px}
   /* İçerik tuvali: kabuğun içinde yuvarlatılmış, bir ton açık yüzey. */

@@ -4,7 +4,7 @@
    Akış:
      Uygulama   → ai_generation_jobs/{id}  (status: QUEUED, istek, kimlikler)
      Bu dosya   → işi sahiplen (transaction) → aktif üretim kilidi → AI Router
-                → şema/bütünlük/kütüphane → CoachOS Kural Denetleyicisi (uygulama
+                → şema/bütünlük/kütüphane → Atletron Kural Denetleyicisi (uygulama
                   sonucu aynı doküman üzerinden bildirir) → COMPLETED / FAILED
      Uygulama   → yalnızca COMPLETED + doğrulama PASS + yazılmamış iş için kaydeder
 
@@ -233,7 +233,7 @@ async function processJob(deps) {
           await ref.update({ lastValidation: Object.assign({ callNo, model }, failureDetail(s)), updatedAt: now() }).catch(() => {});
           return s;
         }
-        /* CoachOS Kural Denetleyicisi: aday uygulamaya verilir, validateProgram
+        /* Atletron Kural Denetleyicisi: aday uygulamaya verilir, validateProgram
            sonucu aynı dokümana yazılır. Bekleme iş süresinin içinde sayılır. */
         round++;
         await ref.update({ status: STATUS.VALIDATING, ruleCheckRound: round, updatedAt: now(),
@@ -246,7 +246,7 @@ async function processJob(deps) {
         if (rc.status === 'pass') return { status: 'pass', stage: 'rules', errors: [] };
         const v = { status: 'fail', stage: 'rules',
           errors: (Array.isArray(rc.hard) ? rc.hard : []).slice(0, 20).map(x => ({ code: 'RULE', text: String(x).slice(0, 400) })) };
-        if (!v.errors.length) v.errors.push({ code: 'RULE', text: 'CoachOS kural denetleyicisi programı reddetti.' });
+        if (!v.errors.length) v.errors.push({ code: 'RULE', text: 'Atletron kural denetleyicisi programı reddetti.' });
         await ref.update({ lastValidation: Object.assign({ callNo, model }, failureDetail(v)), updatedAt: now() }).catch(() => {});
         return v;
       },

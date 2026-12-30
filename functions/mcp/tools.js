@@ -145,8 +145,8 @@ const dateArgs = {
 const TOOLS = [
   {
     name: 'get_overview',
-    title: 'CoachOS özeti',
-    description: 'Start here. Returns today\'s date (Europe/Istanbul), the coach\'s teams with their athlete counts, and every field name that currently exists in the data (workspace, team, athlete and log-entry level) with its shape. CoachOS changes often: use this list to discover new fields or modules, then read them with get_record.',
+    title: 'Atletron özeti',
+    description: 'Start here. Returns today\'s date (Europe/Istanbul), the coach\'s teams with their athlete counts, and every field name that currently exists in the data (workspace, team, athlete and log-entry level) with its shape. Atletron changes often: use this list to discover new fields or modules, then read them with get_record.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run(ctx) {
       const { data } = ctx;
@@ -187,7 +187,7 @@ const TOOLS = [
   {
     name: 'get_athlete',
     title: 'Sporcu kaydı',
-    description: 'One athlete\'s full record: profile, tests, measurements, injuries, programs and any other field CoachOS stores, plus their sRPE, wellness, night and lift logs for the last `log_days` days (wellness rows carry `_hesap`: readiness, fatigue and pain regions computed the same way the app does). The day-by-day calendar is left out; use get_calendar for it. Pass `fields` to return only some fields.',
+    description: 'One athlete\'s full record: profile, tests, measurements, injuries, programs and any other field Atletron stores, plus their sRPE, wellness, night and lift logs for the last `log_days` days (wellness rows carry `_hesap`: readiness, fatigue and pain regions computed the same way the app does). The day-by-day calendar is left out; use get_calendar for it. Pass `fields` to return only some fields.',
     inputSchema: {
       type: 'object',
       properties: Object.assign({}, athArg, teamArg, {
@@ -312,7 +312,7 @@ const TOOLS = [
   {
     name: 'get_record',
     title: 'Herhangi bir kayıt',
-    description: 'Reads any part of the coach\'s CoachOS data by path, so new modules are reachable without a new tool. Each path step is an object key, or — inside a list — an item\'s id (or its 0-based index). Examples: [] (top level), ["exercises"], ["teams", "<teamId>", "athletes", "<athleteId>", "tests"], ["teams", "<teamId>", "setup"]. A value too large to return whole comes back as a list of its keys/items with their shapes; go one step deeper.',
+    description: 'Reads any part of the coach\'s Atletron data by path, so new modules are reachable without a new tool. Each path step is an object key, or — inside a list — an item\'s id (or its 0-based index). Examples: [] (top level), ["exercises"], ["teams", "<teamId>", "athletes", "<athleteId>", "tests"], ["teams", "<teamId>", "setup"]. A value too large to return whole comes back as a list of its keys/items with their shapes; go one step deeper.',
     inputSchema: {
       type: 'object',
       properties: { path: { type: 'array', items: { type: 'string' }, description: 'Yol adımları.' } },

@@ -27,7 +27,7 @@ const lamA = A.monLam(cfg.EWMA_AKUT_GUN), lamC = A.monLam(cfg.EWMA_KRONIK_GUN);
 const out = [];
 const P = (...l) => out.push(...l);
 P('# EWMA yöntem belgesi — Standart ve Uyarlanmış EWMA', '',
-  '> Bu dosya `node tools/gen-ewma-doc.js` ile **uygulamanın kendi kodundan** (index.html → `monEwmaStandard`, `monEwmaAdjusted`) üretilir; elle düzenlenmez. CoachOS revizyon talimatı v1.4 §6.',
+  '> Bu dosya `node tools/gen-ewma-doc.js` ile **uygulamanın kendi kodundan** (index.html → `monEwmaStandard`, `monEwmaAdjusted`) üretilir; elle düzenlenmez. Atletron revizyon talimatı v1.4 §6.',
   '', '## Formüller', '',
   '```',
   `λ_akut   = 2/(${cfg.EWMA_AKUT_GUN}+1) = ${f(lamA)}      λ_kronik = 2/(${cfg.EWMA_KRONIK_GUN}+1) = ${f(lamC)}`,
@@ -84,7 +84,7 @@ P(`Izgara: ${nPts} nokta (akut + kronik), en büyük \`|fark| − payı·|seed �
     `- ACWR: 60. gün Standart ${f(Ap[59].deger / Cp[59].deger)}; 65. gün (ilk geçerli, kesintili) Uyarlanmış ${f(Ap[64].uyarlanmis / Cp[64].uyarlanmis)}. Sabit yükte görünen "ACWR düşüşü" tamamen yapaydır.`,
     '- Kural: geçiş tespit edilir, grafikte nötr dikey işaret + tooltip ("Hesaplama yöntemi değişti …"), değişim hesapları yöntem-tutarlı seriden; eşik yok ("yapay bileşen küçükse yok say" kuralı konmaz). Geçiş Kategori B "yük değişimi" ya da "birlikte sapma" üretmez.', ''); }
 P('## MNAR uyarısı (§6.3)', '',
-  'Uyarlanmış EWMA’daki yeniden normalizasyon, bilinmeyen günlerin ağırlığını bilinen günlere **orantılı** dağıtır: eksik günlerin yük açısından rastgele eksik olduğunu (bilinenlerle benzer) varsayar. Bilinmeyen günler sistematik olarak düşük yüklüyse (ör. kaydedilmeyen dinlenme günleri) uyarlanmış EWMA yükü **olduğundan yüksek** gösterir. Bu yüzden "doğrulanmış dinlenme günü" kaydı önerilir; CoachOS’ta şu an takvimde seansı olmayan geçmiş gün dinlenme sayılıyor (kullanıcı kararı).', '',
+  'Uyarlanmış EWMA’daki yeniden normalizasyon, bilinmeyen günlerin ağırlığını bilinen günlere **orantılı** dağıtır: eksik günlerin yük açısından rastgele eksik olduğunu (bilinenlerle benzer) varsayar. Bilinmeyen günler sistematik olarak düşük yüklüyse (ör. kaydedilmeyen dinlenme günleri) uyarlanmış EWMA yükü **olduğundan yüksek** gösterir. Bu yüzden "doğrulanmış dinlenme günü" kaydı önerilir; Atletron’da şu an takvimde seansı olmayan geçmiş gün dinlenme sayılıyor (kullanıcı kararı).', '',
   '## Etiketleme kuralları', '',
   '- `STANDART` noktalar düz çizgi, `UYARLANMIS` noktalar kesikli çizgi; açıklamada "uyarlanmış (eksik veri içeren dönem)".',
   '- Geçersiz günde (U_t > EWMA_U_MAX, kronik ≈ 0) değer üretilmez, çizgi kesilir; üzerine gelince neden kodu, yöntem ve paylar görünür.',

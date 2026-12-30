@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    BAĞLAM ÖNBELLEĞİ (Madde 16)
 
-   NE ÖNBELLEĞE GİRER: yalnızca SABİT sistem talimatı — CoachOS'un program yazma
+   NE ÖNBELLEĞE GİRER: yalnızca SABİT sistem talimatı — Atletron'un program yazma
    talimatı ve çıktı şeması. Her istekte aynı, sporcuya ait tek bir satır
    taşımıyor, ~20 bin karakter.
    NE GİRMEZ: sporcu profili, wellness, ağrı, yük geçmişi, antrenör talimatı,

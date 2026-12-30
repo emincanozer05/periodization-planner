@@ -284,7 +284,7 @@ function SparkSVG({id,data,color,avg,unit,showValues,valueColor}){
    YÜK RAPORU ÇIKTISI — haftalık ve aylık (A4 yatay)
    =========================================================
    Veri buildLoadReport'tan (280) gelir; bu işlev yalnızca basar. Sayfa 1: başlık (küçük
-   CoachOS logosu), yedi gösterge kutusu, günlük yük grafiği + haftalar tablosu (ACWR,
+   Atletron logosu), yedi gösterge kutusu, günlük yük grafiği + haftalar tablosu (ACWR,
    monotoni, zorlanma), antrenman türü ve odağı dağılımı. Sayfa 2: sporcu tablosu (gün ya
    da hafta yükleri, toplam, ort. RPE, hazır oluş, monotoni, ACWR). Kinexon raporu dili:
    siyah başlık bandı, ince çizgili tablolar, renk yalnızca bant işaretlerinde. */
@@ -363,7 +363,7 @@ ${RPT_FONT}
 body{font-family:'Google Sans',Arial,sans-serif;color:var(--ink);font-size:10px;background:#fff}
 .hd{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;padding:11px 16px;margin-bottom:10px}
 .hd .l{display:flex;align-items:center;gap:14px}
-.hd img{height:13px;width:auto;opacity:.95}
+.hd img{height:24px;width:auto;opacity:.95}
 .hd .sep{width:1px;height:26px;background:rgba(255,255,255,.2)}
 .hd h1{font-size:16px;font-weight:700;letter-spacing:.01em;text-transform:uppercase;line-height:1.1}
 .hd .tm{font-size:10px;color:rgba(255,255,255,.65);margin-top:3px;letter-spacing:.03em}
@@ -430,14 +430,14 @@ tbody tr:nth-child(even) td{background:#fafbfc}
 .nt b{color:var(--ink)}
 .fo{display:flex;justify-content:space-between;font-size:8px;color:var(--dim);margin-top:6px}
 </style></head><body>
-<div class="hd"><div class="l"><img src="${COACHOS_LOGO}" alt="CoachOS"><span class="sep"></span><div><h1>${title}</h1><div class="tm">${esc(R.teamName)}</div></div></div>
+<div class="hd"><div class="l"><img src="${ATLETRON_LOGO}" alt="Atletron"><span class="sep"></span><div><h1>${title}</h1><div class="tm">${esc(R.teamName)}</div></div></div>
   <div class="r"><div class="rng">${esc(R.label)}</div><div class="gd">${R.partial?L(`${fd(R.ref)} itibarıyla · `,`as of ${fd(R.ref)} · `):''}${L('Oluşturuldu','Generated')} ${gen}</div></div></div>
 <div class="kpis">${kpis}</div>
 <div class="g2">${dailySec}${weeksSec}</div>
 <div class="g2b">${typeSec}${focSec}</div>
 <div class="nt">${L('<b>AU</b> = sRPE × dakika. <b>ACWR</b> = son 7 günün yükü ÷ son 28 günün haftalık ortalaması (güvenli 0.8–1.3, &gt;1.5 yüksek risk). <b>Monotoni</b> = 7 günlük yükün ortalaması ÷ günlük yüklerin standart sapması. <b>Zorlanma</b> = haftalık toplam yük × monotoni. Takım monotonisi haftanın yedi günü de bilinen sporcuların günlük ortalamasından hesaplanır; sporcu monotonilerinin ortalaması değildir. <b>Referans</b> = takımın ya da sporcunun önceki 12 tamamlanmış haftasının ortalaması ± standart sapması (en az 8 geçerli hafta). Bu sınırlar ayarlanabilir istatistik tercihleridir, doğrulanmış bir sakatlık eşiği değildir. ACWR önce her sporcu için, sonra kadro ortalaması olarak hesaplanır.','<b>AU</b> = sRPE × minutes. <b>ACWR</b> = last 7 days\' load ÷ the 28-day weekly average (safe 0.8–1.3, &gt;1.5 high risk). <b>Monotony</b> = mean of the 7 daily loads ÷ their SD. <b>Strain</b> = weekly total load × monotony. Team monotony comes from the daily mean of the athletes with all seven days known; it is not the average of the athletes\' monotonies. <b>Reference</b> = the squad\'s or athlete\'s own mean ± SD over the previous 12 completed weeks (at least 8 valid). These limits are adjustable statistical preferences, not validated injury thresholds. ACWR is computed per athlete first, then averaged.')}</div>
 ${athSec}
-<div class="fo"><span>CoachOS · ${esc(R.teamName)}</span><span>${esc(R.label)}</span></div>
+<div class="fo"><span>Atletron · ${esc(R.teamName)}</span><span>${esc(R.label)}</span></div>
 </body></html>`);
   w.document.close();
   setTimeout(()=>{try{w.focus();w.print();}catch(e){}},500);

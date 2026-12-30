@@ -3,7 +3,7 @@
 
    Gerçek job.js, bellekte duran sahte bir Firestore üzerinde çalışıyor. İstemci
    (koçun uygulaması) da taklit ediliyor: iş VALIDATING'e geçip bir aday
-   yayımladığında, CoachOS Kural Denetleyicisinin sonucunu aynı dokümana yazıyor.
+   yayımladığında, Atletron Kural Denetleyicisinin sonucunu aynı dokümana yazıyor.
    ═══════════════════════════════════════════════════════════════════════════ */
 const assert = require('assert');
 const { section, ta, t } = require('./harness');

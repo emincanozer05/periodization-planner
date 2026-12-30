@@ -638,7 +638,7 @@ ${pct?`<div class="adj">${L(`Hazır oluşa göre hacim ayarı %${Math.abs(pct)} 
 ${blocks||`<div class="adj">${L('Programda egzersiz yok.','The programme has no exercises.')}</div>`}
 </div>
 </div>
-<div class="ft"><span>${esc(title)}</span><span>CoachOS · ${esc(fdL(date))}</span></div>
+<div class="ft"><span>${esc(title)}</span><span>Atletron · ${esc(fdL(date))}</span></div>
 </body></html>`);
   w.document.close();
   /* The thumbnails come from cloud storage: the dialog waits for them, not a fixed delay. */

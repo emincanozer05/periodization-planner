@@ -1,6 +1,6 @@
 # Polar AccessLink — kurulum ve işleyiş
 
-Sporcunun Polar hesabını CoachOS'a bağlar.
+Sporcunun Polar hesabını Atletron'a bağlar.
 - **Aşama 1:** davet linki, Polar izin akışı, şifreli token saklama, bağlantı durumu, bağlantıyı kesme.
 - **Aşama 2:** manuel "Verileri Senkronize Et": uyku, Nightly Recharge, antrenman, günlük aktivite,
   kardiyo yükü ayrı koleksiyonlara; tekrar önleme; transaction commit sırası.
@@ -111,7 +111,7 @@ Sporcu (telefonunda linki açar)
 ```
 
 Callback'te Firebase oturumu doğrulanmıyor, çünkü doğrulanamaz: Polar dönüşü tarayıcının
-düz bir yönlendirmesi, ID token taşımıyor; izni veren sporcunun CoachOS hesabı da yok. Kimlik
+düz bir yönlendirmesi, ID token taşımıyor; izni veren sporcunun Atletron hesabı da yok. Kimlik
 daveti üreten istekte doğrulanıyor; state ve çerez bu kimliği callback'e taşıyor.
 
 ### Firestore (hepsi yeni; mevcut koleksiyonlara yazılmıyor)

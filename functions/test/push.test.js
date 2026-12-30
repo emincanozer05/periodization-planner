@@ -10,7 +10,7 @@ const assert = require('assert');
 const { section, t, ta } = require('./harness');
 const { sendAlert, buildMessage, isDead, isRetryable } = require('../push');
 
-const TEXT = { title: 'CoachOS Wellness Uyarısı', body: 'Emir Papur — U16 | Wellness: 3.2/5' };
+const TEXT = { title: 'Atletron Wellness Uyarısı', body: 'Emir Papur — U16 | Wellness: 3.2/5' };
 const DATA = { alertId: 'coach-1__ath-1__2026-03-04', athleteId: 'ath-1', teamId: 't1', date: '2026-03-04' };
 const LINK = 'https://example.com/index.html#alert=coach-1__ath-1__2026-03-04';
 

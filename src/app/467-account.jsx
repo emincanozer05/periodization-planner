@@ -14,7 +14,7 @@
 function downloadMyData(data){
   const b=new Blob([JSON.stringify(inlineLocalMedia(data),null,2)],{type:'application/json'});
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(b);a.download=`coachos_verilerim_${fmt(today)}.json`;a.click();URL.revokeObjectURL(a.href);
+  a.href=URL.createObjectURL(b);a.download=`atletron_verilerim_${fmt(today)}.json`;a.click();URL.revokeObjectURL(a.href);
 }
 
 /* Girişte aydınlatma metninin sürümünü kaydet (sürüm değişince yeniden). En iyi çaba. */

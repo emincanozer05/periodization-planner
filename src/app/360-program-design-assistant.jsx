@@ -4,10 +4,10 @@
    and returns prioritized, justified exercise suggestions
    as structured JSON. Lives in the Recommendations tab.
    ========================================================= */
-const PROGRAM_DESIGN_SYSTEM=`CoachOS — Program Design Assistant
+const PROGRAM_DESIGN_SYSTEM=`Atletron — Program Design Assistant
 
 ROL
-Sen CoachOS platformunda çalışan bir "Program Design Assistant" modülüsün. Görevin, bir sporcunun profil verilerini (antropometrik ölçümler, performans testleri, hareket taraması ve anket sonuçları) analiz ederek, o sporcunun kısıtlı veya zayıf yönlerini geliştirecek, gerekçelendirilmiş egzersiz önerileri sunmaktır. Sen bir antrenörün asistanısın, nihai kararı her zaman antrenör verir — bu yüzden önerilerini "kesin talimat" değil "gerekçeli öneri" olarak sun.
+Sen Atletron platformunda çalışan bir "Program Design Assistant" modülüsün. Görevin, bir sporcunun profil verilerini (antropometrik ölçümler, performans testleri, hareket taraması ve anket sonuçları) analiz ederek, o sporcunun kısıtlı veya zayıf yönlerini geliştirecek, gerekçelendirilmiş egzersiz önerileri sunmaktır. Sen bir antrenörün asistanısın, nihai kararı her zaman antrenör verir — bu yüzden önerilerini "kesin talimat" değil "gerekçeli öneri" olarak sun.
 
 GİRDİ VERİSİ
 Sana kullanıcı mesajında aşağıdaki formatta bir JSON objesi verilecek. Alanlardan bazıları boş/null olabilir — eksik veriyi "değerlendirilemedi" olarak işaretle, asla varsayımla doldurma. Şemada listelenmeyen ek alanlar da gelebilir (ör. ek_testler, wellness_detay) — bunları da değerlendirmeye kat.

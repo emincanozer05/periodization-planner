@@ -74,7 +74,7 @@ function diBaseline(ath,field,ref,opts){
 }
 
 /* Test metrics a baseline can be drawn for, and which way round better is. Kept to
-   what CoachOS measures without force plates — V1 is explicitly not allowed to
+   what Atletron measures without force plates — V1 is explicitly not allowed to
    depend on hardware the coach does not own (§13.4, §37). */
 const DI_TEST_METRICS=[
   {id:'cmj',    label:['CMJ','CMJ'],                 read:t=>recNum(t.cmj),                 dir:'hi',unit:' cm'},
@@ -270,7 +270,7 @@ function diCompetition(setup,ref){
 
 /* ---- Playing time (§19) ---------------------------------------------------
    Minutes played is the duration the athlete recorded against the GAME slot of
-   their own sRPE log — the one place CoachOS already knows how long a player was
+   their own sRPE log — the one place Atletron already knows how long a player was
    actually on court, as opposed to how long the game lasted. */
 function diPlayingTime(ath,ref){
   const rows=[...(ath.srpeLog||[])].filter(e=>e.date&&e.date<=ref&&recNum(e.gameDuration)!=null)

@@ -67,7 +67,7 @@ const MAX_RETRY_WAIT_MS = 15000;
 /* Tek çağrı için üst süre; kalan iş süresi bundan kısaysa o kullanılır. */
 const PER_CALL_TIMEOUT_MS = 90 * 1000;
 
-/* İstemcinin CoachOS Kural Denetleyicisi sonucunu (validateProgram) bildirmesi
+/* İstemcinin Atletron Kural Denetleyicisi sonucunu (validateProgram) bildirmesi
    için beklenen en uzun süre. İş süresinin içinde sayılır. */
 const RULE_CHECK_WAIT_MS = 30 * 1000;
 

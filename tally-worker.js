@@ -1,10 +1,10 @@
 /**
- * CoachOS — Tally Sync Worker (Cloudflare Workers, ES module)
+ * Atletron — Tally Sync Worker (Cloudflare Workers, ES module)
  *
  * Reads submissions from your two Tally forms (sRPE / "İçsel Yük Takibi" +
  * Wellness / "Wellness Takibi") via the Tally API and serves them at
  *   GET <worker-url>/sync
- * in the shape CoachOS expects:
+ * in the shape Atletron expects:
  *
  *   { "sRPE":     [ {_id, "Athlete", "Date", "TP RPE", ...}, ... ],
  *     "wellness": [ {_id, "Athlete", "Date", "RHR", "Sleep", ...}, ... ],
@@ -17,7 +17,7 @@
  * Forms with more submissions than one Worker invocation can page through
  * report `meta.<form>.hasMore: true`; call
  *   GET <worker-url>/sync?srpePage=<meta.srpe.nextPage>&wellnessPage=<meta.wellness.nextPage>
- * to continue. CoachOS does this automatically.
+ * to continue. Atletron does this automatically.
  *
  * Your form questions are in Turkish, so this Worker AUTO-MAPS the Turkish
  * question titles to the keys the app reads (see canonicalKey() below).
@@ -33,7 +33,7 @@
 
 const TALLY_API = 'https://api.tally.so';
 
-// Build stamp of this Worker. It rides along in `meta.worker` so CoachOS can tell
+// Build stamp of this Worker. It rides along in `meta.worker` so Atletron can tell
 // whether Cloudflare is still running an older copy of this file. A stale Worker is the
 // usual reason a coach sees unnamed pain regions or a truncated history, and neither
 // symptom points at the Worker on its own — so the app names it outright.
@@ -139,7 +139,7 @@ function norm(s) {
     .replace(/ö/g, 'o').replace(/ç/g, 'c');
 }
 
-// Map a Tally question title → the canonical key CoachOS reads. Unknown titles
+// Map a Tally question title → the canonical key Atletron reads. Unknown titles
 // pass through unchanged (so extra questions still appear under their own name).
 function canonicalKey(rawTitle) {
   const t = norm(rawTitle);
@@ -248,7 +248,7 @@ const FORM_LABEL_PATHS = [
 // uuid in the markup with the first label that follows it.
 async function labelsFromPublicForm(formId, out) {
   const res = await fetch(`https://tally.so/r/${formId}`, {
-    headers: { 'User-Agent': 'CoachOS-Tally-Sync', 'Accept': 'text/html' },
+    headers: { 'User-Agent': 'Atletron-Tally-Sync', 'Accept': 'text/html' },
   });
   if (!res.ok) return res.status;
   const html = await res.text();
@@ -462,7 +462,7 @@ async function fetchForm(formId, key, startPage = 1, budget = PAGE_BUDGET, ctx =
   }
 }
 
-/* One page of Tally submissions → the rows CoachOS reads. Split out of the page loop so
+/* One page of Tally submissions → the rows Atletron reads. Split out of the page loop so
    the same parsing serves a fresh page, a cached page, and the delta probe below. */
 function parseSubmissions(j, formLabels) {
   const rows = [];
@@ -1082,6 +1082,6 @@ export default {
       });
     }
 
-    return new Response('CoachOS Tally Worker is running. Append /sync to fetch data, /diag to see what it reads from Tally, or /webhook for the address Tally posts new submissions to.', { headers: CORS });
+    return new Response('Atletron Tally Worker is running. Append /sync to fetch data, /diag to see what it reads from Tally, or /webhook for the address Tally posts new submissions to.', { headers: CORS });
   },
 };

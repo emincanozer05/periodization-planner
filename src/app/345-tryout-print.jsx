@@ -207,7 +207,7 @@ function printTryoutSheet(cand,opts){
       <span class="st" style="background:${stC}">${esc(L(st.tr,st.en))}</span></div>
   </div>
   ${verdict}${s1}${s2}${s3}${s4}
-  <div class="ft"><span>CoachOS · ${L('Seçmeler','Tryouts')}</span><span>${L(`${today_} tarihinde oluşturuldu`,`Generated ${today_}`)}</span></div>`;
+  <div class="ft"><span>Atletron · ${L('Seçmeler','Tryouts')}</span><span>${L(`${today_} tarihinde oluşturuldu`,`Generated ${today_}`)}</span></div>`;
   tryoutPrintWindow(`${n(t.name)||L('Aday','Candidate')} — ${L('Seçme Formu','Tryout Sheet')}`,body);
 }
 
@@ -276,6 +276,6 @@ function printTryoutList(list,opts){
   ${cols.some(f=>TRYOUT_FMS.includes(f.k))?`<div class="key2" style="margin-top:6px"><span>${L('FMS: nihai puan düşük taraftır, parantezde sağ·sol','FMS: the final score is the lower side; right·left in brackets')}</span>
     <span><i style="background:#16a34a"></i>3</span><span><i style="background:#b88400"></i>2</span><span><i style="background:#dc2626"></i>0–1</span>
     <span>${cols.filter(f=>TRYOUT_FMS.includes(f.k)).map(f=>`${esc(short(f))} = ${esc(f.en.replace(/^FMS\s+/,''))}`).join(' · ')}</span></div>`:''}
-  <div class="ft"><span>CoachOS · ${L('Seçmeler','Tryouts')}</span><span>${L(`${today_} tarihinde oluşturuldu`,`Generated ${today_}`)}</span></div>`;
+  <div class="ft"><span>Atletron · ${L('Seçmeler','Tryouts')}</span><span>${L(`${today_} tarihinde oluşturuldu`,`Generated ${today_}`)}</span></div>`;
   tryoutPrintWindow(L('Seçmeler — Aday Listesi','Tryouts — Candidate List'),body,{landscape:true});
 }

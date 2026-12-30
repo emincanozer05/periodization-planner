@@ -1,4 +1,4 @@
-# Sporcu İzleme — revizyon raporu (CoachOS revizyon talimatı v1.4)
+# Sporcu İzleme — revizyon raporu (Atletron revizyon talimatı v1.4)
 
 Wellness → sporcu sayfasındaki **Uyku ve HRV** bölümü kaldırıldı; yerine **Sporcu İzleme** geldi
 (`src/app/423-monitor-config.jsx`, `424-monitor-engine.jsx`, `428b-athlete-monitoring.jsx`,
@@ -47,7 +47,7 @@ Eski tek "yorgunluk" sorusuyla girilmiş kayıtlar zihinsel/fiziksel maddelere a
 - `node monitor-test.js` — 105/105: talimatın §12 listesi (EWMA çekirdeği 164,0; 9./33. gün; 90,54/100 · 92,49/100 · 1,104/1,000; seed ve normalizasyon özdeşlikleri; 192 noktalık tam veri farkı ızgarası (4 seri × 3 seed × akut/kronik × 8 T); ağrı durum tablosu ve yön parametresi; z ölçek eşleştirme ve statik sabit taraması; kategori ayrımı; 3A.5'in beş senaryosu; n_eff 8,0 / pencere 8; çifte koşul; takvim eksenli eğim 1,0; G1-G6 sınır örnekleri; ham kaydın korunması; eğilim fikstürleri; yöntem geçişi fikstürü 1,3739 / −0,0139; pilot rapor oranları ve dondurulmuş config).
 - Talimattaki sentetik duyarlılık tablosu (AR(1) ρ = 0,3, bağımsız kayıt olasılığı p) bu uygulamayla yeniden üretildi:
 
-  | p | günlük (belge) | günlük (CoachOS) | 7 günlük (belge) | 7 günlük (CoachOS) |
+  | p | günlük (belge) | günlük (Atletron) | 7 günlük (belge) | 7 günlük (Atletron) |
   |---|---|---|---|---|
   | 0,95 | ≈ 0,97 | 0,98 | ≈ 1,00 | 1,00 |
   | 0,85 | ≈ 0,97 | 0,98 | ≈ 0,80 | 0,79 |

@@ -518,7 +518,7 @@ function PwZoneWeekSum({week}){
 /* ── Wellness: takımın GÜNLÜK Polar tablosu ──────────────────────────────────
    Wellness'ın üstündeki tarih seçicide hangi gün seçiliyse o günün verisi.
    Gece verisi (uyku, yatış/uyanış saati, HRV, gece nabzı, ANS) uyanılan SABAHIN tarihini
-   taşır — CoachOS'un gece kaydıyla aynı kural. Adım ve antrenman o güne ait;
+   taşır — Atletron'un gece kaydıyla aynı kural. Adım ve antrenman o güne ait;
    bugün seçiliyse gün içinde artar. Satıra tıklayınca sporcunun sayfası açılır;
    14/28 günlük grafikler orada. Başlığın solunda Polar Loop logosu (pwLogoSrc). */
 /* Seçili günün (uyanılan sabahın) gece kaydı: önce uyanış saati o güne düşen uyku,

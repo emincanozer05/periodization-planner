@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   CoachOS — sunucu tarafı
+   Atletron — sunucu tarafı
 
    Sporcu bir check-in formu gönderip `checkins` koleksiyonuna doküman düştüğünde:
 
@@ -381,7 +381,7 @@ async function processCheckin(ref, sub, checkinId, via) {
     const appUrl = roster.appUrl || process.env.APP_ORIGIN;
     /* TEK adres, herkes için: uyarı sayfası. Koçun bildirimi eskiden kendi
        uygulamasına, sporcunun Wellness ekranına açılıyordu; telefonda başka bir
-       CoachOS sayfası (çoğu zaman check-in formu) açıkken o tıklama oraya
+       Atletron sayfası (çoğu zaman check-in formu) açıkken o tıklama oraya
        düşebiliyordu. Uyarı sayfası hem herkeste aynı yere gidiyor hem de uyarıların
        tamamını, en ağırı üstte gösteriyor. */
     const link = staffAlertLink(appUrl);
@@ -660,7 +660,7 @@ exports.polarApi = functions
 
    Claude'un (Duet, claude.ai) koçun kendi verisini SALT OKUNUR görmesi için uzak
    MCP sunucusu. Giriş OAuth 2.1 (PKCE + dinamik istemci kaydı); onay ekranında koç
-   CoachOS hesabıyla giriş yapar. Yalnızca Firestore'daki config/mcp → allowedUids
+   Atletron hesabıyla giriş yapar. Yalnızca Firestore'daki config/mcp → allowedUids
    listesindeki hesaplar bağlanabilir; liste boşsa kimse bağlanamaz. Sır gerekmiyor.
    Vercel aynı alan adından yönlendiriyor (vercel.json): adres
    https://periodization-planner-rust.vercel.app/api/mcp

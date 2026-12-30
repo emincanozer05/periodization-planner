@@ -8,7 +8,7 @@ const AG_TYPES=[
 const AG_WRITE=/ekle|sil|kaydet|kayit|guncelle|degistir|iptal|tasi|kaldir|cikar|sakat|burk|incin|yaralan|planla|koy\b|olustur|duzelt|iyiles|dondu|add|delete|remove|update|change|move|cancel|\blog\b|record|schedule|injur|recover|edit|fix/;
 
 function agActionGuide(){
-  return 'You can propose changes to CoachOS, but you never save anything yourself. The coach approves or rejects each proposal in the app. '+
+  return 'You can propose changes to Atletron, but you never save anything yourself. The coach approves or rejects each proposal in the app. '+
     'Only propose a change when the coach asks for one. Ask one short question first if the athlete, day or record is unclear. '+
     'To propose, finish your reply with exactly one fenced block labelled coachos containing JSON {"actions":[...]} with at most 8 actions. Never put the block anywhere else. '+
     'Actions: '+

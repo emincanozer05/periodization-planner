@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="robots" content="noindex, nofollow"/>
-<title>CoachOS — Ağırlık Salonu</title>
+<title>Atletron — Ağırlık Salonu</title>
 <meta name="theme-color" content="#101113"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
 <meta name="apple-mobile-web-app-title" content="Ağırlık Salonu"/>
 <meta name="application-name" content="Ağırlık Salonu"/>
-<meta property="og:site_name" content="CoachOS"/>
+<meta property="og:site_name" content="Atletron"/>
 <meta property="og:type" content="website"/>
 <meta property="og:title" content="Ağırlık Salonu — set set kilo"/>
 <meta property="og:description" content="Setini bitirince kartına dokun, kaldırdığın kiloyu gir."/>
@@ -58,7 +58,7 @@
     if(!window.URL||!URL.createObjectURL||!window.Blob)return;
     var u=function(p){return new URL(p,location.href).href;};
     var page=u('weightroom.html');
-    var mf={name:'CoachOS Ağırlık Salonu',short_name:'Ağırlık Salonu',description:'Salondaki tablet: set set kilo girişi.',
+    var mf={name:'Atletron Ağırlık Salonu',short_name:'Ağırlık Salonu',description:'Salondaki tablet: set set kilo girişi.',
       lang:'tr',dir:'ltr',id:new URL(page).pathname,start_url:page+'#k='+encodeURIComponent(k),scope:page,
       display:'standalone',display_override:['standalone','minimal-ui'],background_color:'#101113',
       theme_color:'#101113',orientation:'any',categories:['health','sports'],
@@ -139,8 +139,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 
 /* Başlık */
 header{padding:0 0 16px}
-.brand{display:block;height:17px;width:auto;margin-top:4px}
-.tagline{font-size:11px;letter-spacing:.02em;color:var(--dim);margin-top:7px}
+.brand{display:block;height:32px;width:auto;margin-top:4px}
 .rule{height:1px;background:rgba(255,255,255,.08);margin-top:16px;transform-origin:left}
 .hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-top:16px}
 .hrow>div:first-child{flex:1 1 330px;min-width:0;overflow-wrap:anywhere}
@@ -640,10 +639,10 @@ var I18N={
     warn_jump:'{s}. set önceki setten çok farklı. Doğru mu?',
     hint_side:'Tekrar her taraf için: toplam yüke iki taraf da sayılır.',hint_impl:'Tek dambılın / kettlebell\'ın kilosunu gir: toplam yüke ikisi de sayılır.',ex_norep:'Programda tekrar sayısı yazmıyor: bu setler toplam yüke katılmıyor.',
     save_back:'Kaydet · kadroya dön',saved_auto:'Girdiğin her kilo bu tablette hemen saklanıyor.',
-    end:'Antrenmanı sonlandır',end_t:'Antrenmanı sonlandır',end_s:'Her sporcunun girdiği setler kaydedilir; kaldırılan toplam yük CoachOS\'ta Sporcu Yük Panosu\'na yazılır.',
+    end:'Antrenmanı sonlandır',end_t:'Antrenmanı sonlandır',end_s:'Her sporcunun girdiği setler kaydedilir; kaldırılan toplam yük Atletron\'da Sporcu Yük Panosu\'na yazılır.',
     cancel:'Vazgeç',send:'Kaydet ve gönder',sending:'Gönderiliyor…',nothing:'Henüz hiçbir sete kilo girilmedi.',
     zero_r:'tekrar sayısı yok',sets_d:'{n} set',
-    done_h:'Antrenman kaydedildi',done_s:'Toplam yük CoachOS\'ta Sporcu Yük Panosu\'na işlendi.',
+    done_h:'Antrenman kaydedildi',done_s:'Toplam yük Atletron\'da Sporcu Yük Panosu\'na işlendi.',
     queued:'İnternet yavaş: kayıtlar arka planda gönderiliyor. Bu sayfayı açık bırak.',
     new_wk:'Yeni antrenman',to_board:'Kadroya dön',
     sent_b:'Bu antrenman {t}\'da kaydedildi · {kg} kg',resend:'Değişiklikleri yeniden göndermek için tekrar sonlandır.',
@@ -676,10 +675,10 @@ var I18N={
     warn_jump:'Set {s} is very different from the previous set. Is that right?',
     hint_side:'Reps are per side: both sides count toward the total load.',hint_impl:'Enter the load of one dumbbell / kettlebell: both count toward the total load.',ex_norep:'The programme has no rep count here: these sets are not added to the total load.',
     save_back:'Save · back to squad',saved_auto:'Every load you type is stored on this tablet right away.',
-    end:'End training',end_t:'End training',end_s:'Each athlete\'s sets are saved; the total load lifted is written to the Athlete Load Board in CoachOS.',
+    end:'End training',end_t:'End training',end_s:'Each athlete\'s sets are saved; the total load lifted is written to the Athlete Load Board in Atletron.',
     cancel:'Cancel',send:'Save and send',sending:'Sending…',nothing:'No load has been entered on any set yet.',
     zero_r:'no rep count',sets_d:'{n} sets',
-    done_h:'Training saved',done_s:'The total load is now on the Athlete Load Board in CoachOS.',
+    done_h:'Training saved',done_s:'The total load is now on the Athlete Load Board in Atletron.',
     queued:'Slow connection: the records are being sent in the background. Keep this page open.',
     new_wk:'New training',to_board:'Back to squad',
     sent_b:'This training was saved at {t} · {kg} kg',resend:'End it again to resend any changes.',
@@ -819,7 +818,7 @@ function repsOf(x){
   var n=parseInt(m[1],10);return n>=1&&n<=100?n:null;
 }
 /* Tek taraflı ("8 e/s") ve çift aletli ("14-18 kg DBs") egzersizler: sporcu taraf başına
-   tekrarı ve alet başına kiloyu girer, hacim = toplam dış yük × toplam tekrar. CoachOS'taki
+   tekrarı ve alet başına kiloyu girer, hacim = toplam dış yük × toplam tekrar. Atletron'daki
    liftMult (src/app/675-lift-log.jsx) ile BİREBİR aynı; validator-test ikisini karşılaştırır. */
 function liftMult(r,l){
   var t=String(r==null?'':r).trim().toLowerCase(),u=String(l==null?'':l).trim().toLowerCase();
@@ -901,12 +900,12 @@ function teamChip(){
     img.addEventListener('error',function(){if(img.parentNode)img.parentNode.removeChild(img);team.classList.add('nologo');});
     team.appendChild(img);
   }else team.classList.add('nologo');
-  team.appendChild(el('span',{text:(PLAN&&PLAN.teamName)||(LINK&&LINK.teamName)||'CoachOS'}));
+  team.appendChild(el('span',{text:(PLAN&&PLAN.teamName)||(LINK&&LINK.teamName)||'Atletron'}));
   return team;
 }
 function brand(){
-  return [el('img',{class:'brand',src:'logo-wordmark.png',alt:'CoachOS'}),
-    el('div',{class:'tagline',text:'coaching operating system'}),el('div',{class:'rule'})];
+  return [el('img',{class:'brand',src:'logo-wordmark.png',alt:'Atletron'}),
+    el('div',{class:'rule'})];
 }
 function order(nodes){nodes.forEach(function(n,i){if(n&&n.style)n.style.setProperty('--o',i);});return nodes;}
 /* Sayılar sıfırdan (ya da eski değerinden) yeni değerine sayar. */

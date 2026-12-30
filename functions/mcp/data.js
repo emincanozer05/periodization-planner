@@ -85,7 +85,7 @@ async function loadCoachData(deps, uid) {
     const data = await readLegacy(deps.db, uid);
     if (data) value = { source: 'legacy', data };
   }
-  if (!value) throw new DataError('no-data', 'Bu hesapta CoachOS verisi bulunamadı.');
+  if (!value) throw new DataError('no-data', 'Bu hesapta Atletron verisi bulunamadı.');
   value.readAt = new Date(now).toISOString();
   cache.set(uid, { at: now, value });
   return value;

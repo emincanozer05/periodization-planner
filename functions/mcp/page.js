@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    CLAUDE DUET BAĞLANTISI — izin sayfası (/api/mcp/oauth/authorize)
 
-   Koç CoachOS hesabıyla (Google ya da e-posta) girer, Claude'un verisini OKUMASINA
+   Koç Atletron hesabıyla (Google ya da e-posta) girer, Claude'un verisini OKUMASINA
    izin verir ya da reddeder. Firebase ID token sayfadan sunucuya gider; sunucu onu
    doğrular ve hesabın izinli listede olduğuna bakar. Sayfa Vercel alan adında açılır
    (Firebase Auth'un yetkili alan adı), uygulamanın kendi Firebase yapılandırmasıyla.
@@ -37,7 +37,7 @@ code{background:#0f1115;padding:2px 6px;border-radius:6px;user-select:all;word-b
 
 function errorPage(message) {
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CoachOS · Claude bağlantısı</title><style>${STYLE}</style></head><body><div class="card"><h1>Bağlantı kurulamadı</h1>
+<title>Atletron · Claude bağlantısı</title><style>${STYLE}</style></head><body><div class="card"><h1>Bağlantı kurulamadı</h1>
 <p class="err">${esc(message)}</p><p class="muted">Bu pencereyi kapatıp Claude'da bağlantıyı yeniden başlat.</p></div></body></html>`;
 }
 
@@ -45,10 +45,10 @@ function consentPage(params, clientName) {
   const p = JSON.stringify(params).replace(/</g, '\\u003c');
   const cfg = JSON.stringify(FIREBASE);
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>CoachOS · Claude bağlantısı</title><style>${STYLE}</style>
+<meta name="referrer" content="no-referrer"><title>Atletron · Claude bağlantısı</title><style>${STYLE}</style>
 <script src="${SDK}firebase-app-compat.js"></script><script src="${SDK}firebase-auth-compat.js"></script></head>
 <body><div class="card">
-<h1>Claude, CoachOS'a bağlanmak istiyor</h1>
+<h1>Claude, Atletron'a bağlanmak istiyor</h1>
 <p><b>${esc(clientName)}</b> şunları yapabilecek:</p>
 <ul><li>Takımlarını, sporcularını, testlerini ve programlarını <b>okumak</b></li>
 <li>sRPE, wellness, ağrı, uyku ve Polar verisini <b>okumak</b></li></ul>
