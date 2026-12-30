@@ -831,6 +831,27 @@ function checkinWins(incomingAt,prev){
 }
 
 // app/670-checkin-wellness-alerts-client.jsx
+const CHECKIN_DRAFT_MS=12*60*60*1000;
+
+// app/670-checkin-wellness-alerts-client.jsx
+function checkinMoved(ath,nid,at){
+  const t=Date.parse(at||'');
+  return !isNaN(t)&&(ath.movedCheckins||[]).some(m=>{
+    const k=m.lastIndexOf('@'),gap=Date.parse(m.slice(k+1))-t;
+    return m.slice(0,k)===nid&&gap>=0&&gap<=CHECKIN_DRAFT_MS;
+  });
+}
+
+// app/670-checkin-wellness-alerts-client.jsx
+function checkinRow(log,nid,date,at){
+  const same=e=>(e.srcId||e.notionId)===nid;
+  const k=log.findIndex(e=>same(e)&&e.date===date);
+  if(k>=0)return k;
+  const m=log.find(same);
+  return m&&!(Date.parse(at||'')>Date.parse(m.submittedAt||''))?-2:-1;
+}
+
+// app/670-checkin-wellness-alerts-client.jsx
 function mergeCheckins(team,docs){
   if(!docs.length)return null;
   // Eskiden yeniye: zamanı bilinmeyen (damgasız, yani yeni yazılmış) en sonda.
@@ -865,7 +886,7 @@ function mergeCheckins(team,docs){
       const nid=checkinSrcId('srpe',d.athleteId,date);
       const ath=clone(i);
       // Koç bu check-in'i silmişse geri getirme — mezar taşı Tally yolundakiyle aynı.
-      if((ath.deletedSrpeSrcIds||[]).includes(nid))continue;
+      if((ath.deletedSrpeSrcIds||[]).includes(nid)||checkinMoved(ath,nid,at))continue;
       const tpRPE=clamp(p.tpRPE,0,10),tpDur=clamp(p.tpDuration,0,400);
       const scRPE=clamp(p.scRPE,0,10),scDur=clamp(p.scDuration,0,400);
       const gmRPE=clamp(p.gameRPE,0,10),gmDur=clamp(p.gameDuration,0,400);
@@ -882,20 +903,21 @@ function mergeCheckins(team,docs){
       const jt=v=>typeof v==='string'?v.trim().slice(0,1000):'';
       const journal={good:jt(p.jGood),hard:jt(p.jHard),next:jt(p.jNext)};
       if(journal.good||journal.hard||journal.next)entry.journal=journal;
-      const k=ath.srpeLog.findIndex(e=>(e.srcId||e.notionId)===nid);
+      const k=checkinRow(ath.srpeLog,nid,date,at);
+      if(k===-2)continue;
       if(k>=0){
         // Aynı günün daha ESKİ bir gönderimi, duran kaydın üstüne yazmıyor.
         if(!checkinWins(at,ath.srpeLog[k]))continue;
         // Bu gönderim zaten işlenmiş (gönderim 14 gün duruyor, her açılışta yeniden gelir).
         if(at&&ath.srpeLog[k].submittedAt===at)continue;
         entry.id=ath.srpeLog[k].id;ath.srpeLog[k]=entry;
-      }else ath.srpeLog.push(entry);
+      }else{if(ath.srpeLog.some(e=>e.id===nid))entry.id=nid+'-2';ath.srpeLog.push(entry);}
       touched++;
     }else if(d.kind==='wellness'){
       const nid=checkinSrcId('wellness',d.athleteId,date);
       const ath=clone(i);
       // Koç bu satırı silmişse geri getirme — RPE'deki mezar taşının aynısı.
-      if((ath.deletedWellnessSrcIds||[]).includes(nid))continue;
+      if((ath.deletedWellnessSrcIds||[]).includes(nid)||checkinMoved(ath,nid,at))continue;
       const sleep=clamp(p.sleep,1,5),sor=clamp(p.soreness,1,5),rhr=clamp(p.RHR,20,250);
       const mental=clamp(p.mentalFatigue,1,5),physical=clamp(p.physicalFatigue,1,5);
       /* Yorgunluk formda iki soru. `fatigue` ikisinin ortalaması olarak kayda yine
@@ -915,7 +937,8 @@ function mergeCheckins(team,docs){
         RHR:rhr,sleep,mentalFatigue:mental,physicalFatigue:physical,fatigue:fat,soreness:sor,
         areaOfPain:'',painMap,pain:painTagsFromMap(painMap),readiness:null};
       entry.readiness=wellReadiness(entry);
-      const k=ath.wellness.findIndex(w=>(w.srcId||w.notionId)===nid);
+      const k=checkinRow(ath.wellness,nid,date,at);
+      if(k===-2)continue;
       if(k>=0){
         /* AYNI GÜNÜN SON GÖNDERİMİ geçerli: daha eski bir gönderim (rastgele sırada
            gelmiş olabilir) sporcunun sonradan yaptığı düzeltmeyi geri almıyor. */
@@ -931,7 +954,7 @@ function mergeCheckins(team,docs){
           if(!kept.includes('readiness'))entry.readiness=wellReadiness(entry);
         }
         entry.id=prev.id;ath.wellness[k]=entry;
-      }else ath.wellness.push(entry);
+      }else{if(ath.wellness.some(e=>e.id===nid))entry.id=nid+'-2';ath.wellness.push(entry);}
       touched++;
     }
   }
@@ -1000,4 +1023,4 @@ function liftMerge(team,docs){
   return touched?{athletes,touched}:null;
 }
 
-module.exports = { CONSTRAINT_TAGS, DAY_STATUS, FOCUS_BY, FOCUS_L1_FROM_LEGACY, FOCUS_TREE, LEGACY_FOCUS_MAP, MONO_CFG, NORM, SES_KINDS, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _MNOATHS, _MNODAYS, _MSLOT, _mApprox, _mChg, _mDayRec, _mKey, _mMemo, _mNum, _mRow, _mShift, _mSlot, _monoCtxs, _monoFirst, _monoIdx, _monoMinPct, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinSrcId, checkinWins, dayStatusOf, fmt, getAthleteRisks, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, monoActualDay, monoClass, monoCombos, monoCtx, monoEligible, monoEval, monoFirstSeen, monoLogIndex, monoPlannedDay, monoPlannedSes, monoReadinessChange, monoRef, monoRefStat, monoRollEnd, monoRolling, monoWin, pad, painEntries, painTagsFromMap, parseD, recNum, sesFocus, sesFocusRaw, sesKind, sesRpeTarget, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, teamSessionCovers, today, uniq, weekMono, wellFatigue, wellReadiness };
+module.exports = { CHECKIN_DRAFT_MS, CONSTRAINT_TAGS, DAY_STATUS, FOCUS_BY, FOCUS_L1_FROM_LEGACY, FOCUS_TREE, LEGACY_FOCUS_MAP, MONO_CFG, NORM, SES_KINDS, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _MNOATHS, _MNODAYS, _MSLOT, _mApprox, _mChg, _mDayRec, _mKey, _mMemo, _mNum, _mRow, _mShift, _mSlot, _monoCtxs, _monoFirst, _monoIdx, _monoMinPct, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinMoved, checkinRow, checkinSrcId, checkinWins, dayStatusOf, fmt, getAthleteRisks, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, monoActualDay, monoClass, monoCombos, monoCtx, monoEligible, monoEval, monoFirstSeen, monoLogIndex, monoPlannedDay, monoPlannedSes, monoReadinessChange, monoRef, monoRefStat, monoRollEnd, monoRolling, monoWin, pad, painEntries, painTagsFromMap, parseD, recNum, sesFocus, sesFocusRaw, sesKind, sesRpeTarget, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, teamSessionCovers, today, uniq, weekMono, wellFatigue, wellReadiness };

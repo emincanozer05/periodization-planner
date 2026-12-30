@@ -71,10 +71,10 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
     async function mount() {
       await p.addScriptTag({ path: dir + '/node_modules/react/umd/react.production.min.js' });
       await p.addScriptTag({ path: dir + '/node_modules/react-dom/umd/react-dom.production.min.js' });
-      for (const css of ['tiles', 'sprint']) await p.addStyleTag({ path: 'src/19zzzz-' + css + '.css' });
+      for (const css of ['akis', 'sprint']) await p.addStyleTag({ path: 'src/19zzzz-' + css + '.css' });
       const code =
         'const {useRef,useState,useEffect,useMemo}=React,fmt=()=>"2026-01-01",lmPersist=async()=>{},FB=()=>({auth:()=>({currentUser:{getIdToken:async()=>"u"}})});' +
-        ['-config', '-math', '-draft', '-rules', '-decision', '']
+        ['-config', '-math', '-draft', '-rules', '-decision', '-results', '']
           .map((k) => fs.readFileSync('src/app/409-sprint' + k + '.jsx', 'utf8'))
           .join('\n') +
         ';ReactDOM.createRoot(document.getElementById("app")).render(<SprintPanel ws="w" team="t" athlete="a"/>)';
@@ -127,7 +127,7 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
     assert.deepEqual(actions, ['list']);
     if (process.env.TEST_ANGLES) {
       const grid = p.locator('.sp-angle-grid');
-      for (const [name,value] of Object.entries({Gövde:'45,0°', Kaval:'90,0°', Fark:'-45,0°', Diz:'180,0°', Kalça:'135,0°'})) {
+      for (const [name,value] of Object.entries({Gövde:'45,0°', Tibia:'0,0°', Fark:'45,0°', Diz:'180,0°', Kalça:'135,0°'})) {
         const cell = grid.getByRole('button',{name,exact:true});
         assert.deepEqual(await cell.locator('b').allTextContents(),[value,value]);
         await cell.click();

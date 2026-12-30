@@ -67,6 +67,26 @@ Antrenör özeti ve aile metni hazır cümlelerden gelir. "Yapay zekâyla yaz" i
 
 Profili Düzenle › Sağlık ve İzinler: `mediaConsent` tanıtım, `videoConsent` sprint videosunun analizi içindir. Analiz izni "verilmedi" ise yeni video analizi başlatılamaz, boşsa panel uyarır.
 
+## Videonun yanındaki sonuç tabloları
+
+Analizden sonra oynatıcının sağında, dar ekranda altında açılır (`SprintResults`, `409-sprint-results.jsx`; hesap `SprintMath.steps`). Her adım ayrı ölçülür, sağ–sol ve faz birlikte yazılır.
+
+| Parametre | Tanım | Initial Contact | Mid-Stance | Toe-Off |
+|---|---|---|---|---|
+| Gövde eğim açısı | Omuz–kalça doğrusu, dikeyden (öne / arkaya) | ✓ | – | ✓ |
+| Tibia eğim açısı | Diz–ayak bileği doğrusu, dikeyden, dikey 0° (öne / arkaya) | ✓ | – | ✓ |
+| Kalça açısı | Omuz–kalça–diz iç açısı | ✓ | – | ✓ |
+| Diz açısı | Kalça–diz–ayak bileği iç açısı | ✓ | ✓ | ✓ |
+| Ayak–kalça yatay mesafesi | Kalça izdüşümü ile ayak ucu arası, cm (önde / arkada) | ✓ | – | – |
+
+- İkinci tabloda temas (ms), uçuş (ms) ve adım uzunluğu (m), altında adım frekansı (ölçülen adım sayısı / geçen süre). Ayak bileği açısı alınmaz.
+- Uygulanmayan hücre "Uygulanmaz", ölçülmeyen "—" yazar. Ölçülmeyen değer `null` saklanır, sıfır yazılmaz. Süreler için çekim fps, cm ve m için kalibrasyon gerekir.
+- Mid-Stance, temas ile ayrılmanın zamanca ortasındaki karedir. "Ekrandaki kareyi ata" üç konumu da elle değiştirir. "İlk 3 adımı onayla" bölümünde kaydırılan kareler bu tabloya da işler (`SprintMath.marked`).
+- Faz: 1–3. adım ilk ivmelenme, sonrası ivmelenmenin devamı. Maksimum süratin başladığı adımı antrenör seçer (`maxFrom`), adım sayısından tahmin edilmez.
+- Araçlar: açı ve mesafe ölçümü (bulunduğu kareye bağlı), dikey ve yatay çizgi (bütün karelerde), iki noktayla kalibrasyon, kareyi kaydetme ve JPEG indirme. Poz görünmüyorsa "Sol / Sağ noktaları elle yerleştir" altı noktayı sırayla sorar.
+- Tablolar `report.steps`, çizimler `draw`, kareler `shots`, kalibrasyon `calib` ve `metresPerPixel` alanlarıyla arşive yazılır. İki arşiv kaydında da `steps` varsa karşılaştırma seçilen adımda bütün parametreleri gösterir. Bu alanı olmayan eski kayıtlar kendi özeti ve adım tablosuyla açılır.
+- Mesafe 5, 10, 20 veya 30 m olarak seçilir.
+
 ## Ayrıntılı açılar
 
 Oynatıcının altında kapalı gelir (`SprintKinematics`, hesap `SprintMath.kinematics`). Referans, sağ–sol hükmü ve öneri içermez. Ölçülen açıya tıklamak videoyu o kareye götürür. Değerler `report.kin` ile arşive yazılır.
@@ -77,7 +97,7 @@ Oynatıcının altında kapalı gelir (`SprintKinematics`, hesap `SprintMath.kin
 
 ## Analiz sonrası görünüm
 
-Oynatıcı ekran yüksekliğinin %46'sını ve 380 pikseli geçmez, 2× ve 4× yakınlaştırma sporcuya ortalanır. Açık gelenler: özet, oynatıcı, açı okuması, ilk 3 adımın onayı, antrenör notları. Kapalı gelenler: "Ayrıntılı açılar", "Elle düzelt" (nokta, zemin, eşik, olay listesi, metre/piksel), "Adım tablosu". Adım tablosunda değeri olmayan sütun çizilmez. Arşiv alanları yalnız `videoAllowed` açıksa, orijinal seçeneği yalnız `originalAllowed` açıksa görünür.
+Oynatıcı ekran yüksekliğinin %46'sını ve 380 pikseli geçmez, 2× ve 4× yakınlaştırma sporcuya ortalanır. Açık gelenler: oynatıcı, açı okuması, ölçüm araçları, sonuç tabloları, ilk 3 adımın onayı, antrenör notları. Kapalı gelenler: "Ayrıntılı açılar", "Elle düzelt" (nokta, zemin, eşik, olay listesi). Eski arşiv kayıtlarında ayrıca "Adım tablosu". Arşiv alanları yalnız `videoAllowed` açıksa, orijinal seçeneği yalnız `originalAllowed` açıksa görünür.
 
 ## Taslaklar
 

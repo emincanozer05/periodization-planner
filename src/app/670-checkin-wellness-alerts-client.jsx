@@ -550,6 +550,29 @@ function checkinWins(incomingAt,prev){
   if(isNaN(a)||isNaN(b))return true;
   return a>=b;
 }
+/* ── Tarihi koçun düzelttiği kayıt ──
+   Sporcu formda yanlış günü seçince koç kaydı doğru güne taşır (moveCheckin). Gönderimin
+   kendisi `checkins`te yanlış tarihiyle 14 gün daha durur ve her açılışta yeniden gelir;
+   taşınan gönderim sporcuda `movedCheckins` listesinde "kaynak@gönderim zamanı" olarak
+   tutulur ve yanlış güne geri yazılmaz. Yalnız O gönderim (ve 12 saat içindeki önceki
+   denemeleri) atlanır: o günün kendi formu, önceden ya da sonradan gelsin, yerine yazılır. */
+const CHECKIN_DRAFT_MS=12*60*60*1000;
+function checkinMoved(ath,nid,at){
+  const t=Date.parse(at||'');
+  return !isNaN(t)&&(ath.movedCheckins||[]).some(m=>{
+    const k=m.lastIndexOf('@'),gap=Date.parse(m.slice(k+1))-t;
+    return m.slice(0,k)===nid&&gap>=0&&gap<=CHECKIN_DRAFT_MS;
+  });
+}
+/* Gönderimin yazılacağı satır; -1 yeni satır, -2 atla. Eski sürümde tarihi elle değişmiş kayıt
+   kaynağını koruyor: aynı gönderim onu geri çekmesin, daha yenisi kendi gününe ayrı yazılsın. */
+function checkinRow(log,nid,date,at){
+  const same=e=>(e.srcId||e.notionId)===nid;
+  const k=log.findIndex(e=>same(e)&&e.date===date);
+  if(k>=0)return k;
+  const m=log.find(same);
+  return m&&!(Date.parse(at||'')>Date.parse(m.submittedAt||''))?-2:-1;
+}
 function mergeCheckins(team,docs){
   if(!docs.length)return null;
   // Eskiden yeniye: zamanı bilinmeyen (damgasız, yani yeni yazılmış) en sonda.
@@ -584,7 +607,7 @@ function mergeCheckins(team,docs){
       const nid=checkinSrcId('srpe',d.athleteId,date);
       const ath=clone(i);
       // Koç bu check-in'i silmişse geri getirme — mezar taşı Tally yolundakiyle aynı.
-      if((ath.deletedSrpeSrcIds||[]).includes(nid))continue;
+      if((ath.deletedSrpeSrcIds||[]).includes(nid)||checkinMoved(ath,nid,at))continue;
       const tpRPE=clamp(p.tpRPE,0,10),tpDur=clamp(p.tpDuration,0,400);
       const scRPE=clamp(p.scRPE,0,10),scDur=clamp(p.scDuration,0,400);
       const gmRPE=clamp(p.gameRPE,0,10),gmDur=clamp(p.gameDuration,0,400);
@@ -601,20 +624,21 @@ function mergeCheckins(team,docs){
       const jt=v=>typeof v==='string'?v.trim().slice(0,1000):'';
       const journal={good:jt(p.jGood),hard:jt(p.jHard),next:jt(p.jNext)};
       if(journal.good||journal.hard||journal.next)entry.journal=journal;
-      const k=ath.srpeLog.findIndex(e=>(e.srcId||e.notionId)===nid);
+      const k=checkinRow(ath.srpeLog,nid,date,at);
+      if(k===-2)continue;
       if(k>=0){
         // Aynı günün daha ESKİ bir gönderimi, duran kaydın üstüne yazmıyor.
         if(!checkinWins(at,ath.srpeLog[k]))continue;
         // Bu gönderim zaten işlenmiş (gönderim 14 gün duruyor, her açılışta yeniden gelir).
         if(at&&ath.srpeLog[k].submittedAt===at)continue;
         entry.id=ath.srpeLog[k].id;ath.srpeLog[k]=entry;
-      }else ath.srpeLog.push(entry);
+      }else{if(ath.srpeLog.some(e=>e.id===nid))entry.id=nid+'-2';ath.srpeLog.push(entry);}
       touched++;
     }else if(d.kind==='wellness'){
       const nid=checkinSrcId('wellness',d.athleteId,date);
       const ath=clone(i);
       // Koç bu satırı silmişse geri getirme — RPE'deki mezar taşının aynısı.
-      if((ath.deletedWellnessSrcIds||[]).includes(nid))continue;
+      if((ath.deletedWellnessSrcIds||[]).includes(nid)||checkinMoved(ath,nid,at))continue;
       const sleep=clamp(p.sleep,1,5),sor=clamp(p.soreness,1,5),rhr=clamp(p.RHR,20,250);
       const mental=clamp(p.mentalFatigue,1,5),physical=clamp(p.physicalFatigue,1,5);
       /* Yorgunluk formda iki soru. `fatigue` ikisinin ortalaması olarak kayda yine
@@ -634,7 +658,8 @@ function mergeCheckins(team,docs){
         RHR:rhr,sleep,mentalFatigue:mental,physicalFatigue:physical,fatigue:fat,soreness:sor,
         areaOfPain:'',painMap,pain:painTagsFromMap(painMap),readiness:null};
       entry.readiness=wellReadiness(entry);
-      const k=ath.wellness.findIndex(w=>(w.srcId||w.notionId)===nid);
+      const k=checkinRow(ath.wellness,nid,date,at);
+      if(k===-2)continue;
       if(k>=0){
         /* AYNI GÜNÜN SON GÖNDERİMİ geçerli: daha eski bir gönderim (rastgele sırada
            gelmiş olabilir) sporcunun sonradan yaptığı düzeltmeyi geri almıyor. */
@@ -650,13 +675,82 @@ function mergeCheckins(team,docs){
           if(!kept.includes('readiness'))entry.readiness=wellReadiness(entry);
         }
         entry.id=prev.id;ath.wellness[k]=entry;
-      }else ath.wellness.push(entry);
+      }else{if(ath.wellness.some(e=>e.id===nid))entry.id=nid+'-2';ath.wellness.push(entry);}
       touched++;
     }
   }
   if(!athletes)return null;
   athletes=athletes.map(a=>{const{_ciCloned,...rest}=a;return rest;});
   return{athletes,touched,unknown};
+}
+
+/* Kaydı başka güne taşı → sporcuya yazılacak alanlar (değişiklik yoksa null). Form kaydı yeni
+   günün kaynağını alır: sporcu o gün için yeniden gönderirse en son gönderim yine kazanır.
+   O günde duran kayıt (checkinClash) yerini taşınana bırakır; koçun elle girdiği RPE kalır. */
+const checkinIsForm=e=>/^ci-(w|srpe)-.+-\d{4}-\d{2}-\d{2}$/.test((e&&e.srcId)||'');
+const checkinLog=kind=>kind==='wellness'?'wellness':'srpeLog';
+function checkinClash(ath,kind,e,to){
+  return(ath[checkinLog(kind)]||[]).filter(x=>x&&x!==e&&x.id!==e.id&&x.date===to&&(kind==='wellness'||(checkinIsForm(x)&&checkinIsForm(e))));
+}
+function moveCheckin(ath,kind,id,to){
+  const f=checkinLog(kind),log=ath[f]||[],e=log.find(x=>x&&x.id===id);
+  if(!e||e.date===to||!/^2\d{3}-\d{2}-\d{2}$/.test(to||''))return null;
+  const gone=checkinClash(ath,kind,e,to),next={...e,date:to};
+  if(checkinIsForm(e)){next.id=uid();next.srcId=e.srcId.slice(0,-10)+to;}
+  const moved=[e,...gone].filter(checkinIsForm).map(x=>x.srcId+'@'+(x.submittedAt||new Date().toISOString()));
+  return{[f]:log.filter(x=>!gone.includes(x)).map(x=>x===e?next:x),
+    ...(moved.length?{movedCheckins:[...new Set([...(ath.movedCheckins||[]),...moved])].slice(-60)}:{})};
+}
+/* Tablolardaki tarih kutusu: yazarken değil, kutudan çıkınca (ya da Enter) taşır. */
+function CheckinDateInput({ath,kind,e,onMove,...rest}){
+  const[v,setV]=useState(e.date||'');
+  useEffect(()=>setV(e.date||''),[e.date]);
+  const commit=()=>{
+    if(v===e.date)return;
+    if(!moveCheckin(ath,kind,e.id,v)||(checkinClash(ath,kind,e,v).length&&
+      !confirm(L(`${fd(v)} gününde zaten bir kayıt var. Taşınan kayıt onun yerine geçsin mi?`,`There is already a record on ${fd(v)}. Replace it with the moved one?`)))){setV(e.date||'');return;}
+    onMove(v);
+  };
+  return<input type="date" value={v} onChange={x=>setV(x.target.value)} onBlur={commit}
+    onKeyDown={x=>{if(x.key==='Enter')x.currentTarget.blur();}} {...rest}/>;
+}
+/* Sporcunun son form kayıtları, her biri kendi tarih kutusuyla. */
+function CheckinDateRow({ath,kind,e,onMove}){
+  const[to,setTo]=useState(e.date||'');
+  const at=e.submittedAt?new Date(e.submittedAt):null,sent=at&&!isNaN(at)?at:null;
+  const other=sent&&fmt(sent)!==e.date;
+  const ok=!!moveCheckin(ath,kind,e.id,to),clash=ok&&checkinClash(ath,kind,e,to).length>0;
+  const r=recNum(e.readiness);
+  return(<div className={'ckd-r '+(kind==='wellness'?'well':'rpe')}>
+    <div className="ckd-k"><b>{kind==='wellness'?'Wellness':L('İçsel Yük','Internal Load')}</b>
+      <span>{kind==='wellness'?(r!=null?L('Hazır oluş ','Readiness ')+Math.round(r*10)/10:'—'):(e.totalLoad?e.totalLoad+' AU':'—')}</span></div>
+    <div className={'ckd-s'+(other?' other':'')}>{sent?<>{L('Gönderim','Sent')} {fd(fmt(sent))} {sent.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}
+      {other&&<small>{L('Seçilen tarih farklı','A different date was picked')}</small>}</>:L('Elle girildi','Entered by hand')}</div>
+    <input type="date" value={to} aria-label={L('Kaydın tarihi','Record date')} onChange={x=>setTo(x.target.value)}/>
+    <button type="button" className="btn sm" disabled={!ok} onClick={()=>onMove(kind,e.id,to)}>{L('Taşı','Move')}</button>
+    {clash&&<p>{L(`${fd(to)} gününde zaten bir kayıt var. Taşırsan onun yerine geçer.`,`There is already a record on ${fd(to)}. Moving replaces it.`)}</p>}
+  </div>);
+}
+function CheckinDateModal({ath,onMove,onClose}){
+  const[n,setN]=useState(12);
+  useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();};
+    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[onClose]);
+  const key=x=>x.e.submittedAt||x.e.date||'';
+  const all=[...(ath.srpeLog||[]).map(e=>({kind:'srpe',e})),...(ath.wellness||[]).map(e=>({kind:'wellness',e}))]
+    .filter(x=>x.e&&x.e.id&&x.e.date).sort((a,b)=>String(key(b)).localeCompare(String(key(a))));
+  return ReactDOM.createPortal(<div className="modal-bg" onClick={onClose}>
+    <div className="modal ckj-modal" role="dialog" aria-modal="true" aria-label={L('Anket tarihlerini düzelt','Correct form dates')} onClick={e=>e.stopPropagation()}>
+      <div className="modal-head">
+        <div className="ckj-t"><b>{ath.name}</b><span>{L('Anket tarihlerini düzelt · en son gönderilen üstte','Correct form dates · latest first')}</span></div>
+        <button type="button" className="x-btn" onClick={onClose} aria-label={L('Kapat','Close')}>✕</button>
+      </div>
+      <div className="ckj-b">
+        {!all.length&&<div className="ckj-empty">{L('Bu sporcunun anket kaydı yok.','This athlete has no form records.')}</div>}
+        {all.slice(0,n).map(x=><CheckinDateRow key={x.kind+x.e.id+x.e.date} ath={ath} kind={x.kind} e={x.e} onMove={onMove}/>)}
+        {all.length>n&&<button type="button" className="btn sec sm" onClick={()=>setN(n+20)}>{L('Daha eski kayıtlar','Older records')}</button>}
+      </div>
+    </div>
+  </div>,document.body);
 }
 
 /* Gelen kutusu. Hiçbir şey çizmez; koç uygulamayı açtığı sürece sporcuların
@@ -852,10 +946,15 @@ function CheckinPanel({data,setData,team,sync}){
   const[menu,setMenu]=useState(null);
   /* Kartın kalem düğmesi: o sporcunun Antrenman Günlüğü (AthJournalModal). */
   const[jr,setJr]=useState(null);
+  /* Satırın ⋮ menüsünden: sporcunun yanlış güne girdiği anketi doğru güne taşıma penceresi. */
+  const[mv,setMv]=useState(null);
+  const mvAth=mv?athletes.find(a=>a.id===mv)||null:null;
+  const moveDate=(kind,id,to)=>setData(prev=>({...prev,teams:(prev.teams||[]).map(t=>t.id!==team.id?t:
+    {...t,athletes:(t.athletes||[]).map(a=>a.id===mv?{...a,...(moveCheckin(a,kind,id,to)||{})}:a)})}));
   const jrAth=jr?athletes.find(a=>a.id===jr)||null:null;
   const openMenu=(e,a)=>{
     const r=zRect(e.currentTarget);
-    const up=r.bottom+120>vpH();
+    const up=r.bottom+160>vpH();
     setMenu({id:a.id,name:a.name,left:Math.max(8,r.right-200),top:up?r.top-4:r.bottom+4,up});
   };
   const copyReminder=async(kind,name)=>{
@@ -1027,10 +1126,13 @@ function CheckinPanel({data,setData,team,sync}){
         })}
       </div>}
       {jrAth&&<AthJournalModal ath={jrAth} date={date} onClose={()=>setJr(null)}/>}
+      {mvAth&&<CheckinDateModal ath={mvAth} onMove={moveDate} onClose={()=>setMv(null)}/>}
       {copied==='rem'&&<div className="ck-toast">{L('Hatırlatma panoya kopyalandı','Reminder copied to the clipboard')}</div>}
       {menu&&ReactDOM.createPortal(<>
         <div className="abm-bd" onClick={()=>setMenu(null)}/>
         <div className="abm-menu ck-menu" style={{left:menu.left,top:menu.top,transform:menu.up?'translateY(-100%)':'none'}}>
+          <button type="button" onClick={()=>{setMv(menu.id);setMenu(null);}}>
+            <CkIcon n="cal" s={14}/>{L('Anket tarihini düzelt','Correct form date')}</button>
           <button type="button" disabled={busy||!user||!loaded} onClick={()=>copyReminder('srpe',menu.name)}>
             <CkIcon n="bars" s={14}/>{L('RPE hatırlatması kopyala','Copy RPE reminder')}</button>
           <button type="button" disabled={busy||!user||!loaded} onClick={()=>copyReminder('wellness',menu.name)}>
@@ -1140,6 +1242,7 @@ function CkIcon({n,s=16,c}){
     chev:<path d="m9 5 7 7-7 7"/>,
     chevl:<path d="m15 5-7 7 7 7"/>,
     clock:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></>,
+    cal:<><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10.5h16M8.5 3v4M15.5 3v4"/></>,
     dots:<><circle cx="12" cy="5.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.6" fill="currentColor" stroke="none"/></>,
   };
   return<svg className={c} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"

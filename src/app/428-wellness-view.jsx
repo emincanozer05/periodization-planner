@@ -509,7 +509,7 @@ function WvRecords({ath,updAth,P,val,nh,addDate,onAdded}){
            shows in both boxes, greyed, until the coach types over it. */
         const oldFat=recNum(w.mentalFatigue)==null&&recNum(w.physicalFatigue)==null&&recNum(w.fatigue)!=null?String(w.fatigue):undefined;
         return<tr key={w.id||i}>
-          <td><input type="date" value={w.date||''} onChange={e=>uw(i,'date',e.target.value)} style={{width:136}}/></td>
+          <td><CheckinDateInput ath={ath} kind="wellness" e={w} onMove={to=>updAth(ath.id,a=>moveCheckin(a,'wellness',w.id,to)||{})} aria-label={L('Tarih','Date')} style={{width:136}}/></td>
           <td><input type="number" step="0.1" value={w.readiness??''} onChange={e=>uw(i,'readiness',e.target.value)} style={{width:62}}/></td>
           <td><input type="number" step="0.5" value={w.sleep??''} onChange={e=>uw(i,'sleep',e.target.value)} style={{width:56}}/></td>
           <td><input type="number" step="0.5" value={w.mentalFatigue??''} placeholder={oldFat} onChange={e=>uw(i,'mentalFatigue',e.target.value)} style={{width:56}}/></td>

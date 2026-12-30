@@ -854,6 +854,7 @@ function SprintConfirm({ v, meta, setMeta, update, show, now, runs, id, add }) {
           </div>
         ))}
       </div>
+      <small>Buradaki tibia açısı yataydan ölçülür, 90° diktir. Videonun yanındaki tabloda dikeyden, 0° diktir.</small>
       <div className="sp-grid">
         <label>
           Bu denemenin 0–10 m süresi · sn (isteğe bağlı)

@@ -109,7 +109,7 @@ async function importSubmission(deps, kind, id, sub) {
     const rows = rowsOf(live, f);
 
     /* Uygulamanın birleştirmesi: tek sporculuk takım, tek gönderim. */
-    const a = { id: aid, name: ad.name, deletedSrpeSrcIds: ad.deletedSrpeSrcIds, deletedWellnessSrcIds: ad.deletedWellnessSrcIds };
+    const a = { id: aid, name: ad.name, deletedSrpeSrcIds: ad.deletedSrpeSrcIds, deletedWellnessSrcIds: ad.deletedWellnessSrcIds, movedCheckins: ad.movedCheckins };
     a[c] = rows.map(r => r.v);
     const doc = Object.assign({}, sub, { teamId: T, athleteId: aid, _docId: id });
     const res = k === 'lift' ? lib.liftMerge({ id: T, athletes: [a] }, [doc]) : lib.mergeCheckins({ id: T, athletes: [a] }, [doc]);
