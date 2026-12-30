@@ -289,7 +289,7 @@ body{font-family:'Google Sans',Arial,sans-serif;font-size:10px;color:var(--text)
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:11px;padding:13px 18px;background:#0b1626;color:#fff;border-radius:8px;flex:none}
 .hdr-l{min-width:0;display:flex;align-items:center;gap:14px}
 /* The app's own mark, small, before the team's title — the crest on the right is the club's. */
-.hdr-logo{height:26px;width:auto;flex:none;display:block}
+.hdr-logo{height:18px;width:auto;flex:none;display:block}
 .hdr-tx{min-width:0}
 .hdr h1{font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.1}
 .hdr .sub{font-family:'Google Sans',Arial,sans-serif;font-size:10.5px;opacity:.66;margin-top:4px;letter-spacing:.02em}
