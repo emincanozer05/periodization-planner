@@ -120,6 +120,7 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/290-test-pdf.jsx` | TEST PDF GENERATOR — A4 portrait single-test report |
 | `app/295-athletic-dev-report.jsx` | ATLETİK GELİŞİM RAPORU — sporcunun ilk testinden bugüne karşılaştırmalı raporu (özet, grafikler, tablolar, tarih tarih görsel karşılaştırma), A4 çıktısı (`printDevReport`) ve sayfa ile çıktının ortak verisi (`devReportData`) |
 | `app/296-dev-report-page.jsx` | ATLETİK GELİŞİM RAPORU — SAYFA (`DevReportPage`): sporcu kartındaki düğmeyle Test ve Değerlendirme'nin yerine açılır; "Çıktı Al" düğmesi bu sayfada |
+| `app/298-athletic-card.jsx` | ATLETİK KART — test sonuçlarının takıma ve pozisyona göre 100 üzerinden puanı ve altın/gümüş/bronz oyuncu kartı (`acSvg`: ekranda ve test çıktısında aynı çizim); sporcunun testlerinde `AcPanel`, Takım Verileri'nde `AcGallery` (`node athletic-card-test.js`) |
 | `app/300-athlete-vs-squad.jsx` | ATHLETE vs SQUAD — the comparison report |
 | `app/310-drive-embed-body-model.jsx` | GOOGLE DRIVE EMBED HELPERS · 2D BODY CIRCUMFERENCE MODEL |
 | `app/320-testing-session.jsx` | TESTING SESSION — every test renders its own purpose-built, |

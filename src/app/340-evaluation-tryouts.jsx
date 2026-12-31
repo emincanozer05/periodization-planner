@@ -1139,6 +1139,7 @@ function EvaluationView({team,updateTeam,data,setData}){
       </div>
 
       {editing&&<TestSession test={editing} ath={ath} setup={setup} customTests={customTests} athletes={athletes} onUpdate={u=>updTest(editing.id,u)} onClose={()=>setEditingId(null)}/>}
+      <AcPanel key={ath.id} ath={ath} athletes={athletes} setup={setup} customTests={customTests}/>
     </>}
     </>}
   </div>);
