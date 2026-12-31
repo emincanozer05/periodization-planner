@@ -69,6 +69,12 @@ const FAST_READ_MAX=40;         // bundan çok parça eksikse tek tek değil, te
 /* Takılı bağlantıyı yeniden açma aralığı: art arda gerekirse 20 sn, 40 sn, 80 sn … en çok 5 dk.
    Bağlantı sağlıklıysa sayaç sıfırlanır. */
 const KICK_MIN_MS=20000, KICK_MAX_MS=5*60*1000;
+/* SÜREN YÜKLEME KESİLMEZ. Bağlantıyı yeniden açmak yoldaki yazım isteğini iptal eder ve kuyruk BAŞTAN gönderilir.
+   Yavaş yükleyen bir ağda 12-20 sn'de bir yapılan yeniden açılış, 1-2 MB'lık bir kaydın hiç bitmemesi demekti:
+   "veri indi, gösterge sarıda kaldı". Bekleyen bayt UP_SMALL'dan büyükse o yüklemeye boyutuyla orantılı süre
+   tanınır (en yavaş UP_MIN_RATE bayt/sn, en çok KICK_MAX_MS) ve bağlantı ancak sınama okuması da UP_PROBE_MS içinde
+   dönmezse kesilir (bkz. useCloudSync → kickNetwork). */
+const UP_SMALL=64*1024, UP_MIN_RATE=16*1024, UP_PROBE_MS=12000;
 /* Sunucudan bu kadar süre tek bir yanıt gelmezse taşıma katmanından şüphelenilir. Sağlam bir
    ağda ilk anlık görüntü bir-iki saniyede gelir, kötü ama çalışan bir mobil bağlantıda bile
    çok altında kalır; yani bu süre "yavaş" ile "hiç geçmiyor"u ayırmaya fazlasıyla yeter.
@@ -259,7 +265,10 @@ const CHUNK_MIN=8*1024;           // en küçük parça (bu bayttan önce kesim 
 const CHUNK_BITS=14;              // kesim koşulu: hash'in üst 14 biti sıfır → ~16KB ortalama parça
 const CHUNK_MAX=64*1024;          // en büyük parça — 1MB doküman sınırının çok altında
 const GEAR_WARM=64;               // kesim kararı yalnızca son ~32 bayta baksın diye ısınma payı
-const BATCH_BYTES=4*1024*1024;    // commit başına bayt — 10MiB istek sınırının güvenli altında
+/* Commit başına bayt. Firestore onay beklemeden en çok 10 commit'i art arda yollar ve bağlantı yeni kurulduğunda
+   hepsi TEK istekte gider: sınır (10 MiB) commit'e değil o toplama göre tutulur. Küçük paket ayrıca yarıda kalan
+   yüklemenin onaylanan kısmını korur. */
+const BATCH_BYTES=512*1024;
 const BATCH_OPS=450;              // bir batch en fazla 500 işlem alır
 const CHUNK_OVERHEAD=300;         // doküman adı + alan adları + h/rev/userId için kaba pay
 const chunkDocId=(uid,h)=>uid+'_'+h;
@@ -777,11 +786,9 @@ async function cloudSnapshotDaily(fb,uid,state){
       const json=ser(state);
       const parts=[];for(let i=0;i<json.length;i+=SNAP_PART)parts.push(json.slice(i,i+SNAP_PART));
       const pc=root.collection('snapshot_parts');
-      for(let i=0;i<parts.length;i+=8){
-        const b=fb.firestore().batch();
-        parts.slice(i,i+8).forEach((c,k)=>b.set(pc.doc(day+'_'+(i+k)),{c}));
-        await b.commit();
-      }
+      /* Teker teker, onayını bekleyerek: yazım kuyruğu tek ve sıralı. Sekizi birden (2 MB) gönderilince yavaş ağda
+         koçun o sıradaki düzenlemesi yedeğin bitmesini bekliyor, gösterge sarıda kalıyordu. */
+      for(let i=0;i<parts.length;i++)await pc.doc(day+'_'+i).set({c:parts[i]});
       await metas.doc(day).set({day,n:parts.length,size:json.length,sessions:sesCount(state),at:srvStamp()});
       slog('günlük yedek alındı',day+' · '+parts.length+' parça');
     }

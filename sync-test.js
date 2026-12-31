@@ -1229,6 +1229,26 @@ async function scenarioPreviousSessionQueue() {
   endScene(); h.unmount();
 }
 
+/* Yavaş ağda önceki oturumun büyük kaydı hâlâ yükleniyor. Bağlantıyı yeniden açmak yüklemeyi baştan başlatırdı:
+   sunucu cevap verdiği sürece kesilmez; cevap kesilirse bağlantı ölüdür ve yeniden açılır. */
+async function scenarioUploadNotInterrupted() {
+  scene('yavaş ağda büyük kayıt yükleniyor: bağlantı yalnızca sunucu cevap vermezse kesilir');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const big = realState(4); big.teams[0].athletes[0].note = 'n4 ' + 'x'.repeat(900 * 1024);
+  remoteWrite(w, big, 4000, 0);
+  w.fake.pendingId = 'coach1_uzak4000';
+  const { out, h } = mountAppStore();
+  await sleep(17000);
+  check('yükleme sürerken bağlantı kesilmedi', !w.fake.kicks && out.sync.status === 'syncing');
+  check('teşhiste bekleyen boyut', out.sync.diag().upBytes > 900 * 1024);
+  w.fake.readFail = true;
+  await sleep(20000);
+  check('sunucu cevap vermeyince bağlantı yeniden açıldı', w.fake.kicks === 1, 'açılış ' + w.fake.kicks);
+  w.fake.readFail = false; w.fake.pendingId = null; w.fake.emit({}); await sleep(100);
+  check('onay gelince yeşil', out.sync.status === 'synced' && !out.sync.diag().upBytes && !out.sync.diag().pending);
+  endScene(); h.unmount();
+}
+
 async function scenarioCacheConfirmation() {
   scene('tek başına önbellek ve farklı aboneliklerin onayları');
   const w = makeWorld(); BAG = loadSyncModule(w);
@@ -1314,7 +1334,7 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioNoNeedlessKick, scenarioSlowAckNoLoss, scenarioCloseDuringPreRead, scenarioAutoWriteLoop, scenarioLogSurvivesCrash, scenarioSigCompactWritten,
     scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags, scenarioUnrenderedEditStore,
     scenarioWorkspaceIsolation, scenarioOpeningAndRemoval, scenarioCacheConfirmation, scenarioPendingDocuments,
-    scenarioPreviousSessionQueue, scenarioReadBaseline,
+    scenarioPreviousSessionQueue, scenarioUploadNotInterrupted, scenarioReadBaseline,
   ];
   // Yalnızca bazılarını koşmak için:  SYNCTEST_ONLY=Wedged node sync-test.js
   const only = process.env.SYNCTEST_ONLY;
