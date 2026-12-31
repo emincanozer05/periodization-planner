@@ -55339,6 +55339,7 @@ function SyncDiag({sync,onClose}){
   const ownV2=!!(sync.v2&&sync.v2.active&&sync.user&&sync.v2.ws===sync.user.uid&&sync.v2.role==='owner');
   const[stProbe,setStProbe]=useState('');
   useEffect(()=>slogSub(()=>bump(n=>n+1)),[]);
+  useEffect(()=>{const f=e=>{if(e.key==='Escape')onClose();};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f);},[onClose]);
   useEffect(()=>{const iv=setInterval(()=>bump(n=>n+1),1000);return()=>clearInterval(iv);},[]);
   const d=sync.diag?sync.diag():{};
   const yn=v=>v?L('evet','yes'):L('hayır','no');

@@ -879,6 +879,8 @@ button.send:active{transform:scale(.98)}
   *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;
     transition-duration:.01ms !important;transition-delay:0s !important}
 }
+/* Dokunmatik: iPhone 16px'ten küçük alana dokununca sayfayı yakınlaştırıyor; dil düğmesi parmağa göre. */
+@media (pointer:coarse){textarea.jt,.pb-panel select{font-size:16px}.seg button{min-height:34px}}
 </style>
 </head>
 <body>
