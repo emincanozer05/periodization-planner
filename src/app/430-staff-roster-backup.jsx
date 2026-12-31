@@ -1,6 +1,6 @@
 /* =========================================================
    STAFF — the other half of the roster
-   One section per category, one card per person, and the card IS the form: a name
+   A column beside the squad (`stf-col`): one section per category, one card per person, and the card IS the form: a name
    and a phone number is the whole record, so putting it behind a modal would cost
    two clicks to change a digit. The country code sits in its own picker and is
    never empty — a bench number without one cannot be dialled from an away trip,
@@ -22,9 +22,7 @@ function StaffCard({m,role,upd,del,fresh,athletes,team}){
       onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setEditing(true);}}}
       title={L('Düzenlemek için tıkla','Click to edit')}>
       <button className="stf-x" title={L('Ekipten çıkar','Remove from staff')} onClick={e=>{e.stopPropagation();del();}}>✕</button>
-      <div className="stf-av sq" style={{color:role.c,borderColor:role.c,background:role.bg}}>
-        {m.photo?<img src={mediaSrc(m.photo)} alt=""/>:initials}
-      </div>
+      <div className="stf-av">{m.photo?<img src={mediaSrc(m.photo)} alt=""/>:initials}</div>
       <div className={`stf-mini-name${name?'':' empty'}`}>{name||L('İsimsiz','Unnamed')}</div>
       {/* A quiet dot, not a label: the collapsed card is a face and a name, and the one
           thing worth adding is whether this person has been sent their alert link. */}
@@ -37,7 +35,7 @@ function StaffCard({m,role,upd,del,fresh,athletes,team}){
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
     </button>
     <div className="stf-top">
-      <div className={`stf-av${m.photo?' has':''}`} style={{color:role.c,borderColor:role.c,background:role.bg}}
+      <div className={`stf-av edit${m.photo?' has':''}`}
         onClick={()=>photoRef.current?.click()} title={L('Fotoğrafı değiştirmek için tıkla','Click to change photo')}>
         {m.photo?<img src={mediaSrc(m.photo)} alt=""/>:initials}
         <span className="cam">
@@ -184,28 +182,21 @@ function StaffPanel({staff,save,athletes,team}){
        kalırsa takımın uyarı listesi okunmaya devam ederdi. */
     if(m&&m.alertToken)revokeStaffLink(m.alertToken).catch(()=>{});
     save(staff.filter(x=>x.id!==id));};
-  return(<div className="stf-wrap">
+  return(<aside className="stf-col" aria-label={L('Teknik Ekip','Staff')}>
     {STAFF_ROLES.map(r=>{
       const list=staff.filter(m=>m.role===r.id);
-      return(<section key={r.id} className="stf-sec" style={{borderLeftColor:r.c}}>
+      const addLbl=L(`${capTR(r.str)} ekle`,`Add ${r.sen}`);
+      return(<section key={r.id} className="stf-sec">
         <div className="stf-h">
-          <div className="stf-hd">
-            <div className="stf-t">{L(r.tr,r.en)}</div>
-            <div className="stf-s">{list.length
-              ?L(`${list.length} kişi`,`${list.length} ${list.length>1?'people':'person'}`)
-              :L('Henüz kimse yok','Nobody yet')}</div>
-          </div>
-          <button className="btn sec sm" onClick={()=>add(r.id)}>+ {L(`${capTR(r.str)} ekle`,`Add ${r.sen}`)}</button>
+          <span className="stf-t">{L(r.tr,r.en)}{list.length>0&&` · ${list.length}`}</span>
+          <button className="stf-add" title={addLbl} aria-label={addLbl} onClick={()=>add(r.id)}>+</button>
         </div>
-        {list.length===0
-          ?<div className="stf-none">{L(`Bu kategoride kimse yok — "+ ${capTR(r.str)} ekle" ile başla.`,
-                                        `Nobody in this category yet — start with "+ Add ${r.sen}".`)}</div>
-          :<div className="stf-grid">{list.map(m=>
-            <StaffCard key={m.id} m={m} role={r} fresh={m.id===fresh} athletes={athletes} team={team}
-              upd={u=>upd(m.id,u)} del={()=>del(m.id)}/>)}</div>}
+        {list.map(m=>
+          <StaffCard key={m.id} m={m} role={r} fresh={m.id===fresh} athletes={athletes} team={team}
+            upd={u=>upd(m.id,u)} del={()=>del(m.id)}/>)}
       </section>);
     })}
-  </div>);
+  </aside>);
 }
 
 /* =========================================================
@@ -220,10 +211,6 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
   const[sort,setSort]=useState(null);
   const[mode,setMode]=useState('grid');
   const searchRef=useRef(null);
-  /* Which half of the roster is being read. The athletes' own tools — search, position
-     filter, add — belong to their list alone, so they travel with the tab rather than
-     sitting over a page of coaches they cannot filter. */
-  const[tab,setTab]=useState('athletes');
   /* A wellness notification lands here: it names an athlete and the screen it is about,
      so the roster opens that athlete directly rather than leaving the coach to find the
      name in a list they were not looking at. The tab is remembered separately so going
@@ -242,14 +229,14 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
   useEffect(()=>{
     if(!focus||!focus.athleteId)return;
     if(!(team.athletes||[]).some(a=>a.id===focus.athleteId))return;   // başka takımın sporcusu
-    setTab('athletes');setSel(focus.athleteId);setFocusTab(focus.tab||null);
+    setSel(focus.athleteId);setFocusTab(focus.tab||null);
   },[focus,team.id]);
   /* ⌘K / Ctrl-K jumps to the search box — the roster is the one screen in the app
      long enough that finding a name by scrolling is the slow way. */
   useEffect(()=>{
     const onKey=e=>{
       if((e.metaKey||e.ctrlKey)&&(e.key==='k'||e.key==='K')){
-        e.preventDefault();setTab('athletes');
+        e.preventDefault();
         if(searchRef.current)searchRef.current.focus();
       }
     };
@@ -361,10 +348,10 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
       stats={[{v:athletes.length,l:L('Sporcu','Athletes')},
               {v:staff.length,l:L('Teknik Ekip','Staff')},
               {v:sorted.length,l:L('Listelenen','Listed')}]}>
-      {tab==='athletes'&&<button className="rost-add" onClick={addAth}>{L('Sporcu Ekle','Add Athlete')}</button>}
+      <button className="rost-add" onClick={addAth}>{L('Sporcu Ekle','Add Athlete')}</button>
     </PageHero>
     <div className="rost-head">
-      {tab==='athletes'&&<div className="rost-tools">
+      <div className="rost-tools">
         <div className="ath-search"><span className="ic">⌕</span>
           <input ref={searchRef} value={q} onChange={e=>setQ(e.target.value)} placeholder={L('Sporcu ara…','Search athlete…')}/>
           <span className="kbd">{IS_MAC?'⌘K':'Ctrl K'}</span></div>
@@ -372,39 +359,31 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
           <button className={filter==='all'?'on':''} onClick={()=>setFilter('all')}>{L('Tümü','All')}</button>
           {positions.map(p=><button key={p} className={filter===p?'on':''} onClick={()=>setFilter(p)}>{p}</button>)}
         </div>
-      </div>}
+      </div>
     </div>
     <div className="rost-subbar">
-      <div className="rost-tabs" style={{marginBottom:0}}>
-        <button className={tab==='athletes'?'on':''} onClick={()=>setTab('athletes')}>
-          {L('Sporcular','Athletes')}<i>{athletes.length}</i></button>
-        <button className={tab==='staff'?'on':''} onClick={()=>setTab('staff')}>
-          {L('Teknik Ekip','Staff')}<i>{staff.length}</i></button>
+      <div className="sp"/>
+      <div className="rost-sort">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+          <path d="M7 4v16"/><path d="M4 16.5l3 3.5 3-3.5"/><path d="M17 20V4"/><path d="M14 7.5L17 4l3 3.5"/></svg>
+        <select value={sortBy} onChange={e=>setSort(e.target.value)} aria-label={L('Sıralama','Sort')}>
+          {SORTS.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
       </div>
-      {tab==='athletes'&&<>
-        <div className="sp"/>
-        <div className="rost-sort">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-            <path d="M7 4v16"/><path d="M4 16.5l3 3.5 3-3.5"/><path d="M17 20V4"/><path d="M14 7.5L17 4l3 3.5"/></svg>
-          <select value={sortBy} onChange={e=>setSort(e.target.value)} aria-label={L('Sıralama','Sort')}>
-            {SORTS.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
-          </select>
-        </div>
-        <div className="rost-view">
-          <button className={mode==='grid'?'on':''} onClick={()=>setMode('grid')} title={gridLbl} aria-label={gridLbl}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/>
-              <rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
-          </button>
-          <button className={mode==='list'?'on':''} onClick={()=>setMode('list')} title={L('Liste görünümü','List view')} aria-label={L('Liste görünümü','List view')}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M4 17.5h16"/></svg>
-          </button>
-        </div>
-      </>}
+      <div className="rost-view">
+        <button className={mode==='grid'?'on':''} onClick={()=>setMode('grid')} title={gridLbl} aria-label={gridLbl}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/>
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+        </button>
+        <button className={mode==='list'?'on':''} onClick={()=>setMode('list')} title={L('Liste görünümü','List view')} aria-label={L('Liste görünümü','List view')}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M4 17.5h16"/></svg>
+        </button>
+      </div>
     </div>
-    {tab==='staff'&&<StaffPanel staff={staff} save={saveStaff} athletes={athletes} team={team}/>}
-    {tab==='athletes'&&<>
+    <div className="rost-main"><div className="rost-cols">
+    <div className="rost-sq">
     {athletes.length===0&&<div className="empty-st">{L('Henüz sporcu yok — başlamak için "Sporcu Ekle"ye tıkla.','No athletes yet — click "Add Athlete" to start.')}</div>}
     {athletes.length>0&&sorted.length===0&&<div className="empty-st">{L('Eşleşme yok.','No matches.')}</div>}
     {mode==='grid'&&(onCourt?<SquadCourt rows={list} card={card} court={sortBy==='court'?team.court:null} onMove={moveOnCourt}/>:<div className="rt-grid">{list.map(r=>card(r))}</div>)}
@@ -435,7 +414,9 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
     {sorted.length>0&&<div className="rost-foot">
       <div className="rost-foot-c">{L(`${sorted.length} sporcu listeleniyor`,`Showing ${sorted.length} athletes`)}</div>
     </div>}
-    </>}
+    </div>
+    <StaffPanel staff={staff} save={saveStaff} athletes={athletes} team={team}/>
+    </div></div>
   </div>);
 }
 

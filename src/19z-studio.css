@@ -320,13 +320,13 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
   box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 6%,transparent),0 1px 2px rgba(0,0,0,.25)}
 :root[data-theme="light"] :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs) button.on{box-shadow:0 1px 2px rgba(17,17,17,.08)}
 /* Diğer görünüm değiştiriciler: yerleşimleri (ızgara / tam genişlik) korunur, yalnızca görünüm. */
-:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs){
+:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs){
   background:var(--k-seg)!important;border:1px solid var(--k-seg-line)!important;border-radius:var(--r-pill)!important;padding:3px!important;gap:2px;box-shadow:none!important}
-:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button{
+:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button{
   background:transparent!important;border:1px solid transparent!important;border-radius:var(--r-sm)!important;color:var(--muted);box-shadow:none!important;margin:0!important;
   transition:background-color var(--dur-3) var(--ease-out),color var(--dur-2) var(--ease-out),border-color var(--dur-3) var(--ease-out)}
-:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button:hover{color:var(--text)}
-:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button.on{
+:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button:hover{color:var(--text)}
+:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button.on{
   background:var(--k-seg-on)!important;border-color:var(--k-seg-on-line)!important;color:var(--k-tab-on)!important;
   box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 6%,transparent)!important}
 

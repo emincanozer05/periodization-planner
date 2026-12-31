@@ -233,7 +233,7 @@
 
 /* ═════════════ KADRO — SAHA (`saha-*`, 430 SquadCourt) ═════════════ */
 /* Ölçüler sahanın genişliğine bağlı (cqw; saha 15 m = 100cqw). Çizgi ve zemin rengi temadan. */
-:is(:root,:root[data-theme]) .saha{container-type:inline-size;max-width:1100px;margin:0 auto;--ln:color-mix(in srgb,var(--sel) 13%,var(--sec));--fl:color-mix(in srgb,var(--sel) 2.5%,#0d0d0d)}
+:is(:root,:root[data-theme]) .saha{container-type:inline-size;max-width:1100px;--ln:color-mix(in srgb,var(--sel) 13%,var(--sec));--fl:color-mix(in srgb,var(--sel) 2.5%,#0d0d0d)}
 :root[data-theme="light"] .saha{--ln:#c4c4c4;--fl:#fafafa}
 :is(:root,:root[data-theme]) .saha-c{position:relative;display:flex;flex-direction:column;min-height:93.3cqw;overflow:hidden;
   background:var(--fl);border:3px solid var(--ln);border-radius:var(--r-xl)}
@@ -272,7 +272,7 @@
 :is(:root,:root[data-theme]) .saha-c .rt{min-height:0;padding:12px;box-shadow:inset 0 0 0 1px var(--srf-h)}
 :is(:root,:root[data-theme]) .saha-c .rt-top{margin-bottom:9px}
 :is(:root,:root[data-theme]) .saha-c .rt-av{width:44px;height:44px;margin:3px 0 0 3px;font-size:15px}
-:is(:root,:root[data-theme]) .saha-c .rt-name{display:block;font-size:14.5px;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(:root,:root[data-theme]) .saha-c .rt-name{display:block;font-size:clamp(11px,1.26cqw,14.5px);font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :is(:root,:root[data-theme]) .saha-c .rt-pos{margin-top:4px;font-size:11.5px;font-weight:500}
 :is(:root,:root[data-theme]) .saha-c .rt-st .v{font-weight:800}
 :is(:root,:root[data-theme]) .saha-c .rt-bot{padding-top:9px;border-top:0}
@@ -291,6 +291,7 @@
 /* Tablet ve telefon: gruplar alt alta, kartlar ızgarada; Forward tek başlıkta toplanır */
 @container (max-width:900px){
   :is(:root,:root[data-theme]) .saha-c{min-height:0}
+  :is(:root,:root[data-theme]) .saha-c .rt-name{font-size:14.5px}
   :is(:root,:root[data-theme]) :is(.saha-g,.saha-f){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(168px,100%),1fr));gap:12px;margin:0;padding:20px 12px 0}
   :is(:root,:root[data-theme]) .saha-f{padding-bottom:18cqw}
   :is(:root,:root[data-theme]) :is(.saha-arc,.saha-z,.saha-cs){display:contents}
@@ -305,6 +306,40 @@
 @container (max-width:560px){
   :is(:root,:root[data-theme]) :is(.saha-g,.saha-f){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-left:10px;padding-right:10px}
   :is(:root,:root[data-theme]) .saha-c .rt-name{display:-webkit-box;white-space:normal}
+}
+
+/* ═════════════ KADRO — TEKNİK EKİP (`stf-*`, 430 StaffPanel) ═════════════ */
+/* Kadro solda, teknik ekip sağda bir sütun; sığmayınca ekip kadronun altına iner. */
+:is(:root,:root[data-theme]) .rost-main{container-type:inline-size}
+:is(:root,:root[data-theme]) .rost-cols{display:grid;gap:26px 18px;align-items:start}
+:is(:root,:root[data-theme]) .rost-sq{min-width:0}
+:is(:root,:root[data-theme]) .stf-col{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:20px 18px;align-items:start;min-width:0}
+:is(:root,:root[data-theme]) .stf-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+:is(:root,:root[data-theme]) .stf-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+:is(:root,:root[data-theme]) .stf-t{min-width:0;color:var(--sel);font-size:11.5px;font-weight:800;line-height:16px;letter-spacing:.03em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(:root,:root[data-theme]) .stf-add{flex:none;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--r-ctl);background:var(--srf);color:var(--text2);
+  font-size:17px;font-weight:500;line-height:1;cursor:pointer;transition:background var(--mo-dur) var(--mo-ease),color var(--mo-dur) var(--mo-ease)}
+:is(:root,:root[data-theme]) .stf-add:hover{background:var(--sel);color:var(--sel-ink)}
+:is(:root,:root[data-theme]) .stf-c{border:0;border-radius:var(--r-lg);padding:12px;background:var(--srf);color:var(--text);box-shadow:inset 0 0 0 1px var(--srf-h)}
+:is(:root,:root[data-theme]) .stf-av{background:var(--srf-h);color:var(--text2)}
+:is(:root,:root[data-theme]) .stf-c.mini{display:flex;align-items:center;gap:10px;cursor:pointer;transition:transform var(--mo-dur) var(--mo-ease),box-shadow var(--mo-dur) var(--mo-ease),background var(--mo-dur) var(--mo-ease)}
+:is(:root,:root[data-theme]) .stf-mini-name{flex:1;min-width:0;font-size:14px;font-weight:800;line-height:1.2;letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:anywhere}
+:is(:root,:root[data-theme]) .stf-mini-name.empty{font-weight:600;text-transform:none}
+:is(:root,:root[data-theme]) .stf-c.mini .stf-badge{flex:none;padding:0;border:0;background:none}
+:is(:root,:root[data-theme]) .stf-c.mini .stf-x{top:50%;margin-top:-13px}
+@media (hover:none){:is(:root,:root[data-theme]) .stf-c.mini{padding-right:48px}}
+/* Açık kayıt: dar sütunda ad kendi satırına iner, ülke kodu daralır */
+:is(:root,:root[data-theme]) .stf-top{flex-wrap:wrap;gap:10px;padding-right:0}
+:is(:root,:root[data-theme]) .stf-top .stf-f{flex:1 0 100%}
+:is(:root,:root[data-theme]) .stf-ph select{flex:0 0 88px;padding-left:7px;padding-right:2px}
+:is(:root,:root[data-theme]) .stf-ph input{min-width:0}
+@media (hover:hover){
+  :is(:root,:root[data-theme]) .stf-c.mini:hover{background:var(--srf-h);transform:translateY(-2px);box-shadow:var(--mo-lift)}
+}
+@media (prefers-reduced-motion:reduce){:is(:root,:root[data-theme]) .stf-c.mini:hover{transform:none}}
+@container (min-width:1170px){
+  :is(:root,:root[data-theme]) .rost-cols{grid-template-columns:minmax(0,1100px) minmax(250px,1fr)}
+  :is(:root,:root[data-theme]) .stf-col{grid-template-columns:minmax(0,1fr)}
 }
 
 /* ═════════════ TEST VE DEĞERLENDİRME — SPORCU KARTLARI ═════════════ */
@@ -1672,22 +1707,22 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
    olanın altında seçim renginde bir hap. Hap `::before`tur; tıklanınca eski düğmenin yerinden kayarak
    gelir (105-akis-motion.jsx, AK_SEG listesi buradakiyle AYNI olmalı). Seçili düğme z-index:0'da
    kendi katmanını açar, öbürleri 1'de: hap kayarken komşu yazıların ALTINDAN geçer. */
-:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch){
+:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch){
   gap:2px!important;padding:4px!important;background:var(--seg)!important;border:0!important;border-radius:5px!important;box-shadow:none!important}
-:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button{
+:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button{
   position:relative;z-index:1;overflow:visible;margin:0!important;background:none!important;border:0!important;border-radius:3px!important;box-shadow:none!important;outline-offset:-2px;
   color:var(--text2);cursor:pointer;transition:color var(--mo-dur) var(--mo-ease),opacity .2s,transform .16s var(--mo-ease)}
-:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button::before{
+:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button::before{
   content:'';display:block!important;position:absolute;inset:0;z-index:-1;width:auto;height:auto;border-radius:3px;background:transparent;box-shadow:none;transform:none;
   transform-origin:0 0;transition:background-color .18s ease}
 @media (hover:hover){
-  :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:hover:not(:disabled){color:var(--text);outline-color:transparent}
-  :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:hover:not(:disabled)::before{background:var(--srf)}
+  :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:hover:not(:disabled){color:var(--text);outline-color:transparent}
+  :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:hover:not(:disabled)::before{background:var(--srf)}
 }
-:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:is(.on,[aria-pressed=true]):nth-child(n){
+:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:is(.on,[aria-pressed=true]):nth-child(n){
   z-index:0;isolation:isolate;color:var(--sel-ink)!important}
-:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:is(.on,[aria-pressed=true]):nth-child(n)::before{background:var(--sel)}
-:is(:root,:root[data-theme]) :is(.ath-tabs2,.fmr-pick,.pg-seg,.sp-tabs,.rost-tabs)>button:is(.on,[aria-pressed=true]) :is(svg,span,i,em,small){color:inherit!important}
+:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:is(.on,[aria-pressed=true]):nth-child(n)::before{background:var(--sel)}
+:is(:root,:root[data-theme]) :is(.ath-tabs2,.fmr-pick,.pg-seg,.sp-tabs)>button:is(.on,[aria-pressed=true]) :is(svg,span,i,em,small){color:inherit!important}
 
 /* Kenar menüsü: seçili satır tam dolu değil; mavi mürekkep hap + solda parlak çizgi. İkisi tek
    `::before`; tıklanınca eski satırdan yeni satıra kayar. */

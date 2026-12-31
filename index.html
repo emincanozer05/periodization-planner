@@ -2932,40 +2932,7 @@ input.sk-score-n:focus{border-color:var(--accent)!important}
    more — the whole squad stands on one page — so the count is all this row carries. ---- */
 .rost-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:22px}
 .rost-foot-c{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.5px;color:var(--dim)}
-/* ===== Roster → Staff ====================================================
-   The roster is two lists that happen to share a page: the athletes a season is
-   written FOR, and the people who write it. A segmented switch under the title says
-   which one is being read, and each carries its own count so the switch answers
-   "how many of each" without being clicked.
-   The staff list is one section per category — the five a club actually organises
-   itself by — and every section carries its own add button, because a coach adding a
-   physio is not thinking "add staff, then pick physio", they are thinking "add a
-   physio". A category with nobody in it still gets its section and its button: an
-   empty Physiotherapists box is a question worth leaving on the page. */
-.rost-tabs{display:inline-flex;background:var(--panel);border:1px solid var(--border2);border-radius:var(--r-md);padding:4px;gap:4px;margin-bottom:22px}
-.rost-tabs button{display:inline-flex;align-items:center;gap:9px;background:none;border:none;border-radius:var(--r-sm);color:var(--text2);font-family:inherit;font-size:13.5px;font-weight:600;padding:9px 17px;cursor:pointer;transition:background .15s,color .15s}
-.rost-tabs button:hover{color:var(--text)}
-.rost-tabs button.on{background:var(--bg2);color:var(--text);box-shadow:inset 0 0 0 1px var(--border)}
-.rost-tabs i{font-style:normal;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10.5px;font-weight:700;color:var(--dim);background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:1.5px 8px;min-width:26px;text-align:center;transition:color .15s,background .15s,border-color .15s}
-.rost-tabs button.on i{color:var(--accent2);background:var(--accent-bg);border-color:var(--border2)}
-/* Two category boxes side by side, then the next pair below — Head Coach next to
-   Assistant Coaches, Performance Coaches next to Physiotherapists, Individual Coaches
-   alone on its own row since five doesn't split evenly. Below the breakpoint there is
-   no "side by side" left to have, so it drops to the one column a phone can read. */
-.stf-wrap{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;align-items:start}
-@media(max-width:760px){.stf-wrap{grid-template-columns:1fr}}
-/* No emoji, no icon glyph — the category reads by name and by a colour, carried the same
-   way the app already marks a category elsewhere: a solid accent down the left edge of
-   the card (the calendar's own session-type keyline is the same idea). The colour still
-   separates five sections at a glance; it just does it without standing in for a symbol
-   nobody agreed on the meaning of. */
-.stf-sec{background:var(--panel);border:1px solid var(--border);border-left-width:4px;border-radius:var(--r-md);padding:18px 20px 20px}
-.stf-h{display:flex;align-items:center;gap:13px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:16px}
-.stf-hd{min-width:0}
-.stf-t{font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--text);line-height:1.2}
-.stf-s{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;color:var(--dim);margin-top:4px;letter-spacing:.02em}
-.stf-h .btn{margin-left:auto}
-.stf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:14px}
+/* ===== Kadro: teknik ekip kaydı (sütun düzeni ve kapalı kart 19zzzz-akis.css, `stf-*`) ===== */
 .stf-c{position:relative;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-md);padding:15px 16px 14px;transition:border-color .15s,transform .15s}
 .stf-c:hover{border-color:var(--border2);transform:translateY(-2px)}
 .stf-x{position:absolute;top:9px;right:9px;width:25px;height:25px;border-radius:3px;border:1px solid var(--border2);background:var(--panel);color:var(--muted);font-size:12px;line-height:1;display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .15s,color .15s,border-color .15s,background .15s;font-family:inherit;padding:0}
@@ -2975,15 +2942,9 @@ input.sk-score-n:focus{border-color:var(--accent)!important}
 .stf-c:hover .stf-collapse{opacity:1}
 .stf-collapse:hover{border-color:var(--accent);color:var(--accent2);background:var(--accent-bg)}
 .stf-top{display:flex;align-items:center;gap:12px;padding-right:60px}
-/* The collapsed card: a square photo and a name, nothing else — the record itself
-   opens only once someone clicks in, so a roster of twenty coaches reads as twenty
-   faces instead of twenty open forms. */
-.stf-c.mini{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 14px 16px;text-align:center}
-.stf-av.sq{width:132px;height:132px;border-radius:var(--r-md);font-size:32px}
-.stf-mini-name{font-size:14.5px;font-weight:700;letter-spacing:-.01em;color:var(--text);word-break:break-word;line-height:1.3}
 .stf-mini-name.empty{color:var(--dim);font-weight:600;font-style:italic}
-.stf-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;flex:none;border:1.5px solid;letter-spacing:.02em;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s}
-.stf-av:hover{transform:scale(1.05)}
+.stf-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;flex:none;letter-spacing:.02em;position:relative;overflow:hidden}
+.stf-av.edit{cursor:pointer}
 .stf-av img{width:100%;height:100%;object-fit:cover;display:block}
 /* The camera glyph only shows up once there's a reason to click — on hover, or once a
    photo is already there and might need changing. Before that the initials carry the
@@ -3039,8 +3000,6 @@ input.sk-score-n:focus{border-color:var(--accent)!important}
 .push-c ol{margin:7px 0 0;padding-left:19px;font-size:12.5px;color:var(--text2);line-height:1.6}
 .push-c.ok{border-color:rgba(16,185,129,.40);background:rgba(16,185,129,.07)}
 .push-c.warn{border-color:rgba(245,158,11,.40);background:rgba(245,158,11,.07)}
-.stf-none{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;color:var(--dim);text-align:center;border:1px dashed var(--border2);border-radius:var(--r-md);padding:22px 16px}
-@media(max-width:560px){.stf-grid{grid-template-columns:1fr}.stf-h .btn{margin-left:0;width:100%;justify-content:center}}
 /* ===== Test & Evaluation ===== */
 /* ===== Compare Athletes =====
    One row per athlete down the left, one metric per column across the top. The name
@@ -10723,13 +10682,13 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
   box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 6%,transparent),0 1px 2px rgba(0,0,0,.25)}
 :root[data-theme="light"] :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs) button.on{box-shadow:0 1px 2px rgba(17,17,17,.08)}
 /* Diğer görünüm değiştiriciler: yerleşimleri (ızgara / tam genişlik) korunur, yalnızca görünüm. */
-:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs){
+:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs){
   background:var(--k-seg)!important;border:1px solid var(--k-seg-line)!important;border-radius:var(--r-pill)!important;padding:3px!important;gap:2px;box-shadow:none!important}
-:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button{
+:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button{
   background:transparent!important;border:1px solid transparent!important;border-radius:var(--r-sm)!important;color:var(--muted);box-shadow:none!important;margin:0!important;
   transition:background-color var(--dur-3) var(--ease-out),color var(--dur-2) var(--ease-out),border-color var(--dur-3) var(--ease-out)}
-:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button:hover{color:var(--text)}
-:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button.on{
+:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button:hover{color:var(--text)}
+:is(:root,:root[data-theme]) :is(.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.ath-tabs2,.atp-xtabs,.atp-pick-tabs)>button.on{
   background:var(--k-seg-on)!important;border-color:var(--k-seg-on-line)!important;color:var(--k-tab-on)!important;
   box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 6%,transparent)!important}
 
@@ -12558,7 +12517,7 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 
 /* ═════════════ KADRO — SAHA (`saha-*`, 430 SquadCourt) ═════════════ */
 /* Ölçüler sahanın genişliğine bağlı (cqw; saha 15 m = 100cqw). Çizgi ve zemin rengi temadan. */
-:is(:root,:root[data-theme]) .saha{container-type:inline-size;max-width:1100px;margin:0 auto;--ln:color-mix(in srgb,var(--sel) 13%,var(--sec));--fl:color-mix(in srgb,var(--sel) 2.5%,#0d0d0d)}
+:is(:root,:root[data-theme]) .saha{container-type:inline-size;max-width:1100px;--ln:color-mix(in srgb,var(--sel) 13%,var(--sec));--fl:color-mix(in srgb,var(--sel) 2.5%,#0d0d0d)}
 :root[data-theme="light"] .saha{--ln:#c4c4c4;--fl:#fafafa}
 :is(:root,:root[data-theme]) .saha-c{position:relative;display:flex;flex-direction:column;min-height:93.3cqw;overflow:hidden;
   background:var(--fl);border:3px solid var(--ln);border-radius:var(--r-xl)}
@@ -12597,7 +12556,7 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 :is(:root,:root[data-theme]) .saha-c .rt{min-height:0;padding:12px;box-shadow:inset 0 0 0 1px var(--srf-h)}
 :is(:root,:root[data-theme]) .saha-c .rt-top{margin-bottom:9px}
 :is(:root,:root[data-theme]) .saha-c .rt-av{width:44px;height:44px;margin:3px 0 0 3px;font-size:15px}
-:is(:root,:root[data-theme]) .saha-c .rt-name{display:block;font-size:14.5px;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(:root,:root[data-theme]) .saha-c .rt-name{display:block;font-size:clamp(11px,1.26cqw,14.5px);font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :is(:root,:root[data-theme]) .saha-c .rt-pos{margin-top:4px;font-size:11.5px;font-weight:500}
 :is(:root,:root[data-theme]) .saha-c .rt-st .v{font-weight:800}
 :is(:root,:root[data-theme]) .saha-c .rt-bot{padding-top:9px;border-top:0}
@@ -12616,6 +12575,7 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 /* Tablet ve telefon: gruplar alt alta, kartlar ızgarada; Forward tek başlıkta toplanır */
 @container (max-width:900px){
   :is(:root,:root[data-theme]) .saha-c{min-height:0}
+  :is(:root,:root[data-theme]) .saha-c .rt-name{font-size:14.5px}
   :is(:root,:root[data-theme]) :is(.saha-g,.saha-f){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(168px,100%),1fr));gap:12px;margin:0;padding:20px 12px 0}
   :is(:root,:root[data-theme]) .saha-f{padding-bottom:18cqw}
   :is(:root,:root[data-theme]) :is(.saha-arc,.saha-z,.saha-cs){display:contents}
@@ -12630,6 +12590,40 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 @container (max-width:560px){
   :is(:root,:root[data-theme]) :is(.saha-g,.saha-f){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-left:10px;padding-right:10px}
   :is(:root,:root[data-theme]) .saha-c .rt-name{display:-webkit-box;white-space:normal}
+}
+
+/* ═════════════ KADRO — TEKNİK EKİP (`stf-*`, 430 StaffPanel) ═════════════ */
+/* Kadro solda, teknik ekip sağda bir sütun; sığmayınca ekip kadronun altına iner. */
+:is(:root,:root[data-theme]) .rost-main{container-type:inline-size}
+:is(:root,:root[data-theme]) .rost-cols{display:grid;gap:26px 18px;align-items:start}
+:is(:root,:root[data-theme]) .rost-sq{min-width:0}
+:is(:root,:root[data-theme]) .stf-col{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:20px 18px;align-items:start;min-width:0}
+:is(:root,:root[data-theme]) .stf-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+:is(:root,:root[data-theme]) .stf-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+:is(:root,:root[data-theme]) .stf-t{min-width:0;color:var(--sel);font-size:11.5px;font-weight:800;line-height:16px;letter-spacing:.03em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(:root,:root[data-theme]) .stf-add{flex:none;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--r-ctl);background:var(--srf);color:var(--text2);
+  font-size:17px;font-weight:500;line-height:1;cursor:pointer;transition:background var(--mo-dur) var(--mo-ease),color var(--mo-dur) var(--mo-ease)}
+:is(:root,:root[data-theme]) .stf-add:hover{background:var(--sel);color:var(--sel-ink)}
+:is(:root,:root[data-theme]) .stf-c{border:0;border-radius:var(--r-lg);padding:12px;background:var(--srf);color:var(--text);box-shadow:inset 0 0 0 1px var(--srf-h)}
+:is(:root,:root[data-theme]) .stf-av{background:var(--srf-h);color:var(--text2)}
+:is(:root,:root[data-theme]) .stf-c.mini{display:flex;align-items:center;gap:10px;cursor:pointer;transition:transform var(--mo-dur) var(--mo-ease),box-shadow var(--mo-dur) var(--mo-ease),background var(--mo-dur) var(--mo-ease)}
+:is(:root,:root[data-theme]) .stf-mini-name{flex:1;min-width:0;font-size:14px;font-weight:800;line-height:1.2;letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:anywhere}
+:is(:root,:root[data-theme]) .stf-mini-name.empty{font-weight:600;text-transform:none}
+:is(:root,:root[data-theme]) .stf-c.mini .stf-badge{flex:none;padding:0;border:0;background:none}
+:is(:root,:root[data-theme]) .stf-c.mini .stf-x{top:50%;margin-top:-13px}
+@media (hover:none){:is(:root,:root[data-theme]) .stf-c.mini{padding-right:48px}}
+/* Açık kayıt: dar sütunda ad kendi satırına iner, ülke kodu daralır */
+:is(:root,:root[data-theme]) .stf-top{flex-wrap:wrap;gap:10px;padding-right:0}
+:is(:root,:root[data-theme]) .stf-top .stf-f{flex:1 0 100%}
+:is(:root,:root[data-theme]) .stf-ph select{flex:0 0 88px;padding-left:7px;padding-right:2px}
+:is(:root,:root[data-theme]) .stf-ph input{min-width:0}
+@media (hover:hover){
+  :is(:root,:root[data-theme]) .stf-c.mini:hover{background:var(--srf-h);transform:translateY(-2px);box-shadow:var(--mo-lift)}
+}
+@media (prefers-reduced-motion:reduce){:is(:root,:root[data-theme]) .stf-c.mini:hover{transform:none}}
+@container (min-width:1170px){
+  :is(:root,:root[data-theme]) .rost-cols{grid-template-columns:minmax(0,1100px) minmax(250px,1fr)}
+  :is(:root,:root[data-theme]) .stf-col{grid-template-columns:minmax(0,1fr)}
 }
 
 /* ═════════════ TEST VE DEĞERLENDİRME — SPORCU KARTLARI ═════════════ */
@@ -13997,22 +13991,22 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
    olanın altında seçim renginde bir hap. Hap `::before`tur; tıklanınca eski düğmenin yerinden kayarak
    gelir (105-akis-motion.jsx, AK_SEG listesi buradakiyle AYNI olmalı). Seçili düğme z-index:0'da
    kendi katmanını açar, öbürleri 1'de: hap kayarken komşu yazıların ALTINDAN geçer. */
-:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch){
+:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch){
   gap:2px!important;padding:4px!important;background:var(--seg)!important;border:0!important;border-radius:5px!important;box-shadow:none!important}
-:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button{
+:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button{
   position:relative;z-index:1;overflow:visible;margin:0!important;background:none!important;border:0!important;border-radius:3px!important;box-shadow:none!important;outline-offset:-2px;
   color:var(--text2);cursor:pointer;transition:color var(--mo-dur) var(--mo-ease),opacity .2s,transform .16s var(--mo-ease)}
-:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button::before{
+:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button::before{
   content:'';display:block!important;position:absolute;inset:0;z-index:-1;width:auto;height:auto;border-radius:3px;background:transparent;box-shadow:none;transform:none;
   transform-origin:0 0;transition:background-color .18s ease}
 @media (hover:hover){
-  :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:hover:not(:disabled){color:var(--text);outline-color:transparent}
-  :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:hover:not(:disabled)::before{background:var(--srf)}
+  :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:hover:not(:disabled){color:var(--text);outline-color:transparent}
+  :is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:hover:not(:disabled)::before{background:var(--srf)}
 }
-:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:is(.on,[aria-pressed=true]):nth-child(n){
+:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:is(.on,[aria-pressed=true]):nth-child(n){
   z-index:0;isolation:isolate;color:var(--sel-ink)!important}
-:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:is(.on,[aria-pressed=true]):nth-child(n)::before{background:var(--sel)}
-:is(:root,:root[data-theme]) :is(.ath-tabs2,.fmr-pick,.pg-seg,.sp-tabs,.rost-tabs)>button:is(.on,[aria-pressed=true]) :is(svg,span,i,em,small){color:inherit!important}
+:is(:root,:root[data-theme]) :is(.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch)>button:is(.on,[aria-pressed=true]):nth-child(n)::before{background:var(--sel)}
+:is(:root,:root[data-theme]) :is(.ath-tabs2,.fmr-pick,.pg-seg,.sp-tabs)>button:is(.on,[aria-pressed=true]) :is(svg,span,i,em,small){color:inherit!important}
 
 /* Kenar menüsü: seçili satır tam dolu değil; mavi mürekkep hap + solda parlak çizgi. İkisi tek
    `::before`; tıklanınca eski satırdan yeni satıra kayar. */
@@ -20414,7 +20408,7 @@ ${athSec}
    Bileşenler bundan habersiz: tek bir dinleyici tıklamadan ÖNCE seçili düğmenin yerini not eder,
    React çizdikten sonra yeni seçilenin `::before`unu (19zzzz-akis.css) oradan yerine getirir.
    Yalnız transform oynar. Az hareket istenmişse ya da tarayıcı desteklemiyorsa seçim yerinde değişir. */
-const AK_SEG='.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch';
+const AK_SEG='.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch';
 const akSelected=box=>box.matches('.sidebar')?box.querySelector('.nav-item.active')
   :Array.from(box.children).find(b=>b.classList.contains('on')||b.getAttribute('aria-pressed')==='true')||null;
 function akGlide(box,from){
@@ -51433,7 +51427,7 @@ async function pwSheetSection(ath,teamId,setup,n){
 }
 /* =========================================================
    STAFF — the other half of the roster
-   One section per category, one card per person, and the card IS the form: a name
+   A column beside the squad (`stf-col`): one section per category, one card per person, and the card IS the form: a name
    and a phone number is the whole record, so putting it behind a modal would cost
    two clicks to change a digit. The country code sits in its own picker and is
    never empty — a bench number without one cannot be dialled from an away trip,
@@ -51455,9 +51449,7 @@ function StaffCard({m,role,upd,del,fresh,athletes,team}){
       onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setEditing(true);}}}
       title={L('Düzenlemek için tıkla','Click to edit')}>
       <button className="stf-x" title={L('Ekipten çıkar','Remove from staff')} onClick={e=>{e.stopPropagation();del();}}>✕</button>
-      <div className="stf-av sq" style={{color:role.c,borderColor:role.c,background:role.bg}}>
-        {m.photo?<img src={mediaSrc(m.photo)} alt=""/>:initials}
-      </div>
+      <div className="stf-av">{m.photo?<img src={mediaSrc(m.photo)} alt=""/>:initials}</div>
       <div className={`stf-mini-name${name?'':' empty'}`}>{name||L('İsimsiz','Unnamed')}</div>
       {/* A quiet dot, not a label: the collapsed card is a face and a name, and the one
           thing worth adding is whether this person has been sent their alert link. */}
@@ -51470,7 +51462,7 @@ function StaffCard({m,role,upd,del,fresh,athletes,team}){
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
     </button>
     <div className="stf-top">
-      <div className={`stf-av${m.photo?' has':''}`} style={{color:role.c,borderColor:role.c,background:role.bg}}
+      <div className={`stf-av edit${m.photo?' has':''}`}
         onClick={()=>photoRef.current?.click()} title={L('Fotoğrafı değiştirmek için tıkla','Click to change photo')}>
         {m.photo?<img src={mediaSrc(m.photo)} alt=""/>:initials}
         <span className="cam">
@@ -51617,28 +51609,21 @@ function StaffPanel({staff,save,athletes,team}){
        kalırsa takımın uyarı listesi okunmaya devam ederdi. */
     if(m&&m.alertToken)revokeStaffLink(m.alertToken).catch(()=>{});
     save(staff.filter(x=>x.id!==id));};
-  return(<div className="stf-wrap">
+  return(<aside className="stf-col" aria-label={L('Teknik Ekip','Staff')}>
     {STAFF_ROLES.map(r=>{
       const list=staff.filter(m=>m.role===r.id);
-      return(<section key={r.id} className="stf-sec" style={{borderLeftColor:r.c}}>
+      const addLbl=L(`${capTR(r.str)} ekle`,`Add ${r.sen}`);
+      return(<section key={r.id} className="stf-sec">
         <div className="stf-h">
-          <div className="stf-hd">
-            <div className="stf-t">{L(r.tr,r.en)}</div>
-            <div className="stf-s">{list.length
-              ?L(`${list.length} kişi`,`${list.length} ${list.length>1?'people':'person'}`)
-              :L('Henüz kimse yok','Nobody yet')}</div>
-          </div>
-          <button className="btn sec sm" onClick={()=>add(r.id)}>+ {L(`${capTR(r.str)} ekle`,`Add ${r.sen}`)}</button>
+          <span className="stf-t">{L(r.tr,r.en)}{list.length>0&&` · ${list.length}`}</span>
+          <button className="stf-add" title={addLbl} aria-label={addLbl} onClick={()=>add(r.id)}>+</button>
         </div>
-        {list.length===0
-          ?<div className="stf-none">{L(`Bu kategoride kimse yok — "+ ${capTR(r.str)} ekle" ile başla.`,
-                                        `Nobody in this category yet — start with "+ Add ${r.sen}".`)}</div>
-          :<div className="stf-grid">{list.map(m=>
-            <StaffCard key={m.id} m={m} role={r} fresh={m.id===fresh} athletes={athletes} team={team}
-              upd={u=>upd(m.id,u)} del={()=>del(m.id)}/>)}</div>}
+        {list.map(m=>
+          <StaffCard key={m.id} m={m} role={r} fresh={m.id===fresh} athletes={athletes} team={team}
+            upd={u=>upd(m.id,u)} del={()=>del(m.id)}/>)}
       </section>);
     })}
-  </div>);
+  </aside>);
 }
 
 /* =========================================================
@@ -51653,10 +51638,6 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
   const[sort,setSort]=useState(null);
   const[mode,setMode]=useState('grid');
   const searchRef=useRef(null);
-  /* Which half of the roster is being read. The athletes' own tools — search, position
-     filter, add — belong to their list alone, so they travel with the tab rather than
-     sitting over a page of coaches they cannot filter. */
-  const[tab,setTab]=useState('athletes');
   /* A wellness notification lands here: it names an athlete and the screen it is about,
      so the roster opens that athlete directly rather than leaving the coach to find the
      name in a list they were not looking at. The tab is remembered separately so going
@@ -51675,14 +51656,14 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
   useEffect(()=>{
     if(!focus||!focus.athleteId)return;
     if(!(team.athletes||[]).some(a=>a.id===focus.athleteId))return;   // başka takımın sporcusu
-    setTab('athletes');setSel(focus.athleteId);setFocusTab(focus.tab||null);
+    setSel(focus.athleteId);setFocusTab(focus.tab||null);
   },[focus,team.id]);
   /* ⌘K / Ctrl-K jumps to the search box — the roster is the one screen in the app
      long enough that finding a name by scrolling is the slow way. */
   useEffect(()=>{
     const onKey=e=>{
       if((e.metaKey||e.ctrlKey)&&(e.key==='k'||e.key==='K')){
-        e.preventDefault();setTab('athletes');
+        e.preventDefault();
         if(searchRef.current)searchRef.current.focus();
       }
     };
@@ -51794,10 +51775,10 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
       stats={[{v:athletes.length,l:L('Sporcu','Athletes')},
               {v:staff.length,l:L('Teknik Ekip','Staff')},
               {v:sorted.length,l:L('Listelenen','Listed')}]}>
-      {tab==='athletes'&&<button className="rost-add" onClick={addAth}>{L('Sporcu Ekle','Add Athlete')}</button>}
+      <button className="rost-add" onClick={addAth}>{L('Sporcu Ekle','Add Athlete')}</button>
     </PageHero>
     <div className="rost-head">
-      {tab==='athletes'&&<div className="rost-tools">
+      <div className="rost-tools">
         <div className="ath-search"><span className="ic">⌕</span>
           <input ref={searchRef} value={q} onChange={e=>setQ(e.target.value)} placeholder={L('Sporcu ara…','Search athlete…')}/>
           <span className="kbd">{IS_MAC?'⌘K':'Ctrl K'}</span></div>
@@ -51805,39 +51786,31 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
           <button className={filter==='all'?'on':''} onClick={()=>setFilter('all')}>{L('Tümü','All')}</button>
           {positions.map(p=><button key={p} className={filter===p?'on':''} onClick={()=>setFilter(p)}>{p}</button>)}
         </div>
-      </div>}
+      </div>
     </div>
     <div className="rost-subbar">
-      <div className="rost-tabs" style={{marginBottom:0}}>
-        <button className={tab==='athletes'?'on':''} onClick={()=>setTab('athletes')}>
-          {L('Sporcular','Athletes')}<i>{athletes.length}</i></button>
-        <button className={tab==='staff'?'on':''} onClick={()=>setTab('staff')}>
-          {L('Teknik Ekip','Staff')}<i>{staff.length}</i></button>
+      <div className="sp"/>
+      <div className="rost-sort">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+          <path d="M7 4v16"/><path d="M4 16.5l3 3.5 3-3.5"/><path d="M17 20V4"/><path d="M14 7.5L17 4l3 3.5"/></svg>
+        <select value={sortBy} onChange={e=>setSort(e.target.value)} aria-label={L('Sıralama','Sort')}>
+          {SORTS.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
       </div>
-      {tab==='athletes'&&<>
-        <div className="sp"/>
-        <div className="rost-sort">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-            <path d="M7 4v16"/><path d="M4 16.5l3 3.5 3-3.5"/><path d="M17 20V4"/><path d="M14 7.5L17 4l3 3.5"/></svg>
-          <select value={sortBy} onChange={e=>setSort(e.target.value)} aria-label={L('Sıralama','Sort')}>
-            {SORTS.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
-          </select>
-        </div>
-        <div className="rost-view">
-          <button className={mode==='grid'?'on':''} onClick={()=>setMode('grid')} title={gridLbl} aria-label={gridLbl}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/>
-              <rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
-          </button>
-          <button className={mode==='list'?'on':''} onClick={()=>setMode('list')} title={L('Liste görünümü','List view')} aria-label={L('Liste görünümü','List view')}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M4 17.5h16"/></svg>
-          </button>
-        </div>
-      </>}
+      <div className="rost-view">
+        <button className={mode==='grid'?'on':''} onClick={()=>setMode('grid')} title={gridLbl} aria-label={gridLbl}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/>
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+        </button>
+        <button className={mode==='list'?'on':''} onClick={()=>setMode('list')} title={L('Liste görünümü','List view')} aria-label={L('Liste görünümü','List view')}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M4 17.5h16"/></svg>
+        </button>
+      </div>
     </div>
-    {tab==='staff'&&<StaffPanel staff={staff} save={saveStaff} athletes={athletes} team={team}/>}
-    {tab==='athletes'&&<>
+    <div className="rost-main"><div className="rost-cols">
+    <div className="rost-sq">
     {athletes.length===0&&<div className="empty-st">{L('Henüz sporcu yok — başlamak için "Sporcu Ekle"ye tıkla.','No athletes yet — click "Add Athlete" to start.')}</div>}
     {athletes.length>0&&sorted.length===0&&<div className="empty-st">{L('Eşleşme yok.','No matches.')}</div>}
     {mode==='grid'&&(onCourt?<SquadCourt rows={list} card={card} court={sortBy==='court'?team.court:null} onMove={moveOnCourt}/>:<div className="rt-grid">{list.map(r=>card(r))}</div>)}
@@ -51868,7 +51841,9 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
     {sorted.length>0&&<div className="rost-foot">
       <div className="rost-foot-c">{L(`${sorted.length} sporcu listeleniyor`,`Showing ${sorted.length} athletes`)}</div>
     </div>}
-    </>}
+    </div>
+    <StaffPanel staff={staff} save={saveStaff} athletes={athletes} team={team}/>
+    </div></div>
   </div>);
 }
 
