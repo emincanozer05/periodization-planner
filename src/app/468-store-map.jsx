@@ -1350,6 +1350,21 @@ async function smWrite(fs,wsPath,ops,K,opts){
     }
   };
   var failed=[],written=0;
+  /* Ardışık gönderimde (noRetry) paketlerin HEPSİ aynı anda Firestore'a verilir: Firestore onları sırasıyla işler ve cihazın
+     deposuna yazar. Sonraki paket öncekinin SUNUCU onayını bekleseydi, çevrimdışı yapılan büyük bir değişikliğin (400+ kayıt)
+     kalanı yalnızca bellekte durur, uygulama kapanınca kaybolurdu. Reddedilen paketin işlemleri `retry` olarak döner. */
+  if(opts&&opts.noRetry&&ops.length>SM_BATCH){
+    var parts=[];
+    for(var pi=0;pi<ops.length;pi+=SM_BATCH)parts.push(ops.slice(pi,pi+SM_BATCH));
+    var res=await Promise.all(parts.map(function(c){
+      var pb=fs.batch();c.forEach(function(op){one(pb,op);});
+      return pb.commit().then(function(){return null;},function(e){return{e:e||new Error('?'),ops:c};});
+    }));
+    var again=[],bad=null;
+    res.forEach(function(r,ri){if(!r)written+=parts[ri].length;else if(r.e.code==='not-found')again=again.concat(r.ops);else if(!bad)bad=r.e;});
+    if(bad)throw bad;
+    return again.length?{written:written,failed:failed,retry:again}:{written:written,failed:failed};
+  }
   for(var i=0;i<ops.length;i+=SM_BATCH){
     var chunk=ops.slice(i,i+SM_BATCH);
     var b=fs.batch();chunk.forEach(function(op){one(b,op);});
@@ -1387,8 +1402,11 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
   /* Her abonelik bağımsız onaylanır. Bir koleksiyonun sunucu yanıtı, diğerindeki
      yerel yazımı veya önbellek durumunu temizleyemez. */
   var cached=new Set(),pending=new Set();
+  /* Sunucudan yanıt geldi (bağlantı bekçisi: smGuard). Yerel yazım taşıyan görüntü sayılmaz: Firestore onu sunucuya hiç
+     sormadan, "önbellekten değil" diye üretir; sayılsaydı ölü bir bağlantı her düzenlemede canlı görünürdü. */
+  var onServer=opts&&opts.onServer;
   var track=function(key,meta){
-    if(!meta||meta.fromCache)cached.add(key);else cached.delete(key);
+    if(!meta||meta.fromCache)cached.add(key);else{cached.delete(key);if(onServer&&!meta.hasPendingWrites)onServer();}
     if(meta&&meta.hasPendingWrites)pending.add(key);else pending.delete(key);
   };
   var trash={},trashDirty=false,onTrash=opts&&opts.onTrash;
@@ -1518,6 +1536,10 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
      trip(ad, sebep)                    (isteğe bağlı) bayrağı bu oturumda kapat (onarım ağı, G5)
      hold({n, sample})                  (isteğe bağlı) toplu silme sigortası (delGuard) bir gönderimi tuttu: kişiye sor,
                                         cevabı release(true: gönder | false: geri al) ile ver. Yoksa sigorta tutmaz.
+     listenError(e, n)                  (isteğe bağlı) dinleyici öldü (art arda n. kez). Verilirse hata kalıcı sayılmaz:
+                                        bekçi (smGuard) restart() ile yeniden kurar. Yoksa error(e) ve kalıcı hata.
+     server()                           (isteğe bağlı) dinleyicilere sunucudan yanıt geldi
+     outbox {get(), set(ops|null)}      (isteğe bağlı) cihaz deposuna işlenemeyen yazımların yedeği (bkz. unsent)
      mig, view(m) → data                (isteğe bağlı) belge başına okuma (incRead): mig normalleştirme parçaları (bkz.
                                         smReadInc; uygulamada MIGRATE_PARTS), view buluttaki hâli (prep'in girdisi gibi,
                                         activeTeamId'siz) ekran verisine çevirir (fromDocs'un migrate'ten sonraki kısmı)
@@ -1692,7 +1714,7 @@ function smController(o){
        hâliyle ekranda tutulsaydı denetleyicinin belgelerinde olmadığı için bir sonraki gönderim onu YENİ belge diye yeniden
        yazardı (çöpteki kayıt eski içerikle canlanır, başkalarının yazımlarını ezerdi; senkron S6). Bekleyen yazım yine gider ve
        çöpteki kayda işlenir (tam okumanın davranışı). */
-    var gone=off&&off.inTrash,V={},put=function(wp){if(ok[wp]||(merged[wp]===undefined&&gone&&gone(wp)))return;var ld=last?lastDoc[wp]:undefined;if(ld===undefined)ld=base[wp];if(ld===undefined||ld===SM_GONE)delete V[wp];else V[wp]=ld;};
+    var gone=bin&&bin.inTrash,V={},put=function(wp){if(ok[wp]||(merged[wp]===undefined&&gone&&gone(wp)))return;var ld=last?lastDoc[wp]:undefined;if(ld===undefined)ld=base[wp];if(ld===undefined||ld===SM_GONE)delete V[wp];else V[wp]=ld;};
     for(var vp in merged)V[vp]=merged[vp];
     for(var wp in waitQ)put(wp);
     for(var hp in handQ)put(hp);
@@ -1702,9 +1724,33 @@ function smController(o){
      Sayaçların boşalması veya başka bir belgenin onayı hatayı gidermez. */
   var failedSync=false,disposed=false,fromCache=true;
   var failSync=function(e){if(!disposed){failedSync=true;o.status('error');o.error(e);}};
+  /* BAĞLANTININ DURUMU. Bağlantı bekçisi (smGuard) kararlarını health() ile buradan verir. Zamanlar Date.now():
+     lastSrv dinleyicilere sunucudan son yanıt · busyAt onay bekleyen yazımda son ilerleme · pendAt önceki oturumdan
+     kalan yazımın bekleyişi · waitAt ne zamandır eşit değil · lis* ölen dinleyici. */
+  var lastSrv=0,busyAt=0,pendAt=0,waitAt=0,lisErr=null,lisAt=0,lisN=0;
+  var seen=function(){lastSrv=Date.now();if(o.server)try{o.server();}catch(e){}};
+  var begin=function(){if(!inflight)busyAt=Date.now();inflight++;};
+  var end=function(){inflight--;busyAt=inflight?Date.now():0;};
+  /* Ölen dinleyici yeniden kurulana kadar gösterge yeşil olmaz: öbür dinleyiciler çalışsa da o koleksiyondaki değişiklik
+     gelmez. İlk iki denemede sarı kalır; üst üste üçüncüde hata gösterilir (denemeler sürer). */
   var report=function(){
-    if(!disposed&&!failedSync&&!newer)o.status(inflight||lastPending||fromCache||held?'syncing':'synced');
+    if(disposed||failedSync||newer)return;
+    var w=!!(lisErr||inflight||lastPending||fromCache||held);
+    if(!w){waitAt=0;lisN=0;}else if(!waitAt)waitAt=Date.now();
+    o.status(lisErr&&lisN>=3?'error':w?'syncing':'synced');
   };
+  var lisFail=function(e){
+    if(disposed)return;
+    if(!o.listenError){failSync(e);return;}
+    if(lisErr)return;                       // aynı kopuşta birden çok dinleyici düşebilir: bir kez sayılır
+    lisErr=e||new Error('?');lisAt=Date.now();lisN++;
+    try{o.listenError(lisErr,lisN);}catch(x){}
+    report();
+  };
+  /* Dinleyiciler yeniden kurulduktan (restart) sonraki ilk olay tam yoldan okunur: yeni dinleyici arada silinen belgeyi
+     bildirmez, belge başına okuma onu göremezdi. bin: çöpteki belgelerin kaynağı; yeni dinleyicinin ilk cevabına kadar
+     eskisi kalır. */
+  var fullNext=false,bin=null;
   /* Veri bu uygulamadan daha yeni bir biçimle yazılmışsa ne okunur ne yazılır; uygulama yenilenmeli. */
   var tooNew=function(incoming){var r=incoming&&incoming[''],f=r&&r._fmt;return typeof f==='number'&&f>SM_FORMAT;};
   /* ARDIŞIK GÖNDERİM (pipeWrite, senkron hız planı R2). Sıralı yolda her yazım bir öncekinin SUNUCU ONAYINI
@@ -1720,7 +1766,7 @@ function smController(o){
   /* YUMUŞAK SİLME (softDel, senkron analizi S4). Bayrak açıkken gönderimdeki silmeler çöpe atar (smWrite opts.soft). Denetleyici
      içinde işlem yine 'delete'tir (fark, yankı, sigorta aynı); okuyan cihaz çöpteki belgeyi silinmiş okur. */
   var softOn=function(){return !!(o.flag&&o.flag('softDel'));};
-  var wopt=function(x){var r=x||{};if(softOn())r.soft=true;r.inTrash=function(p){return !!(off&&off.inTrash&&off.inTrash(p));};return r;};
+  var wopt=function(x){var r=x||{};if(softOn())r.soft=true;r.inTrash=function(p){return !!(bin&&bin.inTrash&&bin.inTrash(p));};return r;};
   var ack=function(t0){var dt=smNow()-t0;st.writeN++;st.ackMs+=dt;if(dt>st.ackMax)st.ackMax=dt;};
   var reassert=async function(rops){
     var seen={},paths=[],failed=[];
@@ -1737,20 +1783,68 @@ function smController(o){
     }
     if(!disposed&&failed.length)o.note(failed.length);
   };
-  var send=function(ops){
-    inflight++;report();
-    if(!serialWait&&o.flag&&o.flag('pipeWrite')){
+  /* CİHAZ DEPOSUNA İŞLENEMEYEN YAZIM. Firestore yazımı önce cihazın deposuna (IndexedDB) işler. İşleyemezse (iOS arka plandaki
+     sayfanın depo bağlantısını kesebiliyor) sözü 'unavailable' ile düşürür ve yazımı UNUTUR: düzenleme ekranda durur ama buluta
+     hiç gitmez. Ağ kopukluğu buraya düşmez; o hâlde yazım kuyrukta bekler. Böyle bir gönderim `unsent`te tutulur, artan aralıkla
+     EN GÜNCEL hâlden yeniden verilir; o sürerken gelen belgelerin üstüne uygulanır (ekrandan silinmez) ve sıradaki gönderimler
+     arkasına eklenir. o.outbox varsa sayfa kapanırsa diye ayrıca saklanır; bir sonraki açılışta ilk veriyle birlikte sürer. */
+  var unsent=[],unsentN=0,unsentT=null,boxOps=null,boxT=null,boxRead=false;
+  var localFail=function(e){return !!e&&(e.code==='unavailable'||/INTERNAL ASSERTION FAILED|already been terminated|AsyncQueue/i.test(String(e.message||e)));};
+  var box=function(ops){if(!o.outbox)return;clearTimeout(boxT);boxOps=ops;try{o.outbox.set(ops);}catch(e){}};
+  /* Saklanan işlemler tek tek yolun en güncel hâline çevrilir. Başka cihazın sildiği kayda düşen düzenleme bildirilir. */
+  var latest=function(rops){
+    var m={},ps=[],out=[],gone=0;
+    rops.forEach(function(op){
+      var x=m[op.path];if(!x)ps.push(op.path);
+      if(x&&op.op==='update'&&x.op==='update')m[op.path]={op:'update',path:op.path,fields:x.fields.concat(op.fields)};
+      else if(!x||op.op!=='update')m[op.path]=op;
+    });
+    ps.forEach(function(p){
+      var x=m[p],cur=docs?docs[p]:undefined;
+      if(x.op==='delete')out.push({op:'delete',path:p});
+      else if(cur===undefined)gone++;
+      else if(x.op==='set')out.push({op:'set',path:p,data:cur});
+      else out.push({op:'update',path:p,fields:x.fields.map(function(f){var v=smGetIn(cur,f.path);return v===undefined?{path:f.path,del:true}:{path:f.path,value:v};})});
+    });
+    if(gone&&!disposed)o.note(gone);
+    return out;
+  };
+  var keep=function(ops,now){
+    if(disposed){box((boxOps||[]).concat(ops));return;}
+    if(!unsent.length)begin();
+    queued(ops,1);unsent=unsent.concat(ops);box(unsent);
+    if(!unsentT)unsentT=setTimeout(resend,now?0:Math.min(30000,1000*Math.pow(2,unsentN)));
+    report();
+  };
+  var resend=function(){
+    unsentT=null;if(disposed||!unsent.length)return;
+    unsentN++;
+    var was=unsent;queued(was,-1);unsent=[];
+    var ops=latest(was);
+    if(ops.length)send(ops,true);
+    end();
+    /* Firestore yazımı kendi deposuna milisaniyeler içinde işler; işleyemezse söz hemen düşer (keep yedeği yeniden yazar).
+       Yedek bu süre dolunca silinir: kuyruktaki yazımla birlikte kalsaydı bir sonraki açılışta eski değeri geri yazabilirdi. */
+    clearTimeout(boxT);boxT=setTimeout(function(){if(!unsent.length){unsentN=0;box(null);}},3000);
+    report();
+  };
+  var send=function(ops,direct){
+    if(unsent.length&&!direct){queued(ops,1);unsent=unsent.concat(ops);box(unsent);report();return chain;}
+    if(boxOps&&!direct)box(boxOps.concat(ops));
+    begin();report();
+    if(direct||(!serialWait&&o.flag&&o.flag('pipeWrite'))){
       st.pipeN++;
-      var t1=smNow();
+      var t1=smNow(),h1=true;
       handed(ops,1);
       var p=smWrite(o.fs,o.wsPath,ops,o.K,wopt({noRetry:true})).then(function(r){
-        handed(ops,-1);ack(t1);
+        handed(ops,-1);h1=false;ack(t1);
         if(r.retry){st.pipeRetry++;return reassert(r.retry);}
       }).catch(function(e){
-        handed(ops,-1);
+        if(h1)handed(ops,-1);
+        if(localFail(e)){keep(ops);return;}
         if(o.trip)try{o.trip('pipeWrite','yazım hatası: '+String((e&&(e.code||e.message))||e));}catch(x){}
         failSync(e);
-      }).then(function(){inflight--;report();});
+      }).then(function(){end();report();});
       chain=chain.then(function(){return p;});
       return chain;
     }
@@ -1761,7 +1855,7 @@ function smController(o){
     chain=chain.then(function(){t0=smNow();var w=smWrite(o.fs,o.wsPath,ops,o.K,wopt());queued(ops,-1);handed(ops,1);hd=true;return w;}).then(function(r){
       ack(t0);
       if(!disposed&&r.failed.length)o.note(r.failed.length);
-    }).catch(function(e){failSync(e);}).then(function(){if(hd)handed(ops,-1);serialWait--;inflight--;report();});
+    }).catch(function(e){if(localFail(e)){if(hd){handed(ops,-1);hd=false;}keep(ops);return;}failSync(e);}).then(function(){if(hd)handed(ops,-1);serialWait--;end();report();});
     return chain;
   };
   /* Ekrandaki veri en son gönderilenden farklıysa farkı gönder; uygulanan yazım listesini döner. */
@@ -1796,10 +1890,24 @@ function smController(o){
       return;
     }
     newer=false;
+    bin=off;
     lastPending=!!info.pending;fromCache=!!info.fromCache;
+    if(!lastPending||inflight)pendAt=0;else if(!pendAt)pendAt=Date.now();
+    /* EKSİK ÖNBELLEK VERİ SAYILMAZ. Sunucuya ulaşılamayınca Firestore, önbelleğinde olmayan koleksiyon için BOŞ bir görüntü
+       üretir. (1) İlk veri: kök belge önbellekte yoksa hesap boş değil, henüz gelmemiştir; boş gösterilseydi kişi boş bir
+       hesabı düzenlerdi. (2) Dinleyici yeniden kurulduysa ekrandaki bir belgenin önbellekte olmaması silindiği anlamına
+       gelmez; ekran yerinde kalır. İkisinde de sunucunun cevabı beklenir. */
+    if(fromCache&&(docs===null?!incoming['']:fullNext&&Object.keys(docs).some(function(p){return incoming[p]===undefined&&!waitQ[p];}))){report();return;}
+    /* Önceki oturumda cihaz deposuna işlenemeyen yazımlar: ilk verinin üstüne konur ve hemen gönderilir. */
+    if(!docs&&!boxRead&&o.outbox){
+      boxRead=true;
+      var sv=null;try{sv=o.outbox.get();}catch(e){}
+      if(Array.isArray(sv)&&sv.length)keep(sv,true);
+    }
     (info.paths||[]).forEach(function(p){if(info.pend&&info.pend[p])pendSet[p]=1;else delete pendSet[p];});
     (info.settled||[]).forEach(function(p){delete pendSet[p];});
-    var ro=rdOn(),settle=ro&&!!(info.settled&&info.settled.length);   // onayı gelen belge: sessiz olay değil
+    var whole=fullNext;fullNext=false;
+    var ro=rdOn()&&!whole,settle=ro&&!!(info.settled&&info.settled.length);   // onayı gelen belge: sessiz olay değil
     /* SESSİZ OLAY (metaSkip, senkron hız planı R2): hiçbir belge değişmedi — yazımın sunucu onayı ya da
        önbellek→sunucu geçişi. Gelen belgeler bir öncekinin AYNISI olduğundan yeniden birleştirmenin
        yapabileceği tek şey, gönderilmiş ama henüz yankısı gelmemiş bir yerel düzenlemeyi ekranda bir an geri
@@ -1864,8 +1972,15 @@ function smController(o){
         if(!hold){handled=d;if(local.length){noteSent(local,lc.next);send(local);}}
       }
     }
-    var merged=local.length?smApply(incoming,local).docs:incoming;
+    /* unsent (gönderilemeyen, yeniden denenecek) yazımlar gelen belgelerde yoktur: üstüne uygulanır; local onların arkasına
+       eklenmiştir (send), sigorta tutuyorsa ayrıca eklenir. whole: dinleyici yeni kuruldu, sırada bekleyen yazımın belgesi
+       gönderilmiş hâliyle okunur (viewDocs). */
+    if(whole&&base&&!hold)incoming=viewDocs(incoming,base,null,true);
+    var over=unsent.length?(hold?unsent.concat(local):unsent):local;
+    var merged=over.length?smApply(incoming,over).docs:incoming;
+    if(!base&&unsent.length)noteSent(unsent,merged);
     if(hold){
+      if(unsent.length)incoming=smApply(incoming,unsent).docs;
       /* Sigorta bir gönderimi tutuyor: düzenleme gönderilmez, bulutun hâli gelen belgelerdir. Ekran düzenlemeyi gelen
          verinin üstünde göstermeye devam eder; bırakılınca (release) fark gelen belgelere göre yeniden hesaplanır. */
       docs=incoming;cdocs=null;
@@ -1942,11 +2057,30 @@ function smController(o){
     report();
   };
   return{
-    start:function(){if(!disposed&&!off)off=smListen(o.fs,o.wsPath,onDocs,failSync,o.teams,{onTrash:o.onTrash});},
+    start:function(){
+      if(disposed||off)return;
+      if(!waitAt)waitAt=Date.now();
+      off=smListen(o.fs,o.wsPath,onDocs,lisFail,o.teams,{onServer:seen,onTrash:function(){bin=off;if(o.onTrash)o.onTrash();}});
+      if(!bin)bin=off;
+    },
+    /* Dinleyicileri yeniden kur (biri ölmüş ya da bağlantı dönmesine rağmen susmuşsa). Ekrandaki veri, gönderilmiş ve
+       bekleyen yazımlar korunur; yeni dinleyicinin ilk cevabı ekranla tam yoldan karşılaştırılır. */
+    restart:function(){
+      if(disposed)return;
+      if(off){off();off=null;}
+      lisErr=null;lastIn=null;fullNext=true;fromCache=true;pendSet={};
+      this.start();report();
+    },
+    /* Bağlantının durumu (bkz. smGuard). Zamanlar Date.now(), 0 = yok. */
+    health:function(){return{ready:docs!==null,server:lastSrv,busy:busyAt,pend:pendAt,wait:held?0:waitAt,
+      dead:lisErr?lisAt:0,deadN:lisN,unsent:unsent.length,unsentN:unsentN,serial:serialWait,failed:failedSync,newer:newer};},
+    seen:seen,
+    /* Gönderilmemiş ya da sunucunun onaylamadığı düzenleme var mı (çıkış sorusu). */
+    pending:function(){return inflight>0||lastPending||!!held||(docs!==null&&!newer&&o.getData()!==handled);},
     // stop yalnızca dinlemeyi durdurur. Kulüp değişiminde eski denetleyici
     // tamamen bırakılır. Geç gelen onaylar yeni ekranı etkileyemez.
     stop:function(){if(off){off();off=null;}},
-    dispose:function(){disposed=true;this.stop();},
+    dispose:function(){if(!disposed&&unsent.length)box(unsent);disposed=true;clearTimeout(unsentT);this.stop();},
     changed:flush,                      // ekranda veri değişti
     ready:function(){return docs!==null;},
     idle:function(){return chain;},     // bekleyen yazımlar bitince çözülür (testler, çıkış)
@@ -2015,9 +2149,9 @@ function smController(o){
     /* ÇÖP KUTUSU (S4). trash(): silme grupları (smTrashGroups). restore(g): grubun belgelerinden silme işaretleri kaldırılır,
        kayıtlar çöpteyken aldıkları düzenlemelerle döner (koçanlar kaldırılır). Takımı ayrı bir grupla çöpteyse önce o geri
        alınmalı: { blocked:'team', label }. purge(g): grup hemen kalıcı silinir. İkisi de { n, failed } döner. */
-    trash:function(){return smTrashGroups(off&&off.trash?off.trash():{});},
+    trash:function(){return smTrashGroups(bin&&bin.trash?bin.trash():{});},
     restore:async function(g){
-      var t=off&&off.trash?off.trash():{},ps=Object.keys(t).filter(function(p){return t[p]._delG===g;});
+      var t=bin&&bin.trash?bin.trash():{},ps=Object.keys(t).filter(function(p){return t[p]._delG===g;});
       for(var i=0;i<ps.length;i++){   // üst kayıt (takım, sporcu) başka bir grupla çöpteyse geri alınan kayıt görünmezdi
         var s=ps[i].split('/'),tp=s[0]==='teams'&&s.length>2?'teams/'+s[1]:null,d=t[ps[i]];
         if(tp&&t[tp]&&t[tp]._delG!==g)return{blocked:'team',label:smTrashLabel(tp,t[tp],t)};
@@ -2030,7 +2164,7 @@ function smController(o){
       return{n:ops.length,failed:r.failed.length};
     },
     purge:async function(g){
-      var t=off&&off.trash?off.trash():{};
+      var t=bin&&bin.trash?bin.trash():{};
       var ops=Object.keys(t).filter(function(p){return t[p]._delG===g;}).map(function(p){return{op:'delete',path:p};});
       var r=await smWrite(o.fs,o.wsPath,ops,o.K);
       return{n:ops.length,failed:r.failed.length};
@@ -2043,6 +2177,105 @@ function smController(o){
       if(ok){bypass=true;try{flush();}finally{bypass=false;}}
       else if(docs){var remote=o.fromDocs(docs),cur=o.getData();handled=remote;o.apply(remote,{cur:cur,base:docs,merged:docs});st.applyN++;}
       report();
+    },
+  };
+}
+
+/* ── BAĞLANTI BEKÇİSİ (docs/telefon-ve-senkron-plani.md A1) ─────────────────
+   Telefon cebe girince tarayıcı sayfayı dondurur, ağ el değiştirir ve Firestore'un bağlantısı sessizce ölebilir: cihaz "eşit"
+   görünür ama öbür cihazda yapılan değişiklik hiç gelmez, kendi yazımı da onay alamaz. Eski senkronun bu işi yapan bekçileri
+   (450) yeni yapıda çalışmaz; yeni yapının bekçisi budur. Ekranla ve React'la işi yok: saat ve bağlantı dışarıdan verilir
+   (sync-guard-test.js sahte saatle, rules-test/test/guard.test.js donmuş bir bağlantıyla sınar). o: {
+     health()            denetleyicinin durumu (smController.health)
+     seen()              sunucuya ulaşıldı (denetleyicinin saatini ilerletir)
+     restart()           dinleyicileri yeniden kur
+     probe() → söz       sunucudan küçük bir okuma. Dinleyicilerle AYNI akıştan gider ve hiçbir dinleyicinin izlemediği bir
+                         belgeyi okur: izlenen bir belge için Firestore sunucuya sormadan elindekini döner
+     kick(sebep)         bağlantıyı kapatıp açar (450 → kickNetwork; kendi aralığını kendisi tutar) → söz | false
+     ensure(), ok()      yarım kalan açılışı tamamla; bağlantı sağlıklı (kick aralığını sıfırla)
+     hidden(), online(), editing()   sayfa arkada mı; cihaz ağa bağlı mı; kişi o an yazıyor mu
+     switchTransport()   öteki taşımaya geçilip sayfa yenilenecekse true (isteğe bağlı)
+     reload(sebep)       sayfa yenilenecekse true (isteğe bağlı; aralığını kendisi tutar)
+     log(mesaj, ek)
+   }
+   tick() birkaç saniyede bir, wake(zorla) sayfa öne gelince ya da ağ dönünce, hide() arkaya geçince çağrılır. */
+var SM_GUARD={
+  probe:4000,      // yoklama bu kadar bekler
+  wakeProbe:2500,  // uygulamaya dönünce: kişi ekrana bakıyor, daha az beklenir
+  gap:20000,       // bu kadar arkada kalan sayfa dönünce sınanır
+  silent:20000,    // bu kadar sessizlikten sonra (her şey eşitken de) sunucuya sorulur
+  ack:15000,       // yazım bu kadar onay beklediyse bağlantı sınanır
+  ackMax:45000,    // sunucu cevap verdiği hâlde yazım bu kadar bekliyorsa bağlantı yenilenir (yazım ayrı akıştan gider)
+  first:8000,      // açılışta sunucudan bu kadar ses gelmediyse sınanır
+  stall:25000,     // açılışta bu kadar ses gelmediyse öteki taşıma denenir
+  wait:20000,      // sunucu cevap verdiği hâlde bu kadar eşitlenemediyse bağlantı, 2 katında dinleyiciler yenilenir
+  retry:8000,      // başarısız yoklamadan sonraki yoklama
+  unsent:5,        // yazım üst üste bu kadar kez cihaz deposuna işlenemediyse (~30 sn) sayfa yenilenir
+  dead:2000,deadMax:60000};
+function smGuard(o){
+  var T=SM_GUARD,now=o.now||Date.now,log=o.log||function(){};
+  var started=now(),hidAt=0,busy=null,nextAt=0,lastRestart=0,crashed='';
+  var sec=function(t){return Math.round((now()-t)/1000)+' sn';};
+  var kick=function(why){var k=o.kick(why);return k||false;};
+  /* Sunucu cevap verdi mi? Yetki reddi de cevaptır. Vermezse bağlantı yeniden açılır. Aynı anda tek yoklama. */
+  var check=function(ms,why){
+    if(busy)return busy;
+    busy=new Promise(function(res){
+      var done=false,fin=function(v){if(done)return;done=true;clearTimeout(t);res(v);};
+      var t=setTimeout(function(){fin('timeout');},ms),p;
+      try{p=o.probe();}catch(e){p=Promise.reject(e);}
+      Promise.resolve(p).then(function(){fin('');},function(e){var c=String((e&&(e.code||e.message))||e);fin(/permission-denied|not-found|unauthenticated|resource-exhausted/.test(c)?'':c);});
+    }).then(function(err){
+      busy=null;
+      if(!err){o.seen();if(o.ok)o.ok();return true;}
+      nextAt=now()+T.retry;
+      /* Firestore istemcisi kendi iç hatasıyla durduysa bağlantıyı açmak onu diriltmez; tek yol sayfayı yenilemek. */
+      if(/INTERNAL ASSERTION FAILED|AsyncQueue|already been terminated/i.test(err)){crashed=err;return false;}
+      log('v2: sunucu cevap vermedi ('+why+')',err);
+      kick(why);
+      return false;
+    });
+    return busy;
+  };
+  var restart=function(why){lastRestart=now();log('v2: dinleyiciler yeniden kuruluyor',why);o.restart();};
+  return{
+    tick:function(){
+      if(o.ensure)o.ensure();
+      if(o.hidden()||!o.online()||busy)return;
+      var h=o.health(),t=now();
+      if(h.newer)return;
+      /* Depo ya da istemci çöktü: gönderilmemiş yazımlar ayrıca saklı (outbox), açılışta sürer. Kişi yazarken yenilenmez. */
+      if((crashed||h.unsentN>=T.unsent)&&o.reload&&!o.editing()&&o.reload(crashed?'Firestore istemcisi durdu':'cihaz deposu yazımı işlemiyor'))return;
+      if(h.dead){   // dinleyici öldü: 2, 4, 8 … en çok 60 sn aralıkla yeniden kurulur
+        if(t-h.dead>=Math.min(T.deadMax,T.dead*Math.pow(2,Math.max(0,h.deadN-1))))restart('dinleyici öldü ('+h.deadN+')');
+        return;
+      }
+      if(t<nextAt)return;
+      if(!h.server){   // bu oturumda sunucudan hiç ses yok
+        if(t-started>T.stall&&o.switchTransport&&!o.editing()&&o.switchTransport())return;
+        if(t-started>T.first)check(T.probe,'açılıştan beri sunucudan ses yok');
+        return;
+      }
+      if(h.busy&&t-h.busy>T.ack){
+        if(t-h.busy>T.ackMax){nextAt=t+T.retry;kick('yazım '+sec(h.busy)+' onay bekliyor');return;}
+        nextAt=t+T.retry;check(T.probe,'yazım onay bekliyor');return;
+      }
+      if(h.pend&&t-h.pend>T.ack){nextAt=t+T.retry;kick('önceki oturumun yazımı '+sec(h.pend)+' bekliyor');return;}
+      if(h.wait&&!h.busy&&!h.pend&&t-h.wait>T.wait){
+        if(t-h.wait>2*T.wait&&t-lastRestart>T.deadMax){restart(sec(h.wait)+' eşitlenemedi');return;}
+        nextAt=t+T.retry;kick(sec(h.wait)+' eşitlenemedi');return;
+      }
+      if(t-h.server>T.silent)check(T.probe,'dinleyicilerden ses yok');
+    },
+    hide:function(){if(!hidAt)hidAt=now();},
+    /* Döner: yoklama sözü (true: bağlantı canlı) ya da null (sınanmadı). */
+    wake:function(force){
+      var gap=hidAt?now()-hidAt:0;hidAt=0;
+      if(gap)started=Math.max(started,now()-T.first);   // arkada geçen süre "hiç ses yok" süresine sayılmaz
+      if(o.hidden()||!o.online()||(!force&&gap<T.gap))return null;
+      nextAt=0;
+      if(o.health().dead){restart('uygulamaya dönüldü');return null;}
+      return check(T.wakeProbe,gap?'uygulamaya dönüldü, ara '+Math.round(gap/1000)+' sn':'ağ geri geldi');
     },
   };
 }
