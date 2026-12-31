@@ -246,7 +246,7 @@ function loadSyncModule(world, sm = globalThis) {
   if (a < 0 || b < 0) throw new Error('senkron modülü index.html içinde bulunamadı');
   const src = html.slice(a, b);
   const stub = `
-    const {smController, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}=sm, MIGRATE_PARTS=null;
+    const {smController, smGuard, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}=sm, MIGRATE_PARTS=null;
     let _n=0; const uid=()=>'id'+(++_n);
     /* Gerçek migrate'in parmak izi çevirisinin taklidi: uzun iz (__longSig) taşıyan hâl küçültülür
        ve bekleyen yazım sayılır (bkz. scenarioSigCompactWritten). */
@@ -1119,7 +1119,7 @@ function loadStoreIO() {
   const src = fs.readFileSync((process.env.SYNCTEST_ROOT || __dirname) + '/index.html', 'utf8');
   const section = k => src.slice(src.indexOf('/* <' + k + '>'), src.indexOf('/* </' + k + '> */'));
   return new Function(section('store-map') + section('store-io') +
-    ';return {smController, smMigId, smToDocs, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}')();
+    ';return {smController, smGuard, smMigId, smToDocs, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}')();
 }
 
 async function scenarioWorkspaceIsolation() {
@@ -1317,8 +1317,9 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioPreviousSessionQueue, scenarioReadBaseline,
   ];
   // Yalnızca bazılarını koşmak için:  SYNCTEST_ONLY=Wedged node sync-test.js
-  const only = process.env.SYNCTEST_ONLY;
-  for (const s of all) if (!only || s.name.includes(only)) await s();
+  // Bölerek koşmak için (senaryolar birbirinden bağımsız):  SYNCTEST_SHARD=1/4 node sync-test.js
+  const only = process.env.SYNCTEST_ONLY, [k, n] = (process.env.SYNCTEST_SHARD || '1/1').split('/').map(Number);
+  for (const [i, s] of all.entries()) if ((!only || s.name.includes(only)) && i % n === k - 1) await s();
   console.log('\n' + pass + ' geçti, ' + fail + ' kaldı');
   process.exit(fail ? 1 : 0);
 })();

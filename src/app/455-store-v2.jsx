@@ -15,9 +15,22 @@
 const WS_PICK_KEY=uid=>'coachos_ws_'+uid;
 /* Kişiye ait sezon (468 → smSeasonView / smSeasonShared): bu kişinin bu kulüpteki takımda seçtiği sezon, cihazda. */
 const SEASON_PICK_KEY=(uid,ws,tid)=>'coachos_season_'+uid+'_'+ws+'_'+tid;
+/* Cihaz deposuna (IndexedDB) işlenemeyen yazımların yedeği (468 → unsent). Normalde hiç yoktur. */
+const OUTBOX_KEY=(uid,ws)=>'coachos_v2_out_'+uid+'_'+ws;
+/* Belge/koleksiyon dinleyicisi: hata alırsa (kısa bir sunucu ya da yetki hatası) artan aralıkla yeniden kurulur. Firestore
+   hata alan dinleyiciyi bırakır ve bir daha denemez; eskiden o an sayfa yenilenene kadar böyle kalıyordu.
+   subscribe(onErr) → kapatma işlevi. Döner: hepsini bırakan işlev. */
+function v2Watch(subscribe,onErr){
+  let off=null,t=null,n=0,dead=false;
+  const go=()=>{t=null;if(dead)return;
+    const fail=e=>{if(dead)return;off=null;if(onErr)onErr(e,n);t=setTimeout(go,Math.min(60000,2000*Math.pow(2,n++)));};
+    try{off=subscribe(fail,()=>{n=0;});}catch(e){fail(e);}};
+  go();
+  return()=>{dead=true;if(t)clearTimeout(t);if(off)try{off();}catch(e){}};
+}
 const seasonPickGet=(uid,ws,tid)=>{try{return localStorage.getItem(SEASON_PICK_KEY(uid,ws,tid));}catch(e){return null;}};
 function useStoreV2(o){
-  const{user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated}=o;
+  const{user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated,net}=o;
   const uid=user&&user.uid;
   const[own,setOwn]=useState(false);                 // kendi çalışma alanı taşınmış mı
   /* Aynı soru, yalnızca SUNUCUNUN cevabı: null = henüz bilinmiyor, true/false = sunucu söyledi.
@@ -48,18 +61,18 @@ function useStoreV2(o){
     setPick(p);
     const fs=fsOf();if(!fs)return;                   // sahte ortam (sync-test) → eski düzen
     const offs=[];
-    try{
-      // Üst veri değişimleri de istenir: önbellekten gelen cevap sunucudakiyle aynıysa sunucunun
-      // onayı ancak böyle duyulur (ownSrv).
-      offs.push(fs.doc('workspaces/'+uid).onSnapshot({includeMetadataChanges:true},s=>{
-        const d=s.exists?s.data():null,m=!!(d&&d.schemaVersion===2&&d.migrated===true);
-        setOwn(m);
-        if(!(s.metadata&&s.metadata.fromCache))setOwnSrv(m);
-      },e=>{console.warn('store v2: işaret okunamadı',e&&e.code);setOwn(false);}));
-      offs.push(fs.collection('users/'+uid+'/memberships').onSnapshot(s=>{
-        setJoined(s.docs.map(d=>d.id).filter(id=>id!==uid));
-      },e=>console.warn('store v2: üyelikler okunamadı',e&&e.code)));
-    }catch(e){}
+    // Üst veri değişimleri de istenir: önbellekten gelen cevap sunucudakiyle aynıysa sunucunun
+    // onayı ancak böyle duyulur (ownSrv).
+    // Hata, bilinen cevabı değiştirmez: taşınmış hesap bir okuma hatasıyla eski düzene düşmesin.
+    offs.push(v2Watch((fail,ok)=>fs.doc('workspaces/'+uid).onSnapshot({includeMetadataChanges:true},s=>{
+      ok();
+      const d=s.exists?s.data():null,m=!!(d&&d.schemaVersion===2&&d.migrated===true);
+      setOwn(m);
+      if(!(s.metadata&&s.metadata.fromCache))setOwnSrv(m);
+    },fail),e=>console.warn('store v2: işaret okunamadı',e&&e.code)));
+    offs.push(v2Watch((fail,ok)=>fs.collection('users/'+uid+'/memberships').onSnapshot(s=>{
+      ok();setJoined(s.docs.map(d=>d.id).filter(id=>id!==uid));
+    },fail),e=>console.warn('store v2: üyelikler okunamadı',e&&e.code)));
     return()=>offs.forEach(f=>{try{f();}catch(e){}});
   },[uid]);
   // Açık kulüp: seçim geçerliyse o, değilse kendi çalışma alanı (taşınmışsa), değilse yok.
@@ -70,10 +83,13 @@ function useStoreV2(o){
     if(!ws||ws===uid)return;
     const fs=fsOf();if(!fs)return;
     const offs=[];
-    offs.push(fs.doc('workspaces/'+ws+'/members/'+uid).onSnapshot(s=>setMember(s.exists?{uid,ws,data:s.data()}:null),
-      e=>{console.warn('store v2: üyelik okunamadı',e&&e.code);setMember(null);}));
-    offs.push(fs.doc('workspaces/'+ws).onSnapshot(s=>{const d=s.exists?s.data():null;setWsOk(d&&d.schemaVersion===2&&d.migrated===true?ws:null);},
-      e=>{console.warn('store v2: kulüp okunamadı',e&&e.code);setWsOk(false);}));
+    /* Yetki reddi: kişi kulüpten çıkarılmış olabilir → üyelik hemen düşer (yeniden denenir). Başka bir hata bilinen
+       üyeliği değiştirmez. */
+    const denied=e=>!!(e&&e.code==='permission-denied');
+    offs.push(v2Watch((fail,ok)=>fs.doc('workspaces/'+ws+'/members/'+uid).onSnapshot(s=>{ok();setMember(s.exists?{uid,ws,data:s.data()}:null);},fail),
+      e=>{console.warn('store v2: üyelik okunamadı',e&&e.code);if(denied(e))setMember(null);}));
+    offs.push(v2Watch((fail,ok)=>fs.doc('workspaces/'+ws).onSnapshot(s=>{ok();const d=s.exists?s.data():null;setWsOk(d&&d.schemaVersion===2&&d.migrated===true?ws:null);},fail),
+      e=>{console.warn('store v2: kulüp okunamadı',e&&e.code);if(denied(e))setWsOk(false);}));
     return()=>offs.forEach(f=>{try{f();}catch(e){}});
   },[ws,uid]);
   // Önceki kulübün rolü, yeni kulübün ilk yanıtından önce kullanılamaz.
@@ -127,6 +143,15 @@ function useStoreV2(o){
       trip:syncFlagTrip,                              // onarım ağı: uyuşmazlıkta bayrak bu oturumda kapanır (G5)
       shadow:(n,info)=>{const t=Date.now(),l=slowAt.current,k='sh:'+n;if(t-(l[k]||0)<30000)return;l[k]=t;slog('v2: gölge uyuşmazlığı ('+n+')',info);},
       onTrash:()=>setTrashV(v=>v+1),
+      /* Ölen dinleyiciyi bekçi yeniden kurar (468 → smGuard); üst üste üçüncüde sebep de gösterilir. */
+      listenError:(e,n)=>{const m=String((e&&(e.code||e.message))||e);slog('v2: dinleyici öldü ('+n+')',m);if(n>=3)setSyncErr(m);},
+      server:()=>{if(net&&net.current.seen)net.current.seen();},
+      outbox:{
+        get:()=>{const v=localStorage.getItem(OUTBOX_KEY(uid,ws)),x=v?JSON.parse(v):null;
+          if(x&&x.length)slog('v2: önceki oturumda işlenemeyen yazımlar sürdürülüyor','adet='+x.length);return x;},
+        set:x=>{const k=OUTBOX_KEY(uid,ws);if(x&&x.length){slog('v2: yazım cihaz deposuna işlenemedi, yeniden denenecek','adet='+x.length);localStorage.setItem(k,JSON.stringify(x));}
+          else localStorage.removeItem(k);},
+      },
       hold:h=>{slog('v2: toplu silme tutuldu, kişiye soruluyor','adet='+h.n+' · '+h.sample.join(', '));setHeld({n:h.n,sample:h.sample});},
       note:n=>{slog('v2: silinmiş kayda düzenleme düştü','adet='+n);
         setSyncNote(L('Başka bir cihazda silinmiş '+n+' kayda yaptığın değişiklik uygulanamadı.',
@@ -145,9 +170,28 @@ function useStoreV2(o){
       const run=()=>{try{const r=c.reconcile();if(r&&r.ops)slog('v2: uzlaşma farkı gönderildi','adet='+r.ops);if(r&&r.read)slog('v2: uzlaşma: ekran tam kurulumla değiştirildi');}catch(e){console.warn('reconcile',e);}};
       if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:5000});else setTimeout(run,0);};
     const iv=setInterval(recon,180000);
-    const onVis=()=>{if(document.visibilityState==='hidden')recon();};
+    /* BAĞLANTI BEKÇİSİ (468 → smGuard): uykudan dönüş, sessizlik, onay almayan yazım, ölen dinleyici. Yoklanan belge hiç
+       yoktur ve hiçbir dinleyici izlemez: izlenen bir belge için Firestore sunucuya sormadan elindekini dönerdi. */
+    const n=()=>(net&&net.current)||{};
+    const g=smGuard({
+      health:c.health,seen:c.seen,restart:()=>c.restart(),
+      probe:()=>fb.firestore().doc('workspaces/'+ws+'/state/_ping').get({source:'server'}),
+      kick:why=>n().kick?n().kick('v2: '+why):false,ensure:()=>{if(n().ensure)n().ensure();},ok:()=>{if(n().ok)n().ok();},
+      hidden:isHidden,online:()=>typeof navigator==='undefined'||navigator.onLine!==false,
+      editing:()=>n().editing?n().editing():true,
+      switchTransport:()=>!!(n().switchTransport&&n().switchTransport()),
+      reload:why=>!!(n().reload&&n().reload(why)),
+      log:slog,
+    });
+    const gt=setInterval(g.tick,2000);
+    const onVis=()=>{if(document.visibilityState==='hidden'){g.hide();recon();}else g.wake();};
+    const onShow=e=>{if(e&&e.persisted)g.wake(true);};      // geri/ileri önbelleğinden dönen sayfa
+    const onNet=()=>g.wake(true),onPageHide=()=>g.hide();
     document.addEventListener('visibilitychange',onVis);
-    return()=>{clearInterval(iv);document.removeEventListener('visibilitychange',onVis);c.dispose();ctl.current=null;ready.current=false;};
+    window.addEventListener('pageshow',onShow);window.addEventListener('pagehide',onPageHide);window.addEventListener('online',onNet);
+    return()=>{clearInterval(iv);clearInterval(gt);document.removeEventListener('visibilitychange',onVis);
+      window.removeEventListener('pageshow',onShow);window.removeEventListener('pagehide',onPageHide);window.removeEventListener('online',onNet);
+      c.dispose();ctl.current=null;ready.current=false;};
   },[active,scope]);
   // 4) ekrandaki her değişiklik: fark hemen gönderilir (izleyicinin ekranı zaten salt okunur)
   /* Kişinin seçtiği sezon cihaza yazılır: ortak sezondan farklıysa seçim, aynıysa seçim silinir (ortağı izler).
@@ -178,5 +222,6 @@ function useStoreV2(o){
   const trash=()=>active&&ctl.current?ctl.current.trash():[];
   const restore=g=>ctl.current?ctl.current.restore(g).then(r=>{slog('v2: çöpten geri alındı','belge='+r.n+(r.blocked?' · engel='+r.blocked:'')+(r.failed?' · düşen='+r.failed:''));return r;}):Promise.resolve({n:0,failed:0});
   const purge=g=>ctl.current?ctl.current.purge(g).then(r=>{slog('v2: çöpten kalıcı silindi','belge='+r.n);return r;}):Promise.resolve({n:0,failed:0});
-  return{active,ws,scope,role,teams,clubs,select,ownSrv,loading:!!ws&&!loaded,held:active?held:null,release,trash,trashV,restore,purge,stats:()=>ctl.current?ctl.current.stats():null,idle:()=>ctl.current?ctl.current.idle():Promise.resolve()};
+  return{active,ws,scope,role,teams,clubs,select,ownSrv,loading:!!ws&&!loaded,held:active?held:null,release,trash,trashV,restore,purge,stats:()=>ctl.current?ctl.current.stats():null,idle:()=>ctl.current?ctl.current.idle():Promise.resolve(),
+    pending:()=>!!(ctl.current&&ctl.current.pending()),health:()=>ctl.current?ctl.current.health():null};
 }

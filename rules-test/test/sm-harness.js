@@ -11,7 +11,7 @@ const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'app', '468-
 const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
 // eslint-disable-next-line no-new-func
 const SM = new Function(cut('/* <store-map>', '/* </store-map> */') + cut('/* <store-io>', '/* </store-io> */')
-  + '; return { smToDocs, smFromDocs, smDiff, smCanon, smWrite, smListen, smController, smMigId, SM_ROOT };')();
+  + '; return { smToDocs, smFromDocs, smDiff, smCanon, smWrite, smListen, smController, smGuard, smMigId, SM_ROOT };')();
 const SM_ROOT = SM.SM_ROOT;
 
 const WS = 'workspaces/alice';
@@ -65,8 +65,8 @@ const opsFrom = (docs0, data, mut) => { const d = clone(data); mut(d); return SM
 async function deviceCtl(uid = 'alice', teams, flags, reactQ, opt = {}) {
   const screen = { data: null, status: '', notes: 0, errors: [], shadows: [], trips: [], holds: [], q: reactQ ? [] : null, applies: 0 };
   let ctl = null;
-  const fsx = await device(uid);
-  ctl = SM.smController({
+  const fsx = opt.fs || await device(uid);
+  ctl = SM.smController(Object.assign({
     fs: fsx, wsPath: WS, K: K(uid), teams,
     flag: n => !!(flags && flags[n]), shadow: (n, i) => screen.shadows.push(n + ':' + i), trip: (n, w) => screen.trips.push(n + ':' + w),
     getData: () => screen.data,
@@ -84,7 +84,7 @@ async function deviceCtl(uid = 'alice', teams, flags, reactQ, opt = {}) {
     mig: opt.norm ? undefined : SM.smMigId, view: m => Object.assign(m, { activeTeamId: 'T1' }),
     status: s => { screen.status = s; }, note: n => { screen.notes += n; }, error: e => { screen.errors.push(e); },
     hold: h => { screen.holds.push(h); },
-  });
+  }, opt.extra));   // opt.extra: bekçinin seçenekleri (listenError, outbox)
   ctl.start();
   const render = () => { if (!screen.q) return; let v = screen.data; const q = screen.q.splice(0); q.forEach(f => { v = f(v); }); if (v !== screen.data) { screen.data = v; ctl.changed(); } };
   const enqueue = mut => screen.q.push(prev => { const d = clone(prev); mut(d); return d; });

@@ -110,7 +110,9 @@ function useCloudSync(data,setData,getData){
   const outdated=useSyncConfig(user);   // senkron bayrakları + uzaktan kapatma anahtarı + sürüm kapısı (447)
   const outdatedRef=useRef(false);outdatedRef.current=outdated;
   useEffect(()=>{if(outdated)slog('sürüm kapısı: bu sürüm eski, yazım durdu','istemci='+SYNC_CLIENT);},[outdated]);
-  const v2=useStoreV2({user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated});
+  /* Yeni yapının bağlantı bekçisine (455, 468 → smGuard) verilen araçlar; aşağıda, tanımlandıkları yerde doldurulur. */
+  const v2Net=useRef({});
+  const v2=useStoreV2({user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated,net:v2Net});
   const v2On=v2.active;
   const v2Ref=useRef(false);v2Ref.current=v2On;
   /* ESKİ YAPI TAŞINMIŞSA ESKİ SENKRON DEVREDER (senkron hız planı R0).
@@ -234,6 +236,33 @@ function useCloudSync(data,setData,getData){
     k.off=Date.now();
     const fb=FB();
     try{Promise.resolve(fb&&fb.firestore().enableNetwork()).then(()=>{k.off=0;slog('bağlantı yeniden açıldı (ikinci deneme)');},()=>{});}catch(e){}
+  };
+  /* Yeni yapının bekçisi aynı kapatıp açmayı kullanır. seen: tanı penceresinin "sunucudan son yanıt"ı ve bu cihazda çalışan
+     taşımanın saklanması. editing: kişi yazıyor ya da az önce dokundu; sayfa o sırada yenilenmez. */
+  v2Net.current.kick=kickNetwork;v2Net.current.ensure=ensureNetwork;v2Net.current.ok=()=>{netKick.current.n=0;};
+  v2Net.current.seen=()=>{
+    sawServer.current=true;lastServerAt.current=Date.now();
+    try{if(window.__fsTransportWorks)window.__fsTransportWorks();}catch(e){}
+  };
+  v2Net.current.editing=()=>{
+    const a=typeof document!=='undefined'&&document.activeElement;
+    return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable))||Date.now()-userActAt.current<15000;
+  };
+  v2Net.current.switchTransport=()=>{
+    if(typeof window==='undefined'||typeof window.__fsSwitchTransport!=='function'||!window.__fsSwitchTransport())return false;
+    slog('v2: sunucuya hiç ulaşılamadı → taşıma değiştirilip sayfa yenileniyor');
+    try{sessionStorage.setItem('coachos_reload_why','taşıma değişti (sunucuya hiç ulaşılamadı)');}catch(e){}
+    setTimeout(()=>{try{location.reload();}catch(e){}},400);
+    return true;
+  };
+  // Firestore istemcisi ya da cihaz deposu çöktüyse: en çok on dakikada bir yenile.
+  v2Net.current.reload=why=>{
+    const K='coachos_v2_reload_at';
+    try{const l=+localStorage.getItem(K)||0,t=Date.now();if(l<=t&&t-l<10*60*1000)return false;localStorage.setItem(K,String(t));
+      sessionStorage.setItem('coachos_reload_why',why);}catch(e){return false;}
+    slog('v2: sayfa yenileniyor',why);
+    setTimeout(()=>{try{location.reload();}catch(e){}},400);
+    return true;
   };
   const GC_GRACE_MS=5*60*1000;   // bu kadar yeni bir parça, kimse göstermiyor görünse bile silinmez
 
@@ -1912,7 +1941,14 @@ function useCloudSync(data,setData,getData){
     resetPassword:(e)=>{const a=FB().auth();try{a.languageCode=REPORT_LANG;}catch(x){}return a.sendPasswordResetEmail(String(e||'').trim());},
     signOut:async()=>{
       // Çıkıştan önce bekleyen yazımın gerçekten bitmesini bekle (en fazla ~6 sn)
-      try{await writeNow();let k=0;while((writing.current||dirty.current)&&k++<40)await new Promise(r=>setTimeout(r,150));}catch(e){}
+      if(!v2Ref.current)try{await writeNow();let k=0;while((writing.current||dirty.current)&&k++<40)await new Promise(r=>setTimeout(r,150));}catch(e){}
+      /* Yeni yapı: yazımlar kendi kuyruğunda gider; sunucu onaylayana kadar beklenir. Gitmediyse (ağ yok) düzenleme silinmez,
+         ama yalnızca BU cihazda ve bu hesaba yeniden girilince gider: başka cihaza geçecek kişi bunu bilmeli. */
+      if(v2Ref.current&&v2.pending()){
+        for(let k=0;k<40&&v2.pending();k++)await new Promise(r=>setTimeout(r,150));
+        if(v2.pending()&&typeof confirm==='function'&&!confirm(L('Son değişikliklerin bir kısmı henüz buluta gitmedi. Şimdi çıkarsan bu değişiklikler yalnızca bu cihazda kalır ve buradan yeniden giriş yapınca gönderilir. Yine de çıkılsın mı?',
+          'Some of your latest changes have not reached the cloud yet. If you sign out now they stay on this device only and are sent the next time you sign in here. Sign out anyway?')))return;
+      }
       /* Service worker'ın sakladığı sporcu fotoğrafları bu cihazda kalmasın. En iyi çaba:
          worker yoksa ya da mesaj gitmezse çıkış yine de tamamlanır. */
       try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(sw)sw.postMessage({coachos:'clear-media'});}catch(e){}
