@@ -33713,7 +33713,15 @@ function acSvg(card,setup){
   const fit=(s,max,w)=>+Math.min(max,w/(Math.max(1,String(s).length)*.68)).toFixed(1);
   const id='ac-'+String(a.id||'x').replace(/[^\w-]/g,'')+'-'+c.id;
   const tx=(x,y,s,o)=>`<text x="${x}" y="${y}" font-size="${o.fs}" font-weight="${o.w||700}" fill="${o.c||'#fff'}"${o.a?` text-anchor="${o.a}"`:''}${o.ls?` letter-spacing="${o.ls}"`:''}>${esc(s)}</text>`;
-  const sport=(DI_SPORT_DEMANDS[setup.sport]||{}).label,sportTx=upL(sport?L(sport[0],sport[1]):setup.sport||L('Atletik Kart','Athletic Card'));
+  /* Sol üstte takımın adı; sığmayan uzun ad iki satıra bölünür. */
+  const team=String(setup.teamName||'').trim(),headTx=team?up(team):upL(L('Atletik Kart','Athletic Card'));
+  const head=(()=>{
+    const ws=headTx.split(/\s+/);
+    if(ws.length<2||fit(headTx,19,156)>=14)return tx(18,33,headTx,{fs:fit(headTx,19,156),w:800,ls:.4});
+    const cut=ws.slice(1).map((_,i)=>[ws.slice(0,i+1).join(' '),ws.slice(i+1).join(' ')]).sort((x,y)=>Math.max(x[0].length,x[1].length)-Math.max(y[0].length,y[1].length))[0];
+    const fs=Math.min(...cut.map(l=>fit(l,16,156)));
+    return cut.map((l,i)=>tx(18,23+i*19,l,{fs,w:800,ls:.4})).join('');
+  })();
   const sc=v=>v==null?'—':v;
   /* Kayıt eskiyse boy ve kilo da o günün değeri olsun. */
   const old=x=>(x||[]).filter(r=>r&&r.date&&r.date<=card.ref),{h,w,ws}=athProfileBasics({...a,tests:old(a.tests),measurements:old(a.measurements)});
@@ -33729,8 +33737,7 @@ function acSvg(card,setup){
   const stars=[0,1,2,3,4].map(i=>`<path d="${star}" transform="translate(${30+i*23} 453)" fill="${i<on?'#ffc83d':'#fff'}"${i<on?'':' fill-opacity=".22"'}/>`).join('');
   const lines=[[age!=null&&L(age+' yaş',age+' yrs')],[h&&cmpFmt(h.v)+' cm',w&&cmpFmt(w.v)+' kg'],[ws&&L('Kulaç ','Wingspan ')+cmpFmt(ws.v)+' cm'],[fdL(card.ref)]]
     .map(l=>l.filter(Boolean).join(' · ')).filter(Boolean);
-  const team=setup.teamName||'';
-  const info=(team?tx(20,488,team,{fs:fit(team,14,128),w:800}):'')+lines.map((l,i)=>tx(20,508+i*18,l,{fs:12.5,w:500,c:'#d9d9dc'})).join('');
+  const info=lines.map((l,i)=>tx(20,492+i*21,l,{fs:13,w:i?500:700,c:i?'#d9d9dc':'#fff'})).join('');
 
   /* Ortadaki sporcu: fotoğrafı, yoksa forma numaralı büst. */
   const photo=hasMedia(a.photo)?mediaSrc(a.photo):'';
@@ -33747,7 +33754,7 @@ function acSvg(card,setup){
     ${num?tx(210,376,num,{fs:num.length>2?40:54,w:800,a:'middle'}):''}`;
   const parts=String(a.name||L('Adsız Sporcu','Unnamed Athlete')).trim().split(/\s+/),last=parts.length>1?up(parts.pop()):'',first=up(parts.join(' '));
   const nameTx=(first+' '+last).trim();
-  const logo=hasMedia(setup.logo)?mediaSrc(setup.logo):'',ini=up((team||'').split(/\s+/).slice(0,2).map(x=>x[0]||'').join(''));
+  const logo=hasMedia(setup.logo)?mediaSrc(setup.logo):'',ini=up(team.split(/\s+/).slice(0,2).map(x=>x[0]||'').join(''));
   const posTx=upL(acPosName(card.pos)),tierTx=card.tier?upL(L(card.tier.tr,card.tier.en)):'';
   const label=[a.name,score==null?acTierName(null):L(`genel puan ${score}, ${acTierName(card.tier)}`,`overall ${score}, ${acTierName(card.tier)}`),
     ...quals.filter(x=>x.score!=null).map(x=>L(x.q.tr,x.q.en)+' '+x.score)].filter(Boolean).join(', ');
@@ -33765,7 +33772,7 @@ function acSvg(card,setup){
     <circle cx="210" cy="204" r="142" fill="#fff"/>
     ${photo?`<path d="${arch}" fill="#dcdcdf"/><image href="${esc(photo)}" x="80" y="74" width="260" height="356" preserveAspectRatio="xMidYMin slice" clip-path="url(#${id}-p)"/>`:bust}
     ${pills}
-    <rect width="190" height="52" fill="${ink}"/>${tx(18,33,sportTx,{fs:fit(sportTx,19,156),w:800,ls:.4})}
+    <rect width="190" height="52" fill="${ink}"/>${head}
     <circle cx="370" cy="58" r="36" fill="#fff"/><circle cx="370" cy="58" r="33" fill="${ink}"/>
     ${logo?`<image href="${esc(logo)}" x="347" y="35" width="46" height="46" preserveAspectRatio="xMidYMid meet" clip-path="url(#${id}-b)"/>`:tx(370,65,ini,{fs:20,w:800,a:'middle'})}
     ${num?`<rect x="347" y="108" width="46" height="28" fill="#fff"/>${tx(370,128,'#'+num,{fs:num.length>2?14:17,w:800,c:ink,a:'middle'})}`:''}
@@ -33803,7 +33810,7 @@ function acPrintHtml(card,setup){
 
 /* ---- Ekran ---- */
 function AcCard({card,setup}){
-  const html=useMemo(()=>acSvg(card,setup),[card,setup.logo,setup.teamName,setup.sport,REPORT_LANG]);
+  const html=useMemo(()=>acSvg(card,setup),[card,setup.logo,setup.teamName,REPORT_LANG]);
   return <div className="ac-card" dangerouslySetInnerHTML={{__html:html}}/>;
 }
 function AcPanel({ath,athletes,setup,customTests}){

@@ -66,6 +66,10 @@ const evil = { ...five[4], name: '<b>"A" & B</b>', number: '7', position: 'Guard
 const svg = A.acSvg(card, { sport: 'Basketball', teamName: '<i>Takım</i>' }), pr = A.acPrintHtml(card, { sport: 'Basketball', teamName: '<i>Takım</i>' });
 check('ad ve takım adı kaçışlanır', !/<b>|<i>T/.test(svg) && !/<b>"A"|<i>T/.test(pr) && svg.includes('&lt;'));
 check('kartta puan, renk adı ve mevki var; tanımsız değer yok', svg.includes('>' + card.score + '<') && svg.includes('ALTIN') && svg.includes('GUARD') && !/undefined|NaN|null/.test(svg + pr));
+check('sol üstte spor değil takımın adı yazar, uzun ad iki satıra bölünür', (() => {
+  const t = n => A.acSvg(card, { sport: 'Basketball', teamName: n });
+  return t('Atletron U18').includes('>ATLETRON U18<') && !/BASKETB/.test(t('Atletron U18') + t('')) && t('Örnek Spor Kulübü U18 Erkek').includes('>ÖRNEK SPOR<') && t('').includes('>ATLETİK KART<');
+})());
 check('puansız kart da çizilir', /—/.test(A.acSvg(x, {})) && !/undefined|NaN/.test(A.acSvg(x, {})));
 A.setLang('en');
 check('İngilizce', A.acSvg(card, {}).includes('GOLD') && A.acSvg(card, {}).includes('SCORE') && A.acVal(1.9, 's') === '1.90 s');
