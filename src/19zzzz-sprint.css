@@ -147,3 +147,83 @@
   line-height: 1.65;
   min-width: 0;
 }
+
+/* Four-step manual review. Keep controls next to the frame on a tablet. */
+.sp-accel .sa-sub {
+  color: var(--sel);
+  font-weight: 700;
+}
+.sp-accel :is(.sa-day, .sa-help, .sa-file, .sa-input, .sa-review) {
+  display: block;
+  margin: 14px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--srf-line);
+}
+.sp-accel summary {
+  padding: 8px 0;
+}
+.sp-accel :is(.sa-review, .sa-input, .sa-marks) {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+}
+.sp-accel .sa-input {
+  grid-template-columns: minmax(100px, 20%) 1fr;
+}
+.sp-accel .sa-review {
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+  align-items: start;
+}
+.sp-accel canvas {
+  position: static;
+  height: auto;
+  touch-action: auto;
+  display: block;
+  width: 100%;
+  max-height: 42vh;
+  object-fit: contain;
+  border-radius: 5px;
+  background: #000;
+}
+.sp-accel input[type='range'] {
+  padding: 0;
+  height: 32px;
+  accent-color: var(--sel);
+}
+.sp-accel .sa-nav {
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.sp-accel .sa-nav button {
+  width: 52px;
+  font-size: 18px;
+}
+.sp-accel .sa-marks {
+  grid-template-columns: auto 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+.sp-accel .sa-event {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.sp-accel .sa-event button {
+  flex: 1;
+  padding: 7px 4px;
+  font-variant-numeric: tabular-nums;
+}
+.sp-accel .sa-event button + button,
+.sp-accel tfoot {
+  color: var(--sel);
+  font-weight: 700;
+}
+@container (max-width: 680px) {
+  .sp-accel .sa-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-accel :is(td, th) {
+    padding: 6px 3px;
+  }
+}

@@ -1,5 +1,39 @@
 # Atletron · Sprint Analizi
 
+## 0–10 m ivmelenme · İlk dört adımı elle işaretleme
+
+Sporcunun Atletik Profil sekmesinde **Sprint analizi · 0–10 m → Yeni deneme** yolunu kullan. Çekim rehberi kamera yerini, çıkışı ve dinlenmeyi açıklar. Her gün için üç ayrı deneme girilebilir.
+
+1. Tarihi, deneme numarasını ve bacak boyunu (cm) gir. 0–10 m fotosel süresi gerekli, 0–5 m isteğe bağlıdır. Aynı gün ve denemedeki kaydı değiştirmeden önce onay istenir.
+2. Yandan çekilen MP4/MOV dosyasını seç. Dosyadan okunan oynatma hızını kameranın gerçek çekim hızıyla karşılaştırıp onayla. Ağır çekim 30 fps görünebilir. Tarayıcı HEVC çözemiyorsa tüm kareleri koruyan H.264 MP4 kopyası kullan.
+3. İlk basan ayağı seç. Ok tuşları veya düğmelerle ayağın yere değdiği ilk kareyi (TD), ardından yerden ayrıldığı ilk kareyi (TO) işaretle. Dört adım için tekrarla. Kare numarası o ana götürür, **Değiştir** o anda görünen kareyi atar. Beşinci basış görünüyorsa onu da işaretle.
+4. Kareleri kontrol edip kaydet. Bu aşama elle ölçüm içindir. Otomatik olay tespiti, kalibrasyon, açılar ve sporcu kartı bu akışta henüz yoktur.
+
+Her adımda temas süresi `1000 × (TO − TD) / fps`, uçuş süresi `1000 × (sonraki TD − TO) / fps`, frekans `fps / (sonraki TD − TD)` olarak hesaplanır. Ortalama yalnız ölçülebilen adımları içerir. Beşinci basış yoksa son uçuş ve frekans boş kalır. 120 fps altında videodan zaman veya frekans çıkmaz. Zaman damgaları tekrarlıysa veya ölçüm aralığında kare süreleri düzensizse kayıt durur. Düzenli zaman damgalı, görüntüleri çoğaltılarak oluşturulmuş bir kopyayı bu kontrol ayırt edemez. Orijinal çekimi kullan.
+
+### Veri ve video
+
+`sprint-frames.js` yerel dosyanın dizinini mp4box.js ile okur. İlk kullanımda yalnızca sabit sürümlü okuyucu jsDelivr üzerinden alınır. WebCodecs anahtar kareden başlayarak bağımlı kareleri çözerek sunum sırasına göre gösterir. Ekrandaki kare numarası 1'den, kaydedilen indis 0'dan başlar. Görüntüler, dosya adı ve video tarayıcı dışına çıkmaz. Bu bölüm video arşivini, model veya dil servisini çağırmaz. Sayfadan çıkınca kaydedilmemiş işaretler kaybolur.
+
+Ölçüm aynı günün testine `sprintAccel: {v: 1, trials: {1: …, 2: …, 3: …}}` olarak yazılır. Deneme alanları `fps, fileFps, foot` (0 sol, 1 sağ), `legCm, t5, t10, marks` (dört TD/TO çifti ve varsa beşinci TD), `steps, mean` (contact ve flight ms, hz). Eksik değer `null` kalır. Mevcut senkronizasyon test belgesini sporcuya bağlar. Eski `sprintRuns`, `sprintLab` ve `sprintSplits` değerleri korunur ve dört adım ölçümlerine katılmaz.
+
+### Yerel doğrulama
+
+`node tools/sprint-test.js` eski ölçümlerle birlikte yeni TypeScript hesaplarını ve Firestore belge dönüşümünü sınar. Tarayıcı testi için H.264 destekli Chromium, libx264 ve libx265 içeren ffmpeg ve aşağıdaki test bağımlılıkları gerekir. Test sentetik videolar üretir, ağ isteklerini yerel dosyalarla karşılar. Saha doğrulamasının yerini tutmaz.
+
+```sh
+export SPRINT_TEST_DIR="$(mktemp -d)"
+export NODE_PATH="$SPRINT_TEST_DIR/node_modules"
+export CHROMIUM=/usr/bin/chromium
+npm install --prefix "$SPRINT_TEST_DIR" react@18 react-dom@18 playwright mp4box@2.3.0 typescript@5.9.3
+node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2020 src/app/409-sprint-timing.ts
+node tools/sprint-acceleration-browser.cjs
+```
+
+## Diğer sprint analizleri ve arşiv
+
+Aşağıdaki bölümler **Diğer sprint analizleri ve arşiv** düğmesiyle açılan önceki araçları anlatır.
+
 Atletik Profil içinde, FMS Sonuçları kartının hemen üstünde açılır. Kaynaklar `src/app/409-sprint*.jsx`, `src/19zzzz-sprint.css` ve `sprint-worker.js` dosyalarındadır. Sporcu, takım ve seçili çalışma alanı 690 → 430 → 420 → 410 bileşenlerinden gelir. Kaynakları birleştirmek için `node assemble.js` çalıştırılır.
 
 ## Kullanım ve ölçüm sınırları

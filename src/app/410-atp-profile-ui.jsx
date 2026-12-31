@@ -78,7 +78,7 @@ function AtpTestStrip({ath}){
 function TrainingProfileTab({sprintWs,teamId,ath,athletes,updAth}){
   return(<div className="atp-wrap">
     <AthleticReport ath={ath} athletes={athletes}/>
-    <SprintPanel key={JSON.stringify([sprintWs,teamId,ath.id])} ws={sprintWs} team={teamId} athlete={ath.id} ath={ath} athletes={athletes} updAth={updAth}/>
+    <SprintWorkspace key={JSON.stringify([sprintWs,teamId,ath.id])} ws={sprintWs} team={teamId} athlete={ath.id} ath={ath} athletes={athletes} updAth={updAth}/>
     <FmsResults key={ath.id} ath={ath}/>
     <details className="arp-more"><summary>{L("Tüm test sonuçları","All test results")}</summary><AtpTestStrip ath={ath}/></details>
     <FvSummaryCard ath={ath}/>

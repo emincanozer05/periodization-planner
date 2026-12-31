@@ -21,9 +21,19 @@ const path = require('path');
 const SRC = path.join(__dirname, 'src');
 const TARGET = path.join(__dirname, 'index.html');
 
+// TypeScript helpers share the same script scope as the JSX fragments. Strip
+// types once at assembly, never on the coach's device.
+function readPart(p) {
+  const code = fs.readFileSync(path.join(SRC, p), 'utf8');
+  if (!p.endsWith('.ts')) return code;
+  return require('@babel/standalone').transform(code, {
+    filename: p, presets: ['typescript'], sourceType: 'script',
+  }).code + '\n';
+}
+
 function assembled() {
   const parts = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
-  return parts.map(p => fs.readFileSync(path.join(SRC, p), 'utf8')).join('');
+  return parts.map(readPart).join('');
 }
 
 function assemble() {
@@ -44,7 +54,7 @@ function check() {
   return false;
 }
 
-module.exports = { assemble, assembled, check };
+module.exports = { assemble, assembled, check, readPart };
 
 if (require.main === module) {
   if (process.argv.includes('--check')) {
