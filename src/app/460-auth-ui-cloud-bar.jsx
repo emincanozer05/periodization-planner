@@ -439,8 +439,8 @@ function SyncAlerts({sync,openDiag}){
           <>⚠ {L('Boş veri mevcut kayıtların üzerine yazılmadı. Değişikliklerini yedekleyip takımını kontrol et.',
             'An empty workspace was blocked from overwriting your records. Back up your changes and check your team.')}</>
         ):sync.healNeed?(
-          <>⚠ <b>{L('Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı.','Part of the cloud record is missing and could not be completed automatically.')}</b> {L('Verin başka bir cihazında açıksa önce onu internete bağla. Yoksa Yedekleme sekmesinden son otomatik yedeğe dön. Çıkış yapma.',
-            'If another device still shows your data, connect it to the internet first. Otherwise go back to the last automatic backup on the Backup tab. Do not sign out.')}</>
+          <>⚠ <b>{L('Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı.','Part of the cloud record is missing and could not be completed automatically.')}</b> {L('Sağlam bölümler ayrı bir yere kopyalandı. Nasıl tamamlanacağını açılan ekrandan seç. Çıkış yapma.',
+            'The intact parts were copied to a safe place. Choose how to complete it on the screen that opens. Do not sign out.')}</>
         ):isRules?(
           <>⚠ {L('Erişim izni reddedildi. Değişiklikler kaydedilmemiş olabilir. Hesabını ve kulüp yetkilerini kontrol et.',
             'Permission denied. Changes may not have been saved. Check your account and club permissions.')}</>

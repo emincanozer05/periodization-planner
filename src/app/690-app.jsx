@@ -325,7 +325,7 @@ function App(){
   const clubName=String(team.setup.clubName||'').trim();
 
   return(<div className={"app"+(menuOpen?' menu-open':'')}>
-    <OfflineGate sync={sync}/>
+    <OfflineGate sync={sync}/><HealGate sync={sync}/>
     {/* Desktop top bar: brand, the squad being looked at, sync state, language, account.
         On phones the same things live in the drawer instead (see .brand-team below). */}
     <div className="topbar">
