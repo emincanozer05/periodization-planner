@@ -29,12 +29,21 @@ service cloud.firestore {
       let w = /databases/$(database)/documents/workspaces/$(request.auth.uid);
       return exists(w) && get(w).data.get('rollbackAt', null) != null;
     }
+    /* GÜNCEL KAYDIN PARÇASI SİLİNEMEZ. Manifestin `ids` listesindeki bir parça giderse hesabı hiçbir cihaz açamaz.
+       İnternetsiz bir cihazın kuyruğunda bekleyen eski silmeler saatler sonra da gelebilir (o arada başka bir cihaz
+       aynı parçayı yeniden kullanmış olur); bunu yalnızca burası kesin olarak durdurabilir. Reddedilen silmenin bedeli
+       bulutta kalan bir çöp parçadır, sonraki kayıtta toplanır. */
+    function chunkUnused(docId) {
+      let head = /databases/$(database)/documents/kullanici_verileri/$(request.auth.uid);
+      return docId == request.auth.uid || !('h' in resource.data) || !exists(head)
+        || !('ids' in get(head).data) || !(resource.data.h in get(head).data.ids);
+    }
     match /kullanici_verileri/{docId} {
       allow read:   if request.auth != null && resource.data.userId == request.auth.uid;
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid && legacyOpen();
       allow update: if request.auth != null && resource.data.userId == request.auth.uid && syncHeadOk(docId)
                     && (!('migratedTo' in resource.data) || legacyRollback());
-      allow delete: if request.auth != null && resource.data.userId == request.auth.uid && legacyOpen();
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid && legacyOpen() && chunkUnused(docId);
     }
     match /users/{uid}/{doc=**} {
       allow read, write: if request.auth.uid == uid;

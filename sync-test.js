@@ -138,6 +138,12 @@ function fakeFirestore() {
     for (const k of Object.keys(v)) out[k] = (v[k] && v[k].__server) ? api.now() : v[k];
     return out;
   };
+  /* users/<uid>/snapshots ve snapshot_parts (günlük yedek). */
+  api.users = new Map(); api.txDeletes = 0;
+  const usersCol = { doc: uid => ({ collection: c => {
+    const pre = uid + '/' + c + '/', ref = id => ({ __id: '@' + pre + id, get: async () => ({ exists: api.users.has(pre + id), data: () => api.users.get(pre + id) }), set: async v => { api.users.set(pre + id, v); } });
+    return { doc: ref, get: async () => { const l = [...api.users].filter(([k]) => k.startsWith(pre)); return { forEach: f => l.forEach(([k, v]) => f({ id: k.slice(pre.length), data: () => v })) }; } };
+  } }) };
   const db = {
     /* Bağlantıyı kapatıp aç. Takılı bağlantıyı yalnızca bu düzeltir: sunucuda bekleyen
        yazımlar gelir, kuyruktaki yazımlar onaylanır. Gerçek bir kesintide (ack=false) işe yaramaz. */
@@ -155,9 +161,17 @@ function fakeFirestore() {
       }
       emit({});
     },
-    collection: () => ({
+    /* Yalnızca bağlantı varken çalışır (gerçeğinde de öyle): kuyruğa girmez. */
+    runTransaction: async fn => {
+      if (api.wedged || !api.ack || api.readFail) throw unavailable();
+      const dels = [];
+      await fn({ get: async ref => ({ exists: docs.has(ref.__id), data: () => docs.get(ref.__id) }), delete: ref => dels.push(ref.__id) });
+      dels.forEach(id => docs.delete(id)); api.txDeletes += dels.length;
+      if (dels.length) emit({});
+    },
+    collection: name => name === 'users' ? usersCol : ({
       doc: id => ({ __id: id,
-        get: async o => { if (api.readFail && fromServerOpt(o)) throw unavailable(); if (api.wedged && fromServerOpt(o)) return never(); return { exists: docs.has(id), data: () => docs.get(id) }; },
+        get: async o => { if (api.readFail && fromServerOpt(o)) throw unavailable(); if (api.wedged && fromServerOpt(o)) return never(); if (fromServerOpt(o) && id !== 'coach1' && !docs.has(id)) throw denied(); return { exists: docs.has(id), data: () => docs.get(id) }; },
         set: async v => { docs.set(id, stamp(v)); emit({}); } }),
       where: (f, op, uid) => ({
         get: async o => { if (api.readFail && fromServerOpt(o)) throw unavailable(); if (api.wedged && fromServerOpt(o)) return never(); return snapshotOf(uid, {}); },
@@ -261,7 +275,7 @@ function loadSyncModule(world, sm = globalThis) {
   const args = ['bag', 'firebase', 'window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage',
     'Worker', 'Blob', 'requestIdleCallback', 'cancelIdleCallback'];
   const bag = {};
-  new Function('sm', ...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.SYNC_DEFAULT_ON=SYNC_DEFAULT_ON;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncCfgSnap=syncCfgSnap;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
+  new Function('sm', ...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.splitChunks=splitChunks;bag.idsDelta=idsDelta;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.SYNC_DEFAULT_ON=SYNC_DEFAULT_ON;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncCfgSnap=syncCfgSnap;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
     sm, bag, world.firebase, world.win, world.document, world.navigator, world.location,
     world.localStorage, world.sessionStorage,
     undefined, undefined, undefined, undefined);   // Worker/Blob yok → parçalama ana iş parçacığında
@@ -721,6 +735,136 @@ async function scenarioMissingChunkRepaired() {
   await sleep(1500);
   check('eksik parça geri yüklendi', ids.every(x => w.fake.docs.has('coach1_' + x)), 'eksik: ' + ids.filter(x => !w.fake.docs.has('coach1_' + x)).join(','));
   check('bulut yeniden okunabiliyor', cloudState(w).includes('"n4"'));
+  endScene(); h.unmount();
+}
+
+/* ─── EKSİK PARÇA: YENİ AÇILAN CİHAZ (telefonda yaşanan) ───────────────────────────
+   Bulutta güncel manifestin bir parçası yok, içeriğini bilen açık bir cihaz da yok. Yeni açılan cihazın elinde yalnızca
+   günlük yedekler var. Birkaç parçalık gerçek bir hâl, senkronun kendi bölücüsüyle kurulur. */
+const bigNote = (k, w) => { let s = k * 7919 + 13, o = w + ' '; while (o.length < 30000) { s = (Math.imul(s ^ (s >>> 13), 0x5bd1e995) + 0x6D2B79F5) >>> 0; o += s.toString(36) + ' '; } return o; };
+const bigState = words => ({ activeTeamId: 't0', teams: [{ id: 't0', setup: { teamName: 'Takım' }, days: {}, athletes: words.map((w, k) => ({ id: 'a' + k, name: 'S' + k, note: bigNote(k, w) })) }], templates: [] });
+const seedCloud = (w, st, at) => {
+  const parts = BAG.splitChunks(JSON.stringify(st));
+  parts.forEach(p => w.fake.docs.set('coach1_' + p.h, { userId: 'coach1', c: p.c, h: p.h, rev: 5 }));
+  w.fake.docs.set('coach1', { userId: 'coach1', v: 2, n: parts.length, rev: 1000, base: 900, ids: parts.map(p => p.h), st: { toMillis: () => at } });
+  return parts;
+};
+const seedBackup = (w, day, st) => { const j = JSON.stringify(st); w.fake.users.set('coach1/snapshots/' + day, { day, n: 1, size: j.length }); w.fake.users.set('coach1/snapshot_parts/' + day + '_0', { c: j }); };
+const words = out => out.data.teams[0].athletes.map(a => (a.note || '').split(' ')[0]).join(',');
+const OLD = ['e0', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7'];
+
+async function scenarioMissingChunkFromBackup() {
+  scene('parça eksik, elde yalnız günlük yedek var: AYNISI bulunup geri konuyor, kayıp yok');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const now = OLD.slice(); now[6] = 'yeni6';
+  const parts = seedCloud(w, bigState(now), Date.now() - 3600e3);
+  seedBackup(w, '2026-12-30', bigState(OLD));
+  const lost = parts.find(p => p.c.includes('"e2 ')).h;
+  w.fake.docs.delete('coach1_' + lost);
+  const { out, h } = mountApp();
+  await sleep(10500);
+  check('eksik parça geri kondu', w.fake.docs.has('coach1_' + lost));
+  check('buluttaki kaydın üstüne yazılmadı', cloudRev(w) === 1000, 'rev=' + cloudRev(w));
+  check('yedekten sonraki düzenleme de duruyor', words(out) === now.join(','), words(out));
+  check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status + ' ' + out.sync.syncErr);
+  endScene(); h.unmount();
+}
+/* Sunucu, var olmayan parçanın okunmasına "izin yok" der. Bu yanıt gerçek hata sanılıyor, çekim kırmızıda bitiyor ve
+   bekleyen onarımı da iptal ediyordu: telefon hiçbir zaman toparlanamıyordu. */
+async function scenarioMissingChunkPull() {
+  scene('parça eksikken "sunucudan çek": izin hatası sanılmıyor, onarıma geçiliyor');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const parts = seedCloud(w, bigState(OLD), Date.now() - 3600e3);
+  seedBackup(w, '2026-12-30', bigState(OLD));
+  w.fake.docs.delete('coach1_' + parts[2].h);
+  const { out, h } = mountApp();
+  await sleep(600);
+  await out.sync.forcePull();
+  await sleep(600);
+  check('kırmızı yanmadı, gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status + ' ' + out.sync.syncErr);
+  check('parça geri kondu', w.fake.docs.has('coach1_' + parts[2].h));
+  check('veri ekranda', words(out) === OLD.join(','), words(out));
+  endScene(); h.unmount();
+}
+async function scenarioMissingChunkPatched() {
+  scene('eksik parçanın aynısı hiçbir yerde yok: yalnız o bölüm yedekten, gerisi güncel');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const now = OLD.slice(); now[2] = 'yeni2'; now[6] = 'yeni6';
+  const parts = seedCloud(w, bigState(now), Date.now() - 3600e3);
+  seedBackup(w, '2026-12-29', bigState(OLD.map((x, i) => i === 4 ? 'eski4' : x)));
+  seedBackup(w, '2026-12-30', bigState(OLD));
+  w.fake.docs.delete('coach1_' + parts.find(p => p.c.includes('"yeni2 ')).h);
+  const { out, h } = mountApp();
+  await sleep(10500);
+  const want = OLD.slice(); want[6] = 'yeni6';
+  check('yalnızca eksik bölüm yedekten geldi', words(out) === want.join(','), words(out));
+  check('bulut yeniden okunabiliyor ve aynı hâlde', JSON.stringify(JSON.parse(cloudState(w)).teams) === JSON.stringify(out.data.teams));
+  check('kayıt "onarım" diye işaretli ve bozuk kaydın üstünde', w.fake.docs.get('coach1').heal === 1 && w.fake.docs.get('coach1').base === 1000);
+  check('koça söylendi', /tamamlandı/.test(out.sync.syncNote || ''), out.sync.syncNote);
+  check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status);
+  endScene(); h.unmount();
+}
+async function scenarioMissingChunkChoice() {
+  scene('kaydın çoğu eksik: sessizce ezilmiyor, koç yedeği seçince düzeliyor');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const parts = seedCloud(w, bigState(OLD.map(x => 'y' + x)), Date.now() - 3600e3);
+  parts.slice(0, -1).forEach(p => w.fake.docs.delete('coach1_' + p.h));
+  const { out, h } = mountApp();
+  await sleep(10500);
+  check('buluta dokunulmadı', cloudRev(w) === 1000, 'rev=' + cloudRev(w));
+  check('koçtan seçim isteniyor', out.sync.healNeed === true && out.sync.status === 'error', out.sync.status + ' ' + out.sync.syncErr);
+  await out.sync.healFrom(bigState(OLD));
+  await sleep(600);
+  check('seçilen yedek buluta yazıldı', cloudState(w).includes('"e5 ') && out.sync.healNeed === false, 'healNeed=' + out.sync.healNeed);
+  check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status);
+  endScene(); h.unmount();
+}
+/* İnternet yokken yapılan kayıt, eski parçaların silinmesini KUYRUĞA KOYMAMALI: kuyruk saatler sonra gider ve o arada
+   başka bir cihazın yeniden kullandığı parçayı da siler (hatanın asıl sebebi). */
+async function scenarioOldQueue() {
+  /* c0 ortak kayıt; telefon üstüne L yazmış (kuyrukta, sayfa kapanmış), bilgisayar R yazmış. */
+  const L = OLD.slice(); L[0] = 'tel'; const Rr = OLD.slice(); Rr[7] = 'pc'; const both = L.slice(); both[7] = 'pc';
+  for (const [name, showBase, accepted] of [['önce eski hâl görünür, sonra bilgisayarınki', true, false], ['doğrudan bilgisayarınki gelir', false, false], ['kayıt kabul edilir', false, true]]) {
+    scene('önceki oturumdan bekleyen internetsiz düzenleme — ' + name);
+    const w = makeWorld(); BAG = loadSyncModule(w);
+    const put = (st, rev) => { const p = BAG.splitChunks(JSON.stringify(st)); p.forEach(x => w.fake.docs.has('coach1_' + x.h) || w.fake.docs.set('coach1_' + x.h, { userId: 'coach1', c: x.c, h: x.h, rev })); return p.map(x => x.h); };
+    const man = (ids, rev, base, was) => ({ userId: 'coach1', v: 2, n: ids.length, rev, base, ids, st: w.fake.now(), ...(was ? { bd: BAG.idsDelta(was, ids) } : {}) });
+    const i0 = put(bigState(OLD), 100), iL = put(bigState(L), 200), iR = put(bigState(Rr), 150);
+    w.fake.docs.set('coach1', man(iL, 200, 100, i0));
+    w.fake.pendingId = 'coach1'; w.fake.serverSnaps = false;
+    const { out, h } = mountApp();
+    await sleep(600);
+    check('açılışta telefonun düzenlemesi ekranda', words(out) === L.join(','), words(out));
+    w.fake.pendingId = null; w.fake.serverSnaps = true;
+    if (accepted) w.fake.emit({});
+    else {
+      if (showBase) { w.fake.docs.set('coach1', man(i0, 100, 50)); w.fake.serverSnaps = false; w.fake.emit({}); await sleep(30); w.fake.serverSnaps = true; }
+      w.fake.docs.set('coach1', man(iR, 150, 100, i0)); w.fake.emit({});
+    }
+    await sleep(2500);
+    const want = (accepted ? L : both).join(',');
+    check('hiçbir düzenleme kaybolmadı', words(out) === want, words(out));
+    check('bulutta da öyle', JSON.parse(cloudState(w)).teams[0].athletes.map(a => a.note.split(' ')[0]).join(',') === want);
+    check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status);
+    endScene(); h.unmount();
+  }
+}
+async function scenarioNoQueuedDeletes() {
+  scene('internet yokken yapılan kayıt parça silmeyi kuyruğa koymuyor; bağlantı varken çöp yine toplanıyor');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const { out, h } = mountApp();
+  await sleep(400);
+  out.setData(realState(1)); await sleep(1500);
+  const first = w.fake.docs.get('coach1').ids.map(x => 'coach1_' + x);
+  w.fake.ack = false;
+  out.setData(realState(2)); await sleep(17500);
+  check('eski parça yerinde', first.every(id => w.fake.docs.has(id)));
+  w.fake.recover(); await sleep(500);
+  out.setData(realState(3)); await sleep(2000);
+  const live = new Set(w.fake.docs.get('coach1').ids.map(x => 'coach1_' + x));
+  const junk = [...w.fake.docs.keys()].filter(k => k !== 'coach1' && !live.has(k));
+  check('bağlantı gelince çöp toplandı', junk.length === 0 && w.fake.txDeletes > 0, 'çöp=' + junk.length + ' silinen=' + w.fake.txDeletes);
+  check('bulut okunabiliyor', cloudState(w).includes('"n3"'));
   endScene(); h.unmount();
 }
 
@@ -1340,7 +1484,7 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioPendingWriteBlindness, scenarioSilentStream, scenarioSilenceCostsNothing,
     scenarioNeverReachesServer, scenarioStaleOverwrite, scenarioSingleDeleteSyncs,
     scenarioBlindWriteMerged, scenarioBlindWriteNoAncestor, scenarioConcurrentWriteRejected,
-    scenarioMissingChunkRepaired, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
+    scenarioMissingChunkRepaired, scenarioMissingChunkFromBackup, scenarioMissingChunkPull, scenarioMissingChunkPatched, scenarioMissingChunkChoice, scenarioNoQueuedDeletes, scenarioOldQueue, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
     scenarioNoNeedlessKick, scenarioSlowAckNoLoss, scenarioCloseDuringPreRead, scenarioAutoWriteLoop, scenarioLogSurvivesCrash, scenarioSigCompactWritten,
     scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags, scenarioUnrenderedEditStore,
     scenarioWorkspaceIsolation, scenarioOpeningAndRemoval, scenarioCacheConfirmation, scenarioPendingDocuments,

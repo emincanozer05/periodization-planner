@@ -265,7 +265,7 @@ function App(){
   useEffect(()=>{if(window.matchMedia&&window.matchMedia('(max-width:1024px)').matches)window.scrollTo(0,0);},[view]);
   // All hooks must be called before any conditional return
   if(sync.authLoading)return<LoadingScreen/>;
-  if(!sync.user)return<LoginPage sync={sync}/>;
+  if(!sync.user)return<><LoginPage sync={sync}/><OfflineGate sync={sync}/></>;
   /* Applied to the LATEST state, not to the `data` this render closed over: a press that
      updates two parts of the team in one tick (the review, then the athletes' calendars)
      used to lose the first update to the second. */
@@ -325,6 +325,7 @@ function App(){
   const clubName=String(team.setup.clubName||'').trim();
 
   return(<div className={"app"+(menuOpen?' menu-open':'')}>
+    <OfflineGate sync={sync}/>
     {/* Desktop top bar: brand, the squad being looked at, sync state, language, account.
         On phones the same things live in the drawer instead (see .brand-team below). */}
     <div className="topbar">

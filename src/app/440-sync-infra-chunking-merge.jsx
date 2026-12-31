@@ -425,6 +425,49 @@ const lsSave=(uid,json)=>{
     :setTimeout(_lsWrite,300);
 };
 const lsFlush=()=>{if(_lsPend)_lsWrite();};
+/* EKSİK PARÇAYI BAŞKA BİR KOPYADAN TAMAMLA (450 → healGaps). Manifestin parçalarından bazıları bulutta yok ve aynısı
+   hiçbir yerde bulunamadı. Eksik yerin hemen solundaki ve hemen sağındaki güncel metin eski kopyada aranır; ikisinin
+   ARASI kopyadan alınır, kalan her yer buluttaki güncel hâliyle kalır. Aranan metin kopyada tek yerde geçmiyorsa boşluk
+   bir parça genişler (dropped: bu yüzden bırakılan güncel parça sayısı).
+   ids: manifestin listesi; byHash: eldeki parçalar; src: eski kopyanın tamamı (JSON metni).
+   Dönen dizginin geçerli JSON olduğunu çağıran sınar. */
+const GAP_ANCHORS=[Infinity,3000,600,150];   // önce parçanın tamamı, sonra yalnız eksik yere bakan ucu
+const patchGaps=(ids,byHash,src)=>{
+  const find=t=>{if(!t)return-1;const i=src.indexOf(t);return i>=0&&src.indexOf(t,i+1)<0?i:-1;};
+  const endOf=c=>{for(const n of GAP_ANCHORS){const t=c.slice(-n),i=find(t);if(i>=0)return i+t.length;}return-1;};
+  const startOf=c=>{for(const n of GAP_ANCHORS){const i=find(c.slice(0,n));if(i>=0)return i;}return-1;};
+  const out=[];let dropped=0;
+  for(let i=0;i<ids.length;){
+    const c=byHash[ids[i]];
+    if(c!=null){out.push(c);i++;continue;}
+    let L=0;
+    while(out.length&&(L=endOf(out[out.length-1]))<0){out.pop();dropped++;L=0;}
+    let j=i,R=src.length;
+    for(;j<ids.length;j++){
+      const n=byHash[ids[j]];if(n==null)continue;
+      const r=startOf(n);
+      if(r>=L){R=r;break;}
+      dropped++;
+    }
+    out.push(src.slice(L,R));i=j;
+  }
+  return{json:out.join(''),dropped};
+};
+/* DAYANDIĞI KAYDIN PARÇA LİSTESİ, fark olarak (manifest.bd). İki cihaz aynı kaydın üstüne ayrı ayrı yazdığında doğru
+   birleştirme o ORTAK kaydı ister. Sayfa kapanıp açılınca bellekteki geçmiş gider; liste manifestte dururken ortak kayıt
+   parçalardan yeniden kurulur. Düzenleme çoğu zaman tek yerde olduğu için fark bir iki ad tutar:
+   a: baştaki ortak ad sayısı, z: sondaki, m: önceki kayıtta aradaki adlar. */
+const idsDelta=(was,ids)=>{
+  const top=Math.min(was.length,ids.length);let a=0,z=0;
+  while(a<top&&was[a]===ids[a])a++;
+  while(z<top-a&&was[was.length-1-z]===ids[ids.length-1-z])z++;
+  return{a,z,m:was.slice(a,was.length-z)};
+};
+const idsBefore=m=>{
+  const d=m&&m.bd,ids=m&&m.ids;
+  if(!d||!Array.isArray(ids)||!Array.isArray(d.m)||!(d.a>=0)||!(d.z>=0)||d.a+d.z>ids.length)return null;
+  return ids.slice(0,d.a).concat(d.m,ids.slice(ids.length-d.z));
+};
 /* GERİ DÖNÜŞ İÇİN ESKİ YAPIYA TAM YAZIM (geçiş planı §7.5, senkron S7 → 468 smRollback). Yeni yapıdan eski
    yapıya dönülürken güncel veri eski senkronun kendi biçiminde yazılır: içerik adresli parçalar, sonra manifest
    (base = buluttaki rev; `migratedTo` alanı manifest baştan yazıldığı için kalkar). Kurallar bunu yalnızca sahibin

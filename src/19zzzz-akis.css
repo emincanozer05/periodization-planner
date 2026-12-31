@@ -2058,7 +2058,6 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
   .mtb-sync.error i{background:var(--red)}
   .m-alerts{display:block;padding:0 14px}
   .m-alerts>*{margin-top:10px!important}
-  .m-off{padding:9px 12px;border-radius:5px;background:var(--srf);color:var(--text2);font-size:12.5px;line-height:1.45}
   :is(:root,:root[data-theme]) .sidebar{padding-top:calc(14px + var(--sa-t));padding-bottom:calc(14px + var(--sa-b));padding-left:calc(14px + var(--sa-l));overscroll-behavior:contain}
   .mclose{top:calc(12px + var(--sa-t));width:40px;height:40px}
   :is(:root,:root[data-theme]) .sidebar .nav-item{min-height:44px}
@@ -2330,3 +2329,14 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
   .tryo-rate>button::after{content:"";position:absolute;inset:-9px 0}
   :is(.iv-blockch,.pt-pill,.tcard-x,.su-tm-del,.su-crest-edit>button,.tryo-rate>button){position:relative}
 }
+
+/* ═══ İNTERNET KİLİDİ (688 → OfflineGate) ════════════════════════════════════
+   İnternet yokken bütün ekranın üstünde durur; arkası görünür ama tutulamaz. */
+.net-lock{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(0,0,0,.82);
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.net-card{width:min(400px,100%);padding:22px;border-radius:6px;background:var(--srf);border:1px solid var(--srf-line);animation:netIn .28s var(--mo-ease) backwards}
+.net-card h2{margin:0 0 8px;font-size:18px}
+.net-card p{margin:0 0 16px;color:var(--text2);font-size:14px;line-height:1.5}
+.net-card .btn{width:100%;min-height:44px;justify-content:center}
+@keyframes netIn{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.net-card{animation:none}}
