@@ -289,7 +289,7 @@ function SyncDiag({sync,onClose}){
     [L('Yazılmamış değişiklik','Unwritten edits'),yn(d.dirty)],
     [L('Yazım uçuşta','Write in flight'),d.writing?(d.inflight+L(' sn',' s')):L('hayır','no')],
     [L('Sırada bekleyen','Queued'),yn(d.queued)],
-    [L('Bekleyen yazım','Pending writes'),yn(d.pending)],
+    [L('Bekleyen yazım','Pending writes'),d.pending&&d.upBytes>1023?L('evet · ','yes · ')+Math.round(d.upBytes/1024)+' KB':yn(d.pending)],
     [L('Dinleyici uyanma sayısı','Listener wakeups'),String(d.snaps||0)],
     [L('Görülen doküman','Docs seen'),String(d.docs||0)],
     [L('Bulut parça sayısı','Cloud chunks'),String(d.chunks||0)],

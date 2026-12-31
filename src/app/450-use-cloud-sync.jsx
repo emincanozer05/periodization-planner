@@ -182,6 +182,18 @@ function useCloudSync(data,setData,getData){
   const conflicts=useRef({n:0,at:0});   // art arda reddedilen manifest yazımı (sonsuz döngü olmasın)
   const repairing=useRef(false);        // eksik parça onarımı uçuşta mı
   const netKick=useRef({at:0,n:0,off:0,total:0});   // bağlantı yeniden açma: son ne zaman, art arda kaç kez, sürüyor mu
+  /* Kuyrukta bekleyen parçaların boyutu ve yüklemenin son ilerlediği an (dinleyicinin üst verisinden). Önceki
+     oturumdan diskte kalan kuyruk da buradadır; onun için bu oturumda commit sözü yoktur. */
+  const upload=useRef({bytes:0,at:0,probing:false,probedAt:0});
+  const uploadSeen=bytes=>{
+    const u=upload.current;
+    if(!bytes||!u.bytes||bytes<u.bytes)u.at=Date.now();   // başladı ya da bir kısmı onaylandı; ARTMASI ilerleme değildir
+    u.bytes=bytes;
+  };
+  const uploading=()=>{
+    const u=upload.current;
+    return u.bytes>=UP_SMALL&&Date.now()-u.at<Math.min(KICK_MAX_MS,COMMIT_MS+u.bytes/UP_MIN_RATE*1000);
+  };
   const unackedSince=useRef(0);         // son yazım ne zamandan beri onay bekliyor (0 = beklemiyor)
   const COL='kullanici_verileri';
 
@@ -208,7 +220,18 @@ function useCloudSync(data,setData,getData){
      açılır (bkz. KICK_MIN_MS), sağlıklı bir yanıt gelince sıfırlanır. Ağ gerçekten yoksa
      (navigator.onLine=false) ya da sekme arka plandaysa yapılmaz.
      Dönüş: yeniden açılış bitince sonuçlanan bir söz, ya da false (yapılmadı). */
-  const kickNetwork=why=>{
+  /* Yükleme sürerken gelen yeniden açma isteği: önce bağlantı sınanır (tek doküman). Cevap gelirse bağlantı canlıdır,
+     yükleme rahat bırakılır; gelmezse gerçekten ölüdür ve yeniden açılır. */
+  const probeUpload=(fs,why)=>{
+    const u=upload.current,usr=userRef.current,now=Date.now();
+    if(u.probing||now-u.probedAt<KICK_MIN_MS||!usr)return;
+    u.probing=true;u.probedAt=now;
+    slog('yükleme sürüyor → bağlantı kesilmiyor, sınanıyor',Math.round(u.bytes/1024)+' KB · '+why);
+    withTimeout(Promise.resolve().then(()=>fs.collection(COL).doc(usr.uid).get({source:'server'})),UP_PROBE_MS).then(
+      ()=>{u.probing=false;sawServer.current=true;lastServerAt.current=Date.now();},
+      ()=>{u.probing=false;if(currentScope()&&!offRef.current)kickNetwork('yükleme sürerken sunucu cevap vermedi',true);});
+  };
+  const kickNetwork=(why,force)=>{
     const fb=FB();if(!fb)return false;
     let fs=null;try{fs=fb.firestore();}catch(e){return false;}
     if(!fs||typeof fs.disableNetwork!=='function'||typeof fs.enableNetwork!=='function')return false;
@@ -216,7 +239,9 @@ function useCloudSync(data,setData,getData){
     const k=netKick.current,now=Date.now();
     if(k.off)return false;   // bir yeniden açılış zaten sürüyor
     if(k.at&&now-k.at<Math.min(KICK_MAX_MS,KICK_MIN_MS*Math.pow(2,Math.max(0,Math.min(k.n,5)-1))))return false;
+    if(!force&&uploading()){probeUpload(fs,why);return false;}
     k.at=now;k.n++;k.total++;k.off=now;
+    upload.current.at=now;      // kuyruk yeni bağlantıda baştan gider: süresi de baştan sayılır
     fromServer.current=false;   // yeni bağlantıda ilk yazımdan önce bulut bir kez sorulsun
     slog('bağlantı yeniden açılıyor',why);
     /* enableNetwork HER HÂLDE çağrılır: kapatılıp açılmayan bir bağlantı cihazı tamamen
@@ -1059,7 +1084,7 @@ function useCloudSync(data,setData,getData){
     subFresh.current=user.uid;
     slog('dinleyici: kuruluyor',(fresh?'yeni':'yeniden')+' uid='+user.uid.slice(0,6));
     setStatus('syncing');ready.current=false;confirmed.current=false;
-    if(fresh){lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];idsJson.current=[];skew.current=null;curRev.current=null;hist.current.clear();}
+    if(fresh){upload.current={bytes:0,at:0,probing:false,probedAt:0};lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];idsJson.current=[];skew.current=null;curRev.current=null;hist.current.clear();}
     docCache.current=new Map();   // yeni dinleyici tüm dokümanları 'eklendi' olarak getirir
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
     clearSettle();
@@ -1124,7 +1149,12 @@ function useCloudSync(data,setData,getData){
              Yalnızca sunucu görüntüsünde, manifest VE işaret ettiği bütün parçalar
              tek tek onaylıysa bu beklemeyi yok say. Belge içeriğini tekrar çözme.
              Kendi yazımımızın ara görüntüsünde eski manifest hâlâ durabilir. */
-          let _pend=queryPending;
+          let _pend=queryPending,upBytes=0;
+          if(queryPending)snap.forEach(d=>{
+            if(!d.metadata||!d.metadata.hasPendingWrites)return;
+            const v=cache.get(d.id);if(v&&typeof v.c==='string')upBytes+=v.c.length;
+          });
+          uploadSeen(upBytes);
           if(queryPending&&!_cache){
             const mf=cache.get(user.uid);
             if(mf&&Array.isArray(mf.ids)&&mf.ids.length&&(writeAcked.current||mf.rev===curRev.current)){
@@ -1517,6 +1547,7 @@ function useCloudSync(data,setData,getData){
            (hesap değişmediği için "yeniden" kurulum), yani gönderilmemiş bir düzenleme tabansız kalmaz. */
         slog('dönüş sınavı: sunucuya ULAŞILAMADI → bağlantı yeniden açılıyor',(e&&e.code)||(e&&e.message)||'?');
         const k=kickNetwork('dönüş sınavı sunucuya ulaşamadı');
+        if(!k&&uploading()){checking=false;return;}   // hat yüklemeyle dolu: dinleyiciyi yeniden kurmak da gereksiz
         if(k)k.then(()=>setSubTick(n=>n+1));else setSubTick(n=>n+1);
       }
       checking=false;
@@ -1700,7 +1731,7 @@ function useCloudSync(data,setData,getData){
             (dinleyici yalnızca bir şey değişince uyanır), onu tazelemek boş yere iş çıkarırdı. */
       const waiting=!ready.current||dirty.current||writing.current||queued.current||!writeAcked.current;
       if(waiting&&sawServer.current&&lastServerAt.current&&!isHidden()
-         &&now-lastServerAt.current>STALL_MS*2&&now-lastResub.current>RESUB_MS){
+         &&now-lastServerAt.current>STALL_MS*2&&now-lastResub.current>RESUB_MS&&!uploading()){
         lastResub.current=now;lastServerAt.current=now;
         slog('gözcü: sunucudan ses yok → bağlantı yeniden açılıyor, dinleyici tazeleniyor');
         kickNetwork('sunucudan '+Math.round(STALL_MS*2/1000)+' sn\'dir ses yok');
@@ -1821,7 +1852,7 @@ function useCloudSync(data,setData,getData){
     sawServer:sawServer.current,ready:ready.current,dirty:dirty.current,writing:writing.current,
     queued:queued.current,fromServer:fromServer.current,lastRev:lastRev.current,chunks:chunkIds.current.length,
     size:lastSynced.current?lastSynced.current.length:0,
-    pending:!!pendSince.current,snaps:snapCount.current,docs:lastDocs.current,
+    pending:!!pendSince.current,upBytes:upload.current.bytes,snaps:snapCount.current,docs:lastDocs.current,
     inflight:writing.current?Math.round((Date.now()-writeStarted.current)/1000):0,
     acked:writeAcked.current,
     transport:(typeof window!=='undefined'&&window.__fsTransport)||'?',
