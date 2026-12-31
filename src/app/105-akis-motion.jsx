@@ -5,7 +5,7 @@
    Bileşenler bundan habersiz: tek bir dinleyici tıklamadan ÖNCE seçili düğmenin yerini not eder,
    React çizdikten sonra yeni seçilenin `::before`unu (19zzzz-akis.css) oradan yerine getirir.
    Yalnız transform oynar. Az hareket istenmişse ya da tarayıcı desteklemiyorsa seçim yerinde değişir. */
-const AK_SEG='.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.rost-tabs,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch';
+const AK_SEG='.lb-seg,.calm-seg,.ath-seg,.atc-seg,.rlang-seg,.ev2-vt,.rost-view,.ath-tabs,.ath-tabs2,.sp-seg,.pm-seg,.th-seg,.pg-seg,.rsf-tabs,.ex-subtabs,.dr-tabs,.dr-mtabs,.atp-xtabs,.atp-pick-tabs,.sp-tabs,.sk-kx-tabs,.mt-months,.rp-months,.arp-tabs,.ldx-seg,.srg-seg,.plyo-range,.fmr-pick,.spd-switch';
 const akSelected=box=>box.matches('.sidebar')?box.querySelector('.nav-item.active')
   :Array.from(box.children).find(b=>b.classList.contains('on')||b.getAttribute('aria-pressed')==='true')||null;
 function akGlide(box,from){
