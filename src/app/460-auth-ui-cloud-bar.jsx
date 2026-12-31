@@ -296,6 +296,7 @@ function SyncDiag({sync,onClose}){
     [L('Dinleyici uyanma sayısı','Listener wakeups'),String(d.snaps||0)],
     [L('Görülen doküman','Docs seen'),String(d.docs||0)],
     [L('Bulut parça sayısı','Cloud chunks'),String(d.chunks||0)],
+    ...(d.missing?[[L('Bulutta eksik parça','Missing cloud chunks'),d.missing.n+' / '+d.missing.of]]:[]),
     [L('Kendiliğinden değişiklik (1 dk)','Unprompted changes (1 min)'),String(d.auto||0)+(d.autoTrip?L(' — SİGORTA AÇIK, yazım yavaşlatıldı',' — BREAKER ON, writes slowed'):'')],
     [L('Veri boyutu','State size'),d.size?(Math.round(d.size/1024)+' KB'):'—'],
     [L('Durum','Status'),sync.status],
@@ -437,6 +438,9 @@ function SyncAlerts({sync,openDiag}){
         {syncErr==='empty-overwrite-blocked'?(
           <>⚠ {L('Boş veri mevcut kayıtların üzerine yazılmadı. Değişikliklerini yedekleyip takımını kontrol et.',
             'An empty workspace was blocked from overwriting your records. Back up your changes and check your team.')}</>
+        ):sync.healNeed?(
+          <>⚠ <b>{L('Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı.','Part of the cloud record is missing and could not be completed automatically.')}</b> {L('Verin başka bir cihazında açıksa önce onu internete bağla. Yoksa Yedekleme sekmesinden son otomatik yedeğe dön. Çıkış yapma.',
+            'If another device still shows your data, connect it to the internet first. Otherwise go back to the last automatic backup on the Backup tab. Do not sign out.')}</>
         ):isRules?(
           <>⚠ {L('Erişim izni reddedildi. Değişiklikler kaydedilmemiş olabilir. Hesabını ve kulüp yetkilerini kontrol et.',
             'Permission denied. Changes may not have been saved. Check your account and club permissions.')}</>
