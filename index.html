@@ -12502,7 +12502,7 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 
 /* ═════════════ KADRO — SPORCU KARTLARI ═════════════ */
 :is(:root,:root[data-theme]) .rt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:var(--g3)}
-:is(:root,:root[data-theme]) .rt{position:relative;z-index:0;display:flex;flex-direction:column;min-width:0;min-height:258px;
+:is(:root,:root[data-theme]) .rt{position:relative;z-index:0;display:flex;flex-direction:column;min-width:0;min-height:196px;
   padding:16px 16px 14px;background:var(--srf);color:var(--text);cursor:pointer;
   transition:transform var(--mo-dur) var(--mo-ease),box-shadow var(--mo-dur) var(--mo-ease),background var(--mo-dur) var(--mo-ease),color var(--mo-dur) var(--mo-ease)}
 :is(:root,:root[data-theme]) .rt-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
@@ -12523,22 +12523,19 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
   overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 :is(:root,:root[data-theme]) .rt-pos{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12px;font-weight:600;color:var(--lbl);min-width:0}
 :is(:root,:root[data-theme]) .rt-pos span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:is(:root,:root[data-theme]) .rt-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
-:is(:root,:root[data-theme]) .rt-st{display:flex;flex-direction:column;gap:5px;min-width:0}
+:is(:root,:root[data-theme]) .rt-st{display:flex;flex-direction:column;gap:5px;flex:0 1 96px;min-width:0}
 :is(:root,:root[data-theme]) .rt-st .k{font-size:11px;font-weight:500;color:var(--lbl);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :is(:root,:root[data-theme]) .rt-st .v{display:flex;align-items:baseline;gap:2px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 :is(:root,:root[data-theme]) .rt-st .v small{font-size:10px;font-weight:500;color:var(--lbl)}
-:is(:root,:root[data-theme]) .rt-st .v em{font-style:normal;font-size:10.5px;font-weight:600;color:#f43f5e;margin-left:5px}
 :is(:root,:root[data-theme]) .rt-st .v b.rd.ok{color:var(--green)}
 :is(:root,:root[data-theme]) .rt-st .v b.rd.warn{color:var(--orange)}
 :is(:root,:root[data-theme]) .rt-st .v b.rd.bad{color:#f43f5e}
 :is(:root,:root[data-theme]) .rt-st .bar{display:block;height:4px;background:var(--srf-line);overflow:hidden}
 :is(:root,:root[data-theme]) .rt-st .bar i{display:block;height:100%;background:var(--lbl);transition:width .4s var(--mo-ease),background var(--mo-dur)}
-:is(:root,:root[data-theme]) .rt-st .bar.ok i,:is(:root,:root[data-theme]) .rt-st .bar.td i{background:var(--green)}
+:is(:root,:root[data-theme]) .rt-st .bar.ok i{background:var(--green)}
 :is(:root,:root[data-theme]) .rt-st .bar.warn i{background:var(--orange)}
 :is(:root,:root[data-theme]) .rt-st .bar.bad i{background:#f43f5e}
-:is(:root,:root[data-theme]) .rt-st .bar.ld i{background:var(--accent)}
 :is(:root,:root[data-theme]) .rt-bot{margin-top:auto;padding-top:10px;border-top:1px solid var(--srf-line);display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
 :is(:root,:root[data-theme]) .rt-more{font-size:11.5px;font-weight:550;color:var(--lbl);padding-bottom:3px}
 :is(:root,:root[data-theme]) .rt-num{font-size:34px;font-weight:700;line-height:.85;color:var(--num);font-variant-numeric:tabular-nums;
@@ -12556,14 +12553,12 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 
 @media (max-width:560px){
   :is(:root,:root[data-theme]) .rt-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
-  :is(:root,:root[data-theme]) .rt{min-height:220px;padding:12px}
-  :is(:root,:root[data-theme]) .rt-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  :is(:root,:root[data-theme]) .rt-st:nth-child(3){display:none}
+  :is(:root,:root[data-theme]) .rt{min-height:180px;padding:12px}
 }
 
 /* ═════════════ KADRO — SAHA (`saha-*`, 430 SquadCourt) ═════════════ */
 /* Ölçüler sahanın genişliğine bağlı (cqw; saha 15 m = 100cqw). Çizgi ve zemin rengi temadan. */
-:is(:root,:root[data-theme]) .saha{container-type:inline-size;--ln:color-mix(in srgb,var(--sel) 13%,var(--sec));--fl:color-mix(in srgb,var(--sel) 2.5%,#0d0d0d)}
+:is(:root,:root[data-theme]) .saha{container-type:inline-size;max-width:1100px;margin:0 auto;--ln:color-mix(in srgb,var(--sel) 13%,var(--sec));--fl:color-mix(in srgb,var(--sel) 2.5%,#0d0d0d)}
 :root[data-theme="light"] .saha{--ln:#c4c4c4;--fl:#fafafa}
 :is(:root,:root[data-theme]) .saha-c{position:relative;display:flex;flex-direction:column;min-height:93.3cqw;overflow:hidden;
   background:var(--fl);border:3px solid var(--ln);border-radius:var(--r-xl)}
@@ -12573,7 +12568,7 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 :is(:root,:root[data-theme]) .saha-l .key{fill:color-mix(in srgb,var(--sel) 6%,transparent)}
 :is(:root,:root[data-theme]) .saha-l .brd{stroke:var(--text);stroke-width:8}
 :is(:root,:root[data-theme]) .saha-l .rim{stroke:var(--orange);stroke-width:7}
-:is(:root,:root[data-theme]) .saha-h{position:relative;color:var(--sel);font-size:14px;font-weight:800;line-height:16px;letter-spacing:.12em;text-align:center;text-transform:uppercase;white-space:nowrap}
+:is(:root,:root[data-theme]) .saha-h{position:relative;color:var(--sel);font-size:13px;font-weight:800;line-height:16px;letter-spacing:.12em;text-align:center;text-transform:uppercase;white-space:nowrap}
 :is(:root,:root[data-theme]) .saha-h .all{display:none}
 :is(:root,:root[data-theme]) .saha-c .saha-h .t{background:var(--fl);padding:.15em .5em}
 /* Guard yayı: ortadaki kart yukarıda, kenarlara doğru aşağı iner */
@@ -12599,16 +12594,15 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 :is(:root,:root[data-theme]) .saha-z .rt:only-child{grid-column:1/-1;justify-self:center;width:15.3cqw}
 :is(:root,:root[data-theme]) .saha-f.one .saha-z.c .saha-h .t{background:none}
 /* Kart: görünüm Kadro kartının aynısı, daha sıkı aralıkla */
-:is(:root,:root[data-theme]) .saha-c .rt{min-height:0;padding:14px 14px 12px;box-shadow:inset 0 0 0 1px var(--srf-h)}
-:is(:root,:root[data-theme]) .saha-c .rt-top{margin-bottom:12px}
-:is(:root,:root[data-theme]) .saha-c .rt-av{margin:3px 0 0 3px}
-:is(:root,:root[data-theme]) .saha-c .rt-name{display:block;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:is(:root,:root[data-theme]) .saha-c .rt-pos{margin-top:5px;font-weight:500}
-:is(:root,:root[data-theme]) .saha-c .rt-stats{grid-template-columns:1.02fr .86fr 1.5fr;gap:8px;margin-top:11px}
+:is(:root,:root[data-theme]) .saha-c .rt{min-height:0;padding:12px;box-shadow:inset 0 0 0 1px var(--srf-h)}
+:is(:root,:root[data-theme]) .saha-c .rt-top{margin-bottom:9px}
+:is(:root,:root[data-theme]) .saha-c .rt-av{width:44px;height:44px;margin:3px 0 0 3px;font-size:15px}
+:is(:root,:root[data-theme]) .saha-c .rt-name{display:block;font-size:14.5px;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(:root,:root[data-theme]) .saha-c .rt-pos{margin-top:4px;font-size:11.5px;font-weight:500}
 :is(:root,:root[data-theme]) .saha-c .rt-st .v{font-weight:800}
-:is(:root,:root[data-theme]) .saha-c .rt-st .v em{margin-left:2px;font-size:10px;font-weight:500}
-:is(:root,:root[data-theme]) .saha-c .rt-bot{min-height:41px;padding-top:10px;border-top:0}
-:is(:root,:root[data-theme]) .saha-c .rt-num{font-weight:800}
+:is(:root,:root[data-theme]) .saha-c .rt-bot{padding-top:9px;border-top:0}
+:is(:root,:root[data-theme]) .saha-c .rt-st{flex-basis:76px;gap:4px}
+:is(:root,:root[data-theme]) .saha-c .rt-num{font-size:28px;font-weight:800}
 /* Halka renginin anlamı */
 :is(:root,:root[data-theme]) .saha-lg{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px;font-size:12.5px;color:var(--lbl)}
 :is(:root,:root[data-theme]) .saha-lg b{color:var(--text)}
@@ -12619,20 +12613,10 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 :is(:root,:root[data-theme]) .saha-lg .bad{color:#f43f5e}
 :is(:root,:root[data-theme]) .saha-rest{margin-top:22px}
 :is(:root,:root[data-theme]) .saha-rest .saha-h{text-align:left;margin-bottom:12px}
-/* Dizüstü: kart daralır, kaçırılan gün sayısı ipucunda kalır */
-@container (max-width:1420px){
-  :is(:root,:root[data-theme]) .saha-c .rt{padding:12px 12px 10px}
-  :is(:root,:root[data-theme]) .saha-c .rt-av{width:50px;height:50px;font-size:16px}
-  :is(:root,:root[data-theme]) .saha-c .rt-name{font-size:16px}
-  :is(:root,:root[data-theme]) .saha-c .rt-stats{grid-template-columns:1.05fr .85fr 1.05fr;gap:6px}
-  :is(:root,:root[data-theme]) .saha-c .rt-st .k{font-size:10.5px;letter-spacing:-.01em}
-  :is(:root,:root[data-theme]) .saha-c .rt-st .v{font-size:14px;gap:1px}
-  :is(:root,:root[data-theme]) .saha-c .rt-st .v em{display:none}
-}
 /* Tablet ve telefon: gruplar alt alta, kartlar ızgarada; Forward tek başlıkta toplanır */
-@container (max-width:1120px){
+@container (max-width:900px){
   :is(:root,:root[data-theme]) .saha-c{min-height:0}
-  :is(:root,:root[data-theme]) :is(.saha-g,.saha-f){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:12px;margin:0;padding:20px 12px 0}
+  :is(:root,:root[data-theme]) :is(.saha-g,.saha-f){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(168px,100%),1fr));gap:12px;margin:0;padding:20px 12px 0}
   :is(:root,:root[data-theme]) .saha-f{padding-bottom:18cqw}
   :is(:root,:root[data-theme]) :is(.saha-arc,.saha-z,.saha-cs){display:contents}
   :is(:root,:root[data-theme]) :is(.saha-h,.saha-z .saha-h){grid-column:1/-1;height:auto;padding:4px 0}
@@ -12645,7 +12629,6 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 }
 @container (max-width:560px){
   :is(:root,:root[data-theme]) :is(.saha-g,.saha-f){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-left:10px;padding-right:10px}
-  :is(:root,:root[data-theme]) .saha-c .rt-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   :is(:root,:root[data-theme]) .saha-c .rt-name{display:-webkit-box;white-space:normal}
 }
 
@@ -51764,21 +51747,17 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
       ?{athletes:t.athletes.map(a=>a.id===id?{...a,position}:a)}:{})}));
     setSort('court');
   };
-  // The 7-day bar has no natural ceiling, so the squad's own heaviest week is the one
-  // it is drawn against: the bars then compare athletes to each other, which is the
-  // only comparison that means anything here.
-  const maxL7=Math.max(1,...rows.map(r=>r.l7||0));
   /* The whole squad on one screen. A roster is read as a group — who is fit, who is
      loaded, who has not checked in — and a page break through the middle of it hid half
      the answer behind a button. */
   const list=sorted;
   const fmtLoad=v=>v?v.toLocaleString('en-US').replace(/,/g,'.'):'—';
-  /* Kadro kartı: "Akış" dili (19zzzz-akis.css, `rt-*`). Saha ve ızgara aynı kartı çizer. */
+  /* Kadro kartı: "Akış" dili (19zzzz-akis.css, `rt-*`). Saha ve ızgara aynı kartı çizer.
+     Kartta yalnız hazır oluş durur; 7 günlük yük ve antrenman günü liste görünümündedir. */
   const card=(r,style)=>{
     const a=r.a;
     const rcls=r.rd==null?'na':r.rd>=4?'ok':r.rd>=3?'warn':'bad';
     const posFull=POS_FULL[a.position]||a.position||'—';
-    const tdTot=r.td.attended+r.td.missed;
     return(<div key={a.id} data-ath={a.id} className="rt" style={style} role="button" tabIndex={0} onClick={()=>openAth(a.id)}
       onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openAth(a.id);}}}>
       <div className="rt-top">
@@ -51790,25 +51769,12 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
       </div>
       <div className="rt-name" title={a.name}>{a.name}</div>
       <div className="rt-pos"><span>{posFull}{r.age!=null?L(` · ${r.age} yaş`,` · ${r.age} yrs`):''}</span></div>
-      <div className="rt-stats">
+      <div className="rt-bot">
         <div className="rt-st" title={L('Son check-in\'lerden hazır oluş (0–5)','Readiness from the latest check-ins (0–5)')}>
           <span className="k">{L('Hazır Oluş','Readiness')}</span>
           <span className="v"><b className={`rd ${rcls}`}>{r.rd!=null?r.rd.toFixed(1):'—'}</b>{r.rd!=null&&<small>/5</small>}</span>
           <span className={`bar ${rcls}`}><i style={{width:`${r.rd!=null?Math.min(100,r.rd/5*100):0}%`}}/></span>
         </div>
-        <div className="rt-st">
-          <span className="k">{L('7g yük','7d load')}</span>
-          <span className="v"><b>{fmtLoad(r.l7)}</b></span>
-          <span className="bar ld"><i style={{width:`${Math.min(100,(r.l7||0)/maxL7*100)}%`}}/></span>
-        </div>
-        <div className="rt-st" title={L(`${r.td.attended} antrenman günü katıldı · ${r.td.missed} kaçırdı${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · takıma katılım tarihinden itibaren':''}`,`${r.td.attended} training days attended · ${r.td.missed} missed${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · counted from the date they joined':''}`)}>
-          <span className="k">{L('Antrenman','Training')}</span>
-          <span className="v">{tdTot>0?<><b>{r.td.attended}</b><small>/{tdTot}</small></>:<b>—</b>}{r.td.missed>0&&<em>−{r.td.missed}</em>}</span>
-          <span className="bar td"><i style={{width:`${tdTot?r.td.attended/tdTot*100:0}%`}}/></span>
-        </div>
-      </div>
-      <div className="rt-bot">
-        <span className="rt-more">{L('Profili aç','Open profile')}</span>
         <span className="rt-num">{a.number||''}</span>
       </div>
     </div>);
