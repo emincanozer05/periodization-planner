@@ -36,3 +36,5 @@ jobs:
       - run: playwright install --with-deps chromium
       - run: node build.js
       - run: node tools/mobile-test.js --device ${{ matrix.device }} --verbose
+      # Sporcunun ve ekibin telefonda açtığı ayrı sayfalar (form, günlük, uyarılar, ağırlık salonu)
+      - run: node tools/pages-mobile-test.js --device ${{ matrix.device }} --verbose

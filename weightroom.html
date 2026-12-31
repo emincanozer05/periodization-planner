@@ -668,6 +668,8 @@ html[data-dir=back]::view-transition-new(root){animation-name:vtInL}
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
+/* Dokunmatik: dil düğmesi parmağa göre. */
+@media (pointer:coarse){.seg button{min-height:34px}}
 </style>
 </head>
 <body>
