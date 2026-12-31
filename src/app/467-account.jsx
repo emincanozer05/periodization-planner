@@ -55,8 +55,6 @@ async function deleteMyAccount(user,confirm,password){
   try{await SprintDrafts.clear(uid);}catch(e){}   // sprint taslaklarındaki videolar
   try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(sw)sw.postMessage({coachos:'clear-media'});}catch(e){}
   await FB().auth().signOut();
-  // yeni yapının gönderilememiş yazım yedekleri (455 → OUTBOX_KEY)
-  try{Object.keys(localStorage).filter(k=>k.indexOf('coachos_v2_out_'+uid+'_')===0).forEach(k=>localStorage.removeItem(k));}catch(e){}
   let r,j=null;
   try{
     r=await fetch(AI_FN_BASE+'/deleteAccount',{method:'POST',

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- © 2026 Atletron. Tüm hakları saklıdır / All rights reserved. Kopyalanması, dağıtılması veya başka bir üründe kullanılması yasaktır; ayrıntılar depodaki LICENSE dosyasında. -->
 <meta name="copyright" content="© 2026 Atletron. Tüm hakları saklıdır / All rights reserved.">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Atletron</title>
 <meta name="theme-color" content="#000000">
 <!-- Sürüm denetimi. build.js bu değeri sayfanın özetiyle değiştirir ve aynısını version.json'a
@@ -23,7 +23,7 @@
     var b=document.createElement('button');b.id='new-ver';b.type='button';
     var en=false;try{en=localStorage.getItem('coachos_lang')==='en';}catch(e){}
     b.textContent=en?'A new version is ready. Reload':'Yeni sürüm hazır. Yenile';
-    b.style.cssText='position:fixed;left:50%;bottom:calc(20px + var(--bn-h,0px));transform:translateX(-50%);z-index:99999;padding:12px 18px;border:0;border-radius:4px;background:var(--sel,#d5af6f);color:var(--sel-ink,#000);font:600 14px system-ui;cursor:pointer;box-shadow:0 14px 34px -12px rgba(0,0,0,.6)';
+    b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99999;padding:12px 18px;border:0;border-radius:4px;background:var(--sel,#d5af6f);color:var(--sel-ink,#000);font:600 14px system-ui;cursor:pointer;box-shadow:0 14px 34px -12px rgba(0,0,0,.6)';
     b.onclick=function(){location.reload();};
     document.body.appendChild(b);
   }
@@ -126,8 +126,7 @@
     var _EMU=window.__COACHOS_EMU;
     if(_EMU){
       firebase.firestore().useEmulator(_EMU.host,_EMU.port,_EMU.mockUserToken?{mockUserToken:_EMU.mockUserToken}:undefined);
-      firebase.firestore().settings({experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,merge:true});
-      if(_EMU.persist)try{firebase.firestore().enablePersistence({synchronizeTabs:true}).catch(function(e){console.warn('persist',e&&e.code);});}catch(e){}
+      firebase.firestore().settings({experimentalForceLongPolling:true,merge:true});
       window.__fsTransport='long';window.__fsTransportWorks=function(){};window.__fsSwitchTransport=function(){return false;};
     }else{
     var _TKEY='coachos_fs_transport', _TSW='coachos_fs_transport_switched_at', _TSW_GAP=10*60*1000;
@@ -10513,7 +10512,7 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
   .tcard-summary .tcard-badge,.ln-lang button.on,.ap-paste,.wv-cal-d.today .wv-cal-n,.td-heat thead th.sel button,.rp-day.today .rp-num,
   .srpe-bar button.on,.iv-slotacts button.pst.on:hover,.ep2-chip.num,.sp-now,.rp-add:hover,.rp-day.open .rp-add,.pg-day.on,.pg-chip,.pg-ath.on .pg-ath-ck,
   .blk-sn,.rlang-seg button.on,.aic-msg.user,.aic-send,.dw-ex .ss,.dw-rpe-seg button.on,
-  .sk-seg button.on,.seg.gp,.en-badge,.subnav button.active,.ex-vbadge,.ev2-vt button.on,.aicb-in button,.lp-btn.accent){color:var(--on-accent)}
+  .sk-seg button.on,.seg.gp,.en-badge,.subnav button.active,.ex-vbadge,.ev2-vt button.on,.ev2-step-n,.aicb-in button,.lp-btn.accent){color:var(--on-accent)}
 
 /* Mono etiketler: küçük, büyük harfli, aralıklı (örnekteki "TOTAL REVENUE"). */
 .mono,.nav-glabel,.ph-stat-l,.su-k,.cws-l,.stat .l,.metric .l,.td-kpi span,.wv-hero small{font-family:var(--f-mono)!important}
@@ -14361,325 +14360,6 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 .brand-tag{display:block;margin-top:8px;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap;color:var(--muted)}
 .brand{flex-direction:column}
 .brand .brand-logo{max-width:140px}
-
-/* ═════════════ TELEFON KABUĞU ═════════════ docs/telefon-ve-senkron-plani.md B1; bileşenler src/app/688-mobile-shell.jsx.
-   --bn-h: alt gezinmenin kapladığı yükseklik. Alta yapışan her şey (bildirim, kaydet çubuğu) bunun üstünde durur.
-   env(safe-area-inset-*): çentik ve ana ekran çizgisi payı (viewport-fit=cover). */
-:root{--sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px);--bn-h:0px}
-.mnav,.m-alerts{display:none}
-@media(max-width:1024px){
-  :is(:root,:root[data-theme]) .mtopbar{gap:10px;padding:calc(8px + var(--sa-t)) calc(12px + var(--sa-r)) 8px calc(12px + var(--sa-l));background:var(--k-bg,#000);background:color-mix(in srgb,var(--s-shell) 94%,transparent)}
-  .mtb-logo{height:24px;flex:none}
-  .mtb-team{position:relative;display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0;height:40px;margin:0;color:var(--text2)}
-  .mtb-team>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mtb-team svg{flex:none;color:var(--muted)}
-  :is(:root,:root[data-theme]) .mtb-team select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
-  .mtb-team:focus-within{outline:2px solid var(--sel);outline-offset:-2px;border-radius:3px}
-  .mtb-sync{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 4px;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
-  .mtb-sync i{width:9px;height:9px;border-radius:50%;background:var(--green)}
-  .mtb-sync.syncing i{background:var(--yellow)}
-  .mtb-sync.offline i{background:var(--dim)}
-  .mtb-sync.error{color:var(--red)}
-  .mtb-sync.error i{background:var(--red)}
-  .m-alerts{display:block;padding:0 14px}
-  .m-alerts>*{margin-top:10px!important}
-  :is(:root,:root[data-theme]) .sidebar{padding-top:calc(14px + var(--sa-t));padding-bottom:calc(14px + var(--sa-b));padding-left:calc(14px + var(--sa-l));overscroll-behavior:contain}
-  .mclose{top:calc(12px + var(--sa-t));width:40px;height:40px}
-  :is(:root,:root[data-theme]) .sidebar .nav-item{min-height:44px}
-  main{padding-left:calc(20px + var(--sa-l));padding-right:calc(20px + var(--sa-r));padding-bottom:calc(20px + var(--bn-h) + var(--sa-b))}
-}
-@media(max-width:760px){
-  :root{--bn-h:calc(58px + var(--sa-b))}
-  main{padding:14px calc(14px + var(--sa-r)) calc(22px + var(--bn-h)) calc(14px + var(--sa-l))}
-  .mham{display:none}
-  .mnav{position:fixed;left:0;right:0;bottom:0;z-index:140;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
-    height:var(--bn-h);padding:0 var(--sa-r) var(--sa-b) var(--sa-l);background:var(--s-shell);border-top:1px solid var(--k-line)}
-  .mnav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:0 2px;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .mnav button svg{width:21px;height:21px}
-  .mnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mnav button.on{color:var(--sel)}
-  /* Seçim çizgisi eski sekmeden yenisine kayar. */
-  .mnav-on{position:absolute;top:-1px;left:var(--sa-l);width:calc((100% - var(--sa-l) - var(--sa-r))/5);height:3px;transform:translateX(calc(var(--mn-i)*100%));transition:transform var(--mo-dur) var(--mo-ease)}
-  .mnav-on::after{content:"";display:block;width:28px;height:100%;margin:0 auto;border-radius:0 0 3px 3px;background:var(--sel)}
-  .app.menu-open .mnav{z-index:210}
-  .app.menu-open .sidebar{padding-bottom:calc(14px + var(--bn-h))}
-  .aic-fab{bottom:calc(20px + var(--bn-h))}
-  :is(:root,:root[data-theme]) .pg-toast{bottom:calc(14px + var(--bn-h));max-width:calc(100vw - 28px)}
-  :is(:root,:root[data-theme]) .iv-toast{left:14px;right:14px;bottom:calc(14px + var(--bn-h));background:var(--srf);text-align:center}
-}
-@media(prefers-reduced-motion:reduce){.mnav-on{transition:none}}
-/* iPhone 16px'ten küçük alana dokununca sayfayı yakınlaştırır ve geri dönmez: dokunmatik ekranda bütün yazı alanları 16px. */
-@media(max-width:1024px) and (pointer:coarse){
-  :is(:root,:root[data-theme]):is(:root,#_) :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit])){font-size:16px!important}
-}
-@media print{.mnav,.mtopbar,.m-alerts{display:none!important}}
-
-/* ═════════════ TELEFONDA SAYFA BAŞLIĞI ═════════════ sayılar eşit sütunlu tek bir ızgara, düğmeler altında ayrı satır. */
-@media(max-width:760px){
-  :is(:root,:root[data-theme]) .ph-hero{gap:14px;align-items:stretch;margin-bottom:16px}
-  .ph-hero-l{flex:1 1 100%}
-  :is(:root,:root[data-theme]) .ph-hero-r{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%}
-  :is(:root,:root[data-theme]) .ph-hero-r>*{grid-column:span 2;min-width:0}
-  :is(:root,:root[data-theme]) .ph-stat{padding:10px 12px}
-  .ph-stat-l{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-  :is(:root,:root[data-theme]) .ph-hero-r>.ph-acts{grid-column:1/-1;justify-content:stretch;width:100%}
-  .ph-acts>*{flex:1 1 auto}
-  :is(:root,:root[data-theme]) .ph-hero-r:not(:has(>.ph-stat:nth-child(3)))>.ph-stat{grid-column:span 3}
-  :is(:root,:root[data-theme]) .ph-hero-r:has(>.ph-stat:nth-child(4)):not(:has(>.ph-stat:nth-child(5)))>.ph-stat{grid-column:span 3}
-}
-
-/* ═════════════ TELEFONDA SEKMELER ═════════════ docs/telefon-ve-senkron-plani.md B2, B3.
-   Araç çubukları tam genişlik ve eşit sütun, kartlar içeriği kadar, uzun listeler sıkı. Denetim: tools/mobile-test.js. */
-@media(hover:none){.ath-search .kbd,.pg-search kbd,.calw-hint{display:none!important}}   /* klavye ve sürükleme ipuçları */
-@media screen and (max-width:760px){
-  /* Ortak: panel içi pay, düğme satırları, sekme yuvaları */
-  :is(:root,:root[data-theme]) main .panel{padding:16px}
-  .ph-stat-l{contain:inline-size;width:100%}
-  :is(:root,:root[data-theme]) .ph-stat-l{letter-spacing:.03em}
-  :is(:root,:root[data-theme]) .ph-hero-r:has(>.ph-stat:nth-child(3)):not(:has(>.ph-stat:nth-child(4))){grid-template-columns:repeat(3,minmax(min-content,1fr))}
-  :is(:root,:root[data-theme]) .ph-hero-r:has(>.ph-stat:nth-child(3)):not(:has(>.ph-stat:nth-child(4)))>.ph-stat{grid-column:auto}
-  .ph-acts :is(.btn,button){justify-content:center;text-align:center}
-  .ph-acts:has(>:nth-child(4)):not(:has(>:nth-child(5))){display:grid;grid-template-columns:1fr 1fr}
-  :is(:root,:root[data-theme]) :is(.ath-seg,.rost-tabs,.wv-ath-tools>.lb-seg,.lm-head .lb-seg,.lb-head .lb-seg,.plyo-who,.calw-srcbar .lb-seg,.iv-modes){display:flex;width:100%}
-  :is(:root,:root[data-theme]) :is(.ath-seg,.rost-tabs,.wv-ath-tools>.lb-seg,.lm-head .lb-seg,.lb-head .lb-seg,.calw-srcbar .lb-seg,.iv-modes)>button{flex:1 1 auto;min-width:0;justify-content:center;text-align:center}
-  /* Geniş tablolar: sporcu sütunu yerinde kalır, sayılar altından kayar */
-  main table.lb-tbl :is(th,td):first-child{position:sticky;left:0;z-index:2;background:var(--panel)}
-  /* Ad sütunu daralır, ilk veri sütunu kaydırmadan tam görünür. */
-  main table.lb-tbl:not(.mn-tbl) :is(th,td):first-child{width:132px;min-width:132px;max-width:132px;padding-left:8px;padding-right:8px;white-space:normal}
-  main table.lb-tbl .lb-av{display:none}
-  main table.lb-tbl .lb-name{white-space:normal;overflow:visible;line-height:1.25}
-  .ck-daynav{display:grid;grid-template-columns:36px minmax(0,1fr) 36px auto;gap:8px}
-  .ck-daynav>input{width:100%;min-width:0}
-  main table.lb-tbl tbody td:first-child{background:var(--srf)}
-
-  /* Kadro, Test araç çubukları */
-  .rost-subbar{gap:10px;margin-bottom:14px}
-  .rost-subbar>.sp,.ev2-bar-sp{display:none}
-  .rost-sort{flex:1 1 0;min-width:0}
-  .rost-sort select{width:100%}
-  .ev2-tabs{flex-wrap:nowrap;width:100%;overflow-x:auto;scrollbar-width:none}
-  .ev2-tabs::-webkit-scrollbar{display:none}
-  .ev2-tab{flex:none}
-  .ev2-search{flex:1 1 100%}
-  .ev2-sort{flex:1 1 0;min-width:0}
-  :is(:root,:root[data-theme]) .ev2-step-a{justify-content:flex-start;margin-left:0}
-  .ev2-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
-  :is(:root,:root[data-theme]) .ev2-tile{position:relative;padding:10px 30px 10px 16px;align-items:flex-start;min-height:62px;gap:8px}
-  .ev2-tile-chk{position:absolute;top:10px;right:9px}
-  :is(:root,:root[data-theme]) .ev2-tile-t{font-size:12.5px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
-  .ev2-tile-s{display:none}
-  .ev2-tile-fms{width:22px;height:22px}
-  .ev2-foot{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .ev2-foot-f{min-width:0}
-  .ev2-foot-f :is(input,select){width:100%;min-width:0}
-  .ev2-foot>.ev2-go{grid-column:1/-1}
-
-  /* Takvim: hafta */
-  :is(:root,:root[data-theme]) .cal-head{padding:0;gap:10px;margin-bottom:14px}
-  .calm-ctrl{width:100%;gap:8px}
-  :is(:root,:root[data-theme]) .calm-ctrl>.calm-seg{display:flex;flex:1 1 0;flex-wrap:nowrap}
-  .calm-ctrl>.calm-seg>button{flex:1 1 0;min-height:32px}
-  .wr-cta,.wr-btn{width:100%}
-  .calm-ctrl>.calm-nav{order:-1;margin:0}
-  .calm-ctrl>.calm-nav>button{min-width:38px;height:36px}
-  .calm-ctrl>.btn{flex:1 1 40%;justify-content:center}
-  .calm-ctrl>.calm-nav{flex:1 1 auto}
-  .calm-ctrl>.calm-nav>.td{flex:1}
-  main .panel:has(>.calw-grid){display:flex;flex-direction:column}
-  .panel>.calw-srcbar{order:2;margin-top:18px}
-  .panel>.calw-stats{order:3;margin-bottom:0}
-  .calw-col{min-height:0}
-  :is(:root,:root[data-theme]) .calw-col{border-left:0;border-top:1px solid var(--border);padding:0 10px 12px}
-  :is(:root,:root[data-theme]) .calw-col:first-of-type{border-top:0}
-  :is(:root,:root[data-theme]) .calw-col .dh{margin:0 -10px;padding:10px 10px 0;border-bottom:0;align-items:center}
-  .calw-col .dh .add{width:36px;height:36px}
-  .calw-col .dh-d{flex-direction:row;align-items:baseline;gap:8px}
-  .calw-avg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-  .calw-avg .cav{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;padding:7px 8px;border:0}
-  .calw-avg .cav+.cav{border-left:1px solid var(--border)}
-  .calw-avg .cav em{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  :is(:root,:root[data-theme]) .wt-zone{min-height:0}
-  :is(:root,:root[data-theme]) .wt{min-height:92px}
-  :is(:root,:root[data-theme]) .wt-sub{margin-bottom:8px}
-  :is(:root,:root[data-theme]) .wt-act button{width:32px;height:32px;font-size:13px}
-  .calw-empty{min-height:0;flex-direction:row;padding:12px}
-  /* Takım analizi kartları masaüstünde sütunu doldurur; telefonda içeriği kadar. */
-  .tib-grid{flex-direction:column;flex-wrap:nowrap}
-  .tib-col{flex:none;width:100%;height:auto}
-  .tib-col>.tib-card{flex:none;min-height:0}
-
-  /* Yük Takibi */
-  :is(:root,:root[data-theme]) .rp-bar{gap:14px}
-  :is(:root,:root[data-theme]) .rp-bar .rp-grp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%}
-  .rp-grp>.rp-k{grid-column:1/-1}
-  .rp-step{justify-content:space-between;height:38px}
-  .lm-head>div:last-child{width:100%}
-  .lm-wksel{width:100%;justify-content:space-between}
-
-  /* Wellness */
-  .wv-hero-acts,.wv-day-nav{width:100%}
-  .wv-hero-acts>.btn{flex:1;justify-content:center}
-  .wv-day-nav{justify-content:space-between}
-  .wv-day-nav button{width:40px;height:40px}
-  :is(:root,:root[data-theme]) .wv-ath-tools{width:100%}
-  :is(:root,:root[data-theme]) .wv-ckc .ckc-card{padding:12px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px 10px;align-items:center}
-  .wv-ckc .ckc-card>*{grid-column:1/-1;margin:0}
-  .wv-ckc .ckc-card>.ckc-av{grid-column:1;width:44px;height:44px}
-  .wv-ckc .ckc-card>.ckc-id{grid-column:2;padding-right:52px}
-  .wv-ckc .ckc-id b{font-size:16px;line-height:1.25}
-  :is(:root,:root[data-theme]) .wv-ckc .ckc-go{width:44px;height:44px;padding:0;justify-content:center}
-  .wv-ckc .ckc-go .ckc-lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .wv-ckc :is(.wx-load,.wx-ws,.wx-pz){padding-top:8px;padding-bottom:8px}
-  .wv-ckc .wx-pz{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .wv-ckc .wx-pz-l{margin:0}
-  .wv-ckc .wx-mx{padding:8px 10px}
-
-  /* Bireyselleştirme */
-  main .iv-athbar.panel{margin-bottom:12px}
-  .iv-wrap .iv-modes{margin:0 0 12px!important}
-  :is(:root,:root[data-theme]) .iv-bar{margin-bottom:12px}
-  .iv-bar .iv-f:first-child,.iv-datenav{width:100%}
-  .iv-datenav>input{flex:1;min-width:0}
-  .iv-datenav>button{min-width:44px}
-  .iv-athbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-  .iv-athbar>.btn{grid-column:span 2;justify-content:center}
-  :is(:root,:root[data-theme]) .iv-athbar>.iv-athchip{grid-column:span 3;margin:0!important;min-height:36px;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .iv-card-hd{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto}
-  .iv-card-hd>.iv-id{grid-column:2}
-  .iv-card-hd>.iv-pri{grid-column:3;grid-row:1}
-  .iv-card-hd>.iv-ch{grid-column:4;grid-row:1}
-  .iv-card-hd>.iv-daybar{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;margin:0;gap:6px}
-
-  /* Sezon: dört sekme iki satır */
-  :is(:root,:root[data-theme]) .sp-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
-  .sp-tabs>button{min-height:36px}
-  .rp-grid>:is(.rp-wk,.rp-day:nth-child(8n+16)){grid-column:1/-1}
-  /* Faz tarihleri: her faz iki satır; üstte ad ile süre, altta başlangıç ile bitiş */
-  main .sp-table table,main .sp-table tbody{display:block;width:100%}
-  main .sp-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--border)}
-  main .sp-table thead{display:block}
-  main .sp-table thead tr{padding:8px 0}
-  main .sp-table thead th:is(:first-child,:last-child){display:none}
-  main .sp-table :is(th,td){display:block;width:auto!important;padding:0!important;border:0!important}
-  main .sp-table td:last-child{grid-column:2;grid-row:1;text-align:right}
-  main .sp-table .dmy{width:100%!important;min-width:0!important}
-  main .sp-table .dmy-t{min-height:42px}
-
-  /* Kadro: sporcu profili */
-  :is(:root,:root[data-theme]) .ap-head{padding:16px;gap:14px;align-items:center}
-  .ap-id{flex:1 1 0;min-width:0}
-  .ap-id .ap-meta{gap:4px 14px}
-  .ap-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .ap-head>.ap-info{flex:1}
-  :is(:root,:root[data-theme]) .ath-tabs.ath-tabs2{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-  :is(:root,:root[data-theme]) .ath-tabs2>button{grid-column:span 2;min-height:42px;padding:0 4px;gap:6px}
-  :is(:root,:root[data-theme]) .ath-tabs2>button:nth-child(-n+2){grid-column:span 3}
-  .pf2-goal textarea{min-height:120px!important;height:130px}
-
-  /* Pencereler: tam genişlik, çentik payı, kapat düğmesi sağda */
-  .modal-bg,.lp-modal-bg{padding:calc(10px + var(--sa-t)) 10px calc(10px + var(--sa-b))}
-  .modal{max-height:calc(100dvh - 20px - var(--sa-t) - var(--sa-b))}
-  .modal-head>:first-child{flex:1 1 0;min-width:0}
-  .modal-head>.x-btn{margin-left:auto;width:40px;height:40px;flex:none}
-  .modal-foot .btn{min-height:42px}
-  :is(:root,:root[data-theme]) .dw.dwx{padding-top:var(--sa-t);padding-bottom:var(--sa-b)}
-  .dw-h .x{width:44px;height:44px}
-  .shw-side textarea{max-height:200px}
-
-  /* Seans düzenleyici */
-  .dwx-acts>.btn{flex:1 1 30%;justify-content:center}
-  .sk-stats>.sk-st:last-child:nth-child(odd){grid-column:1/-1}
-  .sk-pp-num{display:none}
-
-  /* Egzersiz satırı: küçük görsel solda, kategori ve sıra düğmeleri yanında; ad, dozlar ve not tam genişlik */
-  .pt .pt-item,.pt .pt-item.mv{grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center}
-  .pt .pt-body{display:contents}
-  .pt .pt-img{grid-column:1;grid-row:1;width:84px;height:63px;max-width:none}
-  .pt .pt-img-ph{gap:2px;padding:2px}
-  .pt .pt-img-ph svg{width:18px;height:18px}
-  .pt .pt-img-ph small{display:none}
-  .pt .pt-pat{grid-column:2;grid-row:1;min-width:0;margin:0}
-  .pt .pt-item:not(.mv) .pt-pat{grid-column:2/-1}
-  .pt .pt-cat{width:100%}
-  .pt .pt-mvcol{grid-column:3;grid-row:1;flex-direction:column;gap:4px}
-  .pt .pt-mvcol button{width:34px;height:30px;opacity:1}
-  .pt .pt-mvcol button:disabled{opacity:.3}
-  .pt .pt-body>:not(.pt-pat){grid-column:1/-1;margin:0;min-width:0}
-  .pt .pt-dose{align-items:end;gap:8px 6px}
-  .pt .pt-x{width:34px;height:34px;opacity:1}
-  .pt .pt-more{width:34px}
-  .pp-bar-add{gap:6px}
-
-  /* Bireyselleştirme: antrenman tablosu başlığı iki satır */
-  .di-fgrid .di-fhd{flex-wrap:wrap;gap:8px}
-  .di-fgrid .di-fhd>label{flex:1 1 100%}
-  .di-fgrid .di-fhd>.btn{flex:1 1 100%;width:auto}
-  .di-fgrid .di-fhd-x{display:flex;flex:1 1 100%;margin:0;gap:8px}
-  .di-fgrid .di-fhd-x>.btn{flex:1;justify-content:center;min-height:36px}
-
-  /* Egzersiz Kütüphanesi, Programlar */
-  .ex-wrap .ex-toolbar .ex-search{flex:1 1 100%}
-  .ex-wrap .ex-toolbar>.btn{flex:1 1 0}
-  .ex-wrap .ex-toolbar>.lib-dl{flex:1 1 0}
-  .ex-wrap .ex-toolbar>.lib-dl>.btn{width:100%;justify-content:center;min-height:36px}
-  .pg-head-sp,.pg-head-ago{display:none}
-  .pg-head-top>.pg-ib{margin-left:auto;width:36px;height:36px}
-  :is(:root,:root[data-theme]) .pg-tdd,:is(:root,:root[data-theme]) .pg-tdd-b{width:100%;min-height:40px}
-  .pg-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .pg-bar>*{width:100%;min-width:0;min-height:40px;justify-content:center}
-  .pg-bar .pg-pr>button{width:100%;min-height:40px;justify-content:center}
-}
-
-/* ═══ PARMAK HEDEFLERİ ═══════════════════════════════════════════════════════
-   Yalnız dokunmatik telefon ve tablette. Metinli düğme en az 36px yüksek olur;
-   yazısı, rengi ve kenarı değişmez. Yerleşimi bozmadan büyüyemeyen küçük simgeler
-   görünmez bir alanla genişler (::after), görünüşleri aynı kalır.
-   Sayı kutusunun artır/azalt okları parmakla tutmuyor: dokunmatikte gizli, sayı
-   klavyeden yazılır; boşalan yer rakama kalır. */
-@media screen and (max-width:1024px) and (pointer:coarse){
-  :is(:root,:root[data-theme]) :is(.iv-athchip,.iv-chip,.pp-add,.pp-load,.tryo-fl,.notes-add,.focus-trig,.pt-altadd,.di-viewbtn,.di-printbtn,.di-fold,
-    .pm-month,.pg-fc,.pg-tplc-go,.pg-back,.lm-wknow,.ab-sc,.ab-note,.atc-tchip,.sp-sel,.blk-details-t,.td,
-    .calm-seg>button,.atc-seg>button,.sp-seg>button,.exf-lvl>button,.sp-wv-f>button,.sp-ck-r>button){min-height:36px}
-  :is(:root,:root[data-theme]) :is(.calm-nav>button,.lm-wksel>button,.stf-x,.atc-seg:not(.atc-mode)>button){min-width:36px;min-height:36px}
-  .cmp-h{min-height:40px;align-items:center}
-  .pt-spin{display:none!important}
-  .sk-scale>button,.sk-scale>button:hover{height:32px;padding:13px 0}
-  :is(:root,:root[data-theme]) .sk-scale>button.on{padding:8px 0}
-  .pt .pt-mvcol>button{width:34px;height:30px;opacity:1}
-  .pt .pt-mvcol>button:disabled{opacity:.3}
-  .pt .pt-x{width:34px;height:34px;opacity:1}
-  :is(:root,:root[data-theme]) .wt-act button{width:32px;height:32px}
-  /* Yan yana duran sil/kopyala düğmeleri burada YOK: genişleyen alanlar üst üste biner, yanlış silme olur. */
-  :is(.ap-paste,.iv-blockch,.pt-pill,.dmy-btn,.tcard-x,.su-tm-del,.su-crest-edit>button)::after{content:"";position:absolute;inset:-9px}
-  .tryo-rate>button::after{content:"";position:absolute;inset:-9px 0}
-  :is(.iv-blockch,.pt-pill,.tcard-x,.su-tm-del,.su-crest-edit>button,.tryo-rate>button){position:relative}
-}
-
-/* ═══ İNTERNET KİLİDİ (688 → OfflineGate) ════════════════════════════════════
-   İnternet yokken bütün ekranın üstünde durur; arkası görünür ama tutulamaz. */
-.net-lock{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(0,0,0,.82);
-  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
-.net-card{width:min(400px,100%);padding:22px;border-radius:6px;background:var(--srf);border:1px solid var(--srf-line);animation:netIn .28s var(--mo-ease) backwards}
-.net-card h2{margin:0 0 8px;font-size:18px}
-.net-card p{margin:0 0 16px;color:var(--text2);font-size:14px;line-height:1.5}
-.net-card .btn{width:100%;min-height:44px;justify-content:center}
-@keyframes netIn{from{opacity:0;transform:translateY(10px)}}
-@media (prefers-reduced-motion:reduce){.net-card{animation:none}}
-
-/* ═══ KAYIT KURTARMA (688 → HealGate) ════════════════════════════════════════
-   Buluttaki kayıt eksikken bütün ekranı kaplar; teşhis penceresi (200) bunun üstünde açılır. */
-.heal-lock{position:fixed;inset:0;z-index:190;display:grid;place-items:center;overflow:auto;background:rgba(0,0,0,.92);
-  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
-.heal-card{width:min(520px,100%)}
-.heal-opt{display:grid;gap:8px;margin:0 0 12px;padding:14px;border:1px solid var(--srf-line);border-radius:5px;font-size:14px;line-height:1.5}
-.heal-opt>span,.heal-more span{color:var(--text2);font-size:13px}
-.heal-more{margin:0 0 14px;font-size:14px}
-.heal-more>summary{min-height:40px;display:flex;align-items:center;cursor:pointer}
-.heal-more ul{list-style:none;margin:0 0 10px;padding:0;max-height:240px;overflow:auto}
-.heal-more li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--srf-line)}
-.heal-card .heal-more li .btn{width:auto;min-height:36px;flex:none}
-.net-card .heal-err{color:var(--red)}
-.heal-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sprint-panel {
   font-size: 13px;
   line-height: 1.5;
@@ -51808,12 +51488,8 @@ function Backup({data,setData,sync}){
   const fRef=useRef(null);
   const exp=()=>{const b=new Blob([JSON.stringify(inlineLocalMedia(data),null,2)],{type:'application/json'});const a=document.createElement('a');
     a.href=URL.createObjectURL(b);a.download=`atletron_backup_${fmt(today)}.json`;a.click();URL.revokeObjectURL(a.href);};
-  /* Buluttaki kayıt okunamıyorsa (sync.healNeed) senkron yazmayı durdurmuştur; seçilen yedek onun üstüne bilerek yazılır. */
-  const broken=!!(sync&&sync.healNeed&&sync.healFrom);
-  const replaceAll=async st=>{if(!broken){setData(st);return;}
-    try{await sync.healFrom(st);}catch(e){alert(HEAL_FAIL());}};
   const imp=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();
-    r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(!p.teams&&!p.setup){alert(L('Geçersiz dosya','Invalid file'));return;}if(confirm(L('Tüm veriler değiştirilsin mi?','Replace all data?')))replaceAll(migrate(p));}catch{alert(L('Okuma hatası','Read error'));}};
+    r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(!p.teams&&!p.setup){alert(L('Geçersiz dosya','Invalid file'));return;}if(confirm(L('Tüm veriler değiştirilsin mi?','Replace all data?')))setData(migrate(p));}catch{alert(L('Okuma hatası','Read error'));}};
     r.readAsText(f);e.target.value='';};
   /* Bir yedekte olup şu an olmayan seansları geri al. "Yedek Yükle"nin aksine hiçbir şeyin
      yerine geçmez: yedekten sonra girilen wellness, RPE, test ve seanslar olduğu gibi kalır. */
@@ -51843,10 +51519,6 @@ function Backup({data,setData,sync}){
   useEffect(()=>{if(uid)loadSnaps();},[uid]);
   const snapJson=async m=>{const fb=FB();setSnapBusy(m.day);try{return await cloudSnapshotLoad(fb,uid,m);}finally{setSnapBusy('');}};
   const snapRestore=async m=>{try{restoreFrom(await snapJson(m),fd(m.day));}catch(e){alert(L('Yedek okunamadı: ','Could not read backup: ')+((e&&e.message)||'?'));}};
-  const snapUse=async m=>{
-    if(!confirm(L(`${fd(m.day)} yedeğine dönülsün mü? Bu yedekten sonra yapılan değişiklikler geri gelmez.`,`Go back to the ${fd(m.day)} backup? Changes made after it will not come back.`)))return;
-    try{await replaceAll(migrate(JSON.parse(await snapJson(m))));setSnapMsg(L(`✓ ${fd(m.day)} yedeğine dönüldü.`,`✓ Restored the ${fd(m.day)} backup.`));}
-    catch(e){alert(L('Yedek okunamadı: ','Could not read backup: ')+((e&&e.message)||'?'));}};
   const snapDownload=async m=>{try{const j=await snapJson(m);
     const b=new Blob([j],{type:'application/json'});const a=document.createElement('a');
     a.href=URL.createObjectURL(b);a.download=`atletron_otomatik_yedek_${m.day}.json`;a.click();URL.revokeObjectURL(a.href);
@@ -51888,7 +51560,6 @@ function Backup({data,setData,sync}){
           <button className="btn sm sec" disabled={!!snapBusy} onClick={snapNow}>{snapBusy==='now'?L('Alınıyor…','Saving…'):L('Bugünün yedeğini şimdi al','Back up today now')}</button>
           <button className="btn sm sec" disabled={!!snapBusy} onClick={loadSnaps}>{snapBusy==='list'?L('Yükleniyor…','Loading…'):L('Listeyi yenile','Refresh list')}</button>
         </div>
-        {broken&&<div className="iv-toast" style={{marginBottom:10}}>{L('Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı. Verinin açık olduğu başka bir cihazın varsa önce onu internete bağla. Yoksa aşağıdan en yeni yedeğe dön.','Part of the cloud record is missing and could not be completed automatically. If another device still shows your data, connect it to the internet first. Otherwise go back to the newest backup below.')}</div>}
         {snaps&&snaps.length===0&&<div className="help">{L('Henüz otomatik yedek yok. İlki uygulama açıkken birkaç dakika içinde alınır.','No automatic backups yet. The first is taken within a few minutes while the app is open.')}</div>}
         {snaps&&snaps.length>0&&<table><thead><tr><th>{L('Gün','Day')}</th><th>{L('Seans','Sessions')}</th><th>{L('Boyut','Size')}</th><th/></tr></thead><tbody>
           {snaps.map(m=><tr key={m.day}>
@@ -51896,8 +51567,7 @@ function Backup({data,setData,sync}){
             <td>{m.sessions!=null?m.sessions:'—'}</td>
             <td style={{fontSize:12}}>{Math.round((m.size||0)/1024)} KB</td>
             <td style={{textAlign:'right',whiteSpace:'nowrap'}}>
-              {broken?<button className="btn xs" disabled={!!snapBusy} onClick={()=>snapUse(m)}>{snapBusy===m.day?'…':L('Bu yedeğe dön','Go back to this backup')}</button>
-              :<button className="btn xs" disabled={!!snapBusy} onClick={()=>snapRestore(m)}>{snapBusy===m.day?'…':L('Eksik seansları geri al','Restore missing sessions')}</button>}{' '}
+              <button className="btn xs" disabled={!!snapBusy} onClick={()=>snapRestore(m)}>{snapBusy===m.day?'…':L('Eksik seansları geri al','Restore missing sessions')}</button>{' '}
               <button className="btn xs sec" disabled={!!snapBusy} onClick={()=>snapDownload(m)}>{L('İndir','Download')}</button>
             </td></tr>)}
         </tbody></table>}
@@ -52333,49 +52003,6 @@ const lsSave=(uid,json)=>{
     :setTimeout(_lsWrite,300);
 };
 const lsFlush=()=>{if(_lsPend)_lsWrite();};
-/* EKSİK PARÇAYI BAŞKA BİR KOPYADAN TAMAMLA (450 → healGaps). Manifestin parçalarından bazıları bulutta yok ve aynısı
-   hiçbir yerde bulunamadı. Eksik yerin hemen solundaki ve hemen sağındaki güncel metin eski kopyada aranır; ikisinin
-   ARASI kopyadan alınır, kalan her yer buluttaki güncel hâliyle kalır. Aranan metin kopyada tek yerde geçmiyorsa boşluk
-   bir parça genişler (dropped: bu yüzden bırakılan güncel parça sayısı).
-   ids: manifestin listesi; byHash: eldeki parçalar; src: eski kopyanın tamamı (JSON metni).
-   Dönen dizginin geçerli JSON olduğunu çağıran sınar. */
-const GAP_ANCHORS=[Infinity,3000,600,150];   // önce parçanın tamamı, sonra yalnız eksik yere bakan ucu
-const patchGaps=(ids,byHash,src)=>{
-  const find=t=>{if(!t)return-1;const i=src.indexOf(t);return i>=0&&src.indexOf(t,i+1)<0?i:-1;};
-  const endOf=c=>{for(const n of GAP_ANCHORS){const t=c.slice(-n),i=find(t);if(i>=0)return i+t.length;}return-1;};
-  const startOf=c=>{for(const n of GAP_ANCHORS){const i=find(c.slice(0,n));if(i>=0)return i;}return-1;};
-  const out=[];let dropped=0;
-  for(let i=0;i<ids.length;){
-    const c=byHash[ids[i]];
-    if(c!=null){out.push(c);i++;continue;}
-    let L=0;
-    while(out.length&&(L=endOf(out[out.length-1]))<0){out.pop();dropped++;L=0;}
-    let j=i,R=src.length;
-    for(;j<ids.length;j++){
-      const n=byHash[ids[j]];if(n==null)continue;
-      const r=startOf(n);
-      if(r>=L){R=r;break;}
-      dropped++;
-    }
-    out.push(src.slice(L,R));i=j;
-  }
-  return{json:out.join(''),dropped};
-};
-/* DAYANDIĞI KAYDIN PARÇA LİSTESİ, fark olarak (manifest.bd). İki cihaz aynı kaydın üstüne ayrı ayrı yazdığında doğru
-   birleştirme o ORTAK kaydı ister. Sayfa kapanıp açılınca bellekteki geçmiş gider; liste manifestte dururken ortak kayıt
-   parçalardan yeniden kurulur. Düzenleme çoğu zaman tek yerde olduğu için fark bir iki ad tutar:
-   a: baştaki ortak ad sayısı, z: sondaki, m: önceki kayıtta aradaki adlar. */
-const idsDelta=(was,ids)=>{
-  const top=Math.min(was.length,ids.length);let a=0,z=0;
-  while(a<top&&was[a]===ids[a])a++;
-  while(z<top-a&&was[was.length-1-z]===ids[ids.length-1-z])z++;
-  return{a,z,m:was.slice(a,was.length-z)};
-};
-const idsBefore=m=>{
-  const d=m&&m.bd,ids=m&&m.ids;
-  if(!d||!Array.isArray(ids)||!Array.isArray(d.m)||!(d.a>=0)||!(d.z>=0)||d.a+d.z>ids.length)return null;
-  return ids.slice(0,d.a).concat(d.m,ids.slice(ids.length-d.z));
-};
 /* GERİ DÖNÜŞ İÇİN ESKİ YAPIYA TAM YAZIM (geçiş planı §7.5, senkron S7 → 468 smRollback). Yeni yapıdan eski
    yapıya dönülürken güncel veri eski senkronun kendi biçiminde yazılır: içerik adresli parçalar, sonra manifest
    (base = buluttaki rev; `migratedTo` alanı manifest baştan yazıldığı için kalkar). Kurallar bunu yalnızca sahibin
@@ -52750,28 +52377,6 @@ async function cloudSnapshotDaily(fb,uid,state){
   }catch(e){console.warn('snapshot',e);slog('günlük yedek alınamadı',(e&&e.code)||(e&&e.message)||'?');}
   finally{_snapBusy=false;}
 }
-/* KURTARMA KOPYASI. Buluttaki kayıt okunamıyorsa (manifestin bazı parçaları yok) üstüne yazılan her şey, sağlam kalan
-   parçaları birkaç dakika içinde çöp sayar ve siler. Bu yüzden ÖNCE elde ne varsa (manifest + bulunan bütün parçalar)
-   users/<uid>/rescue/<rev>-<adet> + rescue_parts altına kopyalanır; hiçbir temizlik oraya dokunmaz. Önce parçalar,
-   sonra özet yazılır: özeti olan kopya tamdır. Dolusu varsa yeniden yazılmaz. Hata yukarı çıkar: kopya alınamadıysa
-   çağıran üstüne YAZMAMALIDIR.
-   sv: 450 → readServer dönüşü (json==null). */
-const rescueJson=sv=>JSON.stringify({head:{...sv.head,st:stampMs(sv.head.st)},parts:(sv.own||[]).map(h=>[h,sv.byHash[h]])});
-async function cloudRescueSave(fb,uid,sv){
-  const have=(sv.own||[]).length,rev=sv.head.rev||0;
-  const root=_snapRef(fb,uid),metas=root.collection('rescue'),pc=root.collection('rescue_parts');
-  let done=false;
-  (await metas.get({source:'server'})).forEach(d=>{const v=d.data();if(v&&v.rev===rev&&v.have>=have)done=true;});
-  if(done)return'var';
-  const json=rescueJson(sv),id=rev+'-'+have,n=Math.ceil(json.length/SNAP_PART);
-  for(let i=0;i<n;i+=8){
-    const b=fb.firestore().batch();
-    for(let k=i;k<Math.min(n,i+8);k++)b.set(pc.doc(id+'_'+k),{c:json.slice(k*SNAP_PART,(k+1)*SNAP_PART)});
-    await b.commit();
-  }
-  await metas.doc(id).set({rev,have,of:sv.head.ids.length,n,size:json.length,at:srvStamp()});
-  return'alındı';
-}
 /* Yedeklerin listesi, en yeni önce: [{day,n,size,sessions}]. */
 async function cloudSnapshotList(fb,uid){
   const all=await _snapRef(fb,uid).collection('snapshots').get({source:'server'});
@@ -52835,8 +52440,6 @@ function createDataStore(init){
    =========================================================
    Senkronu hızlandıran her yeni davranış kendi bayrağının arkasında, varsayılan KAPALI gelir
    (docs/senkron-hiz-plani.md). Bayrak kapalıyken davranış bugünküyle birebir aynıdır.
-   Sınanıp oturan bayraklar SYNC_DEFAULT_ON'a geçer: Console'da ayar istemeden AÇIK gelir. Hepsi yalnız yeni
-   yapıdaki (v2) hesapları etkiler; eski senkron bu bayrakların hiçbirini okumaz.
 
    Bir bayrak açık sayılır ancak:
      1. adı SYNC_FLAGS'ta tanımlıysa (tanımsız ad her zaman kapalı),
@@ -52845,9 +52448,8 @@ function createDataStore(init){
      3. ayarda kapatılmamışsa: `off: true` hepsini, `kill: {ad: true}` birini kapatır. Kapatma her
         şeyi yener (cihazdaki açma dahil) ve canlıdır: uygulama yeniden yüklenmeden, saniyeler içinde,
      4. bu oturumda kendiliğinden kapanmamışsa (syncFlagTrip: onarım ağı bir tutarsızlık gördü),
-     5. bu cihazda kapatılmamışsa (?syncflag=-ad),
-     6. ve ya bulut ayarı herkese açmışsa (`flags: {ad: true}`), ya bu cihazda açılmışsa (?syncflag=ad1,ad2;
-        cihaza kaydedilir), ya da varsayılan açık olup ayarda başka bir değer yazmıyorsa (`flags: {ad: false}` kapatır).
+     5. ve ya bulut ayarı herkese açmışsa (`flags: {ad: true}`) ya da bu cihazda açılmışsa
+        (adres: ?syncflag=ad1,ad2 açar, ?syncflag=-ad kapatır; cihaza kaydedilir).
 
    config/sync yalnızca Firebase Console'dan yazılır (kurallar: okuma giriş yapmış herkese, yazma kimseye).
    Örnek: { off: false, kill: { echoSkip: true }, flags: {} }
@@ -52866,14 +52468,7 @@ const SYNC_FLAGS={
   softDel:'Yumuşak silme (senkron analizi S4): silinen kayıt kaldırılmaz, çöpe atılır (_del, _delBy, _delG); başka cihazın aynı anda yaptığı düzenleme çöpteki kayda işlenir, Ayarlar → Çöp kutusu\'ndan 30 gün içinde geri alınır (468 → smWrite opts.soft). Açmadan önce config/sync.minClient = 2: çöpteki kaydı gizlemeyi bilmeyen eski sürüm onu canlı gösterirdi',
   srvImport:'Sunucu tarafı içe aktarım (senkron analizi S5): sporcunun check-in ve lift gönderimini sporcunun kaydına sunucu yazar (functions/import/logs.js); uygulamanın gelen kutuları (670 / 675) birleştirme yapmaz. YALNIZCA bulut ayarıyla açılır (config/sync.flags.srvImport): sunucu cihazdaki açmayı göremez. Açmadan önce config/sync.minClient = 3',
 };
-/* Varsayılan açık: N istemcili rastgele senaryo testi (rules-test/test/nclient.test.js) ve uçtan uca test
-   (tools/v2-e2e-test.js) hepsi açıkken, kapalıyken ve karışıkken kayıpsız. srvImport burada YOK: sunucunun da görmesi
-   gerekir, yalnız bulut ayarıyla açılır (syncFlagCloud). */
-const SYNC_DEFAULT_ON=['metaSkip','echoSkip','pipeWrite','staleEcho','incMap','scopeWrite','delGuard','normLocal','incRead','softDel'];
 const SYNC_FLAG_LS='coachos_syncflag_';
-const syncFlagLocal=name=>{try{const v=localStorage.getItem(SYNC_FLAG_LS+name);return v==='1'?true:v==='0'?false:null;}catch(e){return null;}};
-/* Ayarda adı hiç geçmeyen (ya da boş duran) sınanmış bayrak. Yazılmış ama `true` olmayan her değer kapalı sayılır: şüphede kapalı. */
-const syncFlagDefault=name=>SYNC_DEFAULT_ON.includes(name)&&_syncCfg.flags[name]==null;
 /* SÜRÜM KAPISI (senkron analizi K11, S0). Senkronun buluta yazdığı biçimi ya da çakışma kurallarını değiştiren
    her PR bu sayıyı bir artırır. Console'da config/sync.minClient bu cihazın sayısından büyükse cihaz YAZMAZ
    (ekran salt okunur, eski ve yeni senkron yazıcısı durur) ve "uygulamayı yenile" der; okuma sürer. Service worker
@@ -52915,9 +52510,8 @@ function syncFlag(name){
   const c=_syncCfg;
   if(c.state!=='ok'||c.off===true||c.kill[name]===true)return false;
   if(_syncTrip[name])return false;
-  const here=syncFlagLocal(name);
-  if(here===false)return false;
-  return c.flags[name]===true||here===true||syncFlagDefault(name);
+  if(c.flags[name]===true)return true;
+  try{return localStorage.getItem(SYNC_FLAG_LS+name)==='1';}catch(e){return false;}
 }
 /* Onarım ağı (G5): yeni yolun sonucu tam hesapla tutmadı → bu oturumda o bayrak kapanır, cihazdaki
    açma silinir (bir dahaki açılışta da kapalı başlasın) ve günlüğe yazılır. Veri tam hesaptan gelir. */
@@ -52935,7 +52529,7 @@ function syncFlagsFromUrl(search){
   decodeURIComponent(m[1]).split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>{
     const off=s.charAt(0)==='-',name=off?s.slice(1):s;
     if(!Object.prototype.hasOwnProperty.call(SYNC_FLAGS,name))return;
-    try{localStorage.setItem(SYNC_FLAG_LS+name,off?'0':'1');done.push(s);}catch(e){}
+    try{if(off)localStorage.removeItem(SYNC_FLAG_LS+name);else localStorage.setItem(SYNC_FLAG_LS+name,'1');done.push(s);}catch(e){}
   });
   return done;
 }
@@ -52946,19 +52540,10 @@ function syncFlagsReport(){
     +' · istemci '+SYNC_CLIENT+(c.minClient?' (en düşük '+c.minClient+(syncClientOutdated()?', ESKİ: yazım durdu':'')+')':'');
   if(!names.length)return head+' · tanımlı bayrak yok';
   return head+' · '+names.map(n=>{
-    const local=syncFlagLocal(n);
-    const why=c.kill[n]===true?'uzaktan kapalı':_syncTrip[n]?'kendiliğinden kapandı':local===false?'bu cihazda kapalı':c.flags[n]===true?'herkese açık'
-      :local?'bu cihazda açık':syncFlagDefault(n)?'varsayılan':'kapalı';
+    let local=false;try{local=localStorage.getItem(SYNC_FLAG_LS+n)==='1';}catch(e){}
+    const why=c.kill[n]===true?'uzaktan kapalı':_syncTrip[n]?'kendiliğinden kapandı':c.flags[n]===true?'herkese açık':local?'bu cihazda açık':'kapalı';
     return n+'='+(syncFlag(n)?'AÇIK':'kapalı')+' ('+why+')';
   }).join(', ');
-}
-/* Ayar belgesinin bir anlık görüntüsü → ayar. `false`: henüz duyulmuş sayılmaz. İnternet yokken Firestore, önbellekte
-   bulamadığı belgeyi "yok" diye bildirir; bu, "ayar yok, varsayılanlar geçerli" demek DEĞİLDİR: kapatma anahtarı
-   duyulmamış olabilir. Önbellekteki gerçek ayar geçerlidir (son bilinen kapatma internetsiz de sürer). */
-function syncCfgSnap(s){
-  if(!s.exists&&s.metadata&&s.metadata.fromCache)return false;
-  syncCfgSet(s.exists?s.data():null,'ok');
-  return true;
 }
 /* config/sync'i canlı dinler. Okunamazsa (yetki, ağ) bütün bayraklar kapalı kalır.
    Döner: bu cihaz eski mi (sürüm kapısı) — React durumu, ayar değişince ekran yeniden çizilir. */
@@ -52975,9 +52560,8 @@ function useSyncConfig(user){
     try{ref=fb.firestore().collection('config').doc('sync');}catch(e){}
     if(!ref||typeof ref.onSnapshot!=='function')return;   // sahte ortam (sync-test) → ayar yok, hepsi kapalı
     let last='';
-    /* includeMetadataChanges: "belge gerçekten yok" bilgisi, önbellekteki "yok"tan yalnız üst veriyle ayrılır. */
-    const off=ref.onSnapshot({includeMetadataChanges:true},s=>{
-      if(!syncCfgSnap(s))return;
+    const off=ref.onSnapshot(s=>{
+      syncCfgSet(s.exists?s.data():null,'ok');
       setOutdated(syncClientOutdated());
       const sum=syncFlagsReport();
       if(sum!==last){last=sum;slog('senkron ayarı',sum);}
@@ -53064,31 +52648,6 @@ function useCloudSync(data,setData,getData){
      için ORTAK ATA lazım: yazanın dayandığı hâl. O hâl burada duruyorsa birleştirme kesin olur. */
   const hist=useRef(new Map());
   const HIST_CHARS=12*1024*1024, HIST_MAX=16;
-  /* rev → o manifestin parça listesi (hash, sırayla); hepsinin bulutta DURDUĞU biliniyor. Yeni yazım yalnızca bunları "zaten bulutta" sayar:
-     üstüne kurulduğu manifestin parçaları silinemez (kural + gcOldChunks). Kimsenin göstermediği bir parça ise bulutta
-     görünse bile o an başka bir cihaz tarafından toplanıyor olabilir; içeriği yeniden gönderilir. */
-  const refIds=useRef(new Map());
-  const refPut=(rev,ids)=>{
-    if(typeof rev!=='number'||!Array.isArray(ids))return;
-    const m=refIds.current;m.delete(rev);m.set(rev,ids);
-    while(m.size>4)m.delete(m.keys().next().value);
-  };
-  /* Bu oturumda buluttan silindiği görülen parçaların içeriği (hash → c). Güncel manifest birini hâlâ gösteriyorsa
-     aynısı buradan geri konur (bkz. dinleyici, healGaps). */
-  const gone=useRef(new Map());
-  const gonePut=v=>{
-    if(!v||typeof v.c!=='string'||typeof v.h!=='string')return;
-    const m=gone.current;m.delete(v.h);m.set(v.h,v.c);
-    while(m.size>120)m.delete(m.keys().next().value);
-  };
-  const oldQueue=useRef(0);            // önceki oturumdan kuyrukta kalmış KENDİ kaydımızın rev'i (sunucu henüz kabul etmedi)
-  const missing=useRef(null);          // {n,of}: okunamayan manifestin eksik parça sayısı (teşhis)
-  const healTried=useRef({key:'',at:0});   // yedeklerle de tamamlanamayan kayıt: aynı yedekler her denemede yeniden indirilmesin
-  const[healNeed,setHealNeed]=useState(false);   // bulut kendiliğinden onarılamadı: koç bir yedek seçmeli
-  const[healInfo,setHealInfo]=useState(null);    // seçim ekranı için: {missing,of,best:{label,loss,...},local:{...}}
-  const healBest=useRef(null);                   // buluttaki sağlam parçalar + en yakın yedek (kayıp büyük olduğu için kendiliğinden yazılmadı)
-  const healSv=useRef(null);                     // okunamayan kaydın son okunan hâli (kurtarma dosyası)
-  const healClear=()=>{setHealNeed(false);setHealInfo(null);healBest.current=null;healSv.current=null;};
   const histPut=(rev,json)=>{
     if(typeof rev!=='number'||typeof json!=='string')return;
     const h=hist.current;h.delete(rev);h.set(rev,json);
@@ -53123,9 +52682,7 @@ function useCloudSync(data,setData,getData){
   const outdated=useSyncConfig(user);   // senkron bayrakları + uzaktan kapatma anahtarı + sürüm kapısı (447)
   const outdatedRef=useRef(false);outdatedRef.current=outdated;
   useEffect(()=>{if(outdated)slog('sürüm kapısı: bu sürüm eski, yazım durdu','istemci='+SYNC_CLIENT);},[outdated]);
-  /* Yeni yapının bağlantı bekçisine (455, 468 → smGuard) verilen araçlar; aşağıda, tanımlandıkları yerde doldurulur. */
-  const v2Net=useRef({});
-  const v2=useStoreV2({user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated,net:v2Net});
+  const v2=useStoreV2({user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated});
   const v2On=v2.active;
   const v2Ref=useRef(false);v2Ref.current=v2On;
   /* ESKİ YAPI TAŞINMIŞSA ESKİ SENKRON DEVREDER (senkron hız planı R0).
@@ -53250,33 +52807,6 @@ function useCloudSync(data,setData,getData){
     const fb=FB();
     try{Promise.resolve(fb&&fb.firestore().enableNetwork()).then(()=>{k.off=0;slog('bağlantı yeniden açıldı (ikinci deneme)');},()=>{});}catch(e){}
   };
-  /* Yeni yapının bekçisi aynı kapatıp açmayı kullanır. seen: tanı penceresinin "sunucudan son yanıt"ı ve bu cihazda çalışan
-     taşımanın saklanması. editing: kişi yazıyor ya da az önce dokundu; sayfa o sırada yenilenmez. */
-  v2Net.current.kick=kickNetwork;v2Net.current.ensure=ensureNetwork;v2Net.current.ok=()=>{netKick.current.n=0;};
-  v2Net.current.seen=()=>{
-    sawServer.current=true;lastServerAt.current=Date.now();
-    try{if(window.__fsTransportWorks)window.__fsTransportWorks();}catch(e){}
-  };
-  v2Net.current.editing=()=>{
-    const a=typeof document!=='undefined'&&document.activeElement;
-    return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable))||Date.now()-userActAt.current<15000;
-  };
-  v2Net.current.switchTransport=()=>{
-    if(typeof window==='undefined'||typeof window.__fsSwitchTransport!=='function'||!window.__fsSwitchTransport())return false;
-    slog('v2: sunucuya hiç ulaşılamadı → taşıma değiştirilip sayfa yenileniyor');
-    try{sessionStorage.setItem('coachos_reload_why','taşıma değişti (sunucuya hiç ulaşılamadı)');}catch(e){}
-    setTimeout(()=>{try{location.reload();}catch(e){}},400);
-    return true;
-  };
-  // Firestore istemcisi ya da cihaz deposu çöktüyse: en çok on dakikada bir yenile.
-  v2Net.current.reload=why=>{
-    const K='coachos_v2_reload_at';
-    try{const l=+localStorage.getItem(K)||0,t=Date.now();if(l<=t&&t-l<10*60*1000)return false;localStorage.setItem(K,String(t));
-      sessionStorage.setItem('coachos_reload_why',why);}catch(e){return false;}
-    slog('v2: sayfa yenileniyor',why);
-    setTimeout(()=>{try{location.reload();}catch(e){}},400);
-    return true;
-  };
   const GC_GRACE_MS=5*60*1000;   // bu kadar yeni bir parça, kimse göstermiyor görünse bile silinmez
 
   // Eski {url} pointer'ından (Storage) veriyi kurtarmayı dene — sadece fetch, SDK gerekmez
@@ -53367,19 +52897,8 @@ function useCloudSync(data,setData,getData){
           if(r<keepRev&&collectable(r))dels.push(d.id);});
       }
       dels=dels.filter((id,i)=>dels.indexOf(id)===i);
-      /* SİLME ASLA KUYRUĞA GİRMEZ. Sıradan bir silme internet yokken cihazın kuyruğunda bekler ve saatler sonra
-         gidebilir; o arada başka bir cihaz aynı parçayı yeniden kullanmışsa güncel kayıt eksik kalır ve hesabı hiçbir
-         cihaz açamaz (yaşandı). İşlem (transaction) çevrimdışıyken hiç çalışmaz; çevrimiçiyken manifesti sunucudan
-         okur, onun gösterdiği parçaya dokunmaz ve manifest arada değişirse baştan bakar. */
-      for(let i=0;i<dels.length;i+=BATCH_OPS){
-        const part=dels.slice(i,i+BATCH_OPS);
-        await fb.firestore().runTransaction(async tx=>{
-          const md=await tx.get(col.doc(uid));const m=md.exists?md.data():null;
-          if(!m||!Array.isArray(m.ids))return;
-          const live=new Set(m.ids.map(h=>chunkDocId(uid,h)));
-          part.forEach(id=>{if(!live.has(id))tx.delete(col.doc(id));});
-        });
-      }
+      for(let i=0;i<dels.length;i+=BATCH_OPS)
+        await commitOps(fb,col,dels.slice(i,i+BATCH_OPS).map(id=>({del:1,id})));
     }catch(e){console.warn('gc',e);}
   };
 
@@ -53393,7 +52912,7 @@ function useCloudSync(data,setData,getData){
     if(sv.json==null){if(sv.found)waitThenHeal(fb,uid);return;}
     lastRev.current=Math.max(lastRev.current,sv.rev||0);prevN.current=sv.n;
     if(sv.json===lastSynced.current||sv.json===ancestor.current||myRevs.current.has(sv.rev)){
-      curRev.current=sv.rev;histPut(sv.rev,sv.json);refPut(sv.rev,sv.ids);return;
+      curRev.current=sv.rev;histPut(sv.rev,sv.json);return;
     }
     let sp=null;try{sp=migrate(JSON.parse(sv.json));}catch(e){}
     if(sp)applyRemote(sv.json,sp,sv.at||0,sv);
@@ -53404,26 +52923,24 @@ function useCloudSync(data,setData,getData){
      yolda iken onu "artık kimse göstermiyor" diye sildi). Öteki cihazlar böyle bir manifesti
      okuyamaz ve bir süre sonra kendi hâllerini üstüne yazarlar — bu cihazın değişiklikleri
      de öyle giderdi. İçerik elimizde olduğu için eksik parçaları geri yüklemek yeter. */
-  const sendChunks=async(fb,uid,parts)=>{   // parts: [{h,c,b?}]
-    slog('onarım: manifestin eksik parçaları yeniden yükleniyor','adet='+parts.length);
-    const col=fb.firestore().collection(COL),rev=Date.now();
-    let cur=[],bytes=0,ok=true;
-    const send=async()=>{ok=await commitOps(fb,col,cur)&&ok;cur=[];bytes=0;};
-    for(const p of parts){
-      const o={id:chunkDocId(uid,p.h),data:{userId:uid,c:p.c,h:p.h,rev}},n=(p.b||p.c.length*3)+CHUNK_OVERHEAD;
-      if(cur.length&&(cur.length>=BATCH_OPS||bytes+n>BATCH_BYTES))await send();
-      cur.push(o);bytes+=n;
-    }
-    if(cur.length)await send();
-    return ok;
-  };
   const repairChunks=async(fb,uid,json,miss)=>{
     if(repairing.current)return;
     repairing.current=true;
     try{
-      const want=new Set(miss);
-      const parts=(await splitChunksAsync(json)).filter(p=>want.delete(p.h));
-      if(parts.length)await sendChunks(fb,uid,parts);
+      const want=new Set(miss);const rev=Date.now();const ops=[];
+      (await splitChunksAsync(json)).forEach(p=>{
+        if(!want.has(p.h))return;want.delete(p.h);
+        ops.push({id:chunkDocId(uid,p.h),data:{userId:uid,c:p.c,h:p.h,rev},bytes:p.b+CHUNK_OVERHEAD});
+      });
+      if(!ops.length)return;
+      slog('onarım: manifestin eksik parçaları yeniden yükleniyor','adet='+ops.length);
+      const col=fb.firestore().collection(COL);
+      let cur=[],bytes=0;
+      for(const o of ops){
+        if(cur.length&&(cur.length>=BATCH_OPS||bytes+o.bytes>BATCH_BYTES)){await commitOps(fb,col,cur);cur=[];bytes=0;}
+        cur.push(o);bytes+=o.bytes;
+      }
+      if(cur.length)await commitOps(fb,col,cur);
     }catch(e){slog('onarım: parçalar yüklenemedi',(e&&e.code)||(e&&e.message)||'?');}
     finally{repairing.current=false;}
   };
@@ -53507,8 +53024,7 @@ function useCloudSync(data,setData,getData){
       if(myRevs.current.size>64){const it=myRevs.current.values();for(let k=0;k<32;k++)myRevs.current.delete(it.next().value);}
       const keep=new Set(ids.map(h=>chunkDocId(u.uid,h)));
       const known=chunkIds.current;                     // silme adayları: yazımdan ÖNCEKİ bulut hâli
-      const was=hb==null?refIds.current.get(base):null;   // üstüne kurulduğumuz kaydın parça listesi
-      const have=new Set(was?was.map(h=>chunkDocId(u.uid,h)):known.map(c=>c.id));
+      const have=new Set();known.forEach(c=>have.add(c.id));
       /* SADECE YENİ OLAN PARÇALAR YAZILIR. Aynı içerik zaten bulutta duruyorsa (adı içeriğinin
          hash'i olduğu için bunu okumadan biliyoruz) o dokümana hiç dokunulmaz — küçük bir
          düzenlemede tek bir parça gider, birkaç MB değil. Aynı parça durumda iki kez geçiyorsa
@@ -53534,7 +53050,7 @@ function useCloudSync(data,setData,getData){
          alınır. Commit'lerden ÖNCE yazılır: commit sırasında dinleyiciye başka bir cihazın
          hâli düşerse onun birleştirmesi (applyRemote) bu kayıtları SONRA günceller ve ezilmez. */
       lastRev.current=rev;prevN.current=n;lastSynced.current=json;lsSave(u.uid,json);
-      curRev.current=rev;histPut(rev,json);refPut(rev,ids);
+      curRev.current=rev;histPut(rev,json);
       writeAcked.current=false;
       /* Kendi yazımımızın yankısı dinleyicide elenir (hasPendingWrites), o yüzden bulutta
          nelerin durduğunu burada kendimiz güncelleriz — yoksa bir sonraki yazım her şeyi
@@ -53556,7 +53072,6 @@ function useCloudSync(data,setData,getData){
          bir saatle söylenebilir; cihaz saatleri birbirini tutmaz. Bkz. applyRemote. */
       const mdata={userId:u.uid,v:2,n,rev,ids,base,st:srvStamp()};
       if(hb!=null)mdata.heal=1;
-      if(was)mdata.bd=idsDelta(was,ids);
       pend.push(commitOps(fb,col,[{id:u.uid,data:mdata}]));   // sonuncusu manifest: durumu çeviren tek atomik adım
       pend.forEach(p=>p.catch(()=>{}));   // sonuçlar aşağıda toplu okunur; yakalanmamış söz uyarısı olmasın
       slog('write: parçalar ve manifest kuyrukta','grup='+groups.length);
@@ -53604,8 +53119,7 @@ function useCloudSync(data,setData,getData){
          let go — checked against the state on screen too, since the coach may have edited
          while the write was in flight. This is the ONLY place device media is deleted. */
       if(_lmCache.size)lmSweep(json,ser(dataRef.current));
-      // Artık gösterilmeyenleri arkada temizle (başarısız olsa da veri sağlam). Onay gelmediyse hiç denenmez: sonraki kayıtta toplanır.
-      if(acked)gcOldChunks(fb,u.uid,rev,keep,known);
+      gcOldChunks(fb,u.uid,rev,keep,known);   // artık gösterilmeyenleri arkada temizle (başarısız olsa da veri sağlam)
     }catch(e){
       if(stale())return;   // bırakılmış turun hatası yeni turun durumunu bozmasın
       console.warn('write',e);slog('write: HATA',(e&&e.code)||(e&&e.message)||'?');
@@ -53662,22 +53176,10 @@ function useCloudSync(data,setData,getData){
     setLegacyLock(true);
     return true;
   };
-  /* Bir kaydın dayandığı önceki kaydı parçalardan kur ve geçmişe koy (bkz. idsDelta). Parçalar dinleyicinin elindedir ya
-     da bu oturumda silindiği görülmüştür; biri bile yoksa bir şey yapılmaz (eskisi gibi atasız birleştirilir). */
-  const learnBase=m=>{
-    if(!m||typeof m.base!=='number'||hist.current.has(m.base))return;
-    const ids=idsBefore(m);if(!ids)return;
-    const by={};docCache.current.forEach(v=>{if(v&&typeof v.c==='string'&&typeof v.h==='string')by[v.h]=v.c;});
-    const parts=[];
-    for(const h of ids){const c=by[h]!=null?by[h]:gone.current.get(h);if(c==null)return;parts.push(c);}
-    histPut(m.base,parts.join(''));
-    slog('ortak kayıt parçalardan kuruldu','rev='+m.base);
-  };
   const applyRemote=(json,parsed,remoteAt,meta)=>{
     const m=meta||{};
     // Son savunma hattı: devredilmiş eski yapıdan gelen hiçbir hâl ekrana konmaz.
     if(!currentScope()||offRef.current||legacyHandOff(m.migratedTo)){slog('eski yapı durdu: gelen eski hâl uygulanmadı');return false;}
-    if(healSv.current)healClear();   // kayıt yeniden okunabiliyor (başka bir cihaz onarmış olabilir): seçim ekranı kapanır
     let base=ancestor.current;
     /* AYNI UZAK HÂL İKİNCİ KEZ. Bu rev'i zaten aldık, birleştirdik ve ortak ata yaptık; üstüne
        yapılan yerel düzenleme kuyrukta ya da yolda. Dinleyici aynı manifesti yeniden teslim
@@ -53705,14 +53207,13 @@ function useCloudSync(data,setData,getData){
     if(typeof m.rev==='number'&&cr!=null&&m.rev!==cr&&!myRevs.current.has(m.rev)&&!hist.current.has(m.rev)
        &&typeof m.base==='number'&&(m.base<cr||(m.heal&&m.base===cr))){
       blind=true;
-      if(!m.heal)learnBase(m);
       base=(!m.heal&&hist.current.has(m.base))?hist.current.get(m.base):null;
       slog('kör yazım: gelen hâl bu cihazın son hâlini görmeden yazılmış → birleştiriliyor',
         (base!=null?'ortak ata bulundu':'ortak ata yok')+' rev='+m.rev);
     }
     const mine=lastSynced.current;   // buluta en son yazdığımız hâl (henüz atası olmadıysa yazımımız uçuşta demektir)
     lastSynced.current=json;ancestor.current=json;
-    if(typeof m.rev==='number'){curRev.current=m.rev;histPut(m.rev,json);if(!refIds.current.has(m.rev))refPut(m.rev,m.ids);}
+    if(typeof m.rev==='number'){curRev.current=m.rev;histPut(m.rev,json);}
     // Bulutta artık başka bir hâl var: onay bekleyen yazımımızın bekleyeni kalmadı. Ekrandaki
     // hâl bundan farklıysa bunu zaten dirty söyler ve yeni bir tur yazar.
     writeAcked.current=true;
@@ -53864,7 +53365,7 @@ function useCloudSync(data,setData,getData){
      bekle, kısa bir süre sonra sunucuya bak; hâlâ tutarsızsa ve elimizde gerçek veri varsa
      durumu buluta yeniden yazarak bulutu ONAR. Hata ancak bunların hepsi başarısız olursa. */
   const SETTLE_MS=8000;
-  const INCONSISTENT_MSG='Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı. Sağlam bölümler saklandı; nasıl tamamlanacağını açılan ekrandan seç.';
+  const INCONSISTENT_MSG='Buluttaki veri parçaları tutarsız. Sayfayı yenile; düzelmezse Backup dosyanı içe aktar — verin silinmedi.';
   const clearSettle=()=>{if(settle.current){clearTimeout(settle.current);settle.current=null;}};
 
   // Sunucudan taze oku: {json,n} ya da null (hâlâ tutarsız). Kurtarılan set için manifesti de tazeler.
@@ -53878,15 +53379,14 @@ function useCloudSync(data,setData,getData){
     const found=docs.some(v=>v&&typeof v.c==='string');
     if(manifest){
       const json=assembleFrom(manifest,byHash,byRev);
-      if(json!=null)return{json,n:manifest.n,rev:manifest.rev,base:manifest.base,heal:manifest.heal,migratedTo:manifest.migratedTo,at:stampMs(manifest.st),found,byRev,ids:manifest.ids,bd:manifest.bd};
+      if(json!=null)return{json,n:manifest.n,rev:manifest.rev,base:manifest.base,heal:manifest.heal,migratedTo:manifest.migratedTo,at:stampMs(manifest.st),found,byRev};
     }
-    /* Parça listesi olan bir kaydın eksiği varsa eski düzenden kalmış bir set onun yerine GEÇMEZ (yıllar önceki hâl olabilir). */
-    const rec=manifest&&Array.isArray(manifest.ids)?null:assembleAny(byRev);
+    const rec=assembleAny(byRev);
     if(rec){
       try{await fb.firestore().collection(COL).doc(uid).set({userId:uid,n:rec.n,rev:rec.rev,st:srvStamp()});}catch(e){console.warn('manifest heal',e);}
       return{json:rec.json,n:rec.n,rev:rec.rev,at:0,found,byRev};
     }
-    return{json:null,n:0,rev:0,at:manifest?stampMs(manifest.st):0,found,byRev,byHash,own:Object.keys(byHash),head:manifest,migratedTo:manifest?manifest.migratedTo:undefined,
+    return{json:null,n:0,rev:0,at:manifest?stampMs(manifest.st):0,found,byRev,
       mrev:(manifest&&typeof manifest.rev==='number')?manifest.rev:0};   // okunamayan manifestin rev'i (onarım onun üstüne yazar)
   };
   /* HIZLI ÇEKİM. readServer koleksiyonun TAMAMINI sunucudan ister: birkaç MB'lık bir durumda
@@ -53903,7 +53403,7 @@ function useCloudSync(data,setData,getData){
     const md=await col.doc(uid).get({source:'server'});
     const m=md.exists?md.data():null;
     if(!m||!Array.isArray(m.ids))return null;
-    const meta={n:m.n,rev:m.rev,base:m.base,heal:m.heal,migratedTo:m.migratedTo,at:stampMs(m.st),found:true,ids:m.ids,bd:m.bd};
+    const meta={n:m.n,rev:m.rev,base:m.base,heal:m.heal,migratedTo:m.migratedTo,at:stampMs(m.st),found:true};
     const key=m.ids.join('|');
     const hit=idsJson.current.find(e=>e.key===key);
     if(hit)return{json:hit.json,...meta};
@@ -53911,13 +53411,9 @@ function useCloudSync(data,setData,getData){
     docCache.current.forEach(v=>{if(v&&typeof v.c==='string'&&typeof v.h==='string')byHash[v.h]=v.c;});
     const miss=m.ids.filter((h,i)=>byHash[h]==null&&m.ids.indexOf(h)===i);
     if(miss.length>FAST_READ_MAX)return null;
-    /* OLMAYAN PARÇA "İZİN YOK" DİYE DÖNER: okuma kuralı dokümanın içine bakar, doküman yoksa sunucu reddeder. Bu bir
-       izin sorunu değil, eksik parçadır → tam okuma ve onarım. Eskiden hata sanılıyordu: cihaz kırmızıda kalıyor,
-       bekleyen onarım turu da iptal edildiği için hiçbir zaman kendini toparlayamıyordu (yaşandı). */
-    const got=await Promise.all(miss.map(h=>col.doc(chunkDocId(uid,h)).get({source:'server'})
-      .catch(e=>{if(e&&e.code==='permission-denied')return null;throw e;})));
+    const got=await Promise.all(miss.map(h=>col.doc(chunkDocId(uid,h)).get({source:'server'})));
     for(let i=0;i<miss.length;i++){
-      const v=got[i]&&got[i].exists?got[i].data():null;
+      const v=got[i].exists?got[i].data():null;
       if(!v||typeof v.c!=='string')return null;
       byHash[miss[i]]=v.c;
     }
@@ -53953,122 +53449,6 @@ function useCloudSync(data,setData,getData){
     settle.current=setTimeout(()=>{settle.current=null;healInconsistent(fb,uid);},HEAL_RETRY_MS);
   };
 
-  /* EKSİK PARÇAYI BUL. Buluttaki manifest sağlam ama bazı parçaları yok. Üstüne bir kopya yazmak o kopyadan sonraki her
-     düzenlemeyi silerdi; oysa eksik olan çoğu zaman bir iki parçadır ve parça adı içeriğin hash'i olduğu için AYNISI başka
-     bir yerde tanınır. Sırayla bakılır: bu oturumda silindiği görülenler, eldeki hâller, tarayıcıdaki emniyet kopyası,
-     günlük bulut yedekleri.
-       • hepsi bulunursa yalnızca o parçalar geri konur: kayıp yok;
-       • bulunmayan kalırsa yalnızca o bölüm en yakın kopyadan tamamlanır (patchGaps), gerisi güncel kalır ve koça
-         söylenir. Kayıp büyükse (GAP_MAX) dokunulmaz, aşağıdaki eski adımlar sürer.
-     true: iş bitti. */
-  const HEAL_BACKUPS=10,HEAL_SRCS=5,GAP_MAX=0.1,HEAL_AGAIN_MS=10*60*1000,RESCUE_MS=120000;
-  /* Okunamayan kaydın üstüne yazmadan önce sağlam parçaların kopyası alınır (440 → cloudRescueSave). Alınamazsa hata
-     yukarı çıkar ve YAZILMAZ. */
-  const saveRescue=async(fb,uid,sv)=>{
-    if(!sv.head||!Array.isArray(sv.head.ids))return;
-    const r=await withTimeout(cloudRescueSave(fb,uid,sv),RESCUE_MS);
-    slog('kurtarma kopyası '+r,'parça='+(sv.own||[]).length+' rev='+sv.head.rev);
-  };
-  const healGaps=async(fb,uid,sv)=>{
-    const m=sv.head,ids=m&&m.ids,byHash=sv.byHash;
-    if(!Array.isArray(ids)||!ids.length)return false;
-    const need=ids.filter((h,i)=>byHash[h]==null&&ids.indexOf(h)===i),want=new Set(need),srcs=[];
-    missing.current={n:need.length,of:ids.length};
-    slog('onarım: bulutta eksik parça var','eksik='+need.length+'/'+ids.length+' rev='+m.rev);
-    gone.current.forEach((c,h)=>{if(want.delete(h))byHash[h]=c;});
-    const scan=async(json,label,keep)=>{
-      let k=0;
-      (await splitChunksAsync(json)).forEach(p=>{if(want.delete(p.h)){byHash[p.h]=p.c;k++;}});
-      if(keep&&srcs.length<HEAL_SRCS)srcs.push({json,label});
-      slog('onarım: '+label+' tarandı','bulunan='+k+' kalan='+want.size);
-    };
-    const seen=new Set();let first=true;
-    for(const j of [ancestor.current,lastSynced.current,...Array.from(hist.current.values()).reverse(),...idsJson.current.map(e=>e.json),lsLoad(uid)]){
-      if(!want.size)break;
-      if(typeof j!=='string'||seen.has(j))continue;
-      seen.add(j);await scan(j,'bu cihazdaki kopya',first);first=false;
-    }
-    // Manifest yeniyse eksik parça hâlâ yolda olabilir: yedekleri indirmeden önce beklenir (aşağıdaki HEAL_FRESH_MS turu).
-    const fresh=!!sv.at&&Date.now()-sv.at<HEAL_FRESH_MS&&healWaits.current<HEAL_MAX_WAITS;
-    const key=m.rev+'|'+need.length;
-    if(want.size&&!fresh&&healTried.current.key===key&&Date.now()-healTried.current.at<HEAL_AGAIN_MS){slog('onarım: yedeklere az önce bakıldı');return false;}
-    if(want.size&&!fresh){
-      let list=[];
-      try{list=(await withTimeout(cloudSnapshotList(fb,uid),FULL_READ_MS)).slice(0,HEAL_BACKUPS);}
-      catch(e){if(healNetErr(e))throw e;slog('onarım: yedek listesi okunamadı',(e&&e.code)||(e&&e.message)||'?');}
-      for(const b of list){
-        if(!want.size)break;
-        try{await scan(await withTimeout(cloudSnapshotLoad(fb,uid,b),6*FULL_READ_MS),b.day+' yedeği',true);}
-        catch(e){if(healNetErr(e))throw e;slog('onarım: yedek okunamadı',b.day+' '+((e&&e.code)||(e&&e.message)||'?'));}
-      }
-    }
-    if(!currentScope()||offRef.current)return true;
-    if(writing.current||queued.current)return false;
-    if(!want.size){
-      const json=ids.map(h=>byHash[h]).join('');
-      let parsed=null;try{parsed=migrate(JSON.parse(json));}catch(e){}
-      if(!parsed)return false;
-      await sendChunks(fb,uid,need.map(h=>({h,c:byHash[h]})));
-      if(!currentScope()||offRef.current)return true;
-      slog('onarım: eksik parçaların hepsi aynen geri kondu','adet='+need.length);
-      missing.current=null;healWaits.current=0;healClear();
-      prevN.current=m.n;lastRev.current=Math.max(lastRev.current,m.rev||0);ready.current=true;
-      const back=applyRemote(json,parsed,sv.at||0,m);
-      lsSave(uid,json);setSyncErr('');
-      if(!back)showConfirmed();
-      return true;
-    }
-    if(ancestor.current==null&&fresh)return false;
-    let best=null;
-    for(const x of srcs){
-      const r=patchGaps(ids,byHash,x.json);
-      if(best&&r.dropped>=best.dropped)continue;
-      let p=null;try{p=migrate(JSON.parse(r.json));}catch(e){}
-      if(p&&hasRealData(p))best={dropped:r.dropped,state:p,label:x.label};
-    }
-    const loss=best?best.dropped+want.size:0;
-    if(!best||loss>Math.max(3,ids.length*GAP_MAX)){slog('onarım: eksik bölüm tamamlanamadı','kalan='+want.size+(best?' bırakılacak='+best.dropped:''));healTried.current={key,at:Date.now()};
-      healBest.current=best?{state:best.state,label:best.label,loss,of:ids.length}:null;return false;}
-    await saveRescue(fb,uid,sv);
-    if(!currentScope()||offRef.current)return true;
-    slog('onarım: eksik bölüm kopyadan tamamlandı',best.label+' · '+loss+'/'+ids.length+' parça');
-    let st=best.state;
-    if(ancestor.current!=null&&hasRealData(dataRef.current))st=mergeCloud(ancestor.current,dataRef.current,st,false).state;
-    missing.current=null;healWaits.current=0;healClear();
-    dataRef.current=st;lastApplied.current=st;setData(st);
-    ready.current=true;lastSynced.current=null;
-    healBase.current=m.rev||0;await writeNow();
-    if(lastSynced.current!=null)setSyncNote(`Buluttaki kaydın küçük bir bölümü (${loss}/${ids.length} parça) eksikti. O bölüm eldeki en yakın kopyadan (${best.label}) tamamlandı, gerisi güncel hâliyle duruyor. Son değişikliklerini gözden geçir.`);
-    return true;
-  };
-  /* Bulut hiçbir yoldan kurulamadı ve koç bir kopya seçti (688 → HealGate, 430): okunamayan kaydın üstüne o yazılır. */
-  const healFrom=async st=>{
-    const fb=FB(),u=userRef.current;if(!fb||!u||offRef.current)return'no';
-    /* Aynı anda dönen bir onarım turu seçim ekranını yeniden açabilir: bitmesi beklenir, bu iş sürerken yenisi başlamaz. */
-    for(let i=0;healing.current&&i<240;i++)await new Promise(r=>setTimeout(r,250));
-    if(healing.current||!currentScope()||offRef.current)return'no';
-    healing.current=true;
-    try{return await healWrite(fb,u,st);}finally{healing.current=false;}
-  };
-  const healWrite=async(fb,u,st)=>{
-    const sv=await withTimeout(readServer(fb,u.uid),FULL_READ_MS);
-    if(!currentScope()||offRef.current)return'no';
-    if(sv.json!=null){slog('onarım: kayıt bu arada tamamlanmış, seçilen yedek kullanılmadı');await forcePull();return'fixed';}   // başka cihaz onarmış
-    await saveRescue(fb,u.uid,sv);
-    if(!currentScope()||offRef.current)return'no';
-    dataRef.current=st;lastApplied.current=st;setData(st);
-    ready.current=true;lastSynced.current=null;healClear();setSyncErr('');missing.current=null;
-    slog('onarım: koçun seçtiği yedek buluta yazılıyor');
-    healBase.current=sv.mrev;await writeNow();
-    return'ok';
-  };
-  const healUse=async kind=>{
-    const st=kind==='best'?healBest.current&&healBest.current.state:(()=>{try{return migrate(JSON.parse(lsLoad(userRef.current.uid)));}catch(e){return null;}})();
-    return st?await healFrom(st):'no';
-  };
-  const healFile=()=>healSv.current?rescueJson(healSv.current):null;
-  const healSum=st=>({athletes:st.teams.reduce((n,t)=>n+((t.athletes||[]).length),0),sessions:sesCount(st)});
-
   // Tutarsız ara durum: sunucuya tekrar bak → düzeldiyse uygula, düzelmediyse yerelden geri yaz.
   const healInconsistent=async(fb,uid)=>{
     if(healing.current||offRef.current)return;
@@ -54089,12 +53469,11 @@ function useCloudSync(data,setData,getData){
           ready.current=true;
           const back=applyRemote(json,parsed,at||0,sv);   // onarım turu da yereldeki düzenlemeyi ezmez
           lsSave(uid,json);
-          setSyncErr('');missing.current=null;healClear();
+          setSyncErr('');
           if(!back){showConfirmed();setSyncNote('');}
           return;
         }
       }
-      if(await healGaps(fb,uid,sv))return;
       /* Buradan sonrası, ESKİ (üzerine-yazan) şemadan kalmış bozuk bulutlar içindir: hiçbir
          rev'den eksiksiz set çıkmıyor. Bulutu ne olursa olsun ezmeden önce sırayla dene.
          Ne bulunduğunu konsola da yaz — sorun sürerse tanı koymayı kolaylaştırır.
@@ -54110,8 +53489,6 @@ function useCloudSync(data,setData,getData){
          kopya öne alınıyor ve buluta körlemesine yazılıyordu — o kopyadan sonra yazılan
          seanslar böylece bütün cihazlardan siliniyordu. */
       if(ancestor.current!=null&&hasRealData(dataRef.current)){
-        await saveRescue(fb,uid,sv);
-        if(!currentScope()||offRef.current)return;
         slog('onarım: ekrandaki hâl buluta yeniden yazılıyor');
         healWaits.current=0;
         ready.current=true;lastSynced.current=null;
@@ -54125,23 +53502,6 @@ function useCloudSync(data,setData,getData){
         healing.current=false;waitThenHeal(fb,uid);return;
       }
       healWaits.current=0;
-      /* Parça listesi olan (güncel düzendeki) kayıtta BURADAN SONRASI KENDİLİĞİNDEN YAPILMAZ. Aşağıdaki adımlar eldeki
-         kopyayı buluta yazar; o kopya haftalar öncesinden kalmış ya da boş ekrana eklenmiş tek bir sporcu olabilir ve
-         buluttaki sağlam parçaların yerine geçerdi. Sağlam parçaların kopyası alınır, seçimi koç yapar (688 → HealGate). */
-      if(sv.head&&Array.isArray(sv.head.ids)){
-        await saveRescue(fb,uid,sv);
-        if(!currentScope()||offRef.current)return;
-        let lp=null;try{lp=migrate(JSON.parse(lsLoad(uid)));}catch(e){}
-        const b=healBest.current,m=missing.current||{};
-        healSv.current=sv;
-        setHealInfo({missing:m.n||0,of:m.of||sv.head.ids.length,
-          best:b?{label:b.label,loss:b.loss,of:b.of,...healSum(b.state)}:null,
-          local:lp&&hasRealData(lp)?healSum(lp):null});
-        slog('onarım: seçim koça bırakıldı','eksik='+m.n+'/'+m.of+(b?' en iyi='+b.label+' '+b.loss:''));
-        setHealNeed(true);
-        setStatus('error');setSyncErr(INCONSISTENT_MSG);
-        return;
-      }
       // 2) Bu tarayıcıdaki son TUTARLI kopya (ekranda bulutla mutabık bir hâl yoksa).
       const local=lsLoad(uid);
       if(local){
@@ -54247,13 +53607,13 @@ function useCloudSync(data,setData,getData){
          atıyoruz — kullanıcı giriş ekranını görür, bir kere girer ve slot temizlenir. */
       if(u&&u.isAnonymous){fb.auth().signOut().catch(()=>{});return;}
       if(!u){
-        ready.current=false;lastSynced.current=null;ancestor.current=null;prevUid.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;healClear();
+        ready.current=false;lastSynced.current=null;ancestor.current=null;prevUid.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();
         if(timer.current){clearTimeout(timer.current);timer.current=null;}
         clearSettle();
         setData(makeDefault());setStatus('offline');setSyncErr('');setUser(null);
         return;
       }
-      if(prevUid.current&&prevUid.current!==u.uid){ready.current=false;lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;healClear();setData(makeDefault());}
+      if(prevUid.current&&prevUid.current!==u.uid){ready.current=false;lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();setData(makeDefault());}
       prevUid.current=u.uid;
       setUser(u);
     });
@@ -54271,7 +53631,7 @@ function useCloudSync(data,setData,getData){
     subFresh.current=user.uid;
     slog('dinleyici: kuruluyor',(fresh?'yeni':'yeniden')+' uid='+user.uid.slice(0,6));
     setStatus('syncing');ready.current=false;confirmed.current=false;
-    if(fresh){lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];idsJson.current=[];skew.current=null;curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;healClear();}
+    if(fresh){lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];idsJson.current=[];skew.current=null;curRev.current=null;hist.current.clear();}
     docCache.current=new Map();   // yeni dinleyici tüm dokümanları 'eklendi' olarak getirir
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
     clearSettle();
@@ -54328,7 +53688,7 @@ function useCloudSync(data,setData,getData){
              gerekir) harita anlık görüntüden bir kez baştan kuruluyor. */
           const cache=docCache.current;
           snap.docChanges().forEach(ch=>{
-            if(ch.type==='removed'){gonePut(cache.get(ch.doc.id));cache.delete(ch.doc.id);}
+            if(ch.type==='removed')cache.delete(ch.doc.id);
             else cache.set(ch.doc.id,ch.doc.data());
           });
           if(cache.size!==snap.size){cache.clear();snap.forEach(d=>cache.set(d.id,d.data()));}
@@ -54424,19 +53784,16 @@ function useCloudSync(data,setData,getData){
                normal yoldan birleştirilir: hiçbir uzak değişiklik bu yüzden atlanmaz. */
             const idsKey=Array.isArray(manifest.ids)?manifest.ids.join('|'):null;
             const hit=idsKey!=null?idsJson.current.find(e=>e.key===idsKey):null;
-            /* Sunucuda eksik parçalar. Silindiğini bu oturumda gördüysek içeriği elimizde: hemen tamamlanır. */
-            const miss=idsKey!=null?manifest.ids.filter(h=>byHash[h]==null):[];
-            miss.forEach(h=>{if(gone.current.has(h))byHash[h]=gone.current.get(h);});
             let json=hit?hit.json:assembleFrom(manifest,byHash,chunks);
-            if(json!=null){missing.current=null;
-              if(!miss.length)refPut(manifest.rev,manifest.ids);
-            }
             if(!hit&&idsKey!=null&&json!=null)idsJson.current=[{key:idsKey,json},idsJson.current[0]].filter(Boolean);
             /* Bu manifestin içeriği elimizde, ama sunucunun gösterdiği parçalardan biri eksik:
                öteki cihazlar onu okuyamıyor. Eksikleri geri yükle (bkz. repairChunks). Yalnızca
                sunucudan gelen, bekleyen yazımı olmayan bir görüntüde sorulur — önbellekteki ya da
                yarıda kalmış bir görüntüde parça henüz gelmemiş olabilir. */
-            if(miss.length&&json!=null&&!_cache&&!_pend&&!writing.current&&!queued.current)repairChunks(fb,user.uid,json,miss);
+            if(hit&&!_cache&&!_pend&&!writing.current&&!queued.current){
+              const miss=manifest.ids.filter(h=>byHash[h]==null);
+              if(miss.length)repairChunks(fb,user.uid,hit.json,miss);
+            }
             let healed=null;
             if(json==null){
               // Manifest ile parçalar tutuşmuyor (yarıda kalmış eski yazım) → parçalardan kurtar.
@@ -54482,7 +53839,6 @@ function useCloudSync(data,setData,getData){
             }
             if(json===lastSynced.current){
               if(typeof mrev==='number'){curRev.current=mrev;histPut(mrev,json);}
-              if(!_pend)oldQueue.current=0;
               // Kendi yazımımızın yankısı: bulut onu gösterdiğine göre artık ortak atadır
               // ve onay beklemesi de bitmiştir — bulutta duran şey bu.
               ancestor.current=json;writeAcked.current=true;
@@ -54492,23 +53848,7 @@ function useCloudSync(data,setData,getData){
             }
             let parsed;try{parsed=migrate(JSON.parse(json));}catch(e){return;}  // tutarsız → bekle
             lsSave(user.uid,json);   // cihazda emniyet kopyası: bulut bir daha okunamazsa buradan dönülür
-            /* ÖNCEKİ OTURUMDAN BEKLEYEN KENDİ KAYDIMIZ. Sayfa internetsizken düzenlenip kapatılmış; ekrana gelen bu kayıt
-               BULUTTA DEĞİL, cihazın kuyruğunda. "Bulutla mutabık hâl" sayılırsa sunucu onu reddettiğinde (arada başka
-               cihaz yazmış) görünen eski hâl ya da öteki cihazın kaydı düzenlemenin yerine geçerdi. Ortak ata, onun
-               dayandığı kayıttır; kendisi de henüz onaylanmamış yazımımızdır. */
-            let mineQueued=false;
-            if(_pend&&!healed&&!oldQueue.current&&!dirty.current&&!writing.current&&typeof mrev==='number')
-              snap.forEach(d=>{if(d.id===user.uid&&d.metadata&&d.metadata.hasPendingWrites===true)mineQueued=true;});
-            if(mineQueued)learnBase(manifest);
-            else if(oldQueue.current&&mrev!==oldQueue.current&&!_pend){
-              slog('önceki oturumun bekleyen kaydı buluta girmemiş → düzenleme birleştirilip yeniden yazılacak');
-              oldQueue.current=0;writeAcked.current=true;dirty.current=true;
-            }
             const back=applyRemote(json,parsed,mAt,meta);   // yerel düzenleme varsa birleştirir, ezmez
-            if(mineQueued&&!back){
-              const b=hist.current.get(manifest.base);
-              if(b!=null){oldQueue.current=mrev;myRevs.current.add(mrev);ancestor.current=b;writeAcked.current=false;}
-            }
             setSyncErr('');
             /* ZİNCİRİN NEREDE GEÇTİĞİNİ ÖLÇ. "Telefonda geç görünüyor" tek bir belirti ama
                arkasında iki ayrı süre var ve bunlar birbirinden ayrılmadan hiçbir düzeltme
@@ -55051,7 +54391,7 @@ function useCloudSync(data,setData,getData){
      doğru olan da bu: gösterilen şey o anın gerçeği olsun, React'in bir tur gerisi değil. */
   const diag=()=>({
     sawServer:sawServer.current,ready:ready.current,dirty:dirty.current,writing:writing.current,
-    queued:queued.current,fromServer:fromServer.current,lastRev:lastRev.current,chunks:chunkIds.current.length,missing:missing.current,
+    queued:queued.current,fromServer:fromServer.current,lastRev:lastRev.current,chunks:chunkIds.current.length,
     size:lastSynced.current?lastSynced.current.length:0,
     pending:!!pendSince.current,snaps:snapCount.current,docs:lastDocs.current,
     inflight:writing.current?Math.round((Date.now()-writeStarted.current)/1000):0,
@@ -55135,7 +54475,7 @@ function useCloudSync(data,setData,getData){
       if(r.ok)lsSave(u.uid,json);else setRolling(false);   // düştüyse yeni yapı açık: eski senkron yine onun ardında durur
       slog('geri dönüş: '+(r.ok?'tamamlandı':'tamamlanmadı'),'adım='+r.step);
       return r;
-    },authErr,clearAuthErr:()=>setAuthErr(''),forcePull,healNeed,healInfo,healFrom,healUse,healFile,diag,probe,
+    },authErr,clearAuthErr:()=>setAuthErr(''),forcePull,diag,probe,
     signIn:(e,p)=>FB().auth().signInWithEmailAndPassword(String(e||'').trim(),String(p||'')),
     signUp:(e,p)=>FB().auth().createUserWithEmailAndPassword(String(e||'').trim(),String(p||'')),
     methodsFor:(e)=>FB().auth().fetchSignInMethodsForEmail(String(e||'').trim()).catch(()=>[]),
@@ -55144,14 +54484,7 @@ function useCloudSync(data,setData,getData){
     resetPassword:(e)=>{const a=FB().auth();try{a.languageCode=REPORT_LANG;}catch(x){}return a.sendPasswordResetEmail(String(e||'').trim());},
     signOut:async()=>{
       // Çıkıştan önce bekleyen yazımın gerçekten bitmesini bekle (en fazla ~6 sn)
-      if(!v2Ref.current)try{await writeNow();let k=0;while((writing.current||dirty.current)&&k++<40)await new Promise(r=>setTimeout(r,150));}catch(e){}
-      /* Yeni yapı: yazımlar kendi kuyruğunda gider; sunucu onaylayana kadar beklenir. Gitmediyse (ağ yok) düzenleme silinmez,
-         ama yalnızca BU cihazda ve bu hesaba yeniden girilince gider: başka cihaza geçecek kişi bunu bilmeli. */
-      if(v2Ref.current&&v2.pending()){
-        for(let k=0;k<40&&v2.pending();k++)await new Promise(r=>setTimeout(r,150));
-        if(v2.pending()&&typeof confirm==='function'&&!confirm(L('Son değişikliklerin bir kısmı henüz buluta gitmedi. Şimdi çıkarsan bu değişiklikler yalnızca bu cihazda kalır ve buradan yeniden giriş yapınca gönderilir. Yine de çıkılsın mı?',
-          'Some of your latest changes have not reached the cloud yet. If you sign out now they stay on this device only and are sent the next time you sign in here. Sign out anyway?')))return;
-      }
+      try{await writeNow();let k=0;while((writing.current||dirty.current)&&k++<40)await new Promise(r=>setTimeout(r,150));}catch(e){}
       /* Service worker'ın sakladığı sporcu fotoğrafları bu cihazda kalmasın. En iyi çaba:
          worker yoksa ya da mesaj gitmezse çıkış yine de tamamlanır. */
       try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(sw)sw.postMessage({coachos:'clear-media'});}catch(e){}
@@ -55187,22 +54520,9 @@ function useCloudSync(data,setData,getData){
 const WS_PICK_KEY=uid=>'coachos_ws_'+uid;
 /* Kişiye ait sezon (468 → smSeasonView / smSeasonShared): bu kişinin bu kulüpteki takımda seçtiği sezon, cihazda. */
 const SEASON_PICK_KEY=(uid,ws,tid)=>'coachos_season_'+uid+'_'+ws+'_'+tid;
-/* Cihaz deposuna (IndexedDB) işlenemeyen yazımların yedeği (468 → unsent). Normalde hiç yoktur. */
-const OUTBOX_KEY=(uid,ws)=>'coachos_v2_out_'+uid+'_'+ws;
-/* Belge/koleksiyon dinleyicisi: hata alırsa (kısa bir sunucu ya da yetki hatası) artan aralıkla yeniden kurulur. Firestore
-   hata alan dinleyiciyi bırakır ve bir daha denemez; eskiden o an sayfa yenilenene kadar böyle kalıyordu.
-   subscribe(onErr) → kapatma işlevi. Döner: hepsini bırakan işlev. */
-function v2Watch(subscribe,onErr){
-  let off=null,t=null,n=0,dead=false;
-  const go=()=>{t=null;if(dead)return;
-    const fail=e=>{if(dead)return;off=null;if(onErr)onErr(e,n);t=setTimeout(go,Math.min(60000,2000*Math.pow(2,n++)));};
-    try{off=subscribe(fail,()=>{n=0;});}catch(e){fail(e);}};
-  go();
-  return()=>{dead=true;if(t)clearTimeout(t);if(off)try{off();}catch(e){}};
-}
 const seasonPickGet=(uid,ws,tid)=>{try{return localStorage.getItem(SEASON_PICK_KEY(uid,ws,tid));}catch(e){return null;}};
 function useStoreV2(o){
-  const{user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated,net}=o;
+  const{user,data,dataRef,setData,setStatus,setSyncErr,setSyncNote,ready,outdated}=o;
   const uid=user&&user.uid;
   const[own,setOwn]=useState(false);                 // kendi çalışma alanı taşınmış mı
   /* Aynı soru, yalnızca SUNUCUNUN cevabı: null = henüz bilinmiyor, true/false = sunucu söyledi.
@@ -55233,18 +54553,18 @@ function useStoreV2(o){
     setPick(p);
     const fs=fsOf();if(!fs)return;                   // sahte ortam (sync-test) → eski düzen
     const offs=[];
-    // Üst veri değişimleri de istenir: önbellekten gelen cevap sunucudakiyle aynıysa sunucunun
-    // onayı ancak böyle duyulur (ownSrv).
-    // Hata, bilinen cevabı değiştirmez: taşınmış hesap bir okuma hatasıyla eski düzene düşmesin.
-    offs.push(v2Watch((fail,ok)=>fs.doc('workspaces/'+uid).onSnapshot({includeMetadataChanges:true},s=>{
-      ok();
-      const d=s.exists?s.data():null,m=!!(d&&d.schemaVersion===2&&d.migrated===true);
-      setOwn(m);
-      if(!(s.metadata&&s.metadata.fromCache))setOwnSrv(m);
-    },fail),e=>console.warn('store v2: işaret okunamadı',e&&e.code)));
-    offs.push(v2Watch((fail,ok)=>fs.collection('users/'+uid+'/memberships').onSnapshot(s=>{
-      ok();setJoined(s.docs.map(d=>d.id).filter(id=>id!==uid));
-    },fail),e=>console.warn('store v2: üyelikler okunamadı',e&&e.code)));
+    try{
+      // Üst veri değişimleri de istenir: önbellekten gelen cevap sunucudakiyle aynıysa sunucunun
+      // onayı ancak böyle duyulur (ownSrv).
+      offs.push(fs.doc('workspaces/'+uid).onSnapshot({includeMetadataChanges:true},s=>{
+        const d=s.exists?s.data():null,m=!!(d&&d.schemaVersion===2&&d.migrated===true);
+        setOwn(m);
+        if(!(s.metadata&&s.metadata.fromCache))setOwnSrv(m);
+      },e=>{console.warn('store v2: işaret okunamadı',e&&e.code);setOwn(false);}));
+      offs.push(fs.collection('users/'+uid+'/memberships').onSnapshot(s=>{
+        setJoined(s.docs.map(d=>d.id).filter(id=>id!==uid));
+      },e=>console.warn('store v2: üyelikler okunamadı',e&&e.code)));
+    }catch(e){}
     return()=>offs.forEach(f=>{try{f();}catch(e){}});
   },[uid]);
   // Açık kulüp: seçim geçerliyse o, değilse kendi çalışma alanı (taşınmışsa), değilse yok.
@@ -55255,13 +54575,10 @@ function useStoreV2(o){
     if(!ws||ws===uid)return;
     const fs=fsOf();if(!fs)return;
     const offs=[];
-    /* Yetki reddi: kişi kulüpten çıkarılmış olabilir → üyelik hemen düşer (yeniden denenir). Başka bir hata bilinen
-       üyeliği değiştirmez. */
-    const denied=e=>!!(e&&e.code==='permission-denied');
-    offs.push(v2Watch((fail,ok)=>fs.doc('workspaces/'+ws+'/members/'+uid).onSnapshot(s=>{ok();setMember(s.exists?{uid,ws,data:s.data()}:null);},fail),
-      e=>{console.warn('store v2: üyelik okunamadı',e&&e.code);if(denied(e))setMember(null);}));
-    offs.push(v2Watch((fail,ok)=>fs.doc('workspaces/'+ws).onSnapshot(s=>{ok();const d=s.exists?s.data():null;setWsOk(d&&d.schemaVersion===2&&d.migrated===true?ws:null);},fail),
-      e=>{console.warn('store v2: kulüp okunamadı',e&&e.code);if(denied(e))setWsOk(false);}));
+    offs.push(fs.doc('workspaces/'+ws+'/members/'+uid).onSnapshot(s=>setMember(s.exists?{uid,ws,data:s.data()}:null),
+      e=>{console.warn('store v2: üyelik okunamadı',e&&e.code);setMember(null);}));
+    offs.push(fs.doc('workspaces/'+ws).onSnapshot(s=>{const d=s.exists?s.data():null;setWsOk(d&&d.schemaVersion===2&&d.migrated===true?ws:null);},
+      e=>{console.warn('store v2: kulüp okunamadı',e&&e.code);setWsOk(false);}));
     return()=>offs.forEach(f=>{try{f();}catch(e){}});
   },[ws,uid]);
   // Önceki kulübün rolü, yeni kulübün ilk yanıtından önce kullanılamaz.
@@ -55315,15 +54632,6 @@ function useStoreV2(o){
       trip:syncFlagTrip,                              // onarım ağı: uyuşmazlıkta bayrak bu oturumda kapanır (G5)
       shadow:(n,info)=>{const t=Date.now(),l=slowAt.current,k='sh:'+n;if(t-(l[k]||0)<30000)return;l[k]=t;slog('v2: gölge uyuşmazlığı ('+n+')',info);},
       onTrash:()=>setTrashV(v=>v+1),
-      /* Ölen dinleyiciyi bekçi yeniden kurar (468 → smGuard); üst üste üçüncüde sebep de gösterilir. */
-      listenError:(e,n)=>{const m=String((e&&(e.code||e.message))||e);slog('v2: dinleyici öldü ('+n+')',m);if(n>=3)setSyncErr(m);},
-      server:()=>{if(net&&net.current.seen)net.current.seen();},
-      outbox:{
-        get:()=>{const v=localStorage.getItem(OUTBOX_KEY(uid,ws)),x=v?JSON.parse(v):null;
-          if(x&&x.length)slog('v2: önceki oturumda işlenemeyen yazımlar sürdürülüyor','adet='+x.length);return x;},
-        set:x=>{const k=OUTBOX_KEY(uid,ws);if(x&&x.length){slog('v2: yazım cihaz deposuna işlenemedi, yeniden denenecek','adet='+x.length);localStorage.setItem(k,JSON.stringify(x));}
-          else localStorage.removeItem(k);},
-      },
       hold:h=>{slog('v2: toplu silme tutuldu, kişiye soruluyor','adet='+h.n+' · '+h.sample.join(', '));setHeld({n:h.n,sample:h.sample});},
       note:n=>{slog('v2: silinmiş kayda düzenleme düştü','adet='+n);
         setSyncNote(L('Başka bir cihazda silinmiş '+n+' kayda yaptığın değişiklik uygulanamadı.',
@@ -55342,28 +54650,9 @@ function useStoreV2(o){
       const run=()=>{try{const r=c.reconcile();if(r&&r.ops)slog('v2: uzlaşma farkı gönderildi','adet='+r.ops);if(r&&r.read)slog('v2: uzlaşma: ekran tam kurulumla değiştirildi');}catch(e){console.warn('reconcile',e);}};
       if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:5000});else setTimeout(run,0);};
     const iv=setInterval(recon,180000);
-    /* BAĞLANTI BEKÇİSİ (468 → smGuard): uykudan dönüş, sessizlik, onay almayan yazım, ölen dinleyici. Yoklanan belge hiç
-       yoktur ve hiçbir dinleyici izlemez: izlenen bir belge için Firestore sunucuya sormadan elindekini dönerdi. */
-    const n=()=>(net&&net.current)||{};
-    const g=smGuard({
-      health:c.health,seen:c.seen,restart:()=>c.restart(),
-      probe:()=>fb.firestore().doc('workspaces/'+ws+'/state/_ping').get({source:'server'}),
-      kick:why=>n().kick?n().kick('v2: '+why):false,ensure:()=>{if(n().ensure)n().ensure();},ok:()=>{if(n().ok)n().ok();},
-      hidden:isHidden,online:()=>typeof navigator==='undefined'||navigator.onLine!==false,
-      editing:()=>n().editing?n().editing():true,
-      switchTransport:()=>!!(n().switchTransport&&n().switchTransport()),
-      reload:why=>!!(n().reload&&n().reload(why)),
-      log:slog,
-    });
-    const gt=setInterval(g.tick,2000);
-    const onVis=()=>{if(document.visibilityState==='hidden'){g.hide();recon();}else g.wake();};
-    const onShow=e=>{if(e&&e.persisted)g.wake(true);};      // geri/ileri önbelleğinden dönen sayfa
-    const onNet=()=>g.wake(true),onPageHide=()=>g.hide();
+    const onVis=()=>{if(document.visibilityState==='hidden')recon();};
     document.addEventListener('visibilitychange',onVis);
-    window.addEventListener('pageshow',onShow);window.addEventListener('pagehide',onPageHide);window.addEventListener('online',onNet);
-    return()=>{clearInterval(iv);clearInterval(gt);document.removeEventListener('visibilitychange',onVis);
-      window.removeEventListener('pageshow',onShow);window.removeEventListener('pagehide',onPageHide);window.removeEventListener('online',onNet);
-      c.dispose();ctl.current=null;ready.current=false;};
+    return()=>{clearInterval(iv);document.removeEventListener('visibilitychange',onVis);c.dispose();ctl.current=null;ready.current=false;};
   },[active,scope]);
   // 4) ekrandaki her değişiklik: fark hemen gönderilir (izleyicinin ekranı zaten salt okunur)
   /* Kişinin seçtiği sezon cihaza yazılır: ortak sezondan farklıysa seçim, aynıysa seçim silinir (ortağı izler).
@@ -55394,8 +54683,7 @@ function useStoreV2(o){
   const trash=()=>active&&ctl.current?ctl.current.trash():[];
   const restore=g=>ctl.current?ctl.current.restore(g).then(r=>{slog('v2: çöpten geri alındı','belge='+r.n+(r.blocked?' · engel='+r.blocked:'')+(r.failed?' · düşen='+r.failed:''));return r;}):Promise.resolve({n:0,failed:0});
   const purge=g=>ctl.current?ctl.current.purge(g).then(r=>{slog('v2: çöpten kalıcı silindi','belge='+r.n);return r;}):Promise.resolve({n:0,failed:0});
-  return{active,ws,scope,role,teams,clubs,select,ownSrv,loading:!!ws&&!loaded,held:active?held:null,release,trash,trashV,restore,purge,stats:()=>ctl.current?ctl.current.stats():null,idle:()=>ctl.current?ctl.current.idle():Promise.resolve(),
-    pending:()=>!!(ctl.current&&ctl.current.pending()),health:()=>ctl.current?ctl.current.health():null};
+  return{active,ws,scope,role,teams,clubs,select,ownSrv,loading:!!ws&&!loaded,held:active?held:null,release,trash,trashV,restore,purge,stats:()=>ctl.current?ctl.current.stats():null,idle:()=>ctl.current?ctl.current.idle():Promise.resolve()};
 }
 function LoadingScreen(){
   return(
@@ -55449,7 +54737,7 @@ const LN_FEATURES=[
 ];
 const LN_EXTRAS=[
   ['Seçmeler havuzu','Tryouts pool'],['Interval zamanlayıcı','Interval timer'],['Ortak kulüp takvimi','Shared club calendar'],
-  ['Türkçe / İngilizce','Turkish / English'],['Telefon, tablet ve bilgisayar','Phone, tablet and computer'],['Bulut senkronu ve yedekleme','Cloud sync & backup'],
+  ['Türkçe / İngilizce','Turkish / English'],['Çevrimdışı çalışır','Works offline'],['Bulut senkronu ve yedekleme','Cloud sync & backup'],
 ];
 
 function LangSeg(){
@@ -55636,7 +54924,7 @@ function AuthModal({sync,onClose}){
       setErr(m);
     }finally{setBusy(false);}
   };
-  return ReactDOM.createPortal(<div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',backdropFilter:'blur(4px)',zIndex:200,display:'flex',alignItems:'center',justifyContent:'center'}}>
+  return(<div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',backdropFilter:'blur(4px)',zIndex:200,display:'flex',alignItems:'center',justifyContent:'center'}}>
     <div onClick={e=>e.stopPropagation()} className="panel" style={{width:360,maxWidth:'92vw',margin:0}}>
       <h2>☁ {mode==='signin'?L('Buluta Giriş','Cloud Sign-in'):L('Hesap Oluştur','Create Account')}</h2>
       <div className="help" style={{marginBottom:12}}>{L('Bütün cihazlarında aynı e-posta ve parolayla gir — verin kendiliğinden senkronlanır.','Sign in with the same email/password on all your devices — your data syncs automatically.')}</div>
@@ -55652,7 +54940,7 @@ function AuthModal({sync,onClose}){
         <a style={{color:'var(--accent2)',cursor:'pointer',fontWeight:600}} onClick={()=>{setErr('');setMode(mode==='signin'?'signup':'signin');}}>{mode==='signin'?'Sign up':'Sign in'}</a>
       </div>
     </div>
-  </div>,document.body);
+  </div>);
 }
 
 /* TEŞHİS PANELİ — göstergeye dokununca açılır.
@@ -55660,8 +54948,6 @@ function AuthModal({sync,onClose}){
    yazım turu takılmış, ya da bir kayıt reddediliyor olabilir. Telefonda konsol
    olmadığı için bunları ayıran tek yol ekranda okumak. Panel kapalıyken hiçbir
    maliyeti yok: günlüğe abone olmaz, render etmez. */
-/* Pencere <body>'ye taşınır: telefonda üst çubuğun ve kayan menünün içinde açılınca onların katmanında
-   kalıyor, alt gezinme üstüne biniyordu. */
 function SyncDiag({sync,onClose}){
   const[,bump]=useState(0);
   const[probe,setProbe]=useState('');
@@ -55676,7 +54962,6 @@ function SyncDiag({sync,onClose}){
   const ownV2=!!(sync.v2&&sync.v2.active&&sync.user&&sync.v2.ws===sync.user.uid&&sync.v2.role==='owner');
   const[stProbe,setStProbe]=useState('');
   useEffect(()=>slogSub(()=>bump(n=>n+1)),[]);
-  useEffect(()=>{const f=e=>{if(e.key==='Escape')onClose();};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f);},[onClose]);
   useEffect(()=>{const iv=setInterval(()=>bump(n=>n+1),1000);return()=>clearInterval(iv);},[]);
   const d=sync.diag?sync.diag():{};
   const yn=v=>v?L('evet','yes'):L('hayır','no');
@@ -55695,7 +54980,6 @@ function SyncDiag({sync,onClose}){
     [L('Dinleyici uyanma sayısı','Listener wakeups'),String(d.snaps||0)],
     [L('Görülen doküman','Docs seen'),String(d.docs||0)],
     [L('Bulut parça sayısı','Cloud chunks'),String(d.chunks||0)],
-    ...(d.missing?[[L('Bulutta eksik parça','Missing cloud chunks'),d.missing.n+' / '+d.missing.of]]:[]),
     [L('Kendiliğinden değişiklik (1 dk)','Unprompted changes (1 min)'),String(d.auto||0)+(d.autoTrip?L(' — SİGORTA AÇIK, yazım yavaşlatıldı',' — BREAKER ON, writes slowed'):'')],
     [L('Veri boyutu','State size'),d.size?(Math.round(d.size/1024)+' KB'):'—'],
     [L('Durum','Status'),sync.status],
@@ -55730,7 +55014,7 @@ function SyncDiag({sync,onClose}){
     else{try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
       document.execCommand('copy');document.body.removeChild(a);}catch(e){}done();}
   };
-  return ReactDOM.createPortal(<div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',backdropFilter:'blur(4px)',zIndex:220,display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>
+  return(<div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',backdropFilter:'blur(4px)',zIndex:220,display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>
     <div onClick={e=>e.stopPropagation()} className="panel" style={{width:420,maxWidth:'100%',maxHeight:'90vh',overflowY:'auto',margin:0}}>
       <h2>{L('Senkron Teşhisi','Sync Diagnostics')}</h2>
       <div className="help" style={{marginBottom:10}}>
@@ -55820,26 +55104,42 @@ function SyncDiag({sync,onClose}){
         <button className="btn sm" style={{flex:1}} onClick={onClose}>{L('Kapat','Close')}</button>
       </div>
     </div>
-  </div>,document.body);
+  </div>);
 }
 
-/* Senkron uyarıları: hata, eski sürüm, toplu silme sorusu, yavaşlatılan kayıt, geri yüklenen veri. Masaüstünde ve çekmecede
-   göstergenin altında (CloudBar), telefonda üst çubuğun altında (688 → MobileTopBar) çizilir. */
-function SyncAlerts({sync,openDiag}){
-  const{status,syncErr,syncNote,clearSyncNote,syncWarn,outdated}=sync;
+function CloudBar({sync,onOpen}){
+  const{user,status,syncErr,syncNote,clearSyncNote,syncWarn,outdated}=sync;
   const held=sync.v2&&sync.v2.held;   // toplu silme sigortası (468 → delGuard): gönderim tutuldu, kişiye soruluyor
+  const[diagOpen,setDiagOpen]=useState(false);
+  const dot={offline:'var(--dim)',syncing:'var(--yellow)',synced:'var(--green)',error:'var(--red)'}[status];
+  const label={offline:L('Çevrimdışı','Offline'),syncing:L('Senkronize ediliyor…','Syncing…'),synced:L('Senkronize','Synced'),error:L('Senkron hatası!','Sync error!')}[status];
+  if(!FB())return null;
+  if(!user)return<button className="btn sec sm" onClick={onOpen}>☁ {L('Giriş yap / Senkronize et','Sign in / Sync')}</button>;
   const isRules=syncErr&&(syncErr.includes('permission-denied')||syncErr.includes('PERMISSION_DENIED'));
   // invalid-argument = Firestore yazımı reddetti; pratikte her zaman boyut kaynaklı olur
   const isSize=syncErr&&(syncErr.includes('invalid-argument')||syncErr.includes('INVALID_ARGUMENT'));
-  return(<>
+  return(<div style={{width:'100%'}}>
+    {/* The address is the answer to "whose data is this?", and half of one answers
+        nothing — two coaches on the same machine differ by the part that was being
+        clipped. So the state keeps its line and the address gets its own, wrapping
+        rather than being cut off. */}
+    <div className="team-sw no-italic sync-chip" title={user.email+' · uid:'+user.uid}
+         onClick={()=>setDiagOpen(true)} style={{cursor:'pointer'}}>
+      <span className="sync-dot" style={{background:dot,boxShadow:`0 0 6px ${dot}`}}></span>
+      <span className="sync-txt no-italic">
+        <b>{label}</b>
+        <em>{user.email}</em>
+      </span>
+    </div>
+    {/* The account-code line and the manual "⟳ Sync" button used to live here. They are
+        intentionally hidden from the sidebar — syncing is automatic and the uid is still
+        available from the status row's tooltip. */}
+    {diagOpen&&<SyncDiag sync={sync} onClose={()=>setDiagOpen(false)}/>}
     {status==='error'&&syncErr&&(
       <div style={{marginTop:6,padding:'8px 10px',background:'rgba(239,68,68,.12)',border:'1px solid var(--red)',borderRadius:4,fontSize:11,color:'var(--red)',lineHeight:1.5}}>
         {syncErr==='empty-overwrite-blocked'?(
           <>⚠ {L('Boş veri mevcut kayıtların üzerine yazılmadı. Değişikliklerini yedekleyip takımını kontrol et.',
             'An empty workspace was blocked from overwriting your records. Back up your changes and check your team.')}</>
-        ):sync.healNeed?(
-          <>⚠ <b>{L('Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı.','Part of the cloud record is missing and could not be completed automatically.')}</b> {L('Sağlam bölümler ayrı bir yere kopyalandı. Nasıl tamamlanacağını açılan ekrandan seç. Çıkış yapma.',
-            'The intact parts were copied to a safe place. Choose how to complete it on the screen that opens. Do not sign out.')}</>
         ):isRules?(
           <>⚠ {L('Erişim izni reddedildi. Değişiklikler kaydedilmemiş olabilir. Hesabını ve kulüp yetkilerini kontrol et.',
             'Permission denied. Changes may not have been saved. Check your account and club permissions.')}</>
@@ -55874,7 +55174,7 @@ function SyncAlerts({sync,openDiag}){
                    background:'rgba(250,204,21,.08)',color:'var(--yellow)',fontSize:11,lineHeight:1.5}}>
         <b>{L('Kayıt yavaşlatıldı.','Saving slowed down.')}</b> {L(syncWarn,'Something keeps changing the data without you touching it. Cloud saves were slowed so this tab does not wear out; nothing is lost and your own edits still save at once.')}
         <a style={{display:'block',marginTop:6,color:'var(--accent2)',cursor:'pointer',fontWeight:600}}
-           onClick={()=>openDiag()}>{L('Ayrıntılar (senkron günlüğü)','Details (sync log)')}</a>
+           onClick={()=>setDiagOpen(true)}>{L('Ayrıntılar (senkron günlüğü)','Details (sync log)')}</a>
       </div>
     )}
     {!syncErr&&syncNote&&(
@@ -55885,33 +55185,6 @@ function SyncAlerts({sync,openDiag}){
            onClick={clearSyncNote}>{L('Tamam, anladım','Got it')}</a>
       </div>
     )}
-  </>);
-}
-function CloudBar({sync,onOpen}){
-  const{user,status}=sync;
-  const[diagOpen,setDiagOpen]=useState(false);
-  const dot={offline:'var(--dim)',syncing:'var(--yellow)',synced:'var(--green)',error:'var(--red)'}[status];
-  const label={offline:L('Çevrimdışı','Offline'),syncing:L('Senkronize ediliyor…','Syncing…'),synced:L('Senkronize','Synced'),error:L('Senkron hatası!','Sync error!')}[status];
-  if(!FB())return null;
-  if(!user)return<button className="btn sec sm" onClick={onOpen}>☁ {L('Giriş yap / Senkronize et','Sign in / Sync')}</button>;
-  return(<div style={{width:'100%'}}>
-    {/* The address is the answer to "whose data is this?", and half of one answers
-        nothing — two coaches on the same machine differ by the part that was being
-        clipped. So the state keeps its line and the address gets its own, wrapping
-        rather than being cut off. */}
-    <div className="team-sw no-italic sync-chip" title={user.email+' · uid:'+user.uid}
-         onClick={()=>setDiagOpen(true)} style={{cursor:'pointer'}}>
-      <span className="sync-dot" style={{background:dot,boxShadow:`0 0 6px ${dot}`}}></span>
-      <span className="sync-txt no-italic">
-        <b>{label}</b>
-        <em>{user.email}</em>
-      </span>
-    </div>
-    {/* The account-code line and the manual "⟳ Sync" button used to live here. They are
-        intentionally hidden from the sidebar — syncing is automatic and the uid is still
-        available from the status row's tooltip. */}
-    {diagOpen&&<SyncDiag sync={sync} onClose={()=>setDiagOpen(false)}/>}
-    <SyncAlerts sync={sync} openDiag={()=>setDiagOpen(true)}/>
   </div>);
 }
 
@@ -56191,8 +55464,6 @@ async function deleteMyAccount(user,confirm,password){
   try{await SprintDrafts.clear(uid);}catch(e){}   // sprint taslaklarındaki videolar
   try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(sw)sw.postMessage({coachos:'clear-media'});}catch(e){}
   await FB().auth().signOut();
-  // yeni yapının gönderilememiş yazım yedekleri (455 → OUTBOX_KEY)
-  try{Object.keys(localStorage).filter(k=>k.indexOf('coachos_v2_out_'+uid+'_')===0).forEach(k=>localStorage.removeItem(k));}catch(e){}
   let r,j=null;
   try{
     r=await fetch(AI_FN_BASE+'/deleteAccount',{method:'POST',
@@ -57628,21 +56899,6 @@ async function smWrite(fs,wsPath,ops,K,opts){
     }
   };
   var failed=[],written=0;
-  /* Ardışık gönderimde (noRetry) paketlerin HEPSİ aynı anda Firestore'a verilir: Firestore onları sırasıyla işler ve cihazın
-     deposuna yazar. Sonraki paket öncekinin SUNUCU onayını bekleseydi, çevrimdışı yapılan büyük bir değişikliğin (400+ kayıt)
-     kalanı yalnızca bellekte durur, uygulama kapanınca kaybolurdu. Reddedilen paketin işlemleri `retry` olarak döner. */
-  if(opts&&opts.noRetry&&ops.length>SM_BATCH){
-    var parts=[];
-    for(var pi=0;pi<ops.length;pi+=SM_BATCH)parts.push(ops.slice(pi,pi+SM_BATCH));
-    var res=await Promise.all(parts.map(function(c){
-      var pb=fs.batch();c.forEach(function(op){one(pb,op);});
-      return pb.commit().then(function(){return null;},function(e){return{e:e||new Error('?'),ops:c};});
-    }));
-    var again=[],bad=null;
-    res.forEach(function(r,ri){if(!r)written+=parts[ri].length;else if(r.e.code==='not-found')again=again.concat(r.ops);else if(!bad)bad=r.e;});
-    if(bad)throw bad;
-    return again.length?{written:written,failed:failed,retry:again}:{written:written,failed:failed};
-  }
   for(var i=0;i<ops.length;i+=SM_BATCH){
     var chunk=ops.slice(i,i+SM_BATCH);
     var b=fs.batch();chunk.forEach(function(op){one(b,op);});
@@ -57680,11 +56936,8 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
   /* Her abonelik bağımsız onaylanır. Bir koleksiyonun sunucu yanıtı, diğerindeki
      yerel yazımı veya önbellek durumunu temizleyemez. */
   var cached=new Set(),pending=new Set();
-  /* Sunucudan yanıt geldi (bağlantı bekçisi: smGuard). Yerel yazım taşıyan görüntü sayılmaz: Firestore onu sunucuya hiç
-     sormadan, "önbellekten değil" diye üretir; sayılsaydı ölü bir bağlantı her düzenlemede canlı görünürdü. */
-  var onServer=opts&&opts.onServer;
   var track=function(key,meta){
-    if(!meta||meta.fromCache)cached.add(key);else{cached.delete(key);if(onServer&&!meta.hasPendingWrites)onServer();}
+    if(!meta||meta.fromCache)cached.add(key);else cached.delete(key);
     if(meta&&meta.hasPendingWrites)pending.add(key);else pending.delete(key);
   };
   var trash={},trashDirty=false,onTrash=opts&&opts.onTrash;
@@ -57814,10 +57067,6 @@ function smListen(fs,wsPath,onDocs,onError,teams,opts){
      trip(ad, sebep)                    (isteğe bağlı) bayrağı bu oturumda kapat (onarım ağı, G5)
      hold({n, sample})                  (isteğe bağlı) toplu silme sigortası (delGuard) bir gönderimi tuttu: kişiye sor,
                                         cevabı release(true: gönder | false: geri al) ile ver. Yoksa sigorta tutmaz.
-     listenError(e, n)                  (isteğe bağlı) dinleyici öldü (art arda n. kez). Verilirse hata kalıcı sayılmaz:
-                                        bekçi (smGuard) restart() ile yeniden kurar. Yoksa error(e) ve kalıcı hata.
-     server()                           (isteğe bağlı) dinleyicilere sunucudan yanıt geldi
-     outbox {get(), set(ops|null)}      (isteğe bağlı) cihaz deposuna işlenemeyen yazımların yedeği (bkz. unsent)
      mig, view(m) → data                (isteğe bağlı) belge başına okuma (incRead): mig normalleştirme parçaları (bkz.
                                         smReadInc; uygulamada MIGRATE_PARTS), view buluttaki hâli (prep'in girdisi gibi,
                                         activeTeamId'siz) ekran verisine çevirir (fromDocs'un migrate'ten sonraki kısmı)
@@ -57992,7 +57241,7 @@ function smController(o){
        hâliyle ekranda tutulsaydı denetleyicinin belgelerinde olmadığı için bir sonraki gönderim onu YENİ belge diye yeniden
        yazardı (çöpteki kayıt eski içerikle canlanır, başkalarının yazımlarını ezerdi; senkron S6). Bekleyen yazım yine gider ve
        çöpteki kayda işlenir (tam okumanın davranışı). */
-    var gone=bin&&bin.inTrash,V={},put=function(wp){if(ok[wp]||(merged[wp]===undefined&&gone&&gone(wp)))return;var ld=last?lastDoc[wp]:undefined;if(ld===undefined)ld=base[wp];if(ld===undefined||ld===SM_GONE)delete V[wp];else V[wp]=ld;};
+    var gone=off&&off.inTrash,V={},put=function(wp){if(ok[wp]||(merged[wp]===undefined&&gone&&gone(wp)))return;var ld=last?lastDoc[wp]:undefined;if(ld===undefined)ld=base[wp];if(ld===undefined||ld===SM_GONE)delete V[wp];else V[wp]=ld;};
     for(var vp in merged)V[vp]=merged[vp];
     for(var wp in waitQ)put(wp);
     for(var hp in handQ)put(hp);
@@ -58002,33 +57251,9 @@ function smController(o){
      Sayaçların boşalması veya başka bir belgenin onayı hatayı gidermez. */
   var failedSync=false,disposed=false,fromCache=true;
   var failSync=function(e){if(!disposed){failedSync=true;o.status('error');o.error(e);}};
-  /* BAĞLANTININ DURUMU. Bağlantı bekçisi (smGuard) kararlarını health() ile buradan verir. Zamanlar Date.now():
-     lastSrv dinleyicilere sunucudan son yanıt · busyAt onay bekleyen yazımda son ilerleme · pendAt önceki oturumdan
-     kalan yazımın bekleyişi · waitAt ne zamandır eşit değil · lis* ölen dinleyici. */
-  var lastSrv=0,busyAt=0,pendAt=0,waitAt=0,lisErr=null,lisAt=0,lisN=0;
-  var seen=function(){lastSrv=Date.now();if(o.server)try{o.server();}catch(e){}};
-  var begin=function(){if(!inflight)busyAt=Date.now();inflight++;};
-  var end=function(){inflight--;busyAt=inflight?Date.now():0;};
-  /* Ölen dinleyici yeniden kurulana kadar gösterge yeşil olmaz: öbür dinleyiciler çalışsa da o koleksiyondaki değişiklik
-     gelmez. İlk iki denemede sarı kalır; üst üste üçüncüde hata gösterilir (denemeler sürer). */
   var report=function(){
-    if(disposed||failedSync||newer)return;
-    var w=!!(lisErr||inflight||lastPending||fromCache||held);
-    if(!w){waitAt=0;lisN=0;}else if(!waitAt)waitAt=Date.now();
-    o.status(lisErr&&lisN>=3?'error':w?'syncing':'synced');
+    if(!disposed&&!failedSync&&!newer)o.status(inflight||lastPending||fromCache||held?'syncing':'synced');
   };
-  var lisFail=function(e){
-    if(disposed)return;
-    if(!o.listenError){failSync(e);return;}
-    if(lisErr)return;                       // aynı kopuşta birden çok dinleyici düşebilir: bir kez sayılır
-    lisErr=e||new Error('?');lisAt=Date.now();lisN++;
-    try{o.listenError(lisErr,lisN);}catch(x){}
-    report();
-  };
-  /* Dinleyiciler yeniden kurulduktan (restart) sonraki ilk olay tam yoldan okunur: yeni dinleyici arada silinen belgeyi
-     bildirmez, belge başına okuma onu göremezdi. bin: çöpteki belgelerin kaynağı; yeni dinleyicinin ilk cevabına kadar
-     eskisi kalır. */
-  var fullNext=false,bin=null;
   /* Veri bu uygulamadan daha yeni bir biçimle yazılmışsa ne okunur ne yazılır; uygulama yenilenmeli. */
   var tooNew=function(incoming){var r=incoming&&incoming[''],f=r&&r._fmt;return typeof f==='number'&&f>SM_FORMAT;};
   /* ARDIŞIK GÖNDERİM (pipeWrite, senkron hız planı R2). Sıralı yolda her yazım bir öncekinin SUNUCU ONAYINI
@@ -58044,7 +57269,7 @@ function smController(o){
   /* YUMUŞAK SİLME (softDel, senkron analizi S4). Bayrak açıkken gönderimdeki silmeler çöpe atar (smWrite opts.soft). Denetleyici
      içinde işlem yine 'delete'tir (fark, yankı, sigorta aynı); okuyan cihaz çöpteki belgeyi silinmiş okur. */
   var softOn=function(){return !!(o.flag&&o.flag('softDel'));};
-  var wopt=function(x){var r=x||{};if(softOn())r.soft=true;r.inTrash=function(p){return !!(bin&&bin.inTrash&&bin.inTrash(p));};return r;};
+  var wopt=function(x){var r=x||{};if(softOn())r.soft=true;r.inTrash=function(p){return !!(off&&off.inTrash&&off.inTrash(p));};return r;};
   var ack=function(t0){var dt=smNow()-t0;st.writeN++;st.ackMs+=dt;if(dt>st.ackMax)st.ackMax=dt;};
   var reassert=async function(rops){
     var seen={},paths=[],failed=[];
@@ -58061,68 +57286,20 @@ function smController(o){
     }
     if(!disposed&&failed.length)o.note(failed.length);
   };
-  /* CİHAZ DEPOSUNA İŞLENEMEYEN YAZIM. Firestore yazımı önce cihazın deposuna (IndexedDB) işler. İşleyemezse (iOS arka plandaki
-     sayfanın depo bağlantısını kesebiliyor) sözü 'unavailable' ile düşürür ve yazımı UNUTUR: düzenleme ekranda durur ama buluta
-     hiç gitmez. Ağ kopukluğu buraya düşmez; o hâlde yazım kuyrukta bekler. Böyle bir gönderim `unsent`te tutulur, artan aralıkla
-     EN GÜNCEL hâlden yeniden verilir; o sürerken gelen belgelerin üstüne uygulanır (ekrandan silinmez) ve sıradaki gönderimler
-     arkasına eklenir. o.outbox varsa sayfa kapanırsa diye ayrıca saklanır; bir sonraki açılışta ilk veriyle birlikte sürer. */
-  var unsent=[],unsentN=0,unsentT=null,boxOps=null,boxT=null,boxRead=false;
-  var localFail=function(e){return !!e&&(e.code==='unavailable'||/INTERNAL ASSERTION FAILED|already been terminated|AsyncQueue/i.test(String(e.message||e)));};
-  var box=function(ops){if(!o.outbox)return;clearTimeout(boxT);boxOps=ops;try{o.outbox.set(ops);}catch(e){}};
-  /* Saklanan işlemler tek tek yolun en güncel hâline çevrilir. Başka cihazın sildiği kayda düşen düzenleme bildirilir. */
-  var latest=function(rops){
-    var m={},ps=[],out=[],gone=0;
-    rops.forEach(function(op){
-      var x=m[op.path];if(!x)ps.push(op.path);
-      if(x&&op.op==='update'&&x.op==='update')m[op.path]={op:'update',path:op.path,fields:x.fields.concat(op.fields)};
-      else if(!x||op.op!=='update')m[op.path]=op;
-    });
-    ps.forEach(function(p){
-      var x=m[p],cur=docs?docs[p]:undefined;
-      if(x.op==='delete')out.push({op:'delete',path:p});
-      else if(cur===undefined)gone++;
-      else if(x.op==='set')out.push({op:'set',path:p,data:cur});
-      else out.push({op:'update',path:p,fields:x.fields.map(function(f){var v=smGetIn(cur,f.path);return v===undefined?{path:f.path,del:true}:{path:f.path,value:v};})});
-    });
-    if(gone&&!disposed)o.note(gone);
-    return out;
-  };
-  var keep=function(ops,now){
-    if(disposed){box((boxOps||[]).concat(ops));return;}
-    if(!unsent.length)begin();
-    queued(ops,1);unsent=unsent.concat(ops);box(unsent);
-    if(!unsentT)unsentT=setTimeout(resend,now?0:Math.min(30000,1000*Math.pow(2,unsentN)));
-    report();
-  };
-  var resend=function(){
-    unsentT=null;if(disposed||!unsent.length)return;
-    unsentN++;
-    var was=unsent;queued(was,-1);unsent=[];
-    var ops=latest(was);
-    if(ops.length)send(ops,true);
-    end();
-    /* Firestore yazımı kendi deposuna milisaniyeler içinde işler; işleyemezse söz hemen düşer (keep yedeği yeniden yazar).
-       Yedek bu süre dolunca silinir: kuyruktaki yazımla birlikte kalsaydı bir sonraki açılışta eski değeri geri yazabilirdi. */
-    clearTimeout(boxT);boxT=setTimeout(function(){if(!unsent.length){unsentN=0;box(null);}},3000);
-    report();
-  };
-  var send=function(ops,direct){
-    if(unsent.length&&!direct){queued(ops,1);unsent=unsent.concat(ops);box(unsent);report();return chain;}
-    if(boxOps&&!direct)box(boxOps.concat(ops));
-    begin();report();
-    if(direct||(!serialWait&&o.flag&&o.flag('pipeWrite'))){
+  var send=function(ops){
+    inflight++;report();
+    if(!serialWait&&o.flag&&o.flag('pipeWrite')){
       st.pipeN++;
-      var t1=smNow(),h1=true;
+      var t1=smNow();
       handed(ops,1);
       var p=smWrite(o.fs,o.wsPath,ops,o.K,wopt({noRetry:true})).then(function(r){
-        handed(ops,-1);h1=false;ack(t1);
+        handed(ops,-1);ack(t1);
         if(r.retry){st.pipeRetry++;return reassert(r.retry);}
       }).catch(function(e){
-        if(h1)handed(ops,-1);
-        if(localFail(e)){keep(ops);return;}
+        handed(ops,-1);
         if(o.trip)try{o.trip('pipeWrite','yazım hatası: '+String((e&&(e.code||e.message))||e));}catch(x){}
         failSync(e);
-      }).then(function(){end();report();});
+      }).then(function(){inflight--;report();});
       chain=chain.then(function(){return p;});
       return chain;
     }
@@ -58133,7 +57310,7 @@ function smController(o){
     chain=chain.then(function(){t0=smNow();var w=smWrite(o.fs,o.wsPath,ops,o.K,wopt());queued(ops,-1);handed(ops,1);hd=true;return w;}).then(function(r){
       ack(t0);
       if(!disposed&&r.failed.length)o.note(r.failed.length);
-    }).catch(function(e){if(localFail(e)){if(hd){handed(ops,-1);hd=false;}keep(ops);return;}failSync(e);}).then(function(){if(hd)handed(ops,-1);serialWait--;end();report();});
+    }).catch(function(e){failSync(e);}).then(function(){if(hd)handed(ops,-1);serialWait--;inflight--;report();});
     return chain;
   };
   /* Ekrandaki veri en son gönderilenden farklıysa farkı gönder; uygulanan yazım listesini döner. */
@@ -58168,24 +57345,10 @@ function smController(o){
       return;
     }
     newer=false;
-    bin=off;
     lastPending=!!info.pending;fromCache=!!info.fromCache;
-    if(!lastPending||inflight)pendAt=0;else if(!pendAt)pendAt=Date.now();
-    /* EKSİK ÖNBELLEK VERİ SAYILMAZ. Sunucuya ulaşılamayınca Firestore, önbelleğinde olmayan koleksiyon için BOŞ bir görüntü
-       üretir. (1) İlk veri: kök belge önbellekte yoksa hesap boş değil, henüz gelmemiştir; boş gösterilseydi kişi boş bir
-       hesabı düzenlerdi. (2) Dinleyici yeniden kurulduysa ekrandaki bir belgenin önbellekte olmaması silindiği anlamına
-       gelmez; ekran yerinde kalır. İkisinde de sunucunun cevabı beklenir. */
-    if(fromCache&&(docs===null?!incoming['']:fullNext&&Object.keys(docs).some(function(p){return incoming[p]===undefined&&!waitQ[p];}))){report();return;}
-    /* Önceki oturumda cihaz deposuna işlenemeyen yazımlar: ilk verinin üstüne konur ve hemen gönderilir. */
-    if(!docs&&!boxRead&&o.outbox){
-      boxRead=true;
-      var sv=null;try{sv=o.outbox.get();}catch(e){}
-      if(Array.isArray(sv)&&sv.length)keep(sv,true);
-    }
     (info.paths||[]).forEach(function(p){if(info.pend&&info.pend[p])pendSet[p]=1;else delete pendSet[p];});
     (info.settled||[]).forEach(function(p){delete pendSet[p];});
-    var whole=fullNext;fullNext=false;
-    var ro=rdOn()&&!whole,settle=ro&&!!(info.settled&&info.settled.length);   // onayı gelen belge: sessiz olay değil
+    var ro=rdOn(),settle=ro&&!!(info.settled&&info.settled.length);   // onayı gelen belge: sessiz olay değil
     /* SESSİZ OLAY (metaSkip, senkron hız planı R2): hiçbir belge değişmedi — yazımın sunucu onayı ya da
        önbellek→sunucu geçişi. Gelen belgeler bir öncekinin AYNISI olduğundan yeniden birleştirmenin
        yapabileceği tek şey, gönderilmiş ama henüz yankısı gelmemiş bir yerel düzenlemeyi ekranda bir an geri
@@ -58250,15 +57413,8 @@ function smController(o){
         if(!hold){handled=d;if(local.length){noteSent(local,lc.next);send(local);}}
       }
     }
-    /* unsent (gönderilemeyen, yeniden denenecek) yazımlar gelen belgelerde yoktur: üstüne uygulanır; local onların arkasına
-       eklenmiştir (send), sigorta tutuyorsa ayrıca eklenir. whole: dinleyici yeni kuruldu, sırada bekleyen yazımın belgesi
-       gönderilmiş hâliyle okunur (viewDocs). */
-    if(whole&&base&&!hold)incoming=viewDocs(incoming,base,null,true);
-    var over=unsent.length?(hold?unsent.concat(local):unsent):local;
-    var merged=over.length?smApply(incoming,over).docs:incoming;
-    if(!base&&unsent.length)noteSent(unsent,merged);
+    var merged=local.length?smApply(incoming,local).docs:incoming;
     if(hold){
-      if(unsent.length)incoming=smApply(incoming,unsent).docs;
       /* Sigorta bir gönderimi tutuyor: düzenleme gönderilmez, bulutun hâli gelen belgelerdir. Ekran düzenlemeyi gelen
          verinin üstünde göstermeye devam eder; bırakılınca (release) fark gelen belgelere göre yeniden hesaplanır. */
       docs=incoming;cdocs=null;
@@ -58335,30 +57491,11 @@ function smController(o){
     report();
   };
   return{
-    start:function(){
-      if(disposed||off)return;
-      if(!waitAt)waitAt=Date.now();
-      off=smListen(o.fs,o.wsPath,onDocs,lisFail,o.teams,{onServer:seen,onTrash:function(){bin=off;if(o.onTrash)o.onTrash();}});
-      if(!bin)bin=off;
-    },
-    /* Dinleyicileri yeniden kur (biri ölmüş ya da bağlantı dönmesine rağmen susmuşsa). Ekrandaki veri, gönderilmiş ve
-       bekleyen yazımlar korunur; yeni dinleyicinin ilk cevabı ekranla tam yoldan karşılaştırılır. */
-    restart:function(){
-      if(disposed)return;
-      if(off){off();off=null;}
-      lisErr=null;lastIn=null;fullNext=true;fromCache=true;pendSet={};
-      this.start();report();
-    },
-    /* Bağlantının durumu (bkz. smGuard). Zamanlar Date.now(), 0 = yok. */
-    health:function(){return{ready:docs!==null,server:lastSrv,busy:busyAt,pend:pendAt,wait:held?0:waitAt,
-      dead:lisErr?lisAt:0,deadN:lisN,unsent:unsent.length,unsentN:unsentN,serial:serialWait,failed:failedSync,newer:newer};},
-    seen:seen,
-    /* Gönderilmemiş ya da sunucunun onaylamadığı düzenleme var mı (çıkış sorusu). */
-    pending:function(){return inflight>0||lastPending||!!held||(docs!==null&&!newer&&o.getData()!==handled);},
+    start:function(){if(!disposed&&!off)off=smListen(o.fs,o.wsPath,onDocs,failSync,o.teams,{onTrash:o.onTrash});},
     // stop yalnızca dinlemeyi durdurur. Kulüp değişiminde eski denetleyici
     // tamamen bırakılır. Geç gelen onaylar yeni ekranı etkileyemez.
     stop:function(){if(off){off();off=null;}},
-    dispose:function(){if(!disposed&&unsent.length)box(unsent);disposed=true;clearTimeout(unsentT);this.stop();},
+    dispose:function(){disposed=true;this.stop();},
     changed:flush,                      // ekranda veri değişti
     ready:function(){return docs!==null;},
     idle:function(){return chain;},     // bekleyen yazımlar bitince çözülür (testler, çıkış)
@@ -58427,9 +57564,9 @@ function smController(o){
     /* ÇÖP KUTUSU (S4). trash(): silme grupları (smTrashGroups). restore(g): grubun belgelerinden silme işaretleri kaldırılır,
        kayıtlar çöpteyken aldıkları düzenlemelerle döner (koçanlar kaldırılır). Takımı ayrı bir grupla çöpteyse önce o geri
        alınmalı: { blocked:'team', label }. purge(g): grup hemen kalıcı silinir. İkisi de { n, failed } döner. */
-    trash:function(){return smTrashGroups(bin&&bin.trash?bin.trash():{});},
+    trash:function(){return smTrashGroups(off&&off.trash?off.trash():{});},
     restore:async function(g){
-      var t=bin&&bin.trash?bin.trash():{},ps=Object.keys(t).filter(function(p){return t[p]._delG===g;});
+      var t=off&&off.trash?off.trash():{},ps=Object.keys(t).filter(function(p){return t[p]._delG===g;});
       for(var i=0;i<ps.length;i++){   // üst kayıt (takım, sporcu) başka bir grupla çöpteyse geri alınan kayıt görünmezdi
         var s=ps[i].split('/'),tp=s[0]==='teams'&&s.length>2?'teams/'+s[1]:null,d=t[ps[i]];
         if(tp&&t[tp]&&t[tp]._delG!==g)return{blocked:'team',label:smTrashLabel(tp,t[tp],t)};
@@ -58442,7 +57579,7 @@ function smController(o){
       return{n:ops.length,failed:r.failed.length};
     },
     purge:async function(g){
-      var t=bin&&bin.trash?bin.trash():{};
+      var t=off&&off.trash?off.trash():{};
       var ops=Object.keys(t).filter(function(p){return t[p]._delG===g;}).map(function(p){return{op:'delete',path:p};});
       var r=await smWrite(o.fs,o.wsPath,ops,o.K);
       return{n:ops.length,failed:r.failed.length};
@@ -58455,105 +57592,6 @@ function smController(o){
       if(ok){bypass=true;try{flush();}finally{bypass=false;}}
       else if(docs){var remote=o.fromDocs(docs),cur=o.getData();handled=remote;o.apply(remote,{cur:cur,base:docs,merged:docs});st.applyN++;}
       report();
-    },
-  };
-}
-
-/* ── BAĞLANTI BEKÇİSİ (docs/telefon-ve-senkron-plani.md A1) ─────────────────
-   Telefon cebe girince tarayıcı sayfayı dondurur, ağ el değiştirir ve Firestore'un bağlantısı sessizce ölebilir: cihaz "eşit"
-   görünür ama öbür cihazda yapılan değişiklik hiç gelmez, kendi yazımı da onay alamaz. Eski senkronun bu işi yapan bekçileri
-   (450) yeni yapıda çalışmaz; yeni yapının bekçisi budur. Ekranla ve React'la işi yok: saat ve bağlantı dışarıdan verilir
-   (sync-guard-test.js sahte saatle, rules-test/test/guard.test.js donmuş bir bağlantıyla sınar). o: {
-     health()            denetleyicinin durumu (smController.health)
-     seen()              sunucuya ulaşıldı (denetleyicinin saatini ilerletir)
-     restart()           dinleyicileri yeniden kur
-     probe() → söz       sunucudan küçük bir okuma. Dinleyicilerle AYNI akıştan gider ve hiçbir dinleyicinin izlemediği bir
-                         belgeyi okur: izlenen bir belge için Firestore sunucuya sormadan elindekini döner
-     kick(sebep)         bağlantıyı kapatıp açar (450 → kickNetwork; kendi aralığını kendisi tutar) → söz | false
-     ensure(), ok()      yarım kalan açılışı tamamla; bağlantı sağlıklı (kick aralığını sıfırla)
-     hidden(), online(), editing()   sayfa arkada mı; cihaz ağa bağlı mı; kişi o an yazıyor mu
-     switchTransport()   öteki taşımaya geçilip sayfa yenilenecekse true (isteğe bağlı)
-     reload(sebep)       sayfa yenilenecekse true (isteğe bağlı; aralığını kendisi tutar)
-     log(mesaj, ek)
-   }
-   tick() birkaç saniyede bir, wake(zorla) sayfa öne gelince ya da ağ dönünce, hide() arkaya geçince çağrılır. */
-var SM_GUARD={
-  probe:4000,      // yoklama bu kadar bekler
-  wakeProbe:2500,  // uygulamaya dönünce: kişi ekrana bakıyor, daha az beklenir
-  gap:20000,       // bu kadar arkada kalan sayfa dönünce sınanır
-  silent:20000,    // bu kadar sessizlikten sonra (her şey eşitken de) sunucuya sorulur
-  ack:15000,       // yazım bu kadar onay beklediyse bağlantı sınanır
-  ackMax:45000,    // sunucu cevap verdiği hâlde yazım bu kadar bekliyorsa bağlantı yenilenir (yazım ayrı akıştan gider)
-  first:8000,      // açılışta sunucudan bu kadar ses gelmediyse sınanır
-  stall:25000,     // açılışta bu kadar ses gelmediyse öteki taşıma denenir
-  wait:20000,      // sunucu cevap verdiği hâlde bu kadar eşitlenemediyse bağlantı, 2 katında dinleyiciler yenilenir
-  retry:8000,      // başarısız yoklamadan sonraki yoklama
-  unsent:5,        // yazım üst üste bu kadar kez cihaz deposuna işlenemediyse (~30 sn) sayfa yenilenir
-  dead:2000,deadMax:60000};
-function smGuard(o){
-  var T=SM_GUARD,now=o.now||Date.now,log=o.log||function(){};
-  var started=now(),hidAt=0,busy=null,nextAt=0,lastRestart=0,crashed='';
-  var sec=function(t){return Math.round((now()-t)/1000)+' sn';};
-  var kick=function(why){var k=o.kick(why);return k||false;};
-  /* Sunucu cevap verdi mi? Yetki reddi de cevaptır. Vermezse bağlantı yeniden açılır. Aynı anda tek yoklama. */
-  var check=function(ms,why){
-    if(busy)return busy;
-    busy=new Promise(function(res){
-      var done=false,fin=function(v){if(done)return;done=true;clearTimeout(t);res(v);};
-      var t=setTimeout(function(){fin('timeout');},ms),p;
-      try{p=o.probe();}catch(e){p=Promise.reject(e);}
-      Promise.resolve(p).then(function(){fin('');},function(e){var c=String((e&&(e.code||e.message))||e);fin(/permission-denied|not-found|unauthenticated|resource-exhausted/.test(c)?'':c);});
-    }).then(function(err){
-      busy=null;
-      if(!err){o.seen();if(o.ok)o.ok();return true;}
-      nextAt=now()+T.retry;
-      /* Firestore istemcisi kendi iç hatasıyla durduysa bağlantıyı açmak onu diriltmez; tek yol sayfayı yenilemek. */
-      if(/INTERNAL ASSERTION FAILED|AsyncQueue|already been terminated/i.test(err)){crashed=err;return false;}
-      log('v2: sunucu cevap vermedi ('+why+')',err);
-      kick(why);
-      return false;
-    });
-    return busy;
-  };
-  var restart=function(why){lastRestart=now();log('v2: dinleyiciler yeniden kuruluyor',why);o.restart();};
-  return{
-    tick:function(){
-      if(o.ensure)o.ensure();
-      if(o.hidden()||!o.online()||busy)return;
-      var h=o.health(),t=now();
-      if(h.newer)return;
-      /* Depo ya da istemci çöktü: gönderilmemiş yazımlar ayrıca saklı (outbox), açılışta sürer. Kişi yazarken yenilenmez. */
-      if((crashed||h.unsentN>=T.unsent)&&o.reload&&!o.editing()&&o.reload(crashed?'Firestore istemcisi durdu':'cihaz deposu yazımı işlemiyor'))return;
-      if(h.dead){   // dinleyici öldü: 2, 4, 8 … en çok 60 sn aralıkla yeniden kurulur
-        if(t-h.dead>=Math.min(T.deadMax,T.dead*Math.pow(2,Math.max(0,h.deadN-1))))restart('dinleyici öldü ('+h.deadN+')');
-        return;
-      }
-      if(t<nextAt)return;
-      if(!h.server){   // bu oturumda sunucudan hiç ses yok
-        if(t-started>T.stall&&o.switchTransport&&!o.editing()&&o.switchTransport())return;
-        if(t-started>T.first)check(T.probe,'açılıştan beri sunucudan ses yok');
-        return;
-      }
-      if(h.busy&&t-h.busy>T.ack){
-        if(t-h.busy>T.ackMax){nextAt=t+T.retry;kick('yazım '+sec(h.busy)+' onay bekliyor');return;}
-        nextAt=t+T.retry;check(T.probe,'yazım onay bekliyor');return;
-      }
-      if(h.pend&&t-h.pend>T.ack){nextAt=t+T.retry;kick('önceki oturumun yazımı '+sec(h.pend)+' bekliyor');return;}
-      if(h.wait&&!h.busy&&!h.pend&&t-h.wait>T.wait){
-        if(t-h.wait>2*T.wait&&t-lastRestart>T.deadMax){restart(sec(h.wait)+' eşitlenemedi');return;}
-        nextAt=t+T.retry;kick(sec(h.wait)+' eşitlenemedi');return;
-      }
-      if(t-h.server>T.silent)check(T.probe,'dinleyicilerden ses yok');
-    },
-    hide:function(){if(!hidAt)hidAt=now();},
-    /* Döner: yoklama sözü (true: bağlantı canlı) ya da null (sınanmadı). */
-    wake:function(force){
-      var gap=hidAt?now()-hidAt:0;hidAt=0;
-      if(gap)started=Math.max(started,now()-T.first);   // arkada geçen süre "hiç ses yok" süresine sayılmaz
-      if(o.hidden()||!o.online()||(!force&&gap<T.gap))return null;
-      nextAt=0;
-      if(o.health().dead){restart('uygulamaya dönüldü');return null;}
-      return check(T.wakeProbe,gap?'uygulamaya dönüldü, ara '+Math.round(gap/1000)+' sn':'ağ geri geldi');
     },
   };
 }
@@ -72367,198 +71405,6 @@ function PushBridge({sync,openAlert}){
   return null;
 }
 
-/* =========================================================
-   TELEFON KABUĞU (docs/telefon-ve-senkron-plani.md B1)
-   =========================================================
-   Üst çubuk (≤1024px): logo, takım (birden fazlaysa dokununca değişir), senkron durumu ve uyarıları. Uyarılar eskiden yalnızca
-   açık çekmecede görünüyordu; telefonda toplu silme sorusu ya da senkron hatası fark edilmiyordu.
-   Alt gezinme (≤760px): koçun telefonda en çok açtığı dört sekme ve Menü (çekmece). Stiller: 19zzzz-akis.css → TELEFON. */
-function useOnline(){
-  const[on,setOn]=useState(()=>typeof navigator==='undefined'||navigator.onLine!==false);
-  useEffect(()=>{const f=()=>setOn(navigator.onLine!==false);
-    window.addEventListener('online',f);window.addEventListener('offline',f);
-    return()=>{window.removeEventListener('online',f);window.removeEventListener('offline',f);};},[]);
-  return on;
-}
-/* İNTERNETSİZ KULLANIM KAPALI (sahibin kararı, 2026-12-31). Bağlantı yokken ekran kilitlenir: hiçbir şey değiştirilemez, bu
-   yüzden buluta sonradan gidecek bir düzenleme birikmez. Ekrandaki iş silinmez; bağlantı gelince kilit kendiliğinden kalkar.
-   Karar tarayıcının "çevrimdışı" bilgisine bırakılmaz (Wi-Fi bağlı görünüp internet geçmeyebilir, bazı bilgisayarlar da
-   bağlıyken "çevrimdışı" der): sitenin kendisine küçük bir istek atılır. Yoklama yalnızca şüphede yapılır: tarayıcı
-   çevrimdışı dediğinde ya da eşitleme uzadığında. HEAD isteğini service worker karşılamaz, cevap gerçekten sunucudandır. */
-const NET_PING_MS=6000,NET_DOUBT_MS=12000,NET_RETRY_MS=4000;
-const netPing=async()=>{
-  const c=typeof AbortController==='function'?new AbortController():null,t=setTimeout(()=>{if(c)c.abort();},NET_PING_MS);
-  try{await fetch('logo-wordmark.png?net='+Date.now(),{method:'HEAD',cache:'no-store',signal:c?c.signal:undefined});return true;}
-  catch(e){return false;}
-  finally{clearTimeout(t);}
-};
-function OfflineGate({sync}){
-  const online=useOnline();
-  const[off,setOff]=useState(false);
-  const[busy,setBusy]=useState(false);
-  const box=useRef(null);
-  const local=typeof location!=='undefined'&&location.protocol==='file:';
-  const doubt=!online||sync.status==='syncing';
-  useEffect(()=>{
-    if(local||(!doubt&&!off))return;
-    let live=true,t=0,miss=0;
-    const run=async()=>{
-      if(document.visibilityState==='hidden'){t=setTimeout(run,NET_RETRY_MS);return;}
-      const ok=await netPing();
-      if(!live)return;
-      miss=ok?0:miss+1;
-      if(ok)setOff(false);
-      else if(miss>=(navigator.onLine===false?1:2)){if(!off)slog('internet yok → ekran kilitlendi');setOff(true);}
-      t=setTimeout(run,ok?NET_DOUBT_MS:off||miss>1?NET_RETRY_MS:1500);
-    };
-    t=setTimeout(run,off?(online?300:NET_RETRY_MS):!online?1200:NET_DOUBT_MS);
-    const now=()=>{clearTimeout(t);t=setTimeout(run,300);};
-    if(off)window.addEventListener('online',now);
-    return()=>{live=false;clearTimeout(t);window.removeEventListener('online',now);};
-  },[doubt,online,off,local]);
-  /* Kilitliyken arkadaki hiçbir şeye klavyeyle de ulaşılamaz. */
-  useEffect(()=>{
-    if(!off)return;
-    const was=document.activeElement,els=[...document.body.children].filter(e=>e!==box.current&&!e.inert);
-    els.forEach(e=>{e.inert=true;});
-    const b=box.current&&box.current.querySelector('button');if(b)b.focus();
-    return()=>{els.forEach(e=>{e.inert=false;});try{if(was&&was.focus)was.focus({preventScroll:true});}catch(e){}};
-  },[off]);
-  if(!off)return null;
-  const retry=async()=>{setBusy(true);const ok=await netPing();setBusy(false);if(ok)setOff(false);};
-  return ReactDOM.createPortal(<div className="net-lock" ref={box} role="alertdialog" aria-modal="true" aria-labelledby="net-lock-t">
-    <div className="net-card">
-      <h2 id="net-lock-t">{L('İnternet bağlantısı yok','No internet connection')}</h2>
-      <p>{L('Atletron internetsiz çalışmaz. Ekrandaki işin duruyor; bağlantı gelince kaldığın yerden devam edersin.','Atletron does not work without internet. What is on screen is kept; you continue where you left off once the connection is back.')}</p>
-      <button type="button" className="btn" disabled={busy} onClick={retry}>{busy?L('Deneniyor…','Trying…'):L('Yeniden dene','Try again')}</button>
-    </div>
-  </div>,document.body);
-}
-/* KAYIT KURTARMA EKRANI. Buluttaki kaydın bazı parçaları yok ve kendiliğinden tamamlanamadı (450 → healNeed). Eskiden arkada boş
-   örnek takım açık kalıyordu: koç verisinin silindiğini sanıyor, oraya eklediği bir sporcu da kurtarmayı zorlaştırıyordu. Artık
-   ekran seçim yapılana kadar kapalıdır. Sağlam parçaların kopyası bu ekran açılmadan önce alınmıştır; koç seçmeden buluta
-   hiçbir şey yazılmaz. Kayıt başka bir cihazdan onarılırsa ekran kendiliğinden kapanır. */
-const HEAL_FAIL=()=>L('Yapılamadı, hiçbir şey değişmedi. İnternet bağlantını kontrol edip yeniden dene.','It did not work and nothing was changed. Check your connection and try again.');
-function HealGate({sync}){
-  const on=!!sync.healNeed,info=sync.healInfo||{};
-  const uid=sync.user&&sync.user.uid;
-  const[snaps,setSnaps]=useState(null);
-  const[busy,setBusy]=useState('');
-  const[err,setErr]=useState('');
-  const[diag,setDiag]=useState(false);
-  const file=useRef(null);
-  useEffect(()=>{
-    if(!on)return;
-    const r=document.getElementById('root');if(r)r.inert=true;
-    let live=true;
-    cloudSnapshotList(FB(),uid).then(l=>{if(live)setSnaps(l);},()=>{if(live)setSnaps([]);});
-    return()=>{live=false;if(r)r.inert=false;};
-  },[on,uid]);
-  if(!on)return null;
-  const run=async(key,ask,fn)=>{
-    if(busy||!confirm(ask))return;
-    setBusy(key);setErr('');
-    try{if(await fn()==='no')setErr(HEAL_FAIL());}catch(e){slog('kurtarma: düştü',(e&&e.code)||(e&&e.message)||'?');setErr(HEAL_FAIL());}
-    setBusy('');
-  };
-  const save=(text,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
-  const what=s=>L(`${s.athletes} sporcu, ${s.sessions} seans`,`${s.athletes} athletes, ${s.sessions} sessions`);
-  const b=info.best,pct=b?Math.max(1,Math.round(100*b.loss/b.of)):0;
-  const from=b&&(/^\d{4}-/.test(b.label)?L(`${fd(b.label.slice(0,10))} yedeği`,`the ${fd(b.label.slice(0,10))} backup`):L('bu cihazdaki kopya','the copy on this device'));
-  const pick=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-    f.text().then(t=>{const p=JSON.parse(t);if(!p.teams&&!p.setup)throw new Error('biçim');
-      return run('file',L('Buluttaki kaydın yerine bu dosya konsun mu?','Replace the cloud record with this file?'),()=>sync.healFrom(migrate(p)));})
-      .catch(()=>setErr(L('Dosya okunamadı.','Could not read the file.')));};
-  return ReactDOM.createPortal(<div className="heal-lock" role="dialog" aria-modal="true" aria-labelledby="heal-t">
-    <div className="net-card heal-card">
-      <h2 id="heal-t">{L('Kaydın bir bölümü eksik','Part of your record is missing')}</h2>
-      <p>{L(`Buluttaki kaydının ${info.of} parçasından ${info.missing} tanesi yok. Kalanı duruyor ve ayrı bir yere de kopyalandı. Sen seçmeden hiçbir şey değişmez.`,
-        `${info.missing} of the ${info.of} parts of your cloud record are missing. The rest is intact and was also copied to a safe place. Nothing changes until you choose.`)}</p>
-      {b&&<div className="heal-opt">
-        <b>{L('Sağlam bölümler + yedek','Intact parts + backup')}</b>
-        <span>{L(`Buluttaki sağlam bölümler korunur, eksik yerler ${from} ile tamamlanır (kaydın yaklaşık %${pct} kadarı). Sonuç: ${what(b)}.`,
-          `Intact cloud parts are kept and the gaps are filled from ${from} (about ${pct}% of the record). Result: ${what(b)}.`)}</span>
-        <button type="button" className="btn" disabled={!!busy} onClick={()=>run('best',L('Kayıt böyle tamamlansın mı?','Complete the record this way?'),()=>sync.healUse('best'))}>{busy==='best'?L('Kurtarılıyor…','Recovering…'):L('Birleştirerek kurtar','Recover by combining')}</button>
-      </div>}
-      {info.local&&<div className="heal-opt">
-        <b>{L('Bu cihazdaki kopya','The copy on this device')}</b>
-        <span>{L(`Bu tarayıcıda kalan son hâl: ${what(info.local)}. Daha eski olabilir.`,`The last state kept in this browser: ${what(info.local)}. It may be older.`)}</span>
-        <button type="button" className="btn sec" disabled={!!busy} onClick={()=>run('local',L('Buluttaki kaydın yerine bu cihazdaki kopya konsun mu?','Replace the cloud record with the copy on this device?'),()=>sync.healUse('local'))}>{busy==='local'?L('Yazılıyor…','Writing…'):L('Bu kopyayı kullan','Use this copy')}</button>
-      </div>}
-      <details className="heal-more">
-        <summary>{L('Günlük yedekler ve dosya','Daily backups and file')}</summary>
-        {snaps===null?<span>{L('Yükleniyor…','Loading…')}</span>:!snaps.length?<span>{L('Günlük yedek bulunamadı.','No daily backups found.')}</span>
-          :<ul>{snaps.map(m=><li key={m.day}><span>{fd(m.day)}{m.sessions!=null?' · '+m.sessions+' '+L('seans','sessions'):''}</span>
-            <button type="button" className="btn xs sec" disabled={!!busy} onClick={()=>run(m.day,L(`${fd(m.day)} yedeğine dönülsün mü? O günden sonraki değişiklikler görünmez.`,`Go back to the ${fd(m.day)} backup? Later changes will not be shown.`),
-              async()=>sync.healFrom(migrate(JSON.parse(await cloudSnapshotLoad(FB(),uid,m)))))}>{busy===m.day?'…':L('Bu yedeğe dön','Go back')}</button></li>)}</ul>}
-        <button type="button" className="btn sm sec" disabled={!!busy} onClick={()=>file.current.click()}>{L('Yedek dosyası yükle','Load a backup file')}</button>
-        <input type="file" accept=".json" ref={file} onChange={pick} className="hidden"/>
-      </details>
-      {err&&<p className="heal-err" role="alert">{err}</p>}
-      <div className="heal-foot">
-        <button type="button" className="btn sm sec" onClick={()=>{const t=sync.healFile();if(t)save(t,`atletron_kurtarma_${fmt(today)}.json`);}}>{L('Kurtarma dosyasını indir','Download recovery file')}</button>
-        <button type="button" className="btn sm sec" onClick={()=>setDiag(true)}>{L('Senkron teşhisi','Sync diagnostics')}</button>
-      </div>
-      {diag&&<SyncDiag sync={sync} onClose={()=>setDiag(false)}/>}
-    </div>
-  </div>,document.body);
-}
-/* Kısa süren eşitleme (her düzenlemede yarım saniye) göstergede yazıyı oynatmasın: sarı yazı ancak bu kadar sürerse çıkar. */
-const MSYNC_CALM_MS=1200;
-function MobileSync({sync}){
-  const online=useOnline();
-  const[open,setOpen]=useState(false);
-  const[slow,setSlow]=useState(false);
-  const st=sync.status==='error'?'error':!online?'offline':sync.status;
-  useEffect(()=>{if(st!=='syncing'){setSlow(false);return;}
-    const t=setTimeout(()=>setSlow(true),MSYNC_CALM_MS);return()=>clearTimeout(t);},[st]);
-  if(!FB()||!sync.user)return null;
-  const show=st==='syncing'&&!slow?'synced':st;
-  const label={synced:L('Senkronize','Synced'),syncing:L('Eşitleniyor','Syncing'),offline:L('Çevrimdışı','Offline'),error:L('Senkron hatası','Sync error')}[show];
-  return(<>
-    <button type="button" className={'mtb-sync '+show} onClick={()=>setOpen(true)} aria-label={L('Senkron durumu','Sync status')+': '+label}>
-      <i aria-hidden="true"/><span>{label}</span></button>
-    {open&&<SyncDiag sync={sync} onClose={()=>setOpen(false)}/>}
-  </>);
-}
-function MobileTopBar({team,teams,onTeam,onMenu,sync}){
-  const[diag,setDiag]=useState(false);
-  const name=team.setup.teamName;
-  return(<>
-    <div className="mtopbar">
-      <button className="mham" onClick={onMenu} aria-label={L('Menü','Menu')}>☰</button>
-      <img className="mtb-logo" src="logo-wordmark.png" alt="Atletron"/>
-      {(teams||[]).length>1
-        ?<label className="mtb-team pick"><span>{name}</span>
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-          <select value={team.id} onChange={e=>onTeam(e.target.value)} aria-label={L('Takım','Team')}>
-            {teams.map(t=><option key={t.id} value={t.id}>{t.setup.teamName}</option>)}
-          </select></label>
-        :<span className="mtb-team"><span>{name}</span></span>}
-      <MobileSync sync={sync}/>
-    </div>
-    <div className="m-alerts">
-      <SyncAlerts sync={sync} openDiag={()=>setDiag(true)}/>
-      {diag&&<SyncDiag sync={sync} onClose={()=>setDiag(false)}/>}
-    </div>
-  </>);
-}
-const MNAV=['calendar','athletes','wellness','reports'];
-function MobileNav({view,go,onMenu,menuOpen}){
-  const items=[
-    {id:'calendar',label:L('Takvim','Calendar')},{id:'athletes',label:L('Kadro','Roster')},
-    {id:'wellness',label:'Wellness'},{id:'reports',label:L('Yük','Load')}];
-  const at=MNAV.indexOf(view==='program'?'calendar':view),on=menuOpen||at<0?4:at;
-  return(<div role="navigation" className="mnav" aria-label={L('Alt gezinme','Bottom navigation')} style={{'--mn-i':on}}>
-    <i className="mnav-on" aria-hidden="true"/>
-    {items.map((it,i)=><button key={it.id} type="button" className={on===i?'on':''} aria-current={at===i?'page':undefined} onClick={()=>go(it.id)}>
-      {NAV_ICONS[it.id]}<span>{it.label}</span></button>)}
-    <button type="button" className={on===4?'on':''} aria-expanded={!!menuOpen} onClick={onMenu}>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
-      <span>{L('Menü','Menu')}</span></button>
-  </div>);
-}
 function App(){
   useAppLang();   // re-render the whole tree the instant the language changes
   /* Veri React durumunda değil, depoda (445 → createDataStore): setData değişikliği o anda uygular, senkron her
@@ -72822,11 +71668,9 @@ function App(){
       .then(d=>{if(d.exists)openAlert(d.data());})
       .catch(e=>console.warn('alert deep link',e));
   },[sync.status,sync.user]);
-  /* Telefonda sayfanın kendisi kayar: sekme değişince yeni sekme en üstten başlar. */
-  useEffect(()=>{if(window.matchMedia&&window.matchMedia('(max-width:1024px)').matches)window.scrollTo(0,0);},[view]);
   // All hooks must be called before any conditional return
   if(sync.authLoading)return<LoadingScreen/>;
-  if(!sync.user)return<><LoginPage sync={sync}/><OfflineGate sync={sync}/></>;
+  if(!sync.user)return<LoginPage sync={sync}/>;
   /* Applied to the LATEST state, not to the `data` this render closed over: a press that
      updates two parts of the team in one tick (the review, then the athletes' calendars)
      used to lose the first update to the second. */
@@ -72886,7 +71730,6 @@ function App(){
   const clubName=String(team.setup.clubName||'').trim();
 
   return(<div className={"app"+(menuOpen?' menu-open':'')}>
-    <OfflineGate sync={sync}/><HealGate sync={sync}/>
     {/* Desktop top bar: brand, the squad being looked at, sync state, language, account.
         On phones the same things live in the drawer instead (see .brand-team below). */}
     <div className="topbar">
@@ -72937,7 +71780,11 @@ function App(){
         </div>;})()}
     </aside>
     <div className="content">
-    <MobileTopBar team={team} teams={data.teams} onTeam={id=>setDataRaw(withTeam(data,id))} onMenu={()=>setMenuOpen(true)} sync={sync}/>
+    <div className="mtopbar">
+      <button className="mham" onClick={()=>setMenuOpen(true)} aria-label={L('Menü','Menu')}>☰</button>
+      <img className="mtb-logo" src="logo-wordmark.png" alt="Atletron"/>
+      <span className="mtb-team">{team.setup.teamName}</span>
+    </div>
     {/* The remount key carries the team so a tab redraws when the squad changes — except
         Tryouts, which is not a view of any squad and would only lose its selected
         candidate and filters to a team switch it has nothing to do with. */}
@@ -72979,7 +71826,6 @@ function App(){
       {view==='backup'&&<Backup data={data} setData={setData} sync={sync}/>}
     </main>
     </div>
-    <MobileNav view={view} menuOpen={menuOpen} go={id=>{setView(id);setMenuOpen(false);}} onMenu={()=>setMenuOpen(o=>!o)}/>
     {/* Every drill the coach has filed, offered as completions on any ball-practice row.
         One list for the whole app, so no two blocks can claim the same id. */}
     <datalist id="bp-lib-names">{ballNameOptions}</datalist>

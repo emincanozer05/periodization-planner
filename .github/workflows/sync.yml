@@ -28,8 +28,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # Senaryolar birbirinden bağımsız: dört parça yan yana koşar (biri düşerse iş düşer).
-      - run: |
-          for k in 1 2 3 4; do SYNCTEST_SHARD=$k/4 node sync-test.js > shard$k.log 2>&1 & pids[$k]=$!; done
-          bad=0; for k in 1 2 3 4; do wait ${pids[$k]} || bad=1; cat shard$k.log; done
-          exit $bad
+      - run: node sync-test.js

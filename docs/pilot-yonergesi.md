@@ -33,29 +33,27 @@ eski senkronda (v1) kalır ve aşağıdaki ayarlardan etkilenmez.
    Bundan sonra eski sürümde kalmış bir sekme **yazmaz**: ekran salt okunur olur ve "uygulamayı yenile" der.
    Yeni bayraklardan habersiz bir sürüm, yeni biçimdeki veriyi böylece bozamaz.
    Kontrol: yenilenmemiş eski bir sekme varsa sarı "yenile" uyarısını göstermeli.
-5. **Bayraklar: bir şey yapman gerekmiyor.** Aşağıdaki on bayrak kodda **varsayılan açık** gelir (`447` →
-   `SYNC_DEFAULT_ON`); `config/sync` belgesinde `flags` yazmana gerek yok. **Yalnızca yeni yapıdaki hesapları**
-   etkilerler (hepsi `468` içindeki yeni senkron yolunda). Eski senkrondaki hesaplar için hiçbir şey değişmez.
+5. **Bayraklar.** Aynı belgeye `flags` (map) ekle. Bu bayraklar **yalnızca yeni yapıdaki hesapları** etkiler
+   (hepsi `468` içindeki yeni senkron yolunda). Eski senkrondaki hesaplar için hiçbir şey değişmez.
 
-   | Bayrak | Varsayılan | Ne yapar (kısa) |
+   | Bayrak | Değer | Ne yapar (kısa) |
    |---|---|---|
-   | `scopeWrite` | açık | Yalnızca değişen parçanın belgeleri kurulur ve yazılır (S2) |
-   | `delGuard` | açık | 10+ kaydı birden silen gönderim tutulur, sana sorulur (K2 sigortası) |
-   | `normLocal` | açık | Okurken yapılan düzeltme buluta kendiliğinden yazılmaz (S3b) |
-   | `incRead` | açık | Gelen değişiklikte yalnızca değişen dal kurulur (S3) |
-   | `softDel` | açık | Silinen kayıt çöpe gider, 30 gün geri alınabilir (S4) |
-   | `metaSkip`, `echoSkip`, `staleEcho`, `incMap`, `pipeWrite` | açık | Hız: gereksiz yeniden çizim ve bekleme yok (hız planı R2) |
-   | `srvImport` | **kapalı** | §3'teki 3. günde Console'dan açılır (`flags.srvImport: true`) |
+   | `scopeWrite` | `true` | Yalnızca değişen parçanın belgeleri kurulur ve yazılır (S2) |
+   | `delGuard` | `true` | 10+ kaydı birden silen gönderim tutulur, sana sorulur (K2 sigortası) |
+   | `normLocal` | `true` | Okurken yapılan düzeltme buluta kendiliğinden yazılmaz (S3b) |
+   | `incRead` | `true` | Gelen değişiklikte yalnızca değişen dal kurulur (S3) |
+   | `softDel` | `true` | Silinen kayıt çöpe gider, 30 gün geri alınabilir (S4) |
+   | `metaSkip`, `echoSkip`, `staleEcho`, `incMap`, `pipeWrite` | `true` | Hız: gereksiz yeniden çizim ve bekleme yok (hız planı R2) |
+   | `srvImport` | **şimdilik yok** | §3'teki 3. günde açılır |
 
    N istemcili test (S6) bu bayrakların hepsi açıkken, kapalıyken ve karışıkken kayıpsız; pilot da gerçek
    kullanımda aynı seti sınar. Bayrağın durumu tanı penceresinde (**Senkron bayrakları** satırı) görünür.
 
    **Kapatma anahtarı:** bir bayrakla ilgili sorun görürsen uygulamayı yeniden yüklemeden, saniyeler içinde
    kapatırsın: `kill` (map) → `{ <bayrak>: true }`. Hepsini birden kapatmak: `off: true`. Kapatma her şeyi yener.
-   İnternetsiz açılan bir cihaz ayarı duyana kadar bayrakları açmaz; daha önce duyduğu kapatma internetsiz de sürer.
 
 **Devam ölçütü:** iki iş akışı yeşil, yedekler açık, `minClient = 4`, bayraklar tanı penceresinde
-"AÇIK (varsayılan)" görünüyor.
+"herkese açık" görünüyor.
 
 ---
 

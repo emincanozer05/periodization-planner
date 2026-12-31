@@ -42,8 +42,6 @@ jobs:
       - run: node match-day-test.js
       # Tema Seç: üç renkten türetilen palet; varsayılanlar stillerle aynı, her seçimde yazılar okunur.
       - run: node theme-test.js
-      # Yeni senkronun bağlantı bekçisi: sahte saatle, bir saniyeden kısa.
-      - run: node sync-guard-test.js
       # Egzersiz kütüphanesi: adından içerik doldurma ve ortak kütüphanenin birleştirilmesi.
       - run: node exercise-content-test.js
       # Önerilen Egzersizler (605): güvenlik kapısı, geçmişin kanıtı, yön ve egzersiz sırası.

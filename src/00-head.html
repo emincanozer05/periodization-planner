@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- © 2026 Atletron. Tüm hakları saklıdır / All rights reserved. Kopyalanması, dağıtılması veya başka bir üründe kullanılması yasaktır; ayrıntılar depodaki LICENSE dosyasında. -->
 <meta name="copyright" content="© 2026 Atletron. Tüm hakları saklıdır / All rights reserved.">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Atletron</title>
 <meta name="theme-color" content="#000000">
 <!-- Sürüm denetimi. build.js bu değeri sayfanın özetiyle değiştirir ve aynısını version.json'a
@@ -23,7 +23,7 @@
     var b=document.createElement('button');b.id='new-ver';b.type='button';
     var en=false;try{en=localStorage.getItem('coachos_lang')==='en';}catch(e){}
     b.textContent=en?'A new version is ready. Reload':'Yeni sürüm hazır. Yenile';
-    b.style.cssText='position:fixed;left:50%;bottom:calc(20px + var(--bn-h,0px));transform:translateX(-50%);z-index:99999;padding:12px 18px;border:0;border-radius:4px;background:var(--sel,#d5af6f);color:var(--sel-ink,#000);font:600 14px system-ui;cursor:pointer;box-shadow:0 14px 34px -12px rgba(0,0,0,.6)';
+    b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99999;padding:12px 18px;border:0;border-radius:4px;background:var(--sel,#d5af6f);color:var(--sel-ink,#000);font:600 14px system-ui;cursor:pointer;box-shadow:0 14px 34px -12px rgba(0,0,0,.6)';
     b.onclick=function(){location.reload();};
     document.body.appendChild(b);
   }
@@ -126,8 +126,7 @@
     var _EMU=window.__COACHOS_EMU;
     if(_EMU){
       firebase.firestore().useEmulator(_EMU.host,_EMU.port,_EMU.mockUserToken?{mockUserToken:_EMU.mockUserToken}:undefined);
-      firebase.firestore().settings({experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,merge:true});
-      if(_EMU.persist)try{firebase.firestore().enablePersistence({synchronizeTabs:true}).catch(function(e){console.warn('persist',e&&e.code);});}catch(e){}
+      firebase.firestore().settings({experimentalForceLongPolling:true,merge:true});
       window.__fsTransport='long';window.__fsTransportWorks=function(){};window.__fsSwitchTransport=function(){return false;};
     }else{
     var _TKEY='coachos_fs_transport', _TSW='coachos_fs_transport_switched_at', _TSW_GAP=10*60*1000;

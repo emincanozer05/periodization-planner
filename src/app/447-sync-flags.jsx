@@ -3,8 +3,6 @@
    =========================================================
    Senkronu hızlandıran her yeni davranış kendi bayrağının arkasında, varsayılan KAPALI gelir
    (docs/senkron-hiz-plani.md). Bayrak kapalıyken davranış bugünküyle birebir aynıdır.
-   Sınanıp oturan bayraklar SYNC_DEFAULT_ON'a geçer: Console'da ayar istemeden AÇIK gelir. Hepsi yalnız yeni
-   yapıdaki (v2) hesapları etkiler; eski senkron bu bayrakların hiçbirini okumaz.
 
    Bir bayrak açık sayılır ancak:
      1. adı SYNC_FLAGS'ta tanımlıysa (tanımsız ad her zaman kapalı),
@@ -13,9 +11,8 @@
      3. ayarda kapatılmamışsa: `off: true` hepsini, `kill: {ad: true}` birini kapatır. Kapatma her
         şeyi yener (cihazdaki açma dahil) ve canlıdır: uygulama yeniden yüklenmeden, saniyeler içinde,
      4. bu oturumda kendiliğinden kapanmamışsa (syncFlagTrip: onarım ağı bir tutarsızlık gördü),
-     5. bu cihazda kapatılmamışsa (?syncflag=-ad),
-     6. ve ya bulut ayarı herkese açmışsa (`flags: {ad: true}`), ya bu cihazda açılmışsa (?syncflag=ad1,ad2;
-        cihaza kaydedilir), ya da varsayılan açık olup ayarda başka bir değer yazmıyorsa (`flags: {ad: false}` kapatır).
+     5. ve ya bulut ayarı herkese açmışsa (`flags: {ad: true}`) ya da bu cihazda açılmışsa
+        (adres: ?syncflag=ad1,ad2 açar, ?syncflag=-ad kapatır; cihaza kaydedilir).
 
    config/sync yalnızca Firebase Console'dan yazılır (kurallar: okuma giriş yapmış herkese, yazma kimseye).
    Örnek: { off: false, kill: { echoSkip: true }, flags: {} }
@@ -34,14 +31,7 @@ const SYNC_FLAGS={
   softDel:'Yumuşak silme (senkron analizi S4): silinen kayıt kaldırılmaz, çöpe atılır (_del, _delBy, _delG); başka cihazın aynı anda yaptığı düzenleme çöpteki kayda işlenir, Ayarlar → Çöp kutusu\'ndan 30 gün içinde geri alınır (468 → smWrite opts.soft). Açmadan önce config/sync.minClient = 2: çöpteki kaydı gizlemeyi bilmeyen eski sürüm onu canlı gösterirdi',
   srvImport:'Sunucu tarafı içe aktarım (senkron analizi S5): sporcunun check-in ve lift gönderimini sporcunun kaydına sunucu yazar (functions/import/logs.js); uygulamanın gelen kutuları (670 / 675) birleştirme yapmaz. YALNIZCA bulut ayarıyla açılır (config/sync.flags.srvImport): sunucu cihazdaki açmayı göremez. Açmadan önce config/sync.minClient = 3',
 };
-/* Varsayılan açık: N istemcili rastgele senaryo testi (rules-test/test/nclient.test.js) ve uçtan uca test
-   (tools/v2-e2e-test.js) hepsi açıkken, kapalıyken ve karışıkken kayıpsız. srvImport burada YOK: sunucunun da görmesi
-   gerekir, yalnız bulut ayarıyla açılır (syncFlagCloud). */
-const SYNC_DEFAULT_ON=['metaSkip','echoSkip','pipeWrite','staleEcho','incMap','scopeWrite','delGuard','normLocal','incRead','softDel'];
 const SYNC_FLAG_LS='coachos_syncflag_';
-const syncFlagLocal=name=>{try{const v=localStorage.getItem(SYNC_FLAG_LS+name);return v==='1'?true:v==='0'?false:null;}catch(e){return null;}};
-/* Ayarda adı hiç geçmeyen (ya da boş duran) sınanmış bayrak. Yazılmış ama `true` olmayan her değer kapalı sayılır: şüphede kapalı. */
-const syncFlagDefault=name=>SYNC_DEFAULT_ON.includes(name)&&_syncCfg.flags[name]==null;
 /* SÜRÜM KAPISI (senkron analizi K11, S0). Senkronun buluta yazdığı biçimi ya da çakışma kurallarını değiştiren
    her PR bu sayıyı bir artırır. Console'da config/sync.minClient bu cihazın sayısından büyükse cihaz YAZMAZ
    (ekran salt okunur, eski ve yeni senkron yazıcısı durur) ve "uygulamayı yenile" der; okuma sürer. Service worker
@@ -83,9 +73,8 @@ function syncFlag(name){
   const c=_syncCfg;
   if(c.state!=='ok'||c.off===true||c.kill[name]===true)return false;
   if(_syncTrip[name])return false;
-  const here=syncFlagLocal(name);
-  if(here===false)return false;
-  return c.flags[name]===true||here===true||syncFlagDefault(name);
+  if(c.flags[name]===true)return true;
+  try{return localStorage.getItem(SYNC_FLAG_LS+name)==='1';}catch(e){return false;}
 }
 /* Onarım ağı (G5): yeni yolun sonucu tam hesapla tutmadı → bu oturumda o bayrak kapanır, cihazdaki
    açma silinir (bir dahaki açılışta da kapalı başlasın) ve günlüğe yazılır. Veri tam hesaptan gelir. */
@@ -103,7 +92,7 @@ function syncFlagsFromUrl(search){
   decodeURIComponent(m[1]).split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>{
     const off=s.charAt(0)==='-',name=off?s.slice(1):s;
     if(!Object.prototype.hasOwnProperty.call(SYNC_FLAGS,name))return;
-    try{localStorage.setItem(SYNC_FLAG_LS+name,off?'0':'1');done.push(s);}catch(e){}
+    try{if(off)localStorage.removeItem(SYNC_FLAG_LS+name);else localStorage.setItem(SYNC_FLAG_LS+name,'1');done.push(s);}catch(e){}
   });
   return done;
 }
@@ -114,19 +103,10 @@ function syncFlagsReport(){
     +' · istemci '+SYNC_CLIENT+(c.minClient?' (en düşük '+c.minClient+(syncClientOutdated()?', ESKİ: yazım durdu':'')+')':'');
   if(!names.length)return head+' · tanımlı bayrak yok';
   return head+' · '+names.map(n=>{
-    const local=syncFlagLocal(n);
-    const why=c.kill[n]===true?'uzaktan kapalı':_syncTrip[n]?'kendiliğinden kapandı':local===false?'bu cihazda kapalı':c.flags[n]===true?'herkese açık'
-      :local?'bu cihazda açık':syncFlagDefault(n)?'varsayılan':'kapalı';
+    let local=false;try{local=localStorage.getItem(SYNC_FLAG_LS+n)==='1';}catch(e){}
+    const why=c.kill[n]===true?'uzaktan kapalı':_syncTrip[n]?'kendiliğinden kapandı':c.flags[n]===true?'herkese açık':local?'bu cihazda açık':'kapalı';
     return n+'='+(syncFlag(n)?'AÇIK':'kapalı')+' ('+why+')';
   }).join(', ');
-}
-/* Ayar belgesinin bir anlık görüntüsü → ayar. `false`: henüz duyulmuş sayılmaz. İnternet yokken Firestore, önbellekte
-   bulamadığı belgeyi "yok" diye bildirir; bu, "ayar yok, varsayılanlar geçerli" demek DEĞİLDİR: kapatma anahtarı
-   duyulmamış olabilir. Önbellekteki gerçek ayar geçerlidir (son bilinen kapatma internetsiz de sürer). */
-function syncCfgSnap(s){
-  if(!s.exists&&s.metadata&&s.metadata.fromCache)return false;
-  syncCfgSet(s.exists?s.data():null,'ok');
-  return true;
 }
 /* config/sync'i canlı dinler. Okunamazsa (yetki, ağ) bütün bayraklar kapalı kalır.
    Döner: bu cihaz eski mi (sürüm kapısı) — React durumu, ayar değişince ekran yeniden çizilir. */
@@ -143,9 +123,8 @@ function useSyncConfig(user){
     try{ref=fb.firestore().collection('config').doc('sync');}catch(e){}
     if(!ref||typeof ref.onSnapshot!=='function')return;   // sahte ortam (sync-test) → ayar yok, hepsi kapalı
     let last='';
-    /* includeMetadataChanges: "belge gerçekten yok" bilgisi, önbellekteki "yok"tan yalnız üst veriyle ayrılır. */
-    const off=ref.onSnapshot({includeMetadataChanges:true},s=>{
-      if(!syncCfgSnap(s))return;
+    const off=ref.onSnapshot(s=>{
+      syncCfgSet(s.exists?s.data():null,'ok');
       setOutdated(syncClientOutdated());
       const sum=syncFlagsReport();
       if(sum!==last){last=sum;slog('senkron ayarı',sum);}
