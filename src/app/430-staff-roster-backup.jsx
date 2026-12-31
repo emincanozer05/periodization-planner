@@ -217,7 +217,7 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
   /* How the squad is ordered and how it is drawn. A coach reading the board before a
      session wants shirt numbers; one chasing a wellness dip wants the worst readiness
      at the top — so the order is a control rather than a decision made for them. */
-  const[sort,setSort]=useState('name');
+  const[sort,setSort]=useState(null);
   const[mode,setMode]=useState('grid');
   const searchRef=useRef(null);
   /* Which half of the roster is being read. The athletes' own tools — search, position
@@ -298,13 +298,24 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
   // not the squad's number one.
   const numOf=a=>{const n=parseInt(a.number,10);return isNaN(n)?1e9:n;};
   const byName=(x,y)=>byAthleteName(x.a,y.a);
-  const sorted=[...rows].sort((x,y)=>{
-    if(sort==='name')return byName(x,y);
-    if(sort==='pos')return (posOf(x.a.position)||'').localeCompare(posOf(y.a.position)||'')||byName(x,y);
-    if(sort==='ready')return (x.rd==null?99:x.rd)-(y.rd==null?99:y.rd)||byName(x,y);
-    if(sort==='load')return (y.l7||0)-(x.l7||0)||byName(x,y);
+  /* Koç sahada kartların yerini değiştirdiyse o düzen açılır; başka bir sıralama seçilirse o
+     geçerlidir, yeni bir sürüklemeyle düzene dönülür (432). */
+  const hoops=team.setup.sport==='Basketball',laid=hoops&&!!team.court;
+  if(laid)SORTS.unshift({id:'court',label:L('Saha Düzeni','Court layout')});
+  const sortBy=SORTS.some(o=>o.id===sort)?sort:laid?'court':'name';
+  const byKey=[...rows].sort((x,y)=>{
+    if(sortBy==='name'||sortBy==='court')return byName(x,y);
+    if(sortBy==='pos')return (posOf(x.a.position)||'').localeCompare(posOf(y.a.position)||'')||byName(x,y);
+    if(sortBy==='ready')return (x.rd==null?99:x.rd)-(y.rd==null?99:y.rd)||byName(x,y);
+    if(sortBy==='load')return (y.l7||0)-(x.l7||0)||byName(x,y);
     return numOf(x.a)-numOf(y.a)||byName(x,y);
   });
+  const sorted=sortBy==='court'?(z=>[...z.g,...z.l,...z.c,...z.r,...z.rest])(courtZones(byKey,team.court)):byKey;
+  const moveOnCourt=(id,position,court)=>{
+    updateTeam(team.id,t=>({court,...((t.athletes||[]).some(a=>a.id===id&&posOf(a.position)!==position)
+      ?{athletes:t.athletes.map(a=>a.id===id?{...a,position}:a)}:{})}));
+    setSort('court');
+  };
   // The 7-day bar has no natural ceiling, so the squad's own heaviest week is the one
   // it is drawn against: the bars then compare athletes to each other, which is the
   // only comparison that means anything here.
@@ -314,6 +325,50 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
      the answer behind a button. */
   const list=sorted;
   const fmtLoad=v=>v?v.toLocaleString('en-US').replace(/,/g,'.'):'—';
+  /* Kadro kartı: "Akış" dili (19zzzz-akis.css, `rt-*`). Saha ve ızgara aynı kartı çizer. */
+  const card=(r,style)=>{
+    const a=r.a;
+    const rcls=r.rd==null?'na':r.rd>=4?'ok':r.rd>=3?'warn':'bad';
+    const posFull=POS_FULL[a.position]||a.position||'—';
+    const tdTot=r.td.attended+r.td.missed;
+    return(<div key={a.id} data-ath={a.id} className="rt" style={style} role="button" tabIndex={0} onClick={()=>openAth(a.id)}
+      onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openAth(a.id);}}}>
+      <div className="rt-top">
+        <div className={`rt-av ${rcls}`}>{a.photo?<img src={mediaSrc(a.photo)} alt=""/>:initials(a.name)}</div>
+        <div className="rt-acts">
+          <button className="rt-del" title={L('Sporcuyu sil','Delete athlete')} aria-label={L('Sporcuyu sil','Delete athlete')} onClick={e=>{e.stopPropagation();delAth(a.id);}}>✕</button>
+          <svg className="rt-arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+        </div>
+      </div>
+      <div className="rt-name" title={a.name}>{a.name}</div>
+      <div className="rt-pos"><span>{posFull}{r.age!=null?L(` · ${r.age} yaş`,` · ${r.age} yrs`):''}</span></div>
+      <div className="rt-stats">
+        <div className="rt-st" title={L('Son check-in\'lerden hazır oluş (0–5)','Readiness from the latest check-ins (0–5)')}>
+          <span className="k">{L('Hazır Oluş','Readiness')}</span>
+          <span className="v"><b className={`rd ${rcls}`}>{r.rd!=null?r.rd.toFixed(1):'—'}</b>{r.rd!=null&&<small>/5</small>}</span>
+          <span className={`bar ${rcls}`}><i style={{width:`${r.rd!=null?Math.min(100,r.rd/5*100):0}%`}}/></span>
+        </div>
+        <div className="rt-st">
+          <span className="k">{L('7g yük','7d load')}</span>
+          <span className="v"><b>{fmtLoad(r.l7)}</b></span>
+          <span className="bar ld"><i style={{width:`${Math.min(100,(r.l7||0)/maxL7*100)}%`}}/></span>
+        </div>
+        <div className="rt-st" title={L(`${r.td.attended} antrenman günü katıldı · ${r.td.missed} kaçırdı${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · takıma katılım tarihinden itibaren':''}`,`${r.td.attended} training days attended · ${r.td.missed} missed${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · counted from the date they joined':''}`)}>
+          <span className="k">{L('Antrenman','Training')}</span>
+          <span className="v">{tdTot>0?<><b>{r.td.attended}</b><small>/{tdTot}</small></>:<b>—</b>}{r.td.missed>0&&<em>−{r.td.missed}</em>}</span>
+          <span className="bar td"><i style={{width:`${tdTot?r.td.attended/tdTot*100:0}%`}}/></span>
+        </div>
+      </div>
+      <div className="rt-bot">
+        <span className="rt-more">{L('Profili aç','Open profile')}</span>
+        <span className="rt-num">{a.number||''}</span>
+      </div>
+    </div>);
+  };
+  /* Basketbolda kadronun tamamı yarı sahada durur (`SquadCourt`). Arama ya da pozisyon filtresi
+     açıkken sonuçlar düz ızgarada: bir iki kart için koca sahada aşağı inilmesin. */
+  const onCourt=hoops&&filter==='all'&&!q.trim();
+  const gridLbl=hoops?L('Saha görünümü','Court view'):L('Kart görünümü','Card view');
   if(sel){const ath=athletes.find(a=>a.id===sel);
     if(!ath)return<div className="panel"><button className="btn sec" onClick={()=>setSel(null)}>← {L('Geri','Back')}</button><p>{L('Sporcu bulunamadı','Athlete not found')}</p></div>;
     return<AthleteDetail sprintWs={sprintWs} athletes={athletes} team={team} saveIndiv={fn=>updateTeam(team.id,t=>{const indiv=fn(t.indiv);return indiv===t.indiv?{}:{indiv};})} key={ath.id+':'+(focusTab||'')+':'+(focus?.at||'')} initialDate={focusTab==='calendar'&&focus?.athleteId===ath.id?focus.date:null} ath={ath} onBack={()=>{setSel(null);setFocusTab(null);}} updAth={updAth} setup={team.setup} teamDays={team.days} weeks={weeks} exercises={exercises} ai={ai} customTests={customTests} initialTab={focusTab} teamId={team.id}/>;}
@@ -348,12 +403,12 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
         <div className="rost-sort">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
             <path d="M7 4v16"/><path d="M4 16.5l3 3.5 3-3.5"/><path d="M17 20V4"/><path d="M14 7.5L17 4l3 3.5"/></svg>
-          <select value={sort} onChange={e=>setSort(e.target.value)} aria-label={L('Sıralama','Sort')}>
+          <select value={sortBy} onChange={e=>setSort(e.target.value)} aria-label={L('Sıralama','Sort')}>
             {SORTS.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </div>
         <div className="rost-view">
-          <button className={mode==='grid'?'on':''} onClick={()=>setMode('grid')} title={L('Kart görünümü','Card view')} aria-label={L('Kart görünümü','Card view')}>
+          <button className={mode==='grid'?'on':''} onClick={()=>setMode('grid')} title={gridLbl} aria-label={gridLbl}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
               <rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/>
               <rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
@@ -369,48 +424,7 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
     {tab==='athletes'&&<>
     {athletes.length===0&&<div className="empty-st">{L('Henüz sporcu yok — başlamak için "Sporcu Ekle"ye tıkla.','No athletes yet — click "Add Athlete" to start.')}</div>}
     {athletes.length>0&&sorted.length===0&&<div className="empty-st">{L('Eşleşme yok.','No matches.')}</div>}
-    {/* Kadro kartları: "Akış" dili (19zzzz-akis.css) — yuvarlak köşeli kartlar; ad
-        geniş büyük harfle, forma numarası sağ altta büyük. Üzerine gelince kart hafifçe
-        yükselir, üstünden bir ışık geçer. */}
-    {mode==='grid'&&<div className="rt-grid">{list.map(r=>{
-      const a=r.a;
-      const rcls=r.rd==null?'na':r.rd>=4?'ok':r.rd>=3?'warn':'bad';
-      const posFull=POS_FULL[a.position]||a.position||'—';
-      const tdTot=r.td.attended+r.td.missed;
-      return(<div key={a.id} className="rt" role="button" tabIndex={0} onClick={()=>openAth(a.id)}
-        onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openAth(a.id);}}}>
-        <div className="rt-top">
-          <div className={`rt-av ${rcls}`}>{a.photo?<img src={mediaSrc(a.photo)} alt=""/>:initials(a.name)}</div>
-          <div className="rt-acts">
-            <button className="rt-del" title={L('Sporcuyu sil','Delete athlete')} aria-label={L('Sporcuyu sil','Delete athlete')} onClick={e=>{e.stopPropagation();delAth(a.id);}}>✕</button>
-            <svg className="rt-arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
-          </div>
-        </div>
-        <div className="rt-name">{a.name}</div>
-        <div className="rt-pos"><span>{posFull}{r.age!=null?L(` · ${r.age} yaş`,` · ${r.age} yrs`):''}</span></div>
-        <div className="rt-stats">
-          <div className="rt-st" title={L('Son check-in\'lerden hazır oluş (0–5)','Readiness from the latest check-ins (0–5)')}>
-            <span className="k">{L('Hazır Oluş','Readiness')}</span>
-            <span className="v"><b className={`rd ${rcls}`}>{r.rd!=null?r.rd.toFixed(1):'—'}</b><small>/5</small></span>
-            <span className={`bar ${rcls}`}><i style={{width:`${r.rd!=null?Math.min(100,r.rd/5*100):0}%`}}/></span>
-          </div>
-          <div className="rt-st">
-            <span className="k">{L('7g yük','7d load')}</span>
-            <span className="v"><b>{fmtLoad(r.l7)}</b></span>
-            <span className="bar ld"><i style={{width:`${Math.min(100,(r.l7||0)/maxL7*100)}%`}}/></span>
-          </div>
-          <div className="rt-st" title={L(`${r.td.attended} antrenman günü katıldı · ${r.td.missed} kaçırdı${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · takıma katılım tarihinden itibaren':''}`,`${r.td.attended} training days attended · ${r.td.missed} missed${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · counted from the date they joined':''}`)}>
-            <span className="k">{L('Antrenman','Training')}</span>
-            <span className="v"><b>{r.td.attended}</b><small>/{tdTot}</small>{r.td.missed>0&&<em>−{r.td.missed}</em>}</span>
-            <span className="bar td"><i style={{width:`${tdTot?r.td.attended/tdTot*100:0}%`}}/></span>
-          </div>
-        </div>
-        <div className="rt-bot">
-          <span className="rt-more">{L('Profili aç','Open profile')}</span>
-          <span className="rt-num">{a.number||''}</span>
-        </div>
-      </div>);
-    })}</div>}
+    {mode==='grid'&&(onCourt?<SquadCourt rows={list} card={card} court={sortBy==='court'?team.court:null} onMove={moveOnCourt}/>:<div className="rt-grid">{list.map(r=>card(r))}</div>)}
     {mode==='list'&&<div className="rost-rows">{list.map(r=>{
       const a=r.a;
       const rcls=r.rd==null?'na':r.rd>=4?'':r.rd>=3?'warn':'bad';
