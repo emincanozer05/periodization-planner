@@ -2031,3 +2031,8 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 :is(:root,:root[data-theme]) .ph-stat.hi :is(.ph-stat-v,.ph-stat-l){color:var(--sel-ink)}
 :is(:root,:root[data-theme]) .wv-hero-t{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.08}
 @media(max-width:700px){:is(:root,:root[data-theme]) .wv-hero-t{font-size:28px}}
+
+/* ═════════════ LOGO ALTI YAZI ═════════════ üst çubukta ve telefondaki çekmecede logonun altında durur. */
+.brand-tag{display:block;margin-top:8px;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap;color:var(--muted)}
+.brand{flex-direction:column}
+.brand .brand-logo{max-width:140px}

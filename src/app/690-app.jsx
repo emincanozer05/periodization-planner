@@ -326,7 +326,7 @@ function App(){
     {/* Desktop top bar: brand, the squad being looked at, sync state, language, account.
         On phones the same things live in the drawer instead (see .brand-team below). */}
     <div className="topbar">
-      <img className="tb-logo" src="logo-wordmark.png" alt="Atletron"/>
+      <div className="tb-brand"><img className="tb-logo" src="logo-wordmark.png" alt="Atletron"/><span className="brand-tag">Athlete Management System</span></div>
       <div className="tb-team brand-team">
         {clubName&&<span className="tb-club">{clubName}</span>}
         {teamSel}
@@ -339,7 +339,7 @@ function App(){
     <div className="mscrim" onClick={()=>setMenuOpen(false)}/>
     <aside className="sidebar">
       <button className="mclose" onClick={()=>setMenuOpen(false)} aria-label={L('Kapat','Close')}>✕</button>
-      <div className="brand"><img className="brand-logo" src="logo.png" alt="Atletron"/></div>
+      <div className="brand"><img className="brand-logo" src="logo.png" alt="Atletron"/><span className="brand-tag">Athlete Management System</span></div>
       <div className="brand-team">
         {/* The club the squad below belongs to. Only drawn when the Setup tab has been
             given one — a club that has not named itself should not push the team picker

@@ -10523,8 +10523,8 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
   :is(:root,:root[data-theme]) .topbar{background:var(--s-shell);border-bottom:0;color:var(--text);padding-right:14px;gap:12px}
   /* Logo menü genişliğinde: üst çubuktan aşağı taşar, takım seçici içerik sütununda kalır. */
   :is(:root,:root[data-theme]) .topbar{padding-left:calc(var(--sb-w) + 12px)}
-  :is(:root,:root[data-theme]) .tb-logo{filter:none;background:transparent;position:absolute;left:26px;top:24px;
-    width:204px;height:auto;padding:0;margin:0}
+  :is(:root,:root[data-theme]) .tb-brand{position:absolute;left:26px;top:22px;width:168px}
+  :is(:root,:root[data-theme]) .tb-logo{display:block;filter:none;background:transparent;width:100%;height:auto;padding:0;margin:0}
   :is(:root,:root[data-theme]) .sidebar{margin-top:var(--lg-over);top:calc(var(--tb-h) + var(--lg-over));
     height:calc(100vh - var(--tb-h) - var(--lg-over));height:calc(100dvh - var(--tb-h) - var(--lg-over))}
   :root[data-theme="light"] .tb-logo{filter:invert(1) hue-rotate(180deg) saturate(1.4)}
@@ -14355,6 +14355,11 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 :is(:root,:root[data-theme]) .ph-stat.hi :is(.ph-stat-v,.ph-stat-l){color:var(--sel-ink)}
 :is(:root,:root[data-theme]) .wv-hero-t{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.08}
 @media(max-width:700px){:is(:root,:root[data-theme]) .wv-hero-t{font-size:28px}}
+
+/* ═════════════ LOGO ALTI YAZI ═════════════ üst çubukta ve telefondaki çekmecede logonun altında durur. */
+.brand-tag{display:block;margin-top:8px;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap;color:var(--muted)}
+.brand{flex-direction:column}
+.brand .brand-logo{max-width:140px}
 .sprint-panel {
   font-size: 13px;
   line-height: 1.5;
@@ -71728,7 +71733,7 @@ function App(){
     {/* Desktop top bar: brand, the squad being looked at, sync state, language, account.
         On phones the same things live in the drawer instead (see .brand-team below). */}
     <div className="topbar">
-      <img className="tb-logo" src="logo-wordmark.png" alt="Atletron"/>
+      <div className="tb-brand"><img className="tb-logo" src="logo-wordmark.png" alt="Atletron"/><span className="brand-tag">Athlete Management System</span></div>
       <div className="tb-team brand-team">
         {clubName&&<span className="tb-club">{clubName}</span>}
         {teamSel}
@@ -71741,7 +71746,7 @@ function App(){
     <div className="mscrim" onClick={()=>setMenuOpen(false)}/>
     <aside className="sidebar">
       <button className="mclose" onClick={()=>setMenuOpen(false)} aria-label={L('Kapat','Close')}>✕</button>
-      <div className="brand"><img className="brand-logo" src="logo.png" alt="Atletron"/></div>
+      <div className="brand"><img className="brand-logo" src="logo.png" alt="Atletron"/><span className="brand-tag">Athlete Management System</span></div>
       <div className="brand-team">
         {/* The club the squad below belongs to. Only drawn when the Setup tab has been
             given one — a club that has not named itself should not push the team picker
