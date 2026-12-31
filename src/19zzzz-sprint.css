@@ -214,6 +214,28 @@
   padding: 7px 4px;
   font-variant-numeric: tabular-nums;
 }
+.sp-accel .sa-analysis {
+  margin: 12px 0;
+  padding: 6px 12px 12px;
+  background: var(--seg);
+  border-radius: 5px;
+}
+.sp-accel .sa-analysis progress {
+  width: 100%;
+  accent-color: var(--sel);
+}
+.sp-accel .sa-event button.sa-score {
+  flex: 1 0 100%;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px;
+  color: var(--text2);
+}
+.sp-accel .sa-event button.sa-low {
+  background: #ffda69;
+  color: #261b00;
+  font-weight: 700;
+}
 .sp-accel .sa-event button + button,
 .sp-accel tfoot {
   color: var(--sel);

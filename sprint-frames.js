@@ -53,13 +53,14 @@ async function openVideo(file) {
   return { file, samples, display, index, stamp, config, matrix, codecError };
 }
 
-function render(frame, matrix) {
+function render(frame, matrix, reuse) {
   const scale = Math.min(1, 1280 / Math.max(frame.displayWidth, frame.displayHeight));
   const w = Math.round(frame.displayWidth * scale), h = Math.round(frame.displayHeight * scale);
   // Camera rotation is a track transform and is absent from raw WebCodecs frames.
   const [a, b, , c, d] = Array.from(matrix, x => Math.round(x / 65536));
-  const canvas = new OffscreenCanvas(b ? h : w, b ? w : h);
+  const canvas = reuse || new OffscreenCanvas(b ? h : w, b ? w : h);
   const ctx = canvas.getContext('2d');
+  ctx.resetTransform();
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.transform(a, b, c, d, 0, 0);
   ctx.drawImage(frame, -w / 2, -h / 2, w, h);
@@ -67,26 +68,42 @@ function render(frame, matrix) {
 }
 
 async function decode(target) {
-  const { file, samples, display, index, stamp, config, matrix, codecError } = clip;
   if (cache.has(target)) return;
   // A short window makes one-frame adjustments cheap without retaining a whole
   // high-speed video. Always decode every dependency from the preceding sync sample.
-  const first = Math.max(0, target - 3), last = Math.min(display.length - 1, target + 5);
-  const numbers = display.slice(first, last + 1).map(s => s.number);
-  let start = Math.min(...numbers);
-  while (start && !samples[start].is_sync) start--;
-  const end = Math.max(...numbers);
+  const first = Math.max(0, target - 3),
+    last = Math.min(clip.display.length - 1, target + 5);
   cache.clear();
-  let failed = false;
+  await decodeRange(first, last, (i, frame) => cache.set(i, render(frame, clip.matrix)));
+  if (pending === null && !cache.has(target)) throw Error(clip.codecError);
+}
+
+async function decodeRange(first, last, consume) {
+  const { file, samples, display, index, stamp, config, codecError } = clip;
+  let start = samples.length,
+    end = -1;
+  for (let n = first; n <= last; n++) {
+    start = Math.min(start, display[n].number);
+    end = Math.max(end, display[n].number);
+  }
+  while (start && !samples[start].is_sync) start--;
+  let failed = false,
+    processingError;
   const decoder = new VideoDecoder({
     output(frame) {
       try {
         const i = index.get(frame.timestamp);
-        if (i >= first && i <= last) cache.set(i, render(frame, matrix));
-      } catch { failed = true; }
-      finally { frame.close(); }
+        if (!failed && i >= first && i <= last) consume(i, frame);
+      } catch (e) {
+        failed = true;
+        processingError = e;
+      } finally {
+        frame.close();
+      }
     },
-    error() { failed = true; },
+    error() {
+      failed = true;
+    },
   });
   try {
     decoder.configure(config);
@@ -95,17 +112,96 @@ async function decode(target) {
       const s = samples[n];
       const data = await file.slice(s.offset, s.offset + s.size).arrayBuffer();
       if (failed) throw Error();
-      decoder.decode(new EncodedVideoChunk({
-        type: s.is_sync ? 'key' : 'delta', timestamp: stamp(s), data,
-      }));
-      while (decoder.decodeQueueSize > 8 && !failed) await new Promise(r => setTimeout(r, 2));
+      decoder.decode(
+        new EncodedVideoChunk({
+          type: s.is_sync ? 'key' : 'delta',
+          timestamp: stamp(s),
+          data,
+        }),
+      );
+      while (decoder.decodeQueueSize > 8 && !failed) await new Promise((r) => setTimeout(r, 2));
     }
     await decoder.flush();
-    if (failed || !cache.has(target)) throw Error();
+    if (failed) throw Error();
   } catch {
-    throw Error(codecError);
+    throw processingError || Error(codecError);
   } finally {
     if (decoder.state !== 'closed') decoder.close();
+  }
+}
+
+// An analysis runs in a separate instance so that termination releases the
+// decoder, model and WASM heap immediately, leaving manual review available.
+async function heavyPose() {
+  const vision = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
+  const model =
+    'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task';
+  // Limit runtime fetches to the static model and WASM. Drop usage reporting.
+  const load = self.fetch.bind(self);
+  self.fetch = (resource, init) => {
+    const url = new URL(resource.url || resource, location).href;
+    const get = (init?.method || resource.method || 'GET') === 'GET';
+    if (get && (url === model || url.startsWith(vision + '/wasm/'))) return load(resource, init);
+    return Promise.resolve(new Response());
+  };
+  try {
+    const { FilesetResolver, PoseLandmarker } = await import(vision + '/vision_bundle.mjs');
+    return await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(vision + '/wasm'), {
+      baseOptions: { modelAssetPath: model },
+      runningMode: 'VIDEO',
+      numPoses: 3,
+    });
+  } catch {
+    throw Error('MediaPipe Heavy yüklenemedi. Bağlantıyı kontrol et ve tekrar dene veya elle işaretle.');
+  }
+}
+
+// Stable numeric key for deduplication. Hash blocks to bound memory even for
+// large originals. Neither a filename nor any file bytes go into the record.
+async function clipKey(file) {
+  const size = 4 * 1024 * 1024;
+  const blocks = new Uint8Array(32 * Math.ceil(file.size / size));
+  for (let i = 0; i < file.size; i += size) {
+    const bytes = await file.slice(i, i + size).arrayBuffer();
+    blocks.set(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (32 * i) / size);
+  }
+  const digest = new DataView(await crypto.subtle.digest('SHA-256', blocks));
+  return [0, 4, 8, 12].map((offset) => digest.getUint32(offset));
+}
+
+async function analyze(fps, reference) {
+  const pose = await heavyPose();
+  const count = clip.display.length,
+    raw = [],
+    views = [];
+  const thumb = new OffscreenCanvas(64, 36).getContext('2d', { willReadFrequently: true });
+  let canvas;
+  try {
+    await decodeRange(0, count - 1, (i, frame) => {
+      if (i !== raw.length) throw Error('Kare sırası bozuk. Orijinal videoyu seç.');
+      canvas = render(frame, clip.matrix, canvas);
+      const { width: w, height: h } = canvas;
+      if (i % Math.max(1, Math.round(fps / 10)) === 0 || i === count - 1) {
+        thumb.drawImage(canvas, 0, 0, 64, 36);
+        const pixels = thumb.getImageData(0, 0, 64, 36).data;
+        const gray = new Uint8Array(64 * 36);
+        for (let j = 0; j < gray.length; j++)
+          gray[j] = (pixels[4 * j] + 2 * pixels[4 * j + 1] + pixels[4 * j + 2]) / 4;
+        views.push(gray);
+      }
+      const t = i / fps;
+      const { landmarks } = pose.detectForVideo(canvas, t * 1000);
+      const people = landmarks.map((body) =>
+        body.map(({ x, y, visibility }) => [x * w, y * h, x < 0 || x > 1 || y < 0 || y > 1 ? 0 : visibility]),
+      );
+      raw.push({ t, people });
+      if (i % 4 === 0 || i === count - 1) postMessage({ processed: i + 1, count });
+    });
+    if (raw.length !== count) throw Error('Tüm kareler çözülemedi. Orijinal videoyu seç.');
+    const key = reference ? await clipKey(clip.file) : null;
+    postMessage({ raw, views, w: canvas.width, h: canvas.height, key });
+  } finally {
+    pose.close();
   }
 }
 
@@ -113,6 +209,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.file) {
       clip = await openVideo(data.file);
+      if (data.analyze) await analyze(data.fps, data.reference);
       return;
     }
     pending = data.frame;

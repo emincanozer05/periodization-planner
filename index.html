@@ -14677,6 +14677,28 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
   padding: 7px 4px;
   font-variant-numeric: tabular-nums;
 }
+.sp-accel .sa-analysis {
+  margin: 12px 0;
+  padding: 6px 12px 12px;
+  background: var(--seg);
+  border-radius: 5px;
+}
+.sp-accel .sa-analysis progress {
+  width: 100%;
+  accent-color: var(--sel);
+}
+.sp-accel .sa-event button.sa-score {
+  flex: 1 0 100%;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px;
+  color: var(--text2);
+}
+.sp-accel .sa-event button.sa-low {
+  background: #ffda69;
+  color: #261b00;
+  font-weight: 700;
+}
 .sp-accel .sa-event button + button,
 .sp-accel tfoot {
   color: var(--sel);
@@ -42766,6 +42788,236 @@ const SprintTiming = (() => {
     save
   };
 })();
+// All positions are display pixels. The sample clock is the confirmed capture
+// rate, including for slow-motion containers. Detector scores are quality
+// indicators, not calibrated probabilities.
+const SprintDetection = (() => {
+  const version = 1;
+  const low = 70;
+  const percentile = (xs, q) => xs.slice().sort((a, b) => a - b)[Math.floor(q * (xs.length - 1))];
+  const median = xs => percentile(xs, 0.5);
+  const usable = p => p && p[2] >= 0.4 && Number.isFinite(p[0]) && Number.isFinite(p[1]);
+
+  // On a fixed camera the majority of textured background edges should remain
+  // in place. Ignore the central running lane and compensate global exposure.
+  function camera(views) {
+    const ref = views[0];
+    const edges = [];
+    if (!ref || views.length < 2) throw Error('Kamera kontrolü için kayıt çok kısa.');
+    for (let i = 65; i < ref.length - 65; i++) {
+      const x = i % 64,
+        y = Math.floor(i / 64);
+      if (x >= 8 && x < 56 && y > 8 && y < 31) continue;
+      if (x === 0 || x === 63) continue;
+      if (Math.max(Math.abs(ref[i - 1] - ref[i + 1]), Math.abs(ref[i - 64] - ref[i + 64])) >= 12) edges.push(i);
+    }
+    if (edges.length < 18) throw Error('Arka plan ayrıntıları yetersiz. Kamera sabitliği doğrulanamadı.');
+    let moving = 0;
+    for (const view of views.slice(1)) {
+      const changes = edges.map(i => view[i] - ref[i]);
+      const bias = changes.reduce((a, b) => a + b, 0) / changes.length;
+      const changed = changes.filter(d => Math.abs(d - bias) > 14).length;
+      if (changed > edges.length * 0.45) moving++;
+    }
+    if (moving > (views.length - 1) * 0.2) throw Error('Kamera hareketi algılandı. Tripod kullan ve kadrajı sabit tut.');
+  }
+  function quality(frames, w, h, fps) {
+    if (!Number.isFinite(fps) || fps < 120) throw Error('Otomatik tespit için en az 120 fps gerekli.');
+    const bodies = frames.filter(({
+      p,
+      multi
+    }) => !multi && [0, 11, 12, 23, 24].every(k => usable(p[k]) && p[k][0] > 0 && p[k][0] < w && p[k][1] > 0 && p[k][1] < h) && [29, 30, 31, 32].some(k => usable(p[k]) && p[k][1] < h && p[k][1] > 0 && p[k][0] > 0 && p[k][0] < w));
+    if (bodies.length < Math.max(8, frames.length * 0.65)) throw Error('Sporcunun tüm vücudu yeterince görünmüyor. Baş ve ayaklar kadrajda kalmalı.');
+    const torso = p => Math.hypot(p[11][0] - p[23][0], p[11][1] - p[23][1]);
+    const size = median(bodies.map(f => torso(f.p)));
+    if (size < 12) throw Error('Sporcu kadrajda çok küçük. Kamerayı yaklaştır.');
+    const x = bodies.map(f => (f.p[23][0] + f.p[24][0]) / 2);
+    const frontal = bodies.map(({
+      p
+    }) => (Math.abs(p[11][0] - p[12][0]) + Math.abs(p[23][0] - p[24][0])) / Math.max(1, 2 * torso(p)));
+    if (median(frontal) > 0.38 || percentile(x, 0.95) - percentile(x, 0.05) < 0.12 * w) throw Error('Yatay koşu veya yan açı doğrulanamadı. Koşu çizgisine dik, tam yandan çek.');
+    return size;
+  }
+
+  // Reject isolated jumps before interpolating only bounded gaps <= 12.5 ms.
+  // Symmetric smoothing has no causal lag. Never bridge extended occlusion.
+  function clean(values, size, fps, weak) {
+    const points = values.map((v, i) => {
+      const a = values[i - 1],
+        b = values[i + 1];
+      if (a != null && b != null && v != null && Math.abs(a - b) < 0.12 * size && Math.abs(v - (a + b) / 2) > 0.22 * size) return null;
+      return v;
+    });
+    for (let i = 0; i < points.length;) {
+      if (points[i] != null) {
+        i++;
+        continue;
+      }
+      const start = i;
+      while (i < points.length && points[i] == null) i++;
+      const a = points[start - 1],
+        b = points[i];
+      if (a == null || b == null || i - start > Math.round(0.0125 * fps)) continue;
+      for (let j = start; j < i; j++) {
+        weak[j] = true;
+        points[j] = a + (b - a) * (j - start + 1) / (i - start + 1);
+      }
+    }
+    return points.map((v, i) => {
+      const a = points[i - 1],
+        b = points[i + 1];
+      return a == null || b == null || v == null ? v : (a + 2 * v + b) / 4;
+    });
+  }
+  function footEvents(frames, foot, size, fps) {
+    const weak = frames.map(f => !!(f.overlap || f.multi || f.swap));
+    const series = k => clean(frames.map(f => {
+      const p = f.p[k + foot];
+      return !f.multi && !f.swap && usable(p) ? p[1] : null;
+    }), size, fps, weak);
+    const heel = series(29),
+      toe = series(31);
+    const y = heel.map((v, i) => {
+      const t = toe[i];
+      if (t == null || v == null) {
+        weak[i] = true;
+        return t ?? v;
+      }
+      return Math.max(v, t);
+    });
+    const found = y.filter(v => v != null);
+    if (!found.length) return [];
+    const floor = percentile(found, 0.95);
+    const hold = Math.max(2, Math.round(fps * 0.0125)),
+      window = Math.max(3, Math.round(0.04 * fps));
+    const events = [];
+    let state = null,
+      streak = 0,
+      airborne = false;
+    for (let i = 1; i < y.length - 1; i++) {
+      const prev = y[i - 1],
+        now = y[i],
+        next = y[i + 1];
+      if (prev == null || now == null || next == null) {
+        state = null;
+        streak = 0;
+        airborne = false;
+        continue;
+      }
+      const speed = (next - prev) * fps / (2 * size);
+      const near = (floor - now) / size < 0.065 && Math.abs(speed) < 7.5;
+      if ((floor - now) / size > 0.12) airborne = true;
+      if (near === state) {
+        streak = 0;
+        continue;
+      }
+      if (++streak < hold) continue;
+      const at = i - hold + 1,
+        initial = state === null;
+      streak = 0;
+      state = near;
+      // The stationary feet before the start do not count as touchdowns.
+      if (initial || near && !airborne) continue;
+      const before = y.slice(Math.max(0, at - window), at);
+      const after = y.slice(at, at + window);
+      const swing = near ? before : after;
+      if (swing.some(v => v == null) || swing.length < hold) continue;
+      const travel = (floor - Math.min(...swing)) / size;
+      if (travel < 0.08) continue;
+      const zone = frames.slice(at - 1, at + 2);
+      const visibility = Math.min(...zone.flatMap(f => [27, 29, 31].map(k => f.p[k + foot]?.[2] ?? 0)));
+      const obscured = weak.slice(Math.max(0, at - 2), at + 3).some(Boolean);
+      const score = Math.max(0, Math.round(100 * Math.min(1, visibility, travel / 0.18, obscured ? 0.55 : 1)));
+      events.push({
+        i: at,
+        foot,
+        landing: near,
+        score
+      });
+      if (near) airborne = false;
+    }
+    return events;
+  }
+  function detect(frames, w, h, fps) {
+    const size = quality(frames, w, h, fps);
+    const events = [...footEvents(frames, 0, size, fps), ...footEvents(frames, 1, size, fps)].sort((a, b) => a.i - b.i);
+    const ons = events.filter(e => e.landing);
+    const foot = ons[0]?.foot ?? null;
+    const marks = Array(9).fill(null),
+      scores = Array(9).fill(null);
+    for (let step = 0; step < Math.min(5, ons.length); step++) {
+      const td = ons[step],
+        next = ons[step + 1];
+      if (step && (td.foot === ons[step - 1].foot || td.i - ons[step - 1].i < fps * 0.09)) break;
+      marks[step * 2] = td.i;
+      scores[step * 2] = td.score;
+      if (step === 4) break;
+      const off = events.find(e => e.foot === td.foot && !e.landing && e.i > td.i && (!next || e.i <= next.i));
+      if (off) {
+        marks[step * 2 + 1] = off.i;
+        scores[step * 2 + 1] = off.score;
+      }
+    }
+    return {
+      v: version,
+      foot,
+      marks,
+      scores
+    };
+  }
+  function validation(trials) {
+    const seen = new Set();
+    const rows = [];
+    for (const {
+      fps,
+      auto,
+      reference: r,
+      label
+    } of trials) {
+      if (fps !== 240 || auto?.v !== version || !r || r.clip?.length !== 4 || !r.clip.every(Number.isInteger) || ![0, 1].includes(r.foot) || r.marks?.length !== 8 || !r.marks.every((m, i) => Number.isInteger(m) && m >= 0 && (!i || (i % 2 ? m > r.marks[i - 1] : m >= r.marks[i - 1])))) continue;
+      const id = r.clip.join('.');
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const errors = r.marks.map((ref, i) => {
+        const pred = auto.marks[i];
+        return auto.foot === r.foot && pred != null && Number.isInteger(pred) ? pred - ref : null;
+      });
+      rows.push({
+        label,
+        reference: r,
+        auto,
+        diffs: errors
+      });
+    }
+    const report = list => {
+      const paired = list.filter(d => d != null);
+      const hits = paired.filter(d => Math.abs(d) <= 2).length;
+      return {
+        n: list.length,
+        paired: paired.length,
+        bias: paired.length ? paired.reduce((a, b) => a + b, 0) / paired.length : null,
+        mae: paired.length ? paired.reduce((a, b) => a + Math.abs(b), 0) / paired.length : null,
+        rate: list.length ? 100 * hits / list.length : null
+      };
+    };
+    const diffs = rows.flatMap(row => row.diffs);
+    const total = report(diffs);
+    return {
+      videos: seen.size,
+      total,
+      rows,
+      td: report(diffs.filter((_, i) => i % 2 === 0)),
+      to: report(diffs.filter((_, i) => i % 2 === 1)),
+      passed: seen.size >= 15 && total.rate != null && total.rate >= 90
+    };
+  }
+  return {
+    detect,
+    camera,
+    validation,
+    low
+  };
+})();
 // Unfinished sprint analyses stay in this browser. Clips are far too big for the synced state, and
 // they must not leave the device before the coach archives them. `heads` is the small list shown in
 // the panel, `parts` holds the marks (id/state) and the clips (id/side.file, id/side.copy, ...).
@@ -46227,16 +46479,201 @@ function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
     </section>
   );
 }
+// Only independent, pre-marked trials count. Corrections made after viewing
+// predictions are still saved, but cannot serve as the reference.
+function SprintValidation({ stats, back }) {
+  return (
+    <section className="sprint-panel sp-accel">
+      <div className="sp-line">
+        <h3>TD / TO doğrulaması</h3>
+        <button onClick={back}>Denemelere dön</button>
+      </div>
+      <div className="sp-stats">
+        <div>
+          Takım · 240 fps<strong>{stats.videos} / 15 video</strong>
+        </div>
+        <div>
+          ±2 kare içinde<strong>{stats.total.rate == null ? '—' : '%' + sprintNum(stats.total.rate)}</strong>
+        </div>
+        <div>
+          Hedef · en az %90<strong>{stats.passed ? 'Hedef sağlandı' : 'Kare onayı gerekli'}</strong>
+        </div>
+      </div>
+      <div className="sp-scroll">
+        <table aria-label="Doğrulama hataları">
+          <thead>
+            <tr>
+              <th>Olay</th>
+              <th>Eşleşen</th>
+              <th>Ort. fark</th>
+              <th>Mutlak hata</th>
+              <th>±2 kare</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ['Basış', stats.td],
+              ['Kalkış', stats.to],
+              ['Tümü', stats.total],
+            ].map(([label, s]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>
+                  {s.paired} / {s.n}
+                </td>
+                <td>{sprintNum(s.bias, 2)}</td>
+                <td>{sprintNum(s.mae, 2)}</td>
+                <td>{s.rate == null ? '—' : '%' + sprintNum(s.rate)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Fark, otomatik karenin elle işaretlenen kareden kaç kare sonra (+) veya önce (−) geldiğini gösterir. İki
+        hata ortalaması eşleşen olaylardan hesaplanır. Eksik ve yanlış ayaklı olaylar başarı oranını düşürür.
+      </p>
+      {stats.rows.map(({ label, reference, auto, diffs }, n) => (
+        <details key={n}>
+          <summary>{label}</summary>
+          {reference.foot !== auto.foot && (
+            <p>İlk basan ayak eşleşmedi. Bu denemenin olayları başarısız sayıldı.</p>
+          )}
+          <div className="sp-scroll">
+            <table aria-label="Referans ve model kareleri">
+              <thead>
+                <tr>
+                  <th>Olay</th>
+                  <th>Elle</th>
+                  <th>Model</th>
+                  <th>Fark</th>
+                  <th>±2 kare</th>
+                </tr>
+              </thead>
+              <tbody>
+                {diffs.map((d, i) => (
+                  <tr key={i}>
+                    <th>
+                      {Math.floor(i / 2) + 1}. {i % 2 ? 'TO' : 'TD'}
+                    </th>
+                    <td>{reference.marks[i] + 1}</td>
+                    <td>{auto.marks[i] == null ? '—' : auto.marks[i] + 1}</td>
+                    <td>{d == null ? '—' : d > 0 ? '+' + d : d}</td>
+                    <td>{d != null && Math.abs(d) <= 2 ? '✓' : '✕'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      ))}
+      <h4>Yeni referans ekle</h4>
+      <p>
+        Yeni denemede 240 fps çekim hızını onayla. Bağımsız doğrulamayı seç, model önerilerini görmeden ilk dört
+        adımın sekiz karesini işaretle ve kontrol et. Analizi çalıştırıp denemeyi kaydet.
+      </p>
+      <small>
+        Aynı dosya bir kez sayılır. Beşinci basış ve sonradan yapılan düzeltmeler doğrulamaya girmez. Hedef en az
+        15 ayrı videoda olayların en az %90’ının ±2 kare içinde kalmasıdır.
+      </small>
+    </section>
+  );
+}
+
+function sprintDrawPose(canvas, frame) {
+  if (!frame?.p?.length || frame.multi || frame.swap) return;
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.lineWidth = Math.max(2, canvas.width / 350);
+  ctx.lineCap = 'round';
+  ctx.shadowBlur = 3;
+  ctx.shadowColor = '#000';
+  const visible = (p) => p && p[2] >= 0.4;
+  for (const side of [0, 1]) {
+    ctx.fillStyle = ctx.strokeStyle = side ? '#65e4fc' : '#ffce77';
+    const at = (n) => frame.p[n + side];
+    for (const [a, b] of [
+      [11, 13],
+      [13, 15],
+      [11, 23],
+      [23, 25],
+      [25, 27],
+      [27, 29],
+      [29, 31],
+      [27, 31],
+    ]) {
+      const p = at(a),
+        q = at(b);
+      if (!visible(p) || !visible(q)) continue;
+      ctx.beginPath();
+      ctx.moveTo(p[0], p[1]);
+      ctx.lineTo(q[0], q[1]);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(q[0], q[1], ctx.lineWidth * 1.4, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function SprintPredictions({ run }) {
+  if (!run.auto) return null;
+  return (
+    <details>
+      <summary>Otomatik ve onaylı kareler</summary>
+      <small>Modelin ilk ayağı · {run.auto.foot == null ? '—' : sprintFoot(run.auto.foot)}</small>
+      <div className="sp-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Olay</th>
+              <th>Otomatik</th>
+              <th>Güven</th>
+              <th>Onaylı</th>
+            </tr>
+          </thead>
+          <tbody>
+            {run.marks.map((m, i) => {
+              const a = run.auto.marks[i],
+                s = run.auto.scores[i];
+              if (m == null && a == null) return null;
+              return (
+                <tr key={i}>
+                  <th>
+                    {Math.floor(i / 2) + 1}. {i % 2 ? 'TO' : 'TD'}
+                  </th>
+                  <td>{a == null ? '—' : a + 1}</td>
+                  <td>{s == null ? '—' : s + ' / 100'}</td>
+                  <td>{m == null ? '—' : m + 1}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
 // The legacy panel owns the archive and optional text generation. Mount it
 // only when the coach explicitly opens the other sprint tools.
 function SprintWorkspace(props) {
   const { ath, updAth } = props;
   const [legacy, setLegacy] = useState(false);
+  const [validation, setValidation] = useState(false);
+  const stats = useMemo(() => {
+    const roster = [ath, ...(props.athletes || []).filter(a => a.id !== ath.id)];
+    return SprintDetection.validation(roster.flatMap(a => (a.tests || [])
+      .flatMap(t => Object.entries(t.sprintAccel?.trials || {}).map(([n,trial]) => ({
+        ...trial, label: (a.name || 'Sporcu') + ' · ' + t.date + ' · ' + n + '. deneme',
+      })))));
+  }, [ath, props.athletes]);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState('');
   const denied = ath.videoConsent === 'no';
   const days = (ath.tests || []).filter(t => t.sprintAccel?.v === 1)
     .sort((a, b) => b.date.localeCompare(a.date));
+  if (validation) return <SprintValidation stats={stats} back={() => setValidation(false)} />;
   if (legacy) return (
     <>
       <button className="btn" onClick={() => setLegacy(false)}>← 0–10 m ivmelenme</button>
@@ -46247,6 +46684,7 @@ function SprintWorkspace(props) {
     <section className="sprint-panel sp-accel">
       <div className="sp-line">
         <h3>Sprint analizi · 0–10 m</h3>
+        {!editing && <button onClick={() => setValidation(true)}>Doğrulama</button>}
         {!editing && !denied && <button className="sp-main" onClick={() => {
           setEditing(true);
           setSaved('');
@@ -46256,14 +46694,14 @@ function SprintWorkspace(props) {
       {denied ? <p role="alert">Bu sporcu için video analizi izni verilmemiş.</p> :
         ath.videoConsent !== 'yes' && <p>Çekimden önce video analiz iznini al ve sporcu profiline işle.</p>}
       {editing && !denied ? (
-        <SprintTrial ath={ath} days={days} updAth={updAth} close={note => {
+        <SprintTrial ath={ath} days={days} updAth={updAth} validated={stats.passed} close={note => {
           setEditing(false);
           setSaved(note);
         }} />
       ) : (
         <>
           {saved && <p role="status">{saved}</p>}
-          {!days.length && <p>Yandan çekilmiş bir video seç, çekim hızını onayla ve basışlarla kalkışları işaretle.</p>}
+          {!days.length && <p>Yandan çekilmiş bir video seç, çekim hızını onayla ve Analiz et düğmesine bas.</p>}
           {days.map(day => (
             <div key={day.id} className="sa-day">
               <h4>{day.date}</h4>
@@ -46272,6 +46710,7 @@ function SprintWorkspace(props) {
                   <summary>Deneme {number} · 0–10 m <b>{sprintNum(r.t10, 2)} s</b> · {r.fps} fps</summary>
                   <p>0–5 m {r.t5 == null ? '—' : sprintNum(r.t5, 2) + ' s'} · Bacak {sprintNum(r.legCm)} cm · İlk basış {sprintFoot(r.foot)}</p>
                   <SprintIntervals run={r} />
+                  <SprintPredictions run={r} />
                   <small>Basış / kalkış kareleri · {[0,2,4,6].map(n => (r.marks[n]+1) + ' / ' + (r.marks[n+1]+1)).join(' · ')}
                     {r.marks[8] != null && ' · 5. basış ' + (r.marks[8]+1)}</small>
                 </details>
@@ -46312,10 +46751,10 @@ function SprintIntervals({ run }) {
   );
 }
 
-function SprintTrial({ ath, days, updAth, close }) {
+function SprintTrial({ ath, days, updAth, validated, close }) {
   const today = fmt(new Date());
-  const runs = date => days.find(d => d.date === date)?.sprintAccel.trials || {};
-  const free = date => [1,2,3].find(n => !runs(date)[n]) || 1;
+  const runs = (date) => days.find((d) => d.date === date)?.sprintAccel.trials || {};
+  const free = (date) => [1, 2, 3].find((n) => !runs(date)[n]) || 1;
   const [date, setDate] = useState(today);
   const [trial, setTrial] = useState(() => free(today));
   const [leg, setLeg] = useState(() => String(runs(today)[1]?.legCm ?? ''));
@@ -46323,36 +46762,55 @@ function SprintTrial({ ath, days, updAth, close }) {
   const [ten, setTen] = useState('');
   const [file, setFile] = useState(null);
   const exists = runs(date)[trial];
-  const save = run => {
+  const save = (run) => {
     if (exists && !confirm(date + ' tarihli ' + trial + '. denemenin ölçümleri değiştirilsin mi?')) return;
     const blank = { ...makeTest(), date, year: parseD(date).getFullYear(), battery: [] };
-    updAth(ath.id, a => ({ tests: SprintTiming.save(a.tests, blank, trial, run) }));
+    updAth(ath.id, (a) => ({ tests: SprintTiming.save(a.tests, blank, trial, run) }));
     close(date + ' · ' + trial + '. deneme kaydedildi.');
   };
   const numeric = (label, value, setter) => (
-    <label>{label}
-      <input inputMode="decimal" value={value} onChange={e => setter(e.target.value)} />
+    <label>
+      {label}
+      <input inputMode="decimal" value={value} onChange={(e) => setter(e.target.value)} />
     </label>
   );
-  const number = s => /^\d+(?:[.,]\d+)?$/.test(s.trim()) ? Number(s.replace(',', '.')) : NaN;
+  const number = (s) => (/^\d+(?:[.,]\d+)?$/.test(s.trim()) ? Number(s.replace(',', '.')) : NaN);
   return (
     <>
       <details className="sa-help">
         <summary>Çekim rehberi</summary>
-        <p>Kamerayı tripoda, kalça yüksekliğine sabitle. Koşu çizgisine dik, 3 m hizasından yaklaşık 8 m uzakta çek.</p>
-        <p>0, 3 ve 6 m noktalarını koni veya bantla işaretle. İlk 4 adımı ve tüm vücudu kadraja al. İyi ışıkta 240 fps, en az 120 fps kullan.</p>
-        <p>İlk fotoselin 0,5 m gerisinden ayakta iki nokta çıkışı yap. Üç deneme arasında 2–3 dakika tam dinlen.</p>
+        <p>
+          Kamerayı tripoda, kalça yüksekliğine sabitle. Koşu çizgisine dik, 3 m hizasından yaklaşık 8 m uzakta
+          çek.
+        </p>
+        <p>
+          0, 3 ve 6 m noktalarını koni veya bantla işaretle. İlk 4 adımı ve tüm vücudu kadraja al. İyi ışıkta 240
+          fps, en az 120 fps kullan.
+        </p>
+        <p>
+          İlk fotoselin 0,5 m gerisinden ayakta iki nokta çıkışı yap. Üç deneme arasında 2–3 dakika tam dinlen.
+        </p>
       </details>
       <div className="sp-grid">
-        <label>Test tarihi
-          <input type="date" value={date} onChange={e => {
-            setDate(e.target.value);
-            setTrial(free(e.target.value));
-          }} />
+        <label>
+          Test tarihi
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => {
+              setDate(e.target.value);
+              setTrial(free(e.target.value));
+            }}
+          />
         </label>
-        <label>Deneme
-          <select value={trial} onChange={e => setTrial(Number(e.target.value))}>
-            {[1,2,3].map(n => <option key={n} value={n}>{n} / 3{runs(date)[n] ? ' · kayıtlı' : ''}</option>)}
+        <label>
+          Deneme
+          <select value={trial} onChange={(e) => setTrial(Number(e.target.value))}>
+            {[1, 2, 3].map((n) => (
+              <option key={n} value={n}>
+                {n} / 3{runs(date)[n] ? ' · kayıtlı' : ''}
+              </option>
+            ))}
           </select>
         </label>
         {numeric('Bacak boyu (cm)', leg, setLeg)}
@@ -46361,27 +46819,48 @@ function SprintTrial({ ath, days, updAth, close }) {
       </div>
       <small>Fotosel sürelerini saniye olarak gir. 0–5 m ölçülmediyse boş bırak.</small>
       {exists && <p role="alert">Bu deneme kayıtlı. Kaydederken değiştirmek için onay istenecek.</p>}
-      <label className="sa-file">Deneme videosu · MP4 veya MOV
-        <input type="file" accept="video/mp4,video/quicktime,.mov,.mp4,.m4v" onChange={e => {
-          const next = e.target.files[0];
-          if (next) setFile({ data: next, id: crypto.randomUUID() });
-        }} />
+      <label className="sa-file">
+        Deneme videosu · MP4 veya MOV
+        <input
+          type="file"
+          accept="video/mp4,video/quicktime,.mov,.mp4,.m4v"
+          onChange={(e) => {
+            const next = e.target.files[0];
+            if (next) setFile({ data: next, id: crypto.randomUUID() });
+          }}
+        />
       </label>
       <small>Video bu cihazda işlenir. Yalnızca sayısal ölçümler ve kare numaraları kaydedilir.</small>
-      {file && <SprintFrameEditor key={file.id} file={file.data} date={date} save={save}
-        retry={() => setFile({ ...file, id: crypto.randomUUID() })}
-        legCm={number(leg)} t5={five.trim() ? number(five) : null} t10={number(ten)} />}
+      {file && (
+        <SprintFrameEditor
+          key={file.id}
+          file={file.data}
+          date={date}
+          save={save}
+          validated={validated}
+          retry={() => setFile({ ...file, id: crypto.randomUUID() })}
+          legCm={number(leg)}
+          t5={five.trim() ? number(five) : null}
+          t10={number(ten)}
+        />
+      )}
       <div className="sp-line">
-        <button onClick={() => {
-          if (!file || confirm('Kaydedilmemiş kare işaretleri silinsin mi?')) close('');
-        }}>İptal</button>
+        <button
+          onClick={() => {
+            if (!file || confirm('Kaydedilmemiş kare işaretleri silinsin mi?')) close('');
+          }}
+        >
+          İptal
+        </button>
       </div>
     </>
   );
 }
 
-function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10 }) {
-  const worker = useRef(null), canvas = useRef(null), requested = useRef(0);
+function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated }) {
+  const worker = useRef(null),
+    canvas = useRef(null),
+    requested = useRef(0);
   const [clip, setClip] = useState(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
@@ -46392,16 +46871,26 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10 }) {
   const [shown, setShown] = useState(null);
   const [marks, setMarks] = useState(() => Array(9).fill(null));
   const [reviewed, setReviewed] = useState(false);
+  const analysis = useRef(null),
+    poses = useRef(null);
+  const [auto, setAuto] = useState(null);
+  const [blind, setBlind] = useState(false);
+  const [reference, setReference] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [failure, setFailure] = useState('');
+  const [overlay, setOverlay] = useState(true);
+  const overlayOn = useRef(true);
+  useEffect(() => () => analysis.current?.terminate(), []);
 
   useEffect(() => {
     let w;
-    const fail = message => {
+    const fail = (message) => {
       w?.terminate();
       worker.current = null;
       setError(message);
     };
     try {
-      w = new Worker('sprint-frames.js?v=1');
+      w = new Worker('sprint-frames.js?v=2');
       worker.current = w;
       w.onerror = () => fail('Video okuyucu başlatılamadı. Sayfayı yenile ve güncel bir tarayıcıda tekrar dene.');
       w.onmessage = ({ data }) => {
@@ -46412,7 +46901,9 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10 }) {
             const movie = SprintTiming.timeline(data.pts, data.timescale);
             setClip(movie);
             setFps(String(+movie.fileFps.toFixed(3)));
-          } catch (e) { fail(e.message); }
+          } catch (e) {
+            fail(e.message);
+          }
           return;
         }
         const { frame, bitmap } = data;
@@ -46422,41 +46913,74 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10 }) {
           c.width = bitmap.width;
           c.height = bitmap.height;
           c.getContext('2d').drawImage(bitmap, 0, 0);
+          if (overlayOn.current) sprintDrawPose(c, poses.current?.[frame]);
           setShown(frame);
-        } finally { bitmap.close(); }
+        } finally {
+          bitmap.close();
+        }
       };
       w.postMessage({ file });
-    } catch { fail('Video okuyucu başlatılamadı. Siteyi güncel bir tarayıcıda HTTPS üzerinden aç.'); }
-    return () => { w?.terminate(); worker.current = null; };
+    } catch {
+      fail('Video okuyucu başlatılamadı. Siteyi güncel bir tarayıcıda HTTPS üzerinden aç.');
+    }
+    return () => {
+      w?.terminate();
+      worker.current = null;
+    };
   }, [file]);
 
   // Wait until React has mounted the canvas before requesting the first bitmap.
   useEffect(() => {
     if (clip) worker.current?.postMessage({ frame: 0 });
   }, [clip]);
-  if (error) return <p role="alert">{error} <button onClick={retry}>Tekrar dene</button></p>;
-  if (!clip) return <p role="status">Video okunuyor… <progress value={progress} max="1" /></p>;
-  const jump = i => {
+  if (error)
+    return (
+      <p role="alert">
+        {error} <button onClick={retry}>Tekrar dene</button>
+      </p>
+    );
+  if (!clip)
+    return (
+      <p role="status">
+        Video okunuyor… <progress value={progress} max="1" />
+      </p>
+    );
+  const jump = (i) => {
     const frame = Math.min(clip.count - 1, Math.max(0, i));
     requested.current = frame;
     setTarget(frame);
     worker.current?.postMessage({ frame });
   };
-  const ready = target === shown;
+  const ready = target === shown && busy === null;
   const assign = (slot, i) => {
-    setMarks(marks.map((x, n) => n === slot ? i : x));
+    setMarks(marks.map((x, n) => (n === slot ? i : x)));
     setReviewed(false);
   };
-  const event = n => {
-    const label = (Math.floor(n / 2) + 1) + (n % 2 ? '. kalkış' : '. basış');
+  const event = (n) => {
+    const label = Math.floor(n / 2) + 1 + (n % 2 ? '. kalkış' : '. basış');
+    const score = auto?.scores[n],
+      original = auto?.marks[n];
     return (
       <div className="sa-event">
         <button disabled={!ready} aria-label={label + 'ı işaretle'} onClick={() => assign(n, shown)}>
           {marks[n] == null ? 'İşaretle' : 'Değiştir'}
         </button>
-        {marks[n] != null && <button aria-label={label + ' karesine git'} onClick={() => jump(marks[n])}>
-          #{marks[n]+1}
-        </button>}
+        {marks[n] != null && (
+          <button aria-label={label + ' karesine git'} onClick={() => jump(marks[n])}>
+            #{marks[n] + 1}
+          </button>
+        )}
+        {original != null && (
+          <button
+            className={'sa-score' + (score < SprintDetection.low ? ' sa-low' : '')}
+            aria-label={label + ' önerisine git'}
+            onClick={() => jump(original)}
+          >
+            {marks[n] !== original && 'Öneri #' + (original + 1) + ' · '}
+            {score < SprintDetection.low ? '⚠ Düşük güven' : 'Güven'} {score}/100
+          </button>
+        )}
+        {auto && n < 8 && original == null && <small>Öneri yok</small>}
       </div>
     );
   };
@@ -46465,66 +46989,303 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10 }) {
   try {
     run = SprintTiming.measure(clip, { fps: capture, confirmed, foot, legCm, t5, t10, marks });
     if (!date) why = 'Test tarihini gir.';
-  } catch (e) { why = e.message; }
+  } catch (e) {
+    why = e.message;
+  }
+  const stop = () => {
+    analysis.current?.terminate();
+    analysis.current = null;
+    setBusy(null);
+  };
+  const start = () => {
+    if (analysis.current || !confirmed || !ready) return;
+    setFailure('');
+    if (capture < 120 || capture < clip.fileFps * 0.99 || clip.gaps.length) {
+      setFailure(
+        clip.gaps.length
+          ? 'Düzensiz kare aralıkları var. Orijinal, sabit hızlı videoyu seç.'
+          : 'Çekim hızını kontrol et. Otomatik analiz en az 120 fps gerektirir.',
+      );
+      return;
+    }
+    if (!blind && marks.some((m) => m != null) && !confirm('İşaretler otomatik önerilerle değiştirilsin mi?'))
+      return;
+    const fail = (message) => {
+      stop();
+      setFailure(message);
+    };
+    try {
+      const w = new Worker('sprint-frames.js?v=2');
+      analysis.current = w;
+      setBusy(0);
+      w.onerror = () => fail('Analiz başlatılamadı. Tarayıcıyı güncelle veya kareleri elle işaretle.');
+      w.onmessage = ({ data }) => {
+        if (analysis.current !== w) return;
+        if (data.error) return fail(data.error);
+        if (data.processed) return setBusy(data.processed);
+        if (!data.raw) return;
+        try {
+          if (data.raw.length !== clip.count) throw Error('Video kareleri eksik.');
+          const { frames } = SprintMath.track(data.raw, data.w, data.h);
+          SprintDetection.camera(data.views);
+          const result = SprintDetection.detect(frames, data.w, data.h, capture);
+          poses.current = frames;
+          setAuto(result);
+          if (blind) setReference({ clip: data.key, foot, marks: marks.slice(0, 8) });
+          else {
+            setFoot(result.foot);
+            setMarks(result.marks.slice());
+          }
+          setReviewed(false);
+          jump((blind ? marks[0] : result.marks[0]) ?? 0);
+          stop();
+        } catch (e) {
+          fail(e.message);
+        }
+      };
+      w.postMessage({ file, analyze: true, fps: capture, reference: blind });
+    } catch {
+      fail('Analiz başlatılamadı. Kareleri elle işaretleyebilirsin.');
+    }
+  };
+  const adjusted = auto && (foot !== auto.foot || marks.some((m, i) => m !== auto.marks[i]));
+  const confident =
+    auto &&
+    auto.scores.slice(0, 8).every((s) => s >= SprintDetection.low) &&
+    (marks[8] == null || auto.scores[8] >= SprintDetection.low);
+  const requireReview = !validated || capture !== 240 || !confident || adjusted || blind;
+  const saveResult = () => {
+    if (!auto) return save(run);
+    // An incomplete prediction has no derived numbers. Never use corrected
+    // frames to fill it in or score it against the reference.
+    let original = auto;
+    if (auto.foot !== null && auto.marks.slice(0, 8).every((m) => m != null)) {
+      const { steps, mean } = SprintTiming.measure(clip, {
+        fps: capture,
+        confirmed,
+        foot: auto.foot,
+        marks: auto.marks,
+        legCm,
+        t5,
+        t10,
+      });
+      original = { ...auto, steps, mean };
+    }
+    save({ ...run, auto: original, ...(reference && { reference }) });
+  };
   return (
     <>
       <div className="sa-input">
-        <label>Çekim hızı (fps)
-          <input type="number" min="1" step="any" value={fps} onChange={e => {
-            setFps(e.target.value);
-            setConfirmed(false);
-            setReviewed(false);
-          }} />
+        <label>
+          Çekim hızı (fps)
+          <input
+            type="number"
+            min="1"
+            step="any"
+            value={fps}
+            disabled={busy !== null || !!auto}
+            onChange={(e) => {
+              setFps(e.target.value);
+              setBlind(false);
+              setFailure('');
+              setConfirmed(false);
+              setReviewed(false);
+            }}
+          />
         </label>
         <div>
-          <small>Dosya {sprintNum(clip.fileFps, 2)} fps · Ağır çekim 30 fps görünebilir. Kameradaki gerçek hızı kontrol et.</small>
+          <small>
+            Dosya {sprintNum(clip.fileFps, 2)} fps · Ağır çekim 30 fps görünebilir. Kameradaki gerçek hızı kontrol
+            et.
+          </small>
           {capture > 0 && capture < 120 && <small>120 fps altında video süreleri ve frekans gösterilmez.</small>}
-          <label><input type="checkbox" checked={confirmed} disabled={!(capture > 0)}
-            onChange={e => { setConfirmed(e.target.checked); setReviewed(false); }} />Çekim hızını onaylıyorum</label>
+          <label>
+            <input
+              type="checkbox"
+              checked={confirmed}
+              disabled={!(capture > 0) || busy !== null || !!auto}
+              onChange={(e) => {
+                setConfirmed(e.target.checked);
+                setReviewed(false);
+              }}
+            />
+            Çekim hızını onaylıyorum
+          </label>
         </div>
       </div>
-      <div className="sp-line">
-        İlk basan ayak
-        {[0,1].map(k => <button key={k} aria-pressed={foot === k} onClick={() => {
-          setFoot(k);
-          setReviewed(false);
-        }}>{sprintFoot(k)}</button>)}
+      <div className="sa-analysis">
+        {busy !== null ? (
+          <>
+            <div className="sp-line" role="status">
+              <b>{busy ? 'İskelet çıkarılıyor · ' + busy + ' / ' + clip.count : 'MediaPipe Heavy yükleniyor…'}</b>
+              <button onClick={stop}>Durdur</button>
+            </div>
+            <progress aria-label="Analiz ilerlemesi" max={clip.count} value={busy || undefined} />
+          </>
+        ) : auto ? (
+          <>
+            <div className="sp-line">
+              <b>{auto.marks.slice(0, 8).filter((i) => i != null).length} / 8 kare bulundu</b>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={overlay}
+                  onChange={(e) => {
+                    overlayOn.current = e.target.checked;
+                    setOverlay(e.target.checked);
+                    jump(target);
+                  }}
+                />
+                İskeleti göster
+              </label>
+              <button
+                onClick={() => {
+                  if (confirm('Analiz ve işaretleri sıfırlamak istiyor musun?')) retry();
+                }}
+              >
+                Baştan başla
+              </button>
+            </div>
+            <small>
+              Sarı işaretli kareleri ve ayak sırasını kontrol et. Güven puanı bir doğruluk yüzdesi değildir. Eksik
+              kareleri elle işaretle. İskelette sol taraf sarı, sağ taraf mavi.
+            </small>
+          </>
+        ) : (
+          <>
+            <div className="sp-line">
+              <button
+                className="sp-main"
+                disabled={!ready || !confirmed || !(capture >= 120) || (blind && (!reviewed || !!why))}
+                onClick={start}
+              >
+                Analiz et
+              </button>
+              {capture === 240 && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={blind}
+                    onChange={(e) => {
+                      setBlind(e.target.checked);
+                      setReviewed(false);
+                    }}
+                  />
+                  Bağımsız doğrulama
+                </label>
+              )}
+            </div>
+            {blind ? (
+              <small>
+                Önce sekiz kareyi elle işaretle ve onayla. Ardından Analiz et düğmesine bas. İlk işaretlerin
+                referans olarak korunur.
+              </small>
+            ) : (
+              <small>
+                MediaPipe Heavy tüm kareleri bu cihazda işler. İstersen kareleri elle de işaretleyebilirsin.
+              </small>
+            )}
+          </>
+        )}
+        {failure && <p role="alert">{failure}</p>}
       </div>
-      <div className="sa-review" onKeyDown={e => {
-        if (!['ArrowLeft','ArrowRight'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
-        e.preventDefault();
-        jump(requested.current + (e.key === 'ArrowRight' ? 1 : -1));
-      }}>
-        <div>
-          <canvas ref={canvas} tabIndex={0} aria-label="Video karesi" data-frame={shown} />
-          <div className="sp-line sa-nav">
-            <button disabled={target === 0} onClick={() => jump(target - 1)} aria-label="Önceki kare">←</button>
-            <span role="status">{ready ? 'Kare ' + (shown+1) + ' / ' + clip.count : 'Kare açılıyor…'}</span>
-            <button disabled={target === clip.count - 1} onClick={() => jump(target + 1)} aria-label="Sonraki kare">→</button>
+      <fieldset disabled={busy !== null}>
+        <div className="sp-line">
+          İlk basan ayak
+          {[0, 1].map((k) => (
+            <button
+              key={k}
+              aria-pressed={foot === k}
+              onClick={() => {
+                setFoot(k);
+                setReviewed(false);
+              }}
+            >
+              {sprintFoot(k)}
+            </button>
+          ))}
+        </div>
+        <div
+          className="sa-review"
+          onKeyDown={(e) => {
+            if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+            e.preventDefault();
+            jump(requested.current + (e.key === 'ArrowRight' ? 1 : -1));
+          }}
+        >
+          <div>
+            <canvas ref={canvas} tabIndex={0} aria-label="Video karesi" data-frame={shown} />
+            <div className="sp-line sa-nav">
+              <button disabled={target === 0} onClick={() => jump(target - 1)} aria-label="Önceki kare">
+                ←
+              </button>
+              <span role="status">{ready ? 'Kare ' + (shown + 1) + ' / ' + clip.count : 'Kare açılıyor…'}</span>
+              <button
+                disabled={target === clip.count - 1}
+                onClick={() => jump(target + 1)}
+                aria-label="Sonraki kare"
+              >
+                →
+              </button>
+            </div>
+            <input
+              aria-label="Kare seç"
+              type="range"
+              min={0}
+              max={clip.count - 1}
+              value={target}
+              onChange={(e) => jump(Number(e.target.value))}
+            />
+            <small>
+              Oklarla kare kare ilerle. Basış (TD) ayağın yere değdiği, kalkış (TO) yerden ayrıldığı ilk karedir.
+            </small>
           </div>
-          <input aria-label="Kare seç" type="range" min={0} max={clip.count-1} value={target}
-            onChange={e => jump(Number(e.target.value))} />
-          <small>Oklarla kare kare ilerle. Basış (TD) ayağın yere değdiği, kalkış (TO) yerden ayrıldığı ilk karedir.</small>
-        </div>
-        <div>
-          <div className="sa-marks">
-            <b>Adım</b><b>Basış · TD</b><b>Kalkış · TO</b>
-            {[0,1,2,3].map(k => <React.Fragment key={k}>
-              <span>{k + 1}{foot != null && <small>{sprintFoot((foot+k)%2)}</small>}</span>
-              {event(k * 2)}{event(k * 2 + 1)}
-            </React.Fragment>)}
-            <span>5</span>{event(8)}
-            {marks[8] == null ? <small>İsteğe bağlı</small> : <button onClick={() => assign(8, null)}>Temizle</button>}
+          <div>
+            <div className="sa-marks">
+              <b>Adım</b>
+              <b>Basış · TD</b>
+              <b>Kalkış · TO</b>
+              {[0, 1, 2, 3].map((k) => (
+                <React.Fragment key={k}>
+                  <span>
+                    {k + 1}
+                    {foot != null && <small>{sprintFoot((foot + k) % 2)}</small>}
+                  </span>
+                  {event(k * 2)}
+                  {event(k * 2 + 1)}
+                </React.Fragment>
+              ))}
+              <span>5</span>
+              {event(8)}
+              {marks[8] == null ? (
+                <small>İsteğe bağlı</small>
+              ) : (
+                <button onClick={() => assign(8, null)}>Temizle</button>
+              )}
+            </div>
+            <small>5. basış görünüyorsa işaretle. Kare numarasına dokunarak o ana dönebilirsin.</small>
           </div>
-          <small>5. basış görünüyorsa işaretle. Kare numarasına dokunarak o ana dönebilirsin.</small>
         </div>
-      </div>
+      </fieldset>
       {run && <SprintIntervals run={run} />}
       {why && <p role="status">{why}</p>}
       <div className="sp-line">
-        <label><input type="checkbox" checked={reviewed} disabled={!!why || !ready}
-          onChange={e => setReviewed(e.target.checked)} />Kareleri kontrol ettim</label>
-        <button className="sp-main" disabled={!reviewed || !!why || !ready} onClick={() => save(run)}>
+        {requireReview && (
+          <label>
+            <input
+              type="checkbox"
+              checked={reviewed}
+              disabled={!!why || !ready}
+              onChange={(e) => setReviewed(e.target.checked)}
+            />
+            Kareleri kontrol ettim
+          </label>
+        )}
+        <button
+          className="sp-main"
+          disabled={(requireReview && !reviewed) || !!why || !ready || (blind && !reference)}
+          onClick={saveResult}
+        >
           Denemeyi kaydet
         </button>
       </div>

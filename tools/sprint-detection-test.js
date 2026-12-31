@@ -1,0 +1,129 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { readPart } = require('../assemble');
+const manifest = require('../src/manifest.json');
+const part = 'app/409-sprint-detection.ts';
+const D = manifest.includes(part) && new Function(readPart(part) + ';return SprintDetection')();
+test('independent four-step detector is available to the sprint screen', () => assert.ok(D));
+
+// A side view, starting on both feet. The athlete travels across the image.
+// The reference is the first ground frame and the first subsequent airborne frame.
+const marks = [48, 86, 108, 144, 168, 202, 228, 260, 288];
+function race(fps = 240, count = 320) {
+  return Array.from({ length: count }, (_, i) => {
+    const t = (i * 240) / fps,
+      x = 75 + 1.5 * t;
+    const p = Array.from({ length: 33 }, () => [x, 90, 0.96]);
+    for (let k = 0; k < 2; k++) {
+      const support = k
+        ? [
+            [0, 24],
+            [108, 144],
+            [228, 260],
+          ]
+        : [
+            [0, 10],
+            [48, 86],
+            [168, 202],
+            [288, 330],
+          ];
+      const away = Math.min(...support.map(([a, b]) => Math.max(a - t, t - b + 1, 0)));
+      const y = 330 - Math.min(65, away * 4);
+      p[k + 11] = [x + k * 6, 125, 0.98];
+      p[k + 23] = [x + k * 6, 205, 0.99];
+      p[k + 27] = [x, y - 15, 0.98];
+      p[k + 29] = [x - 12, y - 2, 0.98];
+      p[k + 31] = [x + 14, y, 0.98];
+    }
+    return { p };
+  });
+}
+
+test('zero-phase filtering preserves TD/TO and skips the initial two-foot stance', () => {
+  for (const fps of [120, 240]) {
+    const result = D.detect(race(fps, (320 * fps) / 240), 640, 360, fps);
+    assert.equal(result.foot, 0);
+    assert.equal(result.marks.length, 9);
+    result.marks.forEach((n, i) => {
+      assert.ok(n != null && Math.abs(n - (marks[i] * fps) / 240) <= 1, fps + ' fps event ' + i + ' at ' + n);
+      assert.ok(result.scores[i] >= 70 && result.scores[i] <= 100);
+    });
+  }
+});
+test('a one-frame spike and short gap do not shift events or inflate confidence', () => {
+  const frames = race();
+  frames[70].p[29][1] = frames[70].p[31][1] = 70;
+  frames[108].p[30][2] = frames[108].p[32][2] = 0;
+  frames[144].overlap = true;
+  frames[202].p[31][2] = 0.45;
+  const r = D.detect(frames, 640, 360, 240);
+  assert.equal(r.marks[1], 86);
+  assert.ok(Math.abs(r.marks[2] - 108) <= 2);
+  assert.ok(r.scores[2] < 70 && r.scores[3] < 70);
+  assert.ok(r.scores[5] < 70, 'low toe visibility at TO should lower confidence');
+  assert.equal(frames[70].p[31][1], 70);
+});
+test('lost feet and truncated footage do not create measured events', () => {
+  const f = race(240, 278);
+  assert.equal(D.detect(f, 640, 360, 240).marks[8], null);
+  for (let n = 187; n <= 219; n++) f[n].p[29][2] = f[n].p[31][2] = 0;
+  const r = D.detect(f, 640, 360, 240);
+  assert.equal(r.marks[5], null);
+  assert.equal(r.scores[5], null);
+});
+test('framing, camera motion, side angle and timing failures stop automatic analysis', () => {
+  assert.throws(() => D.detect(race(), 640, 360, 60), /120/);
+  assert.throws(
+    () =>
+      D.detect(
+        race().map(() => ({ p: [] })),
+        640,
+        360,
+        240,
+      ),
+    /kadraj/,
+  );
+  const frontal = race();
+  frontal.forEach((f) => (f.p[12][0] += 65));
+  assert.throws(() => D.detect(frontal, 640, 360, 240), /yandan/);
+  const cropped = race();
+  cropped.forEach((f) => (f.p[0][1] = -1));
+  assert.throws(() => D.detect(cropped, 640, 360, 240), /kadraj/);
+  const a = Uint8Array.from({ length: 64 * 36 }, (_, i) => (i * 13 + (i % 64) * 33) % 251);
+  const b = a.map((_, i) => a[(i + 4) % a.length]);
+  assert.doesNotThrow(() => D.camera([a, a, a, a]));
+  assert.doesNotThrow(() => D.camera([a, a.map((x) => Math.min(255, x + 25))]));
+  assert.throws(() => D.camera([a, b, b, b]), /kamera/i);
+  assert.throws(() => D.camera([new Uint8Array(a.length), new Uint8Array(a.length)]), /arka plan/i);
+});
+test('only distinct blind references count, misses stay in denominator, and threshold is inclusive', () => {
+  const trial = (i) => ({
+    fps: 240,
+    foot: 0,
+    marks: [...marks],
+    auto: { v: 1, foot: 0, marks: [47, 88, 108, 144, 168, 202, 228, 260, null], scores: [] },
+    reference: { clip: [1, 2, 3, i], foot: 0, marks: marks.slice(0, 8) },
+  });
+  const all = Array.from({ length: 15 }, (_, i) => trial(i));
+  const invalid = [trial(1), { ...trial(16), fps: 120 }, { ...trial(17), reference: undefined }];
+  const early = D.validation([...all.slice(0, 14), ...invalid]);
+  assert.equal(early.videos, 14);
+  assert.equal(early.passed, false);
+  assert.equal(early.total.bias, 1 / 8);
+  assert.equal(early.total.mae, 3 / 8);
+  assert.equal(early.rows.length, 14);
+  assert.deepEqual(early.rows[0].diffs, [-1, 2, 0, 0, 0, 0, 0, 0]);
+  assert.equal(early.td.bias, -1 / 4);
+  assert.equal(early.to.mae, 2 / 4);
+  for (const r of all.slice(0, 12)) r.auto.marks[1] = null;
+  const result = D.validation(all);
+  assert.equal(result.total.n, 120);
+  assert.equal(result.total.paired, 108);
+  assert.equal(result.total.rate, 90);
+  assert.equal(result.passed, true);
+  all[12].auto.marks[1] = 89;
+  assert.equal(D.validation(all).passed, false);
+  all[13].auto.foot = 1;
+  assert.equal(D.validation(all).total.paired, 100);
+  assert.equal(D.validation([]).total.mae, null);
+});
