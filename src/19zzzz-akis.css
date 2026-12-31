@@ -309,11 +309,15 @@
 
 /* ═════════════ TEST VE DEĞERLENDİRME — SPORCU KARTLARI ═════════════ */
 /* Kadro kartının aynısı (`rt`); istatistik yerine iki düğme, sağ üstte test sayısı. */
-:is(:root,:root[data-theme]) .ev-rt{min-height:268px}
+:is(:root,:root[data-theme]) .ev-rt{min-height:0;padding:14px}
+:is(:root,:root[data-theme]) .ev-rt .rt-top{margin-bottom:10px}
+:is(:root,:root[data-theme]) .ev-rt .rt-pos{margin-top:5px}
+:is(:root,:root[data-theme]) .ev-rt .rt-acts{flex-direction:column;align-items:flex-end;gap:5px}
 :is(:root,:root[data-theme]) .ev-rt-n{font-size:11.5px;font-weight:600;line-height:1;
   padding:6px 10px;border-radius:3px;background:color-mix(in srgb,currentColor 12%,transparent);white-space:nowrap}
 :is(:root,:root[data-theme]) .ev-rt-n.none{opacity:.55}
-:is(:root,:root[data-theme]) .ev-rt-acts{display:grid;gap:var(--g2);margin-top:16px}
+:is(:root,:root[data-theme]) .ev-rt-n.sel{background:var(--sel);color:var(--sel-ink)}
+:is(:root,:root[data-theme]) .ev-rt-acts{display:grid;gap:var(--g2);margin-top:auto;padding-top:12px}
 :is(:root,:root[data-theme]) .ev-rt-acts .btn{width:100%;justify-content:center;min-height:32px;font-size:12px;font-weight:600;box-shadow:none;
   transition:background var(--mo-dur) var(--mo-ease),color var(--mo-dur) var(--mo-ease),border-color var(--mo-dur) var(--mo-ease)}
 :is(:root,:root[data-theme]) .ev-rt-acts .btn.sec{background:transparent;color:inherit;border:1px solid var(--srf-line)}
@@ -321,10 +325,9 @@
 :is(:root,:root[data-theme]) .ev-rt-acts .btn:not(.sec){background:var(--text);color:var(--bg);border:1px solid var(--text)}
 :is(:root,:root[data-theme]) .ev-rt-acts .btn:not(.sec):disabled{opacity:.35;cursor:not-allowed}
 :is(:root,:root[data-theme]) .ev-rt-acts .btn:active{transform:scale(.98)}
-:is(:root,:root[data-theme]) .ev-rt .rt-bot{margin-top:14px}
-:is(:root,:root[data-theme]) .ev-rt.on{box-shadow:inset 0 0 0 2px var(--sel)}
-:is(:root,:root[data-theme]) .ev-rt.on .rt-num{color:var(--sel)}
-:is(:root,:root[data-theme]) .ev-rt.on .rt-more{color:var(--text)}
+/* Seçili kart: çerçeve yok; zemin bir ton açılır, sağ üstte "Seçili" etiketi çıkar */
+:is(:root,:root[data-theme]) .ev-rt.on{background:var(--srf-h)}
+:is(:root,:root[data-theme]) .ev-rt.on .rt-av{background:var(--srf);box-shadow:none}
 
 /* ═════════════ SPORCU YÜK PANOSU ═════════════ */
 /* Her satır kendi başına yuvarlak bir şerit; değeri olan RPE günü kendi renginde dolu. */

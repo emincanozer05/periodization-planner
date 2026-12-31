@@ -976,26 +976,25 @@ function EvaluationView({team,updateTeam,data,setData}){
 
     {roster.length===0&&<div className="empty-st">{Lx('Bu filtreye uyan sporcu yok.','No athlete matches this filter.')}</div>}
 
-    {/* Kadro'daki kartlarla aynı dil (19zzzz-akis.css, `rt-*`): yuvarlak köşeli; ad geniş
-        büyük harfle, forma numarası sağ altta büyük; seçili sporcu mavi çerçeveli. */}
+    {/* Kadro'daki kartlarla aynı dil (19zzzz-akis.css, `rt-*`): ad geniş büyük
+        harfle. Kart kısa: forma numarası ve alt satır yok. Seçili sporcu çerçeveyle değil,
+        açık zemin ve sağ üstteki "Seçili" etiketiyle belli olur. */}
     {!listView&&roster.length>0&&<div className="rt-grid ev-rt-grid">{roster.map(a=>{
       const age=ageOf(a);const n=(a.tests||[]).length;const on=a.id===selId;
       const pick=()=>{setSelId(on?null:a.id);setEditingId(null);};
       return(<div key={a.id} className={'rt ev-rt'+(on?' on':'')} role="button" tabIndex={0} aria-pressed={on} onClick={pick}
+        title={on?undefined:Lx('Test için seç','Select to test')}
         onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick();}}}>
         <div className="rt-top">
           <div className="rt-av">{a.photo?<img src={mediaSrc(a.photo)} alt=""/>:initials(a.name)}</div>
           <div className="rt-acts">
             <span className={'ev-rt-n'+(n?'':' none')}>{n} {Lx('test',n===1?'test':'tests')}</span>
+            {on&&<span className="ev-rt-n sel">{Lx('Seçili','Selected')}</span>}
           </div>
         </div>
         <div className="rt-name">{a.name}</div>
         <div className="rt-pos"><span>{(POS_FULL[a.position]||a.position||'—')}{age!=null?Lx(` · ${age} yaş`,` · ${age} yrs`):''}</span></div>
         {athActs(a,'ev-rt-acts')}
-        <div className="rt-bot">
-          <span className="rt-more">{on?Lx('Seçili','Selected'):Lx('Test için seç','Select to test')}</span>
-          <span className="rt-num">{a.number!=null?a.number:''}</span>
-        </div>
       </div>);
     })}</div>}
 
