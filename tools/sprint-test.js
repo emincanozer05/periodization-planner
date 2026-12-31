@@ -302,3 +302,4 @@ console.log('Sprint kinematics OK');
   assert.equal(M.track([{ t: 0, people: [] }], W, H).people, 0);
 }
 console.log('Sprint runner tracking OK');
+require('./sprint-timing-test');

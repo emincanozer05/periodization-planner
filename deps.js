@@ -38,7 +38,7 @@ function load() {
   const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
   const parts = manifest.filter(p => p.startsWith('app/'));
   const chunks = parts.map(p => {
-    const code = fs.readFileSync(path.join(SRC, p), 'utf8');
+    const code = require('./assemble').readPart(p);
     const ast = parser.parse(code, { sourceType: 'script', plugins: ['jsx'] });
     const defs = new Set();
     const free = new Map();                       // ad -> {eager, deferred}

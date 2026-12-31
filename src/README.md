@@ -1,7 +1,8 @@
 # src/ — Atletron kaynağı
 
-`index.html` **üretilmiş bir dosya**: bu klasördeki parçalar `manifest.json`'daki sırayla,
-araya hiçbir şey konmadan art arda yapıştırılarak oluşuyor. Tarayıcıya giden kod tek betik,
+`index.html` **üretilmiş bir dosya**. Bu klasördeki parçalar `manifest.json`'daki sırayla
+birleşiyor. `assemble.js` içindeki `readPart` yalnızca `.ts` parçalarının tiplerini depodaki
+Babel ile kaldırıyor. Diğer parçalar aynen ekleniyor. Tarayıcıya giden kod tek betik,
 tek genel kapsam (parçalar arası `import` yok): bir parça başka parçadaki adı doğrudan kullanır.
 
 ## Nasıl çalışılır
@@ -138,6 +139,7 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/409-athletic-report.jsx` | ATLETİK PROFİL — test sonuçlarının sade özeti: satır başına sonuç, gruba göre durum, önceki teste göre değişim (`athletic-report-test.js`) |
 | `app/409-sprint-config.jsx`, `app/409-sprint-rules.jsx`, `app/409-sprint-decision.jsx` | SPRİNT ANALİZİ, sonuç ekranı — bütün sınırlar ve kaynakları (`SPRINT_CFG`), eşik, etiket ve yorum kuralları (`SprintRules`), sonuç tablosu, fotosel ve protokol girişi, takım görünümü, ilk 3 adım onayı, metinler (`spd-*`, stili 19zzzz; `sprint-rules-test.js`) |
 | `app/409-sprint-math.jsx`, `app/409-sprint-draft.jsx`, `app/409-sprint-results.jsx`, `app/409-sprint.jsx` | SPRİNT ANALİZİ — cihazda video analizi, videonun yanındaki sonuç tabloları ve ölçüm araçları (`sp-res`, `sp-tools`), ayrıntılı açılar (`sp-kin*`, stili 19zzzz), adım tablosu, cihazdaki taslaklar (`SprintDrafts`), video arşivi (`docs/sprint.md`, `tools/sprint-test.js`) |
+| `app/409-sprint-timing.ts`, `app/409-sprint-acceleration.jsx` | 0–10 m ivmelenme, ilk 4 adımın elle işaretlenmesi ve süreler. Video okuyucu kökte `sprint-frames.js`, testler `tools/sprint-timing-test.js` ve `tools/sprint-acceleration-browser.cjs`. |
 | `app/410-atp-profile-ui.jsx` | — |
 | `app/420-athlete-detail.jsx` | Sporcu detayı: başlık, beş sekme, Profili Düzenle penceresi (`AthEditProfile`), Sakatlıklar, Antropometri |
 | `app/421-athlete-phv.jsx` | PHV — Mirwald 2002 maturity offset (Antropometri sekmesindeki kart) |

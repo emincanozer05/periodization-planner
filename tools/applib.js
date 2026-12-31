@@ -31,7 +31,7 @@ function build() {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8')).filter(p => p.startsWith('app/'));
   const decl = new Map();
   manifest.forEach((p, fi) => {
-    const code = fs.readFileSync(path.join(ROOT, 'src', p), 'utf8');
+    const code = require('../assemble').readPart(p);
     const ast = parser.parse(code, { sourceType: 'script', plugins: ['jsx'] });
     ast.program.body.forEach(n => {
       let names = [];
