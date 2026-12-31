@@ -151,7 +151,6 @@ Firebase Console → Firestore → `config` koleksiyonu → `sync` belgesi (yoks
 | `off: true` | Bütün senkron bayrakları kapanır (bütün cihazlarda, saniyeler içinde, yenilemeden) |
 | `kill: { <ad>: true }` | Yalnızca o bayrak kapanır |
 | `flags: { <ad>: true }` | O bayrak herkese açılır (kademeli açılımın son adımı) |
-| `flags: { <ad>: false }` | Varsayılan açık gelen bir bayrak kapanır (`447` → `SYNC_DEFAULT_ON`; `srvImport` dışındaki on bayrak) |
 
 Kapatma geniş yorumlanır (`off: "true"`, `kill: ["ad"]` da kapatır), açma katı (yalnızca `true`). Bir cihazda
 denemek için adres: `?syncflag=<ad>` (açar), `?syncflag=-<ad>` (kapatır). Durum: senkron tanı penceresi →

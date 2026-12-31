@@ -138,12 +138,6 @@ function fakeFirestore() {
     for (const k of Object.keys(v)) out[k] = (v[k] && v[k].__server) ? api.now() : v[k];
     return out;
   };
-  /* users/<uid>/snapshots ve snapshot_parts (günlük yedek). */
-  api.users = new Map(); api.txDeletes = 0;
-  const usersCol = { doc: uid => ({ collection: c => {
-    const pre = uid + '/' + c + '/', ref = id => ({ __id: '@' + pre + id, get: async () => ({ exists: api.users.has(pre + id), data: () => api.users.get(pre + id) }), set: async v => { if (api.usersFail) throw denied(); api.users.set(pre + id, v); } });
-    return { doc: ref, get: async () => { const l = [...api.users].filter(([k]) => k.startsWith(pre)); return { forEach: f => l.forEach(([k, v]) => f({ id: k.slice(pre.length), data: () => v })) }; } };
-  } }) };
   const db = {
     /* Bağlantıyı kapatıp aç. Takılı bağlantıyı yalnızca bu düzeltir: sunucuda bekleyen
        yazımlar gelir, kuyruktaki yazımlar onaylanır. Gerçek bir kesintide (ack=false) işe yaramaz. */
@@ -161,17 +155,9 @@ function fakeFirestore() {
       }
       emit({});
     },
-    /* Yalnızca bağlantı varken çalışır (gerçeğinde de öyle): kuyruğa girmez. */
-    runTransaction: async fn => {
-      if (api.wedged || !api.ack || api.readFail) throw unavailable();
-      const dels = [];
-      await fn({ get: async ref => ({ exists: docs.has(ref.__id), data: () => docs.get(ref.__id) }), delete: ref => dels.push(ref.__id) });
-      dels.forEach(id => docs.delete(id)); api.txDeletes += dels.length;
-      if (dels.length) emit({});
-    },
-    collection: name => name === 'users' ? usersCol : ({
+    collection: () => ({
       doc: id => ({ __id: id,
-        get: async o => { if (api.readFail && fromServerOpt(o)) throw unavailable(); if (api.wedged && fromServerOpt(o)) return never(); if (fromServerOpt(o) && id !== 'coach1' && !docs.has(id)) throw denied(); return { exists: docs.has(id), data: () => docs.get(id) }; },
+        get: async o => { if (api.readFail && fromServerOpt(o)) throw unavailable(); if (api.wedged && fromServerOpt(o)) return never(); return { exists: docs.has(id), data: () => docs.get(id) }; },
         set: async v => { docs.set(id, stamp(v)); emit({}); } }),
       where: (f, op, uid) => ({
         get: async o => { if (api.readFail && fromServerOpt(o)) throw unavailable(); if (api.wedged && fromServerOpt(o)) return never(); return snapshotOf(uid, {}); },
@@ -191,12 +177,6 @@ function fakeFirestore() {
         set: (ref, v) => ops.push(['set', ref.__id, v]),
         delete: ref => ops.push(['del', ref.__id]),
         commit: () => {
-          /* users/<uid>/… (yedek, kurtarma kopyası) senkron koleksiyonunun parçası değildir: ayrı durur. */
-          if (ops.length && ops.every(([, id]) => id[0] === '@')) {
-            if (api.usersFail) return Promise.reject(denied());
-            ops.forEach(([kind, id, v]) => kind === 'del' ? api.users.delete(id.slice(1)) : api.users.set(id.slice(1), stamp(v)));
-            return Promise.resolve();
-          }
           api.commits++;
           if (api.wedged) {
             // Cihazın kendi görüşüne işlenir, sunucuya gitmez: kuyrukta bekler.
@@ -266,7 +246,7 @@ function loadSyncModule(world, sm = globalThis) {
   if (a < 0 || b < 0) throw new Error('senkron modülü index.html içinde bulunamadı');
   const src = html.slice(a, b);
   const stub = `
-    const {smController, smGuard, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}=sm, MIGRATE_PARTS=null;
+    const {smController, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}=sm, MIGRATE_PARTS=null;
     let _n=0; const uid=()=>'id'+(++_n);
     /* Gerçek migrate'in parmak izi çevirisinin taklidi: uzun iz (__longSig) taşıyan hâl küçültülür
        ve bekleyen yazım sayılır (bkz. scenarioSigCompactWritten). */
@@ -281,7 +261,7 @@ function loadSyncModule(world, sm = globalThis) {
   const args = ['bag', 'firebase', 'window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage',
     'Worker', 'Blob', 'requestIdleCallback', 'cancelIdleCallback'];
   const bag = {};
-  new Function('sm', ...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.splitChunks=splitChunks;bag.idsDelta=idsDelta;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.SYNC_DEFAULT_ON=SYNC_DEFAULT_ON;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncCfgSnap=syncCfgSnap;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
+  new Function('sm', ...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
     sm, bag, world.firebase, world.win, world.document, world.navigator, world.location,
     world.localStorage, world.sessionStorage,
     undefined, undefined, undefined, undefined);   // Worker/Blob yok → parçalama ana iş parçacığında
@@ -744,205 +724,6 @@ async function scenarioMissingChunkRepaired() {
   endScene(); h.unmount();
 }
 
-/* ─── EKSİK PARÇA: YENİ AÇILAN CİHAZ (telefonda yaşanan) ───────────────────────────
-   Bulutta güncel manifestin bir parçası yok, içeriğini bilen açık bir cihaz da yok. Yeni açılan cihazın elinde yalnızca
-   günlük yedekler var. Birkaç parçalık gerçek bir hâl, senkronun kendi bölücüsüyle kurulur. */
-const bigNote = (k, w) => { let s = k * 7919 + 13, o = w + ' '; while (o.length < 30000) { s = (Math.imul(s ^ (s >>> 13), 0x5bd1e995) + 0x6D2B79F5) >>> 0; o += s.toString(36) + ' '; } return o; };
-const bigState = words => ({ activeTeamId: 't0', teams: [{ id: 't0', setup: { teamName: 'Takım' }, days: {}, athletes: words.map((w, k) => ({ id: 'a' + k, name: 'S' + k, note: bigNote(k, w) })) }], templates: [] });
-const seedCloud = (w, st, at) => {
-  const parts = BAG.splitChunks(JSON.stringify(st));
-  parts.forEach(p => w.fake.docs.set('coach1_' + p.h, { userId: 'coach1', c: p.c, h: p.h, rev: 5 }));
-  w.fake.docs.set('coach1', { userId: 'coach1', v: 2, n: parts.length, rev: 1000, base: 900, ids: parts.map(p => p.h), st: { toMillis: () => at } });
-  return parts;
-};
-const seedBackup = (w, day, st) => { const j = JSON.stringify(st); w.fake.users.set('coach1/snapshots/' + day, { day, n: 1, size: j.length }); w.fake.users.set('coach1/snapshot_parts/' + day + '_0', { c: j }); };
-const words = out => out.data.teams[0].athletes.map(a => (a.note || '').split(' ')[0]).join(',');
-const OLD = ['e0', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7'];
-
-async function scenarioMissingChunkFromBackup() {
-  scene('parça eksik, elde yalnız günlük yedek var: AYNISI bulunup geri konuyor, kayıp yok');
-  const w = makeWorld(); BAG = loadSyncModule(w);
-  const now = OLD.slice(); now[6] = 'yeni6';
-  const parts = seedCloud(w, bigState(now), Date.now() - 3600e3);
-  seedBackup(w, '2026-12-30', bigState(OLD));
-  const lost = parts.find(p => p.c.includes('"e2 ')).h;
-  w.fake.docs.delete('coach1_' + lost);
-  const { out, h } = mountApp();
-  await sleep(10500);
-  check('eksik parça geri kondu', w.fake.docs.has('coach1_' + lost));
-  check('buluttaki kaydın üstüne yazılmadı', cloudRev(w) === 1000, 'rev=' + cloudRev(w));
-  check('yedekten sonraki düzenleme de duruyor', words(out) === now.join(','), words(out));
-  check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status + ' ' + out.sync.syncErr);
-  endScene(); h.unmount();
-}
-/* Sunucu, var olmayan parçanın okunmasına "izin yok" der. Bu yanıt gerçek hata sanılıyor, çekim kırmızıda bitiyor ve
-   bekleyen onarımı da iptal ediyordu: telefon hiçbir zaman toparlanamıyordu. */
-async function scenarioMissingChunkPull() {
-  scene('parça eksikken "sunucudan çek": izin hatası sanılmıyor, onarıma geçiliyor');
-  const w = makeWorld(); BAG = loadSyncModule(w);
-  const parts = seedCloud(w, bigState(OLD), Date.now() - 3600e3);
-  seedBackup(w, '2026-12-30', bigState(OLD));
-  w.fake.docs.delete('coach1_' + parts[2].h);
-  const { out, h } = mountApp();
-  await sleep(600);
-  await out.sync.forcePull();
-  await sleep(600);
-  check('kırmızı yanmadı, gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status + ' ' + out.sync.syncErr);
-  check('parça geri kondu', w.fake.docs.has('coach1_' + parts[2].h));
-  check('veri ekranda', words(out) === OLD.join(','), words(out));
-  endScene(); h.unmount();
-}
-async function scenarioMissingChunkPatched() {
-  scene('eksik parçanın aynısı hiçbir yerde yok: yalnız o bölüm yedekten, gerisi güncel');
-  const w = makeWorld(); BAG = loadSyncModule(w);
-  const now = OLD.slice(); now[2] = 'yeni2'; now[6] = 'yeni6';
-  const parts = seedCloud(w, bigState(now), Date.now() - 3600e3);
-  seedBackup(w, '2026-12-29', bigState(OLD.map((x, i) => i === 4 ? 'eski4' : x)));
-  seedBackup(w, '2026-12-30', bigState(OLD));
-  w.fake.docs.delete('coach1_' + parts.find(p => p.c.includes('"yeni2 ')).h);
-  const { out, h } = mountApp();
-  await sleep(10500);
-  const want = OLD.slice(); want[6] = 'yeni6';
-  check('yalnızca eksik bölüm yedekten geldi', words(out) === want.join(','), words(out));
-  check('bulut yeniden okunabiliyor ve aynı hâlde', JSON.stringify(JSON.parse(cloudState(w)).teams) === JSON.stringify(out.data.teams));
-  check('kayıt "onarım" diye işaretli ve bozuk kaydın üstünde', w.fake.docs.get('coach1').heal === 1 && w.fake.docs.get('coach1').base === 1000);
-  check('koça söylendi', /tamamlandı/.test(out.sync.syncNote || ''), out.sync.syncNote);
-  check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status);
-  endScene(); h.unmount();
-}
-async function scenarioMissingChunkChoice() {
-  scene('kaydın çoğu eksik: sessizce ezilmiyor, koç yedeği seçince düzeliyor');
-  const w = makeWorld(); BAG = loadSyncModule(w);
-  const parts = seedCloud(w, bigState(OLD.map(x => 'y' + x)), Date.now() - 3600e3);
-  parts.slice(0, -1).forEach(p => w.fake.docs.delete('coach1_' + p.h));
-  const { out, h } = mountApp();
-  await sleep(10500);
-  check('buluta dokunulmadı', cloudRev(w) === 1000, 'rev=' + cloudRev(w));
-  check('koçtan seçim isteniyor', out.sync.healNeed === true && out.sync.status === 'error', out.sync.status + ' ' + out.sync.syncErr);
-  await out.sync.healFrom(bigState(OLD));
-  await sleep(600);
-  check('seçilen yedek buluta yazıldı', cloudState(w).includes('"e5 ') && out.sync.healNeed === false, 'healNeed=' + out.sync.healNeed);
-  check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status);
-  endScene(); h.unmount();
-}
-/* İnternet yokken yapılan kayıt, eski parçaların silinmesini KUYRUĞA KOYMAMALI: kuyruk saatler sonra gider ve o arada
-   başka bir cihazın yeniden kullandığı parçayı da siler (hatanın asıl sebebi). */
-/* ─── KURTARMA: SAĞLAM PARÇALAR ASLA KAYBOLMAZ ─────────────────────────────────────
-   Kaydın %10'undan fazlası eksik. Hiçbir cihaz kendiliğinden üstüne yazamaz; önce sağlam parçaların kopyası alınır. */
-const breakMany = (w, parts, lost) => { const gone = parts.filter(p => lost.some(x => p.c.includes('"' + x + ' '))); gone.forEach(p => w.fake.docs.delete('coach1_' + p.h)); return parts.filter(p => !gone.includes(p)); };
-const rescued = w => {
-  const m = [...w.fake.users].filter(([k]) => k.startsWith('coach1/rescue/')); if (m.length !== 1) return null;
-  const [k, v] = m[0], id = k.split('/')[2];
-  return JSON.parse(Array.from({ length: v.n }, (_, i) => w.fake.users.get('coach1/rescue_parts/' + id + '_' + i).c).join(''));
-};
-const intact = (w, left) => { const r = rescued(w), by = r && new Map(r.parts); return !!r && r.head.rev === 1000 && left.every(p => by.get(p.h) === p.c); };
-const NOW = ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7'];
-
-async function scenarioRescueStale() {
-  scene('kaydın çoğu eksik, tarayıcıda ESKİ bir kopya var ve boş ekrana sporcu eklenmiş: hiçbiri buluta kendiliğinden yazılmıyor');
-  const w = makeWorld(); BAG = loadSyncModule(w);
-  const left = breakMany(w, seedCloud(w, bigState(NOW), Date.now() - 3600e3), ['n1', 'n3', 'n4', 'n6']);
-  w.localStorage.setItem('coachos_last_state_coach1', JSON.stringify(bigState(OLD)));
-  const { out, h } = mountApp();
-  await sleep(300);
-  out.setData(realState(1));
-  await sleep(10500);
-  check('buluta dokunulmadı', cloudRev(w) === 1000 && left.every(p => w.fake.docs.has('coach1_' + p.h)), 'rev=' + cloudRev(w));
-  check('seçim koça bırakıldı', out.sync.healNeed === true && out.sync.status === 'error', out.sync.status);
-  check('sağlam parçaların kopyası eksiksiz alındı', intact(w, left));
-  check('cihazdaki kopya seçenek olarak gösteriliyor', !!out.sync.healInfo.local && out.sync.healInfo.local.athletes === 8, JSON.stringify(out.sync.healInfo));
-  endScene(); h.unmount();
-}
-async function scenarioRescueCombine() {
-  scene('kaydın çoğu eksik, günlük yedek var: koç "birleştir" deyince sağlam bölümler güncel, eksikler yedekten');
-  const w = makeWorld(); BAG = loadSyncModule(w);
-  const now = OLD.slice(); [0, 2, 3, 4, 5, 7].forEach(i => { now[i] = 'n' + i; });
-  const left = breakMany(w, seedCloud(w, bigState(now), Date.now() - 3600e3), ['n2', 'n3', 'n4', 'n5']);
-  seedBackup(w, '2026-12-30', bigState(OLD));
-  const { out, h } = mountApp();
-  await sleep(10500);
-  check('kendiliğinden yazılmadı, seçenek hazır', cloudRev(w) === 1000 && !!(out.sync.healInfo && out.sync.healInfo.best), JSON.stringify(out.sync.healInfo));
-  const r = await out.sync.healUse('best');
-  await sleep(600);
-  const want = OLD.slice(); want[0] = 'n0'; want[7] = 'n7';
-  check('sağlam bölümler güncel, yalnız eksikler yedekten', r === 'ok' && words(out) === want.join(','), words(out));
-  check('bulutta da öyle', JSON.stringify(JSON.parse(cloudState(w)).teams) === JSON.stringify(out.data.teams));
-  check('yazdıktan sonra da sağlam parçaların kopyası duruyor', intact(w, left));
-  check('gösterge yeşil, ekran kapandı', out.sync.status === 'synced' && out.sync.healNeed === false, out.sync.status);
-  endScene(); h.unmount();
-}
-async function scenarioRescueCopyFails() {
-  scene('sağlam parçaların kopyası alınamıyorsa seçilen yedek de YAZILMIYOR');
-  const w = makeWorld(); BAG = loadSyncModule(w);
-  const left = breakMany(w, seedCloud(w, bigState(NOW), Date.now() - 3600e3), ['n1', 'n3', 'n4', 'n6']);
-  w.fake.usersFail = true;
-  const { out, h } = mountApp();
-  await sleep(10500);
-  let err = ''; try { await out.sync.healFrom(bigState(OLD)); } catch (e) { err = e.code || e.message; }
-  await sleep(600);
-  check('hata söylendi, buluta dokunulmadı', !!err && cloudRev(w) === 1000 && left.every(p => w.fake.docs.has('coach1_' + p.h)), err + ' rev=' + cloudRev(w));
-  endScene(); h.unmount();
-}
-async function scenarioRescueFixedElsewhere() {
-  scene('seçim ekranı açıkken kayıt başka bir cihazdan tamamlanıyor: ekran kapanıyor, güncel veri geliyor');
-  const w = makeWorld(); BAG = loadSyncModule(w);
-  const parts = seedCloud(w, bigState(NOW), Date.now() - 3600e3); breakMany(w, parts, ['n1', 'n3', 'n4', 'n6']);
-  const { out, h } = mountApp();
-  await sleep(10500);
-  check('seçim ekranı açık', out.sync.healNeed === true);
-  parts.forEach(p => w.fake.docs.set('coach1_' + p.h, { userId: 'coach1', c: p.c, h: p.h, rev: 5 })); w.fake.emit({});
-  await sleep(1500);
-  check('ekran kapandı, veri güncel, gösterge yeşil', out.sync.healNeed === false && words(out) === NOW.join(',') && out.sync.status === 'synced', out.sync.status + ' ' + words(out));
-  check('kaydın üstüne yazılmadı', cloudRev(w) === 1000);
-  endScene(); h.unmount();
-}
-async function scenarioOldQueue() {
-  /* c0 ortak kayıt; telefon üstüne L yazmış (kuyrukta, sayfa kapanmış), bilgisayar R yazmış. */
-  const L = OLD.slice(); L[0] = 'tel'; const Rr = OLD.slice(); Rr[7] = 'pc'; const both = L.slice(); both[7] = 'pc';
-  for (const [name, showBase, accepted] of [['önce eski hâl görünür, sonra bilgisayarınki', true, false], ['doğrudan bilgisayarınki gelir', false, false], ['kayıt kabul edilir', false, true]]) {
-    scene('önceki oturumdan bekleyen internetsiz düzenleme — ' + name);
-    const w = makeWorld(); BAG = loadSyncModule(w);
-    const put = (st, rev) => { const p = BAG.splitChunks(JSON.stringify(st)); p.forEach(x => w.fake.docs.has('coach1_' + x.h) || w.fake.docs.set('coach1_' + x.h, { userId: 'coach1', c: x.c, h: x.h, rev })); return p.map(x => x.h); };
-    const man = (ids, rev, base, was) => ({ userId: 'coach1', v: 2, n: ids.length, rev, base, ids, st: w.fake.now(), ...(was ? { bd: BAG.idsDelta(was, ids) } : {}) });
-    const i0 = put(bigState(OLD), 100), iL = put(bigState(L), 200), iR = put(bigState(Rr), 150);
-    w.fake.docs.set('coach1', man(iL, 200, 100, i0));
-    w.fake.pendingId = 'coach1'; w.fake.serverSnaps = false;
-    const { out, h } = mountApp();
-    await sleep(600);
-    check('açılışta telefonun düzenlemesi ekranda', words(out) === L.join(','), words(out));
-    w.fake.pendingId = null; w.fake.serverSnaps = true;
-    if (accepted) w.fake.emit({});
-    else {
-      if (showBase) { w.fake.docs.set('coach1', man(i0, 100, 50)); w.fake.serverSnaps = false; w.fake.emit({}); await sleep(30); w.fake.serverSnaps = true; }
-      w.fake.docs.set('coach1', man(iR, 150, 100, i0)); w.fake.emit({});
-    }
-    await sleep(2500);
-    const want = (accepted ? L : both).join(',');
-    check('hiçbir düzenleme kaybolmadı', words(out) === want, words(out));
-    check('bulutta da öyle', JSON.parse(cloudState(w)).teams[0].athletes.map(a => a.note.split(' ')[0]).join(',') === want);
-    check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status);
-    endScene(); h.unmount();
-  }
-}
-async function scenarioNoQueuedDeletes() {
-  scene('internet yokken yapılan kayıt parça silmeyi kuyruğa koymuyor; bağlantı varken çöp yine toplanıyor');
-  const w = makeWorld(); BAG = loadSyncModule(w);
-  const { out, h } = mountApp();
-  await sleep(400);
-  out.setData(realState(1)); await sleep(1500);
-  const first = w.fake.docs.get('coach1').ids.map(x => 'coach1_' + x);
-  w.fake.ack = false;
-  out.setData(realState(2)); await sleep(17500);
-  check('eski parça yerinde', first.every(id => w.fake.docs.has(id)));
-  w.fake.recover(); await sleep(500);
-  out.setData(realState(3)); await sleep(2000);
-  const live = new Set(w.fake.docs.get('coach1').ids.map(x => 'coach1_' + x));
-  const junk = [...w.fake.docs.keys()].filter(k => k !== 'coach1' && !live.has(k));
-  check('bağlantı gelince çöp toplandı', junk.length === 0 && w.fake.txDeletes > 0, 'çöp=' + junk.length + ' silinen=' + w.fake.txDeletes);
-  check('bulut okunabiliyor', cloudState(w).includes('"n3"'));
-  endScene(); h.unmount();
-}
-
 /* "BULUTTAKİ VERİ PARÇALARI TUTARSIZ" — AMA SORUN VERİ DEĞİL, BAĞLANTI (iPad).
    Dinleyici buluttaki manifesti birleştiremedi (başka cihazın yazımı yarıda ya da bir parça eksik)
    ve onarım turu buluta tam okuma için gitti. Tablet uykudan yeni dönmüşse o okuma Firestore'un
@@ -1291,7 +1072,7 @@ async function scenarioMigratedWhileOpen() {
 /* Senkron hız planı R0 (G2, G3, G5): bayrak yalnızca tanımlıysa, bulut ayarı okunduysa ve kapatılmamışsa
    açık sayılır. Kapatma (off / kill) cihazdaki açmayı da yener; ayar okunamazsa hepsi kapalı. */
 async function scenarioSyncFlags() {
-  scene('senkron bayrakları: varsayılanlar, uzaktan kapatma her şeyi yener');
+  scene('senkron bayrakları: varsayılan kapalı, uzaktan kapatma her şeyi yener');
   const w = makeWorld(); BAG = loadSyncModule(w);
   const B = BAG, F = 'testFlag', LS = 'coachos_syncflag_' + F;
   B.SYNC_FLAGS[F] = 'deneme';
@@ -1323,43 +1104,13 @@ async function scenarioSyncFlags() {
   B.syncFlagTrip(F, 'sınama');
   check('kendiliğinden kapanma: kapalı ve cihazdaki açma silindi', B.syncFlag(F) === false && w.localStorage.getItem(LS) === null);
   check('günlükte söylendi', /bayrak kendiliğinden kapandı: testFlag/.test(BAG.slogText()));
-  /* Sınanmış bayraklar Console ayarı olmadan açık gelir; her kapatma yolu yine çalışır. */
-  const w3 = makeWorld(), B3 = (BAG = loadSyncModule(w3)), D = 'metaSkip', LD = 'coachos_syncflag_' + D;
-  check('varsayılan açık: ayar duyulmadan yine kapalı', B3.syncFlag(D) === false);
-  B3.syncCfgSet(null, 'error');
-  check('varsayılan açık: ayar okunamadıysa kapalı', B3.syncFlag(D) === false);
-  B3.syncCfgSet(null, 'ok');
-  check('varsayılan açık: ayar belgesi yokken açık, raporda "varsayılan"', B3.syncFlag(D) === true && /metaSkip=AÇIK \(varsayılan\)/.test(B3.syncFlagsReport()), B3.syncFlagsReport());
-  check('varsayılan açık: hepsi tanımlı ve açık; srvImport değil', B3.SYNC_DEFAULT_ON.length === 10 && B3.SYNC_DEFAULT_ON.every(n => B3.SYNC_FLAGS[n] && B3.syncFlag(n)) && B3.syncFlag('srvImport') === false);
-  B3.syncCfgSet({ minClient: 4 }, 'ok');
-  check('varsayılan açık: ayarda yalnız minClient varken de açık', B3.syncFlag(D) === true);
-  B3.syncCfgSet({ flags: { [D]: false } }, 'ok');
-  check('varsayılan açık: flags: false kapatıyor, öbürleri açık', B3.syncFlag(D) === false && B3.syncFlag('softDel') === true);
-  B3.syncCfgSet({ flags: { [D]: 'true' } }, 'ok');
-  check('varsayılan açık: anlaşılmayan değer (metin) kapalı sayılıyor', B3.syncFlag(D) === false);
-  B3.syncCfgSet({ kill: { [D]: true } }, 'ok');
-  check('varsayılan açık: kill kapatıyor', B3.syncFlag(D) === false && B3.syncFlag('softDel') === true);
-  B3.syncCfgSet({ off: true }, 'ok');
-  check('varsayılan açık: off hepsini kapatıyor', B3.SYNC_DEFAULT_ON.every(n => !B3.syncFlag(n)));
-  B3.syncCfgSet(null, 'ok'); B3.syncFlagsFromUrl('?syncflag=-' + D);
-  check('varsayılan açık: ?syncflag=-ad bu cihazda kapatıyor', B3.syncFlag(D) === false && w3.localStorage.getItem(LD) === '0' && /metaSkip=kapalı \(bu cihazda kapalı\)/.test(B3.syncFlagsReport()));
-  B3.syncFlagsFromUrl('?syncflag=' + D);
-  check('…ve ?syncflag=ad yeniden açıyor', B3.syncFlag(D) === true);
-  B3.syncFlagTrip(D, 'sınama');
-  check('varsayılan açık: onarım ağı bu oturumda kapatıyor', B3.syncFlag(D) === false);
-  /* İnternetsiz açılış: önbellekte olmayan ayar "yok" diye gelir; kapatma anahtarı duyulmadan bayrak açılmamalı. */
-  const B4 = (BAG = loadSyncModule(makeWorld())), snap = (d, fromCache) => ({ exists: !!d, data: () => d, metadata: { fromCache } });
-  check('önbellekten "ayar yok": duyulmuş sayılmaz, hepsi kapalı', B4.syncCfgSnap(snap(null, true)) === false && !B4.syncFlag(D));
-  check('sunucudan "ayar yok": varsayılanlar açık', B4.syncCfgSnap(snap(null, false)) === true && B4.syncFlag(D));
-  check('sonradan bağlantı koparsa (yine önbellekten) açık kalır', B4.syncCfgSnap(snap(null, true)) === false && B4.syncFlag(D));
-  check('önbellekteki kapatma internetsiz de geçerli', B4.syncCfgSnap(snap({ kill: { [D]: true } }, true)) === true && !B4.syncFlag(D) && B4.syncFlag('softDel'));
   const B2 = (BAG = loadSyncModule(makeWorld()));   // yeni oturum
   B2.SYNC_FLAGS.a = 'x'; B2.SYNC_FLAGS.b = 'y'; B2.syncCfgSet(null, 'ok');
   const done = B2.syncFlagsFromUrl('?v2pilot=1&syncflag=a,b,yok');
   check('adres ?syncflag=a,b bu cihazda açıyor, tanımsızı yok sayıyor', B2.syncFlag('a') && B2.syncFlag('b') && done.join() === 'a,b', done.join());
   B2.syncFlagsFromUrl('?syncflag=-a');
   check('adres ?syncflag=-a kapatıyor', !B2.syncFlag('a') && B2.syncFlag('b'));
-  check('rapor durumu ve sebebi söylüyor', /a=kapalı \(bu cihazda kapalı\), b=AÇIK \(bu cihazda açık\)/.test(B2.syncFlagsReport()), B2.syncFlagsReport());
+  check('rapor durumu ve sebebi söylüyor', /a=kapalı \(kapalı\), b=AÇIK \(bu cihazda açık\)/.test(B2.syncFlagsReport()), B2.syncFlagsReport());
   endScene();
 }
 
@@ -1368,7 +1119,7 @@ function loadStoreIO() {
   const src = fs.readFileSync((process.env.SYNCTEST_ROOT || __dirname) + '/index.html', 'utf8');
   const section = k => src.slice(src.indexOf('/* <' + k + '>'), src.indexOf('/* </' + k + '> */'));
   return new Function(section('store-map') + section('store-io') +
-    ';return {smController, smGuard, smMigId, smToDocs, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}')();
+    ';return {smController, smMigId, smToDocs, smFromDocs, smSeasonOf, smSeasonView, smSeasonShared}')();
 }
 
 async function scenarioWorkspaceIsolation() {
@@ -1559,16 +1310,15 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioPendingWriteBlindness, scenarioSilentStream, scenarioSilenceCostsNothing,
     scenarioNeverReachesServer, scenarioStaleOverwrite, scenarioSingleDeleteSyncs,
     scenarioBlindWriteMerged, scenarioBlindWriteNoAncestor, scenarioConcurrentWriteRejected,
-    scenarioMissingChunkRepaired, scenarioMissingChunkFromBackup, scenarioMissingChunkPull, scenarioMissingChunkPatched, scenarioMissingChunkChoice, scenarioNoQueuedDeletes, scenarioOldQueue, scenarioRescueStale, scenarioRescueCombine, scenarioRescueCopyFails, scenarioRescueFixedElsewhere, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
+    scenarioMissingChunkRepaired, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
     scenarioNoNeedlessKick, scenarioSlowAckNoLoss, scenarioCloseDuringPreRead, scenarioAutoWriteLoop, scenarioLogSurvivesCrash, scenarioSigCompactWritten,
     scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags, scenarioUnrenderedEditStore,
     scenarioWorkspaceIsolation, scenarioOpeningAndRemoval, scenarioCacheConfirmation, scenarioPendingDocuments,
     scenarioPreviousSessionQueue, scenarioReadBaseline,
   ];
   // Yalnızca bazılarını koşmak için:  SYNCTEST_ONLY=Wedged node sync-test.js
-  // Bölerek koşmak için (senaryolar birbirinden bağımsız):  SYNCTEST_SHARD=1/4 node sync-test.js
-  const only = process.env.SYNCTEST_ONLY, [k, n] = (process.env.SYNCTEST_SHARD || '1/1').split('/').map(Number);
-  for (const [i, s] of all.entries()) if ((!only || s.name.includes(only)) && i % n === k - 1) await s();
+  const only = process.env.SYNCTEST_ONLY;
+  for (const s of all) if (!only || s.name.includes(only)) await s();
   console.log('\n' + pass + ' geçti, ' + fail + ' kaldı');
   process.exit(fail ? 1 : 0);
 })();

@@ -469,12 +469,8 @@ function Backup({data,setData,sync}){
   const fRef=useRef(null);
   const exp=()=>{const b=new Blob([JSON.stringify(inlineLocalMedia(data),null,2)],{type:'application/json'});const a=document.createElement('a');
     a.href=URL.createObjectURL(b);a.download=`atletron_backup_${fmt(today)}.json`;a.click();URL.revokeObjectURL(a.href);};
-  /* Buluttaki kayıt okunamıyorsa (sync.healNeed) senkron yazmayı durdurmuştur; seçilen yedek onun üstüne bilerek yazılır. */
-  const broken=!!(sync&&sync.healNeed&&sync.healFrom);
-  const replaceAll=async st=>{if(!broken){setData(st);return;}
-    try{await sync.healFrom(st);}catch(e){alert(HEAL_FAIL());}};
   const imp=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();
-    r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(!p.teams&&!p.setup){alert(L('Geçersiz dosya','Invalid file'));return;}if(confirm(L('Tüm veriler değiştirilsin mi?','Replace all data?')))replaceAll(migrate(p));}catch{alert(L('Okuma hatası','Read error'));}};
+    r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(!p.teams&&!p.setup){alert(L('Geçersiz dosya','Invalid file'));return;}if(confirm(L('Tüm veriler değiştirilsin mi?','Replace all data?')))setData(migrate(p));}catch{alert(L('Okuma hatası','Read error'));}};
     r.readAsText(f);e.target.value='';};
   /* Bir yedekte olup şu an olmayan seansları geri al. "Yedek Yükle"nin aksine hiçbir şeyin
      yerine geçmez: yedekten sonra girilen wellness, RPE, test ve seanslar olduğu gibi kalır. */
@@ -504,10 +500,6 @@ function Backup({data,setData,sync}){
   useEffect(()=>{if(uid)loadSnaps();},[uid]);
   const snapJson=async m=>{const fb=FB();setSnapBusy(m.day);try{return await cloudSnapshotLoad(fb,uid,m);}finally{setSnapBusy('');}};
   const snapRestore=async m=>{try{restoreFrom(await snapJson(m),fd(m.day));}catch(e){alert(L('Yedek okunamadı: ','Could not read backup: ')+((e&&e.message)||'?'));}};
-  const snapUse=async m=>{
-    if(!confirm(L(`${fd(m.day)} yedeğine dönülsün mü? Bu yedekten sonra yapılan değişiklikler geri gelmez.`,`Go back to the ${fd(m.day)} backup? Changes made after it will not come back.`)))return;
-    try{await replaceAll(migrate(JSON.parse(await snapJson(m))));setSnapMsg(L(`✓ ${fd(m.day)} yedeğine dönüldü.`,`✓ Restored the ${fd(m.day)} backup.`));}
-    catch(e){alert(L('Yedek okunamadı: ','Could not read backup: ')+((e&&e.message)||'?'));}};
   const snapDownload=async m=>{try{const j=await snapJson(m);
     const b=new Blob([j],{type:'application/json'});const a=document.createElement('a');
     a.href=URL.createObjectURL(b);a.download=`atletron_otomatik_yedek_${m.day}.json`;a.click();URL.revokeObjectURL(a.href);
@@ -549,7 +541,6 @@ function Backup({data,setData,sync}){
           <button className="btn sm sec" disabled={!!snapBusy} onClick={snapNow}>{snapBusy==='now'?L('Alınıyor…','Saving…'):L('Bugünün yedeğini şimdi al','Back up today now')}</button>
           <button className="btn sm sec" disabled={!!snapBusy} onClick={loadSnaps}>{snapBusy==='list'?L('Yükleniyor…','Loading…'):L('Listeyi yenile','Refresh list')}</button>
         </div>
-        {broken&&<div className="iv-toast" style={{marginBottom:10}}>{L('Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı. Verinin açık olduğu başka bir cihazın varsa önce onu internete bağla. Yoksa aşağıdan en yeni yedeğe dön.','Part of the cloud record is missing and could not be completed automatically. If another device still shows your data, connect it to the internet first. Otherwise go back to the newest backup below.')}</div>}
         {snaps&&snaps.length===0&&<div className="help">{L('Henüz otomatik yedek yok. İlki uygulama açıkken birkaç dakika içinde alınır.','No automatic backups yet. The first is taken within a few minutes while the app is open.')}</div>}
         {snaps&&snaps.length>0&&<table><thead><tr><th>{L('Gün','Day')}</th><th>{L('Seans','Sessions')}</th><th>{L('Boyut','Size')}</th><th/></tr></thead><tbody>
           {snaps.map(m=><tr key={m.day}>
@@ -557,8 +548,7 @@ function Backup({data,setData,sync}){
             <td>{m.sessions!=null?m.sessions:'—'}</td>
             <td style={{fontSize:12}}>{Math.round((m.size||0)/1024)} KB</td>
             <td style={{textAlign:'right',whiteSpace:'nowrap'}}>
-              {broken?<button className="btn xs" disabled={!!snapBusy} onClick={()=>snapUse(m)}>{snapBusy===m.day?'…':L('Bu yedeğe dön','Go back to this backup')}</button>
-              :<button className="btn xs" disabled={!!snapBusy} onClick={()=>snapRestore(m)}>{snapBusy===m.day?'…':L('Eksik seansları geri al','Restore missing sessions')}</button>}{' '}
+              <button className="btn xs" disabled={!!snapBusy} onClick={()=>snapRestore(m)}>{snapBusy===m.day?'…':L('Eksik seansları geri al','Restore missing sessions')}</button>{' '}
               <button className="btn xs sec" disabled={!!snapBusy} onClick={()=>snapDownload(m)}>{L('İndir','Download')}</button>
             </td></tr>)}
         </tbody></table>}

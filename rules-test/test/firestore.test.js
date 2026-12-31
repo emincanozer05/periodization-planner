@@ -2,7 +2,7 @@
    kuralları ve abonelik (billing) kuralları da buraya eklenecek. */
 const { test, before, after, beforeEach } = require('node:test');
 const { assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, addDoc, writeBatch } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, addDoc } = require('firebase/firestore');
 const { getEnv, seed, as, anon } = require('./env');
 
 before(getEnv);
@@ -43,33 +43,6 @@ test('senkron: manifest yalnızca güncel rev üzerine yazılır (base == rev)',
   const a = db(await as('alice'));
   await assertFails(updateDoc(doc(a, 'kullanici_verileri/alice'), { base: 4, rev: 6 }));
   await assertSucceeds(updateDoc(doc(a, 'kullanici_verileri/alice'), { base: 5, rev: 6 }));
-});
-
-test('senkron: güncel manifestin gösterdiği parça silinemez, artık parça silinir (450 → gcOldChunks)', async () => {
-  const ids = Array.from({ length: 700 }, (_, i) => 'h' + i);
-  await seed(async s => {
-    await setDoc(doc(s, 'kullanici_verileri/alice'), { userId: 'alice', rev: 5, ids });
-    for (const h of ['h1', 'h699', 'eski1', 'eski2']) await setDoc(doc(s, 'kullanici_verileri/alice_' + h), { userId: 'alice', c: 'x', h, rev: 1 });
-    await setDoc(doc(s, 'kullanici_verileri/alice_1_0'), { userId: 'alice', c: 'x', i: 0, rev: 1 });      // daha eski düzen: h yok
-  });
-  const a = db(await as('alice'));
-  await assertFails(deleteDoc(doc(a, 'kullanici_verileri/alice_h1')));
-  await assertFails(deleteDoc(doc(a, 'kullanici_verileri/alice_h699')));
-  const b = writeBatch(a); b.delete(doc(a, 'kullanici_verileri/alice_eski1')); b.delete(doc(a, 'kullanici_verileri/alice_h1'));
-  await assertFails(b.commit());                                                                          // toplu silmede biri bile kullanılıyorsa hiçbiri
-  await assertSucceeds(deleteDoc(doc(a, 'kullanici_verileri/alice_eski1')));
-  await assertSucceeds(deleteDoc(doc(a, 'kullanici_verileri/alice_1_0')));
-});
-
-test('senkron: 450 artık parça tek toplu istekte silinebilir (kural sınırları)', async () => {
-  const ids = Array.from({ length: 700 }, (_, i) => 'h' + i), junk = Array.from({ length: 450 }, (_, i) => 'c' + i);
-  await seed(async s => {
-    await setDoc(doc(s, 'kullanici_verileri/alice'), { userId: 'alice', rev: 5, ids });
-    const w = writeBatch(s); junk.forEach(h => w.set(doc(s, 'kullanici_verileri/alice_' + h), { userId: 'alice', c: 'x', h, rev: 1 })); await w.commit();
-  });
-  const a = db(await as('alice')), w = writeBatch(a);
-  junk.forEach(h => w.delete(doc(a, 'kullanici_verileri/alice_' + h)));
-  await assertSucceeds(w.commit());
 });
 
 // ── users/{uid} ────────────────────────────────────────────────────────────

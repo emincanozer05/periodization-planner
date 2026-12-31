@@ -261,11 +261,9 @@ function App(){
       .then(d=>{if(d.exists)openAlert(d.data());})
       .catch(e=>console.warn('alert deep link',e));
   },[sync.status,sync.user]);
-  /* Telefonda sayfanın kendisi kayar: sekme değişince yeni sekme en üstten başlar. */
-  useEffect(()=>{if(window.matchMedia&&window.matchMedia('(max-width:1024px)').matches)window.scrollTo(0,0);},[view]);
   // All hooks must be called before any conditional return
   if(sync.authLoading)return<LoadingScreen/>;
-  if(!sync.user)return<><LoginPage sync={sync}/><OfflineGate sync={sync}/></>;
+  if(!sync.user)return<LoginPage sync={sync}/>;
   /* Applied to the LATEST state, not to the `data` this render closed over: a press that
      updates two parts of the team in one tick (the review, then the athletes' calendars)
      used to lose the first update to the second. */
@@ -325,7 +323,6 @@ function App(){
   const clubName=String(team.setup.clubName||'').trim();
 
   return(<div className={"app"+(menuOpen?' menu-open':'')}>
-    <OfflineGate sync={sync}/><HealGate sync={sync}/>
     {/* Desktop top bar: brand, the squad being looked at, sync state, language, account.
         On phones the same things live in the drawer instead (see .brand-team below). */}
     <div className="topbar">
@@ -376,7 +373,11 @@ function App(){
         </div>;})()}
     </aside>
     <div className="content">
-    <MobileTopBar team={team} teams={data.teams} onTeam={id=>setDataRaw(withTeam(data,id))} onMenu={()=>setMenuOpen(true)} sync={sync}/>
+    <div className="mtopbar">
+      <button className="mham" onClick={()=>setMenuOpen(true)} aria-label={L('Menü','Menu')}>☰</button>
+      <img className="mtb-logo" src="logo-wordmark.png" alt="Atletron"/>
+      <span className="mtb-team">{team.setup.teamName}</span>
+    </div>
     {/* The remount key carries the team so a tab redraws when the squad changes — except
         Tryouts, which is not a view of any squad and would only lose its selected
         candidate and filters to a team switch it has nothing to do with. */}
@@ -418,7 +419,6 @@ function App(){
       {view==='backup'&&<Backup data={data} setData={setData} sync={sync}/>}
     </main>
     </div>
-    <MobileNav view={view} menuOpen={menuOpen} go={id=>{setView(id);setMenuOpen(false);}} onMenu={()=>setMenuOpen(o=>!o)}/>
     {/* Every drill the coach has filed, offered as completions on any ball-practice row.
         One list for the whole app, so no two blocks can claim the same id. */}
     <datalist id="bp-lib-names">{ballNameOptions}</datalist>
