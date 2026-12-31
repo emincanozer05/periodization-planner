@@ -10,6 +10,31 @@ const dir = process.env.SPRINT_TEST_DIR;
 const video = path.join(dir, 'frames.mp4');
 const hevc = path.join(dir, 'h265.mp4');
 const highSpeed = path.join(dir, 'high-speed.mp4');
+const heavy = !!process.env.SPRINT_HEAVY;
+const blank = path.join(dir, 'empty.mp4');
+const fixture = `
+  export const FilesetResolver={forVisionTasks:async()=>({})};
+  export class PoseLandmarker {
+    static async createFromOptions(_,options) {
+      if (!options.baseOptions.modelAssetPath.includes('pose_landmarker_heavy')) throw Error();
+      return new PoseLandmarker();
+    }
+    detectForVideo(canvas,ms) {
+      const i=Math.round(ms*240/1000), x=60+i*2;
+      const pt=(x,y,v=.98)=>({x:x/640,y:y/360,visibility:v});
+      const p=Array.from({length:33},()=>pt(x,90));
+      for(let k=0;k<2;k++) {
+        const ground=k?[[0,15],[80,112],[180,212]]:[[0,5],[30,62],[130,162],[230,262]];
+        const dy=Math.min(...ground.map(([a,b])=>Math.max(a-i,i-b+1,0)));
+        const y=330-Math.min(65,dy*4), dx=x+(k?18:-18);
+        p[11+k]=pt(x+k*6,125); p[23+k]=pt(x+k*6,205);
+        p[25+k]=pt(dx,245); p[27+k]=pt(dx,y-15);
+        p[29+k]=pt(dx-12,y-2); p[31+k]=pt(dx+14,y,i===80 ? .45 : .98);
+      }
+      return {landmarks:[p]};
+    }
+    close(){}
+  }`;
 const rgb = Buffer.concat(Array.from({ length: 240 }, (_, n) => Buffer.alloc(160 * 90 * 3, n)));
 execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
   '-s', '160x90', '-r', '30', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-g', '60', '-bf', '3', video],
@@ -22,17 +47,34 @@ execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 
   '-i', 'testsrc2=size=640x360:rate=240', '-frames:v', '240', '-c:v', 'libx264', '-threads', '2',
   '-preset', 'ultrafast', '-crf', '12', '-g', '120', highSpeed], { windowsHide: true });
 assert.ok(fs.statSync(highSpeed).size > 1024 * 1024);
+if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y','-i',highSpeed,
+  '-frames:v','32','-c:v','copy',blank], { windowsHide:true });
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args:['--enable-unsafe-swiftshader'] });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const errors = [];
+    const assets = [];
+    page.on('console', msg => { if (msg.type()==='error') console.error(msg.text().slice(0,160)); });
     page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
     page.setDefaultTimeout(7000);
     await page.route('**/*', route => {
       const req = route.request(), u = new URL(req.url());
       if (req.method() === 'GET') {
+        const vision='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/';
+        const headers={'Access-Control-Allow-Origin':'*'};
+        if (u.href.startsWith(vision)) {
+          const name=u.href.slice(vision.length);
+          assets.push(name);
+          if (!heavy && name==='vision_bundle.mjs')
+            return route.fulfill({contentType:'text/javascript',body:fixture,headers});
+          return route.fulfill({path:path.join(path.dirname(require.resolve('@mediapipe/tasks-vision')),name),headers});
+        }
+        if (u.href==='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task') {
+          assets.push('heavy.task');
+          return route.fulfill({path:path.join(dir,'heavy.task'),headers});
+        }
         if (u.href === 'http://localhost/') return route.fulfill({ contentType:'text/html', body:'<div id="app"></div>' });
         if (u.origin === 'http://localhost' && /^\/fonts\/[\w.-]+$/.test(u.pathname))
           return route.fulfill({ path:'.' + u.pathname });
@@ -141,6 +183,81 @@ assert.ok(fs.statSync(highSpeed).size > 1024 * 1024);
     assert.equal(await page.getByLabel('Çekim hızı (fps)').inputValue(), '240');
     await page.getByLabel('Kare seç').press('End');
     await current(239);
+    assert.equal(await button('Analiz et').count(),1);
+    assert.ok(await button('Analiz et').isDisabled());
+    if (heavy) {
+      await choose.setInputFiles(blank);
+      await current(0);
+      page.setDefaultTimeout(60000);
+      await page.getByLabel('Çekim hızını onaylıyorum').check();
+      await button('Analiz et').click();
+      await page.getByRole('alert').waitFor();
+      assert.match(await page.getByRole('alert').innerText(), /kadraj|arka plan|Kamera/);
+      assert.ok(assets.includes('heavy.task') && assets.some(x=>x.endsWith('.wasm')));
+      assert.ok(await save.isDisabled());
+      console.log('Real Heavy worker loaded and rejected footage without a runner');
+    } else {
+      await page.getByLabel('Çekim hızını onaylıyorum').check();
+      await page.getByLabel('0–10 m (s)').fill('1,91');
+      await button('Sol').click();
+      await page.getByLabel('Bağımsız doğrulama').check();
+      assert.ok(await button('Analiz et').isDisabled());
+      for (const [n,i] of [31,62,80,112,130,162,180,212].entries()) {
+        await page.locator('input[type=range]').evaluate((el, n) => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, n);
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+        }, i);
+        await current(i);
+        await button((1+Math.floor(n/2))+(n%2?'. kalkışı işaretle':'. basışı işaretle')).click();
+      }
+      await page.getByLabel('Kareleri kontrol ettim').check();
+      await button('Analiz et').click();
+      await page.getByText(/kare bulundu/).or(page.getByRole('alert')).first().waitFor();
+      assert.match(await page.locator('.sp-accel').innerText(),/Düşük güven/);
+      assert.ok(await save.isDisabled());
+      await button('1. basış karesine git').click();
+      await current(31);
+      await button('Önceki kare').click();
+      await current(30);
+      await button('Önceki kare').click();
+      await current(29);
+      await button('1. basışı işaretle').click();
+      await page.getByLabel('Kareleri kontrol ettim').check();
+      if(process.env.SPRINT_SCREENSHOTS) await page.screenshot({path:path.join(dir,'review-auto.png'),fullPage:true});
+      await save.click();
+      const r=await page.evaluate(()=>window.ath.tests[0].sprintAccel.trials[2]);
+      assert.equal(r.auto.marks[0],30);
+      assert.equal(r.marks[0],29);
+      assert.equal(r.reference.marks[0],31);
+      assert.equal(r.reference.clip.length,4);
+      assert.ok(r.auto.scores[2]<70);
+      assert.ok(!JSON.stringify(r).includes('mp4'));
+      await button('Doğrulama').click();
+      await page.getByText(/1 \/ 15 video/).waitFor();
+      await page.getByText('Test Sporcusu · 2026-01-01 · 2. deneme').click();
+      await page.getByRole('table',{name:'Referans ve model kareleri'}).waitFor();
+      assert.ok((await page.getByRole('table',{name:'Referans ve model kareleri'}).innerText()).includes('-1'));
+      await button('Denemelere dön').click();
+      await button('Yeni deneme').click();
+      await page.setViewportSize({width:390,height:844});
+      await choose.setInputFiles(highSpeed);
+      await current(0);
+      await page.getByLabel('0–10 m (s)').fill('1,93');
+      await page.getByLabel('Çekim hızını onaylıyorum').check();
+      await button('Analiz et').click();
+      await page.getByText(/8 \/ 8 kare bulundu/).waitFor();
+      await current(30);
+      assert.ok(await save.isDisabled());
+      assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+      if(process.env.SPRINT_SCREENSHOTS) await page.screenshot({path:path.join(dir,'review-mobile.png'),fullPage:true});
+      await page.getByLabel('Kareleri kontrol ettim').check();
+      await save.click();
+      const normal=await page.evaluate(()=>window.ath.tests[0].sprintAccel.trials[3]);
+      assert.deepEqual(normal.marks, [30,62,80,112,130,162,180,212,230]);
+      assert.equal(normal.reference,undefined);
+      assert.equal(normal.auto.mean.contact,normal.mean.contact);
+      await button('Yeni deneme').click();
+    }
     await choose.setInputFiles(hevc);
     await page.getByRole('alert').filter({hasText:/HEVC.*H\.264 MP4/}).waitFor();
     await choose.setInputFiles({ name:'broken.mov', mimeType:'video/quicktime', buffer:Buffer.from('not a video') });

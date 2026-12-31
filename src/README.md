@@ -140,6 +140,7 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/409-sprint-config.jsx`, `app/409-sprint-rules.jsx`, `app/409-sprint-decision.jsx` | SPRİNT ANALİZİ, sonuç ekranı — bütün sınırlar ve kaynakları (`SPRINT_CFG`), eşik, etiket ve yorum kuralları (`SprintRules`), sonuç tablosu, fotosel ve protokol girişi, takım görünümü, ilk 3 adım onayı, metinler (`spd-*`, stili 19zzzz; `sprint-rules-test.js`) |
 | `app/409-sprint-math.jsx`, `app/409-sprint-draft.jsx`, `app/409-sprint-results.jsx`, `app/409-sprint.jsx` | SPRİNT ANALİZİ — cihazda video analizi, videonun yanındaki sonuç tabloları ve ölçüm araçları (`sp-res`, `sp-tools`), ayrıntılı açılar (`sp-kin*`, stili 19zzzz), adım tablosu, cihazdaki taslaklar (`SprintDrafts`), video arşivi (`docs/sprint.md`, `tools/sprint-test.js`) |
 | `app/409-sprint-timing.ts`, `app/409-sprint-acceleration.jsx` | 0–10 m ivmelenme, ilk 4 adımın elle işaretlenmesi ve süreler. Video okuyucu kökte `sprint-frames.js`, testler `tools/sprint-timing-test.js` ve `tools/sprint-acceleration-browser.cjs`. |
+| `app/409-sprint-detection.ts`, `app/409-sprint-validation.jsx` | Heavy ile ilk dört adımın tespiti, kalite kontrolleri, güven puanları ve takımın 240 fps doğrulama ekranı. `tools/sprint-detection-test.js` ve `docs/sprint.md`. |
 | `app/410-atp-profile-ui.jsx` | — |
 | `app/420-athlete-detail.jsx` | Sporcu detayı: başlık, beş sekme, Profili Düzenle penceresi (`AthEditProfile`), Sakatlıklar, Antropometri |
 | `app/421-athlete-phv.jsx` | PHV — Mirwald 2002 maturity offset (Antropometri sekmesindeki kart) |
