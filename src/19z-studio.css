@@ -110,7 +110,7 @@ h1,h2,h3,h4,h5,h6,.ex-h1{font-weight:550!important;letter-spacing:-.015em}
   .tcard-summary .tcard-badge,.ln-lang button.on,.ap-paste,.wv-cal-d.today .wv-cal-n,.td-heat thead th.sel button,.rp-day.today .rp-num,
   .srpe-bar button.on,.iv-slotacts button.pst.on:hover,.ep2-chip.num,.sp-now,.rp-add:hover,.rp-day.open .rp-add,.pg-day.on,.pg-chip,.pg-ath.on .pg-ath-ck,
   .blk-sn,.rlang-seg button.on,.aic-msg.user,.aic-send,.dw-ex .ss,.dw-rpe-seg button.on,
-  .sk-seg button.on,.seg.gp,.en-badge,.subnav button.active,.ex-vbadge,.ev2-vt button.on,.ev2-step-n,.aicb-in button,.lp-btn.accent){color:var(--on-accent)}
+  .sk-seg button.on,.seg.gp,.en-badge,.subnav button.active,.ex-vbadge,.ev2-vt button.on,.aicb-in button,.lp-btn.accent){color:var(--on-accent)}
 
 /* Mono etiketler: küçük, büyük harfli, aralıklı (örnekteki "TOTAL REVENUE"). */
 .mono,.nav-glabel,.ph-stat-l,.su-k,.cws-l,.stat .l,.metric .l,.td-kpi span,.wv-hero small{font-family:var(--f-mono)!important}

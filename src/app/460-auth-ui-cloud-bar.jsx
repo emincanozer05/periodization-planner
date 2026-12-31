@@ -237,7 +237,7 @@ function AuthModal({sync,onClose}){
       setErr(m);
     }finally{setBusy(false);}
   };
-  return(<div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',backdropFilter:'blur(4px)',zIndex:200,display:'flex',alignItems:'center',justifyContent:'center'}}>
+  return ReactDOM.createPortal(<div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',backdropFilter:'blur(4px)',zIndex:200,display:'flex',alignItems:'center',justifyContent:'center'}}>
     <div onClick={e=>e.stopPropagation()} className="panel" style={{width:360,maxWidth:'92vw',margin:0}}>
       <h2>☁ {mode==='signin'?L('Buluta Giriş','Cloud Sign-in'):L('Hesap Oluştur','Create Account')}</h2>
       <div className="help" style={{marginBottom:12}}>{L('Bütün cihazlarında aynı e-posta ve parolayla gir — verin kendiliğinden senkronlanır.','Sign in with the same email/password on all your devices — your data syncs automatically.')}</div>
@@ -253,7 +253,7 @@ function AuthModal({sync,onClose}){
         <a style={{color:'var(--accent2)',cursor:'pointer',fontWeight:600}} onClick={()=>{setErr('');setMode(mode==='signin'?'signup':'signin');}}>{mode==='signin'?'Sign up':'Sign in'}</a>
       </div>
     </div>
-  </div>);
+  </div>,document.body);
 }
 
 /* TEŞHİS PANELİ — göstergeye dokununca açılır.
@@ -261,6 +261,8 @@ function AuthModal({sync,onClose}){
    yazım turu takılmış, ya da bir kayıt reddediliyor olabilir. Telefonda konsol
    olmadığı için bunları ayıran tek yol ekranda okumak. Panel kapalıyken hiçbir
    maliyeti yok: günlüğe abone olmaz, render etmez. */
+/* Pencere <body>'ye taşınır: telefonda üst çubuğun ve kayan menünün içinde açılınca onların katmanında
+   kalıyor, alt gezinme üstüne biniyordu. */
 function SyncDiag({sync,onClose}){
   const[,bump]=useState(0);
   const[probe,setProbe]=useState('');
@@ -327,7 +329,7 @@ function SyncDiag({sync,onClose}){
     else{try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
       document.execCommand('copy');document.body.removeChild(a);}catch(e){}done();}
   };
-  return(<div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',backdropFilter:'blur(4px)',zIndex:220,display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>
+  return ReactDOM.createPortal(<div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',backdropFilter:'blur(4px)',zIndex:220,display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>
     <div onClick={e=>e.stopPropagation()} className="panel" style={{width:420,maxWidth:'100%',maxHeight:'90vh',overflowY:'auto',margin:0}}>
       <h2>{L('Senkron Teşhisi','Sync Diagnostics')}</h2>
       <div className="help" style={{marginBottom:10}}>
@@ -417,37 +419,18 @@ function SyncDiag({sync,onClose}){
         <button className="btn sm" style={{flex:1}} onClick={onClose}>{L('Kapat','Close')}</button>
       </div>
     </div>
-  </div>);
+  </div>,document.body);
 }
 
-function CloudBar({sync,onOpen}){
-  const{user,status,syncErr,syncNote,clearSyncNote,syncWarn,outdated}=sync;
+/* Senkron uyarıları: hata, eski sürüm, toplu silme sorusu, yavaşlatılan kayıt, geri yüklenen veri. Masaüstünde ve çekmecede
+   göstergenin altında (CloudBar), telefonda üst çubuğun altında (688 → MobileTopBar) çizilir. */
+function SyncAlerts({sync,openDiag}){
+  const{status,syncErr,syncNote,clearSyncNote,syncWarn,outdated}=sync;
   const held=sync.v2&&sync.v2.held;   // toplu silme sigortası (468 → delGuard): gönderim tutuldu, kişiye soruluyor
-  const[diagOpen,setDiagOpen]=useState(false);
-  const dot={offline:'var(--dim)',syncing:'var(--yellow)',synced:'var(--green)',error:'var(--red)'}[status];
-  const label={offline:L('Çevrimdışı','Offline'),syncing:L('Senkronize ediliyor…','Syncing…'),synced:L('Senkronize','Synced'),error:L('Senkron hatası!','Sync error!')}[status];
-  if(!FB())return null;
-  if(!user)return<button className="btn sec sm" onClick={onOpen}>☁ {L('Giriş yap / Senkronize et','Sign in / Sync')}</button>;
   const isRules=syncErr&&(syncErr.includes('permission-denied')||syncErr.includes('PERMISSION_DENIED'));
   // invalid-argument = Firestore yazımı reddetti; pratikte her zaman boyut kaynaklı olur
   const isSize=syncErr&&(syncErr.includes('invalid-argument')||syncErr.includes('INVALID_ARGUMENT'));
-  return(<div style={{width:'100%'}}>
-    {/* The address is the answer to "whose data is this?", and half of one answers
-        nothing — two coaches on the same machine differ by the part that was being
-        clipped. So the state keeps its line and the address gets its own, wrapping
-        rather than being cut off. */}
-    <div className="team-sw no-italic sync-chip" title={user.email+' · uid:'+user.uid}
-         onClick={()=>setDiagOpen(true)} style={{cursor:'pointer'}}>
-      <span className="sync-dot" style={{background:dot,boxShadow:`0 0 6px ${dot}`}}></span>
-      <span className="sync-txt no-italic">
-        <b>{label}</b>
-        <em>{user.email}</em>
-      </span>
-    </div>
-    {/* The account-code line and the manual "⟳ Sync" button used to live here. They are
-        intentionally hidden from the sidebar — syncing is automatic and the uid is still
-        available from the status row's tooltip. */}
-    {diagOpen&&<SyncDiag sync={sync} onClose={()=>setDiagOpen(false)}/>}
+  return(<>
     {status==='error'&&syncErr&&(
       <div style={{marginTop:6,padding:'8px 10px',background:'rgba(239,68,68,.12)',border:'1px solid var(--red)',borderRadius:4,fontSize:11,color:'var(--red)',lineHeight:1.5}}>
         {syncErr==='empty-overwrite-blocked'?(
@@ -487,7 +470,7 @@ function CloudBar({sync,onOpen}){
                    background:'rgba(250,204,21,.08)',color:'var(--yellow)',fontSize:11,lineHeight:1.5}}>
         <b>{L('Kayıt yavaşlatıldı.','Saving slowed down.')}</b> {L(syncWarn,'Something keeps changing the data without you touching it. Cloud saves were slowed so this tab does not wear out; nothing is lost and your own edits still save at once.')}
         <a style={{display:'block',marginTop:6,color:'var(--accent2)',cursor:'pointer',fontWeight:600}}
-           onClick={()=>setDiagOpen(true)}>{L('Ayrıntılar (senkron günlüğü)','Details (sync log)')}</a>
+           onClick={()=>openDiag()}>{L('Ayrıntılar (senkron günlüğü)','Details (sync log)')}</a>
       </div>
     )}
     {!syncErr&&syncNote&&(
@@ -498,6 +481,33 @@ function CloudBar({sync,onOpen}){
            onClick={clearSyncNote}>{L('Tamam, anladım','Got it')}</a>
       </div>
     )}
+  </>);
+}
+function CloudBar({sync,onOpen}){
+  const{user,status}=sync;
+  const[diagOpen,setDiagOpen]=useState(false);
+  const dot={offline:'var(--dim)',syncing:'var(--yellow)',synced:'var(--green)',error:'var(--red)'}[status];
+  const label={offline:L('Çevrimdışı','Offline'),syncing:L('Senkronize ediliyor…','Syncing…'),synced:L('Senkronize','Synced'),error:L('Senkron hatası!','Sync error!')}[status];
+  if(!FB())return null;
+  if(!user)return<button className="btn sec sm" onClick={onOpen}>☁ {L('Giriş yap / Senkronize et','Sign in / Sync')}</button>;
+  return(<div style={{width:'100%'}}>
+    {/* The address is the answer to "whose data is this?", and half of one answers
+        nothing — two coaches on the same machine differ by the part that was being
+        clipped. So the state keeps its line and the address gets its own, wrapping
+        rather than being cut off. */}
+    <div className="team-sw no-italic sync-chip" title={user.email+' · uid:'+user.uid}
+         onClick={()=>setDiagOpen(true)} style={{cursor:'pointer'}}>
+      <span className="sync-dot" style={{background:dot,boxShadow:`0 0 6px ${dot}`}}></span>
+      <span className="sync-txt no-italic">
+        <b>{label}</b>
+        <em>{user.email}</em>
+      </span>
+    </div>
+    {/* The account-code line and the manual "⟳ Sync" button used to live here. They are
+        intentionally hidden from the sidebar — syncing is automatic and the uid is still
+        available from the status row's tooltip. */}
+    {diagOpen&&<SyncDiag sync={sync} onClose={()=>setDiagOpen(false)}/>}
+    <SyncAlerts sync={sync} openDiag={()=>setDiagOpen(true)}/>
   </div>);
 }
 
