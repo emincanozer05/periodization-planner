@@ -141,7 +141,7 @@ function fakeFirestore() {
   /* users/<uid>/snapshots ve snapshot_parts (günlük yedek). */
   api.users = new Map(); api.txDeletes = 0;
   const usersCol = { doc: uid => ({ collection: c => {
-    const pre = uid + '/' + c + '/', ref = id => ({ __id: '@' + pre + id, get: async () => ({ exists: api.users.has(pre + id), data: () => api.users.get(pre + id) }), set: async v => { api.users.set(pre + id, v); } });
+    const pre = uid + '/' + c + '/', ref = id => ({ __id: '@' + pre + id, get: async () => ({ exists: api.users.has(pre + id), data: () => api.users.get(pre + id) }), set: async v => { if (api.usersFail) throw denied(); api.users.set(pre + id, v); } });
     return { doc: ref, get: async () => { const l = [...api.users].filter(([k]) => k.startsWith(pre)); return { forEach: f => l.forEach(([k, v]) => f({ id: k.slice(pre.length), data: () => v })) }; } };
   } }) };
   const db = {
@@ -191,6 +191,12 @@ function fakeFirestore() {
         set: (ref, v) => ops.push(['set', ref.__id, v]),
         delete: ref => ops.push(['del', ref.__id]),
         commit: () => {
+          /* users/<uid>/… (yedek, kurtarma kopyası) senkron koleksiyonunun parçası değildir: ayrı durur. */
+          if (ops.length && ops.every(([, id]) => id[0] === '@')) {
+            if (api.usersFail) return Promise.reject(denied());
+            ops.forEach(([kind, id, v]) => kind === 'del' ? api.users.delete(id.slice(1)) : api.users.set(id.slice(1), stamp(v)));
+            return Promise.resolve();
+          }
           api.commits++;
           if (api.wedged) {
             // Cihazın kendi görüşüne işlenir, sunucuya gitmez: kuyrukta bekler.
@@ -821,6 +827,75 @@ async function scenarioMissingChunkChoice() {
 }
 /* İnternet yokken yapılan kayıt, eski parçaların silinmesini KUYRUĞA KOYMAMALI: kuyruk saatler sonra gider ve o arada
    başka bir cihazın yeniden kullandığı parçayı da siler (hatanın asıl sebebi). */
+/* ─── KURTARMA: SAĞLAM PARÇALAR ASLA KAYBOLMAZ ─────────────────────────────────────
+   Kaydın %10'undan fazlası eksik. Hiçbir cihaz kendiliğinden üstüne yazamaz; önce sağlam parçaların kopyası alınır. */
+const breakMany = (w, parts, lost) => { const gone = parts.filter(p => lost.some(x => p.c.includes('"' + x + ' '))); gone.forEach(p => w.fake.docs.delete('coach1_' + p.h)); return parts.filter(p => !gone.includes(p)); };
+const rescued = w => {
+  const m = [...w.fake.users].filter(([k]) => k.startsWith('coach1/rescue/')); if (m.length !== 1) return null;
+  const [k, v] = m[0], id = k.split('/')[2];
+  return JSON.parse(Array.from({ length: v.n }, (_, i) => w.fake.users.get('coach1/rescue_parts/' + id + '_' + i).c).join(''));
+};
+const intact = (w, left) => { const r = rescued(w), by = r && new Map(r.parts); return !!r && r.head.rev === 1000 && left.every(p => by.get(p.h) === p.c); };
+const NOW = ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7'];
+
+async function scenarioRescueStale() {
+  scene('kaydın çoğu eksik, tarayıcıda ESKİ bir kopya var ve boş ekrana sporcu eklenmiş: hiçbiri buluta kendiliğinden yazılmıyor');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const left = breakMany(w, seedCloud(w, bigState(NOW), Date.now() - 3600e3), ['n1', 'n3', 'n4', 'n6']);
+  w.localStorage.setItem('coachos_last_state_coach1', JSON.stringify(bigState(OLD)));
+  const { out, h } = mountApp();
+  await sleep(300);
+  out.setData(realState(1));
+  await sleep(10500);
+  check('buluta dokunulmadı', cloudRev(w) === 1000 && left.every(p => w.fake.docs.has('coach1_' + p.h)), 'rev=' + cloudRev(w));
+  check('seçim koça bırakıldı', out.sync.healNeed === true && out.sync.status === 'error', out.sync.status);
+  check('sağlam parçaların kopyası eksiksiz alındı', intact(w, left));
+  check('cihazdaki kopya seçenek olarak gösteriliyor', !!out.sync.healInfo.local && out.sync.healInfo.local.athletes === 8, JSON.stringify(out.sync.healInfo));
+  endScene(); h.unmount();
+}
+async function scenarioRescueCombine() {
+  scene('kaydın çoğu eksik, günlük yedek var: koç "birleştir" deyince sağlam bölümler güncel, eksikler yedekten');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const now = OLD.slice(); [0, 2, 3, 4, 5, 7].forEach(i => { now[i] = 'n' + i; });
+  const left = breakMany(w, seedCloud(w, bigState(now), Date.now() - 3600e3), ['n2', 'n3', 'n4', 'n5']);
+  seedBackup(w, '2026-12-30', bigState(OLD));
+  const { out, h } = mountApp();
+  await sleep(10500);
+  check('kendiliğinden yazılmadı, seçenek hazır', cloudRev(w) === 1000 && !!(out.sync.healInfo && out.sync.healInfo.best), JSON.stringify(out.sync.healInfo));
+  const r = await out.sync.healUse('best');
+  await sleep(600);
+  const want = OLD.slice(); want[0] = 'n0'; want[7] = 'n7';
+  check('sağlam bölümler güncel, yalnız eksikler yedekten', r === 'ok' && words(out) === want.join(','), words(out));
+  check('bulutta da öyle', JSON.stringify(JSON.parse(cloudState(w)).teams) === JSON.stringify(out.data.teams));
+  check('yazdıktan sonra da sağlam parçaların kopyası duruyor', intact(w, left));
+  check('gösterge yeşil, ekran kapandı', out.sync.status === 'synced' && out.sync.healNeed === false, out.sync.status);
+  endScene(); h.unmount();
+}
+async function scenarioRescueCopyFails() {
+  scene('sağlam parçaların kopyası alınamıyorsa seçilen yedek de YAZILMIYOR');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const left = breakMany(w, seedCloud(w, bigState(NOW), Date.now() - 3600e3), ['n1', 'n3', 'n4', 'n6']);
+  w.fake.usersFail = true;
+  const { out, h } = mountApp();
+  await sleep(10500);
+  let err = ''; try { await out.sync.healFrom(bigState(OLD)); } catch (e) { err = e.code || e.message; }
+  await sleep(600);
+  check('hata söylendi, buluta dokunulmadı', !!err && cloudRev(w) === 1000 && left.every(p => w.fake.docs.has('coach1_' + p.h)), err + ' rev=' + cloudRev(w));
+  endScene(); h.unmount();
+}
+async function scenarioRescueFixedElsewhere() {
+  scene('seçim ekranı açıkken kayıt başka bir cihazdan tamamlanıyor: ekran kapanıyor, güncel veri geliyor');
+  const w = makeWorld(); BAG = loadSyncModule(w);
+  const parts = seedCloud(w, bigState(NOW), Date.now() - 3600e3); breakMany(w, parts, ['n1', 'n3', 'n4', 'n6']);
+  const { out, h } = mountApp();
+  await sleep(10500);
+  check('seçim ekranı açık', out.sync.healNeed === true);
+  parts.forEach(p => w.fake.docs.set('coach1_' + p.h, { userId: 'coach1', c: p.c, h: p.h, rev: 5 })); w.fake.emit({});
+  await sleep(1500);
+  check('ekran kapandı, veri güncel, gösterge yeşil', out.sync.healNeed === false && words(out) === NOW.join(',') && out.sync.status === 'synced', out.sync.status + ' ' + words(out));
+  check('kaydın üstüne yazılmadı', cloudRev(w) === 1000);
+  endScene(); h.unmount();
+}
 async function scenarioOldQueue() {
   /* c0 ortak kayıt; telefon üstüne L yazmış (kuyrukta, sayfa kapanmış), bilgisayar R yazmış. */
   const L = OLD.slice(); L[0] = 'tel'; const Rr = OLD.slice(); Rr[7] = 'pc'; const both = L.slice(); both[7] = 'pc';
@@ -1484,7 +1559,7 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioPendingWriteBlindness, scenarioSilentStream, scenarioSilenceCostsNothing,
     scenarioNeverReachesServer, scenarioStaleOverwrite, scenarioSingleDeleteSyncs,
     scenarioBlindWriteMerged, scenarioBlindWriteNoAncestor, scenarioConcurrentWriteRejected,
-    scenarioMissingChunkRepaired, scenarioMissingChunkFromBackup, scenarioMissingChunkPull, scenarioMissingChunkPatched, scenarioMissingChunkChoice, scenarioNoQueuedDeletes, scenarioOldQueue, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
+    scenarioMissingChunkRepaired, scenarioMissingChunkFromBackup, scenarioMissingChunkPull, scenarioMissingChunkPatched, scenarioMissingChunkChoice, scenarioNoQueuedDeletes, scenarioOldQueue, scenarioRescueStale, scenarioRescueCombine, scenarioRescueCopyFails, scenarioRescueFixedElsewhere, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
     scenarioNoNeedlessKick, scenarioSlowAckNoLoss, scenarioCloseDuringPreRead, scenarioAutoWriteLoop, scenarioLogSurvivesCrash, scenarioSigCompactWritten,
     scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags, scenarioUnrenderedEditStore,
     scenarioWorkspaceIsolation, scenarioOpeningAndRemoval, scenarioCacheConfirmation, scenarioPendingDocuments,

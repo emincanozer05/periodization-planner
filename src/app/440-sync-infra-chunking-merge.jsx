@@ -842,6 +842,28 @@ async function cloudSnapshotDaily(fb,uid,state){
   }catch(e){console.warn('snapshot',e);slog('günlük yedek alınamadı',(e&&e.code)||(e&&e.message)||'?');}
   finally{_snapBusy=false;}
 }
+/* KURTARMA KOPYASI. Buluttaki kayıt okunamıyorsa (manifestin bazı parçaları yok) üstüne yazılan her şey, sağlam kalan
+   parçaları birkaç dakika içinde çöp sayar ve siler. Bu yüzden ÖNCE elde ne varsa (manifest + bulunan bütün parçalar)
+   users/<uid>/rescue/<rev>-<adet> + rescue_parts altına kopyalanır; hiçbir temizlik oraya dokunmaz. Önce parçalar,
+   sonra özet yazılır: özeti olan kopya tamdır. Dolusu varsa yeniden yazılmaz. Hata yukarı çıkar: kopya alınamadıysa
+   çağıran üstüne YAZMAMALIDIR.
+   sv: 450 → readServer dönüşü (json==null). */
+const rescueJson=sv=>JSON.stringify({head:{...sv.head,st:stampMs(sv.head.st)},parts:(sv.own||[]).map(h=>[h,sv.byHash[h]])});
+async function cloudRescueSave(fb,uid,sv){
+  const have=(sv.own||[]).length,rev=sv.head.rev||0;
+  const root=_snapRef(fb,uid),metas=root.collection('rescue'),pc=root.collection('rescue_parts');
+  let done=false;
+  (await metas.get({source:'server'})).forEach(d=>{const v=d.data();if(v&&v.rev===rev&&v.have>=have)done=true;});
+  if(done)return'var';
+  const json=rescueJson(sv),id=rev+'-'+have,n=Math.ceil(json.length/SNAP_PART);
+  for(let i=0;i<n;i+=8){
+    const b=fb.firestore().batch();
+    for(let k=i;k<Math.min(n,i+8);k++)b.set(pc.doc(id+'_'+k),{c:json.slice(k*SNAP_PART,(k+1)*SNAP_PART)});
+    await b.commit();
+  }
+  await metas.doc(id).set({rev,have,of:sv.head.ids.length,n,size:json.length,at:srvStamp()});
+  return'alındı';
+}
 /* Yedeklerin listesi, en yeni önce: [{day,n,size,sessions}]. */
 async function cloudSnapshotList(fb,uid){
   const all=await _snapRef(fb,uid).collection('snapshots').get({source:'server'});

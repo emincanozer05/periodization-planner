@@ -14665,6 +14665,21 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 .net-card .btn{width:100%;min-height:44px;justify-content:center}
 @keyframes netIn{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){.net-card{animation:none}}
+
+/* ═══ KAYIT KURTARMA (688 → HealGate) ════════════════════════════════════════
+   Buluttaki kayıt eksikken bütün ekranı kaplar; teşhis penceresi (200) bunun üstünde açılır. */
+.heal-lock{position:fixed;inset:0;z-index:190;display:grid;place-items:center;overflow:auto;background:rgba(0,0,0,.92);
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.heal-card{width:min(520px,100%)}
+.heal-opt{display:grid;gap:8px;margin:0 0 12px;padding:14px;border:1px solid var(--srf-line);border-radius:5px;font-size:14px;line-height:1.5}
+.heal-opt>span,.heal-more span{color:var(--text2);font-size:13px}
+.heal-more{margin:0 0 14px;font-size:14px}
+.heal-more>summary{min-height:40px;display:flex;align-items:center;cursor:pointer}
+.heal-more ul{list-style:none;margin:0 0 10px;padding:0;max-height:240px;overflow:auto}
+.heal-more li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--srf-line)}
+.heal-card .heal-more li .btn{width:auto;min-height:36px;flex:none}
+.net-card .heal-err{color:var(--red)}
+.heal-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sprint-panel {
   font-size: 13px;
   line-height: 1.5;
@@ -51795,7 +51810,8 @@ function Backup({data,setData,sync}){
     a.href=URL.createObjectURL(b);a.download=`atletron_backup_${fmt(today)}.json`;a.click();URL.revokeObjectURL(a.href);};
   /* Buluttaki kayıt okunamıyorsa (sync.healNeed) senkron yazmayı durdurmuştur; seçilen yedek onun üstüne bilerek yazılır. */
   const broken=!!(sync&&sync.healNeed&&sync.healFrom);
-  const replaceAll=st=>{if(broken)sync.healFrom(st);else setData(st);};
+  const replaceAll=async st=>{if(!broken){setData(st);return;}
+    try{await sync.healFrom(st);}catch(e){alert(HEAL_FAIL());}};
   const imp=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();
     r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(!p.teams&&!p.setup){alert(L('Geçersiz dosya','Invalid file'));return;}if(confirm(L('Tüm veriler değiştirilsin mi?','Replace all data?')))replaceAll(migrate(p));}catch{alert(L('Okuma hatası','Read error'));}};
     r.readAsText(f);e.target.value='';};
@@ -51829,7 +51845,7 @@ function Backup({data,setData,sync}){
   const snapRestore=async m=>{try{restoreFrom(await snapJson(m),fd(m.day));}catch(e){alert(L('Yedek okunamadı: ','Could not read backup: ')+((e&&e.message)||'?'));}};
   const snapUse=async m=>{
     if(!confirm(L(`${fd(m.day)} yedeğine dönülsün mü? Bu yedekten sonra yapılan değişiklikler geri gelmez.`,`Go back to the ${fd(m.day)} backup? Changes made after it will not come back.`)))return;
-    try{replaceAll(migrate(JSON.parse(await snapJson(m))));setSnapMsg(L(`✓ ${fd(m.day)} yedeğine dönüldü.`,`✓ Restored the ${fd(m.day)} backup.`));}
+    try{await replaceAll(migrate(JSON.parse(await snapJson(m))));setSnapMsg(L(`✓ ${fd(m.day)} yedeğine dönüldü.`,`✓ Restored the ${fd(m.day)} backup.`));}
     catch(e){alert(L('Yedek okunamadı: ','Could not read backup: ')+((e&&e.message)||'?'));}};
   const snapDownload=async m=>{try{const j=await snapJson(m);
     const b=new Blob([j],{type:'application/json'});const a=document.createElement('a');
@@ -52734,6 +52750,28 @@ async function cloudSnapshotDaily(fb,uid,state){
   }catch(e){console.warn('snapshot',e);slog('günlük yedek alınamadı',(e&&e.code)||(e&&e.message)||'?');}
   finally{_snapBusy=false;}
 }
+/* KURTARMA KOPYASI. Buluttaki kayıt okunamıyorsa (manifestin bazı parçaları yok) üstüne yazılan her şey, sağlam kalan
+   parçaları birkaç dakika içinde çöp sayar ve siler. Bu yüzden ÖNCE elde ne varsa (manifest + bulunan bütün parçalar)
+   users/<uid>/rescue/<rev>-<adet> + rescue_parts altına kopyalanır; hiçbir temizlik oraya dokunmaz. Önce parçalar,
+   sonra özet yazılır: özeti olan kopya tamdır. Dolusu varsa yeniden yazılmaz. Hata yukarı çıkar: kopya alınamadıysa
+   çağıran üstüne YAZMAMALIDIR.
+   sv: 450 → readServer dönüşü (json==null). */
+const rescueJson=sv=>JSON.stringify({head:{...sv.head,st:stampMs(sv.head.st)},parts:(sv.own||[]).map(h=>[h,sv.byHash[h]])});
+async function cloudRescueSave(fb,uid,sv){
+  const have=(sv.own||[]).length,rev=sv.head.rev||0;
+  const root=_snapRef(fb,uid),metas=root.collection('rescue'),pc=root.collection('rescue_parts');
+  let done=false;
+  (await metas.get({source:'server'})).forEach(d=>{const v=d.data();if(v&&v.rev===rev&&v.have>=have)done=true;});
+  if(done)return'var';
+  const json=rescueJson(sv),id=rev+'-'+have,n=Math.ceil(json.length/SNAP_PART);
+  for(let i=0;i<n;i+=8){
+    const b=fb.firestore().batch();
+    for(let k=i;k<Math.min(n,i+8);k++)b.set(pc.doc(id+'_'+k),{c:json.slice(k*SNAP_PART,(k+1)*SNAP_PART)});
+    await b.commit();
+  }
+  await metas.doc(id).set({rev,have,of:sv.head.ids.length,n,size:json.length,at:srvStamp()});
+  return'alındı';
+}
 /* Yedeklerin listesi, en yeni önce: [{day,n,size,sessions}]. */
 async function cloudSnapshotList(fb,uid){
   const all=await _snapRef(fb,uid).collection('snapshots').get({source:'server'});
@@ -53045,9 +53083,12 @@ function useCloudSync(data,setData,getData){
   };
   const oldQueue=useRef(0);            // önceki oturumdan kuyrukta kalmış KENDİ kaydımızın rev'i (sunucu henüz kabul etmedi)
   const missing=useRef(null);          // {n,of}: okunamayan manifestin eksik parça sayısı (teşhis)
-  const healRev=useRef(0);
   const healTried=useRef({key:'',at:0});   // yedeklerle de tamamlanamayan kayıt: aynı yedekler her denemede yeniden indirilmesin
   const[healNeed,setHealNeed]=useState(false);   // bulut kendiliğinden onarılamadı: koç bir yedek seçmeli
+  const[healInfo,setHealInfo]=useState(null);    // seçim ekranı için: {missing,of,best:{label,loss,...},local:{...}}
+  const healBest=useRef(null);                   // buluttaki sağlam parçalar + en yakın yedek (kayıp büyük olduğu için kendiliğinden yazılmadı)
+  const healSv=useRef(null);                     // okunamayan kaydın son okunan hâli (kurtarma dosyası)
+  const healClear=()=>{setHealNeed(false);setHealInfo(null);healBest.current=null;healSv.current=null;};
   const histPut=(rev,json)=>{
     if(typeof rev!=='number'||typeof json!=='string')return;
     const h=hist.current;h.delete(rev);h.set(rev,json);
@@ -53636,6 +53677,7 @@ function useCloudSync(data,setData,getData){
     const m=meta||{};
     // Son savunma hattı: devredilmiş eski yapıdan gelen hiçbir hâl ekrana konmaz.
     if(!currentScope()||offRef.current||legacyHandOff(m.migratedTo)){slog('eski yapı durdu: gelen eski hâl uygulanmadı');return false;}
+    if(healSv.current)healClear();   // kayıt yeniden okunabiliyor (başka bir cihaz onarmış olabilir): seçim ekranı kapanır
     let base=ancestor.current;
     /* AYNI UZAK HÂL İKİNCİ KEZ. Bu rev'i zaten aldık, birleştirdik ve ortak ata yaptık; üstüne
        yapılan yerel düzenleme kuyrukta ya da yolda. Dinleyici aynı manifesti yeniden teslim
@@ -53822,7 +53864,7 @@ function useCloudSync(data,setData,getData){
      bekle, kısa bir süre sonra sunucuya bak; hâlâ tutarsızsa ve elimizde gerçek veri varsa
      durumu buluta yeniden yazarak bulutu ONAR. Hata ancak bunların hepsi başarısız olursa. */
   const SETTLE_MS=8000;
-  const INCONSISTENT_MSG='Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı. Yedekleme sekmesinden son otomatik yedeğe dönebilir ya da yedek dosyanı yükleyebilirsin.';
+  const INCONSISTENT_MSG='Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı. Sağlam bölümler saklandı; nasıl tamamlanacağını açılan ekrandan seç.';
   const clearSettle=()=>{if(settle.current){clearTimeout(settle.current);settle.current=null;}};
 
   // Sunucudan taze oku: {json,n} ya da null (hâlâ tutarsız). Kurtarılan set için manifesti de tazeler.
@@ -53838,12 +53880,13 @@ function useCloudSync(data,setData,getData){
       const json=assembleFrom(manifest,byHash,byRev);
       if(json!=null)return{json,n:manifest.n,rev:manifest.rev,base:manifest.base,heal:manifest.heal,migratedTo:manifest.migratedTo,at:stampMs(manifest.st),found,byRev,ids:manifest.ids,bd:manifest.bd};
     }
-    const rec=assembleAny(byRev);
+    /* Parça listesi olan bir kaydın eksiği varsa eski düzenden kalmış bir set onun yerine GEÇMEZ (yıllar önceki hâl olabilir). */
+    const rec=manifest&&Array.isArray(manifest.ids)?null:assembleAny(byRev);
     if(rec){
       try{await fb.firestore().collection(COL).doc(uid).set({userId:uid,n:rec.n,rev:rec.rev,st:srvStamp()});}catch(e){console.warn('manifest heal',e);}
       return{json:rec.json,n:rec.n,rev:rec.rev,at:0,found,byRev};
     }
-    return{json:null,n:0,rev:0,at:manifest?stampMs(manifest.st):0,found,byRev,byHash,head:manifest,migratedTo:manifest?manifest.migratedTo:undefined,
+    return{json:null,n:0,rev:0,at:manifest?stampMs(manifest.st):0,found,byRev,byHash,own:Object.keys(byHash),head:manifest,migratedTo:manifest?manifest.migratedTo:undefined,
       mrev:(manifest&&typeof manifest.rev==='number')?manifest.rev:0};   // okunamayan manifestin rev'i (onarım onun üstüne yazar)
   };
   /* HIZLI ÇEKİM. readServer koleksiyonun TAMAMINI sunucudan ister: birkaç MB'lık bir durumda
@@ -53918,7 +53961,14 @@ function useCloudSync(data,setData,getData){
        • bulunmayan kalırsa yalnızca o bölüm en yakın kopyadan tamamlanır (patchGaps), gerisi güncel kalır ve koça
          söylenir. Kayıp büyükse (GAP_MAX) dokunulmaz, aşağıdaki eski adımlar sürer.
      true: iş bitti. */
-  const HEAL_BACKUPS=5,GAP_MAX=0.1,HEAL_AGAIN_MS=10*60*1000;
+  const HEAL_BACKUPS=10,HEAL_SRCS=5,GAP_MAX=0.1,HEAL_AGAIN_MS=10*60*1000,RESCUE_MS=120000;
+  /* Okunamayan kaydın üstüne yazmadan önce sağlam parçaların kopyası alınır (440 → cloudRescueSave). Alınamazsa hata
+     yukarı çıkar ve YAZILMAZ. */
+  const saveRescue=async(fb,uid,sv)=>{
+    if(!sv.head||!Array.isArray(sv.head.ids))return;
+    const r=await withTimeout(cloudRescueSave(fb,uid,sv),RESCUE_MS);
+    slog('kurtarma kopyası '+r,'parça='+(sv.own||[]).length+' rev='+sv.head.rev);
+  };
   const healGaps=async(fb,uid,sv)=>{
     const m=sv.head,ids=m&&m.ids,byHash=sv.byHash;
     if(!Array.isArray(ids)||!ids.length)return false;
@@ -53929,7 +53979,7 @@ function useCloudSync(data,setData,getData){
     const scan=async(json,label,keep)=>{
       let k=0;
       (await splitChunksAsync(json)).forEach(p=>{if(want.delete(p.h)){byHash[p.h]=p.c;k++;}});
-      if(keep)srcs.push({json,label});
+      if(keep&&srcs.length<HEAL_SRCS)srcs.push({json,label});
       slog('onarım: '+label+' tarandı','bulunan='+k+' kalan='+want.size);
     };
     const seen=new Set();let first=true;
@@ -53946,10 +53996,9 @@ function useCloudSync(data,setData,getData){
       let list=[];
       try{list=(await withTimeout(cloudSnapshotList(fb,uid),FULL_READ_MS)).slice(0,HEAL_BACKUPS);}
       catch(e){if(healNetErr(e))throw e;slog('onarım: yedek listesi okunamadı',(e&&e.code)||(e&&e.message)||'?');}
-      first=true;
       for(const b of list){
         if(!want.size)break;
-        try{await scan(await withTimeout(cloudSnapshotLoad(fb,uid,b),6*FULL_READ_MS),b.day+' yedeği',first);first=false;}
+        try{await scan(await withTimeout(cloudSnapshotLoad(fb,uid,b),6*FULL_READ_MS),b.day+' yedeği',true);}
         catch(e){if(healNetErr(e))throw e;slog('onarım: yedek okunamadı',b.day+' '+((e&&e.code)||(e&&e.message)||'?'));}
       }
     }
@@ -53962,7 +54011,7 @@ function useCloudSync(data,setData,getData){
       await sendChunks(fb,uid,need.map(h=>({h,c:byHash[h]})));
       if(!currentScope()||offRef.current)return true;
       slog('onarım: eksik parçaların hepsi aynen geri kondu','adet='+need.length);
-      missing.current=null;healWaits.current=0;setHealNeed(false);
+      missing.current=null;healWaits.current=0;healClear();
       prevN.current=m.n;lastRev.current=Math.max(lastRev.current,m.rev||0);ready.current=true;
       const back=applyRemote(json,parsed,sv.at||0,m);
       lsSave(uid,json);setSyncErr('');
@@ -53978,24 +54027,47 @@ function useCloudSync(data,setData,getData){
       if(p&&hasRealData(p))best={dropped:r.dropped,state:p,label:x.label};
     }
     const loss=best?best.dropped+want.size:0;
-    if(!best||loss>Math.max(3,ids.length*GAP_MAX)){slog('onarım: eksik bölüm tamamlanamadı','kalan='+want.size+(best?' bırakılacak='+best.dropped:''));healTried.current={key,at:Date.now()};return false;}
+    if(!best||loss>Math.max(3,ids.length*GAP_MAX)){slog('onarım: eksik bölüm tamamlanamadı','kalan='+want.size+(best?' bırakılacak='+best.dropped:''));healTried.current={key,at:Date.now()};
+      healBest.current=best?{state:best.state,label:best.label,loss,of:ids.length}:null;return false;}
+    await saveRescue(fb,uid,sv);
+    if(!currentScope()||offRef.current)return true;
     slog('onarım: eksik bölüm kopyadan tamamlandı',best.label+' · '+loss+'/'+ids.length+' parça');
     let st=best.state;
     if(ancestor.current!=null&&hasRealData(dataRef.current))st=mergeCloud(ancestor.current,dataRef.current,st,false).state;
-    missing.current=null;healWaits.current=0;setHealNeed(false);
+    missing.current=null;healWaits.current=0;healClear();
     dataRef.current=st;lastApplied.current=st;setData(st);
     ready.current=true;lastSynced.current=null;
     healBase.current=m.rev||0;await writeNow();
     if(lastSynced.current!=null)setSyncNote(`Buluttaki kaydın küçük bir bölümü (${loss}/${ids.length} parça) eksikti. O bölüm eldeki en yakın kopyadan (${best.label}) tamamlandı, gerisi güncel hâliyle duruyor. Son değişikliklerini gözden geçir.`);
     return true;
   };
-  /* Bulut hiçbir yoldan kurulamadı ve koç Yedekleme sekmesinden bir yedek seçti: okunamayan kaydın üstüne o yazılır. */
+  /* Bulut hiçbir yoldan kurulamadı ve koç bir kopya seçti (688 → HealGate, 430): okunamayan kaydın üstüne o yazılır. */
   const healFrom=async st=>{
-    dataRef.current=st;lastApplied.current=st;setData(st);
-    ready.current=true;lastSynced.current=null;setHealNeed(false);setSyncErr('');missing.current=null;
-    slog('onarım: koçun seçtiği yedek buluta yazılıyor');
-    healBase.current=healRev.current;await writeNow();
+    const fb=FB(),u=userRef.current;if(!fb||!u||offRef.current)return'no';
+    /* Aynı anda dönen bir onarım turu seçim ekranını yeniden açabilir: bitmesi beklenir, bu iş sürerken yenisi başlamaz. */
+    for(let i=0;healing.current&&i<240;i++)await new Promise(r=>setTimeout(r,250));
+    if(healing.current||!currentScope()||offRef.current)return'no';
+    healing.current=true;
+    try{return await healWrite(fb,u,st);}finally{healing.current=false;}
   };
+  const healWrite=async(fb,u,st)=>{
+    const sv=await withTimeout(readServer(fb,u.uid),FULL_READ_MS);
+    if(!currentScope()||offRef.current)return'no';
+    if(sv.json!=null){slog('onarım: kayıt bu arada tamamlanmış, seçilen yedek kullanılmadı');await forcePull();return'fixed';}   // başka cihaz onarmış
+    await saveRescue(fb,u.uid,sv);
+    if(!currentScope()||offRef.current)return'no';
+    dataRef.current=st;lastApplied.current=st;setData(st);
+    ready.current=true;lastSynced.current=null;healClear();setSyncErr('');missing.current=null;
+    slog('onarım: koçun seçtiği yedek buluta yazılıyor');
+    healBase.current=sv.mrev;await writeNow();
+    return'ok';
+  };
+  const healUse=async kind=>{
+    const st=kind==='best'?healBest.current&&healBest.current.state:(()=>{try{return migrate(JSON.parse(lsLoad(userRef.current.uid)));}catch(e){return null;}})();
+    return st?await healFrom(st):'no';
+  };
+  const healFile=()=>healSv.current?rescueJson(healSv.current):null;
+  const healSum=st=>({athletes:st.teams.reduce((n,t)=>n+((t.athletes||[]).length),0),sessions:sesCount(st)});
 
   // Tutarsız ara durum: sunucuya tekrar bak → düzeldiyse uygula, düzelmediyse yerelden geri yaz.
   const healInconsistent=async(fb,uid)=>{
@@ -54017,7 +54089,7 @@ function useCloudSync(data,setData,getData){
           ready.current=true;
           const back=applyRemote(json,parsed,at||0,sv);   // onarım turu da yereldeki düzenlemeyi ezmez
           lsSave(uid,json);
-          setSyncErr('');missing.current=null;setHealNeed(false);
+          setSyncErr('');missing.current=null;healClear();
           if(!back){showConfirmed();setSyncNote('');}
           return;
         }
@@ -54038,6 +54110,8 @@ function useCloudSync(data,setData,getData){
          kopya öne alınıyor ve buluta körlemesine yazılıyordu — o kopyadan sonra yazılan
          seanslar böylece bütün cihazlardan siliniyordu. */
       if(ancestor.current!=null&&hasRealData(dataRef.current)){
+        await saveRescue(fb,uid,sv);
+        if(!currentScope()||offRef.current)return;
         slog('onarım: ekrandaki hâl buluta yeniden yazılıyor');
         healWaits.current=0;
         ready.current=true;lastSynced.current=null;
@@ -54051,6 +54125,23 @@ function useCloudSync(data,setData,getData){
         healing.current=false;waitThenHeal(fb,uid);return;
       }
       healWaits.current=0;
+      /* Parça listesi olan (güncel düzendeki) kayıtta BURADAN SONRASI KENDİLİĞİNDEN YAPILMAZ. Aşağıdaki adımlar eldeki
+         kopyayı buluta yazar; o kopya haftalar öncesinden kalmış ya da boş ekrana eklenmiş tek bir sporcu olabilir ve
+         buluttaki sağlam parçaların yerine geçerdi. Sağlam parçaların kopyası alınır, seçimi koç yapar (688 → HealGate). */
+      if(sv.head&&Array.isArray(sv.head.ids)){
+        await saveRescue(fb,uid,sv);
+        if(!currentScope()||offRef.current)return;
+        let lp=null;try{lp=migrate(JSON.parse(lsLoad(uid)));}catch(e){}
+        const b=healBest.current,m=missing.current||{};
+        healSv.current=sv;
+        setHealInfo({missing:m.n||0,of:m.of||sv.head.ids.length,
+          best:b?{label:b.label,loss:b.loss,of:b.of,...healSum(b.state)}:null,
+          local:lp&&hasRealData(lp)?healSum(lp):null});
+        slog('onarım: seçim koça bırakıldı','eksik='+m.n+'/'+m.of+(b?' en iyi='+b.label+' '+b.loss:''));
+        setHealNeed(true);
+        setStatus('error');setSyncErr(INCONSISTENT_MSG);
+        return;
+      }
       // 2) Bu tarayıcıdaki son TUTARLI kopya (ekranda bulutla mutabık bir hâl yoksa).
       const local=lsLoad(uid);
       if(local){
@@ -54083,7 +54174,6 @@ function useCloudSync(data,setData,getData){
       }
 
       slog('onarım: BAŞARISIZ, bulut hiçbir yoldan kurulamadı');
-      healRev.current=mrev||0;setHealNeed(true);
       setStatus('error');setSyncErr(INCONSISTENT_MSG);
     }catch(e){
       console.warn('heal',e);
@@ -54157,13 +54247,13 @@ function useCloudSync(data,setData,getData){
          atıyoruz — kullanıcı giriş ekranını görür, bir kere girer ve slot temizlenir. */
       if(u&&u.isAnonymous){fb.auth().signOut().catch(()=>{});return;}
       if(!u){
-        ready.current=false;lastSynced.current=null;ancestor.current=null;prevUid.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;
+        ready.current=false;lastSynced.current=null;ancestor.current=null;prevUid.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;healClear();
         if(timer.current){clearTimeout(timer.current);timer.current=null;}
         clearSettle();
         setData(makeDefault());setStatus('offline');setSyncErr('');setUser(null);
         return;
       }
-      if(prevUid.current&&prevUid.current!==u.uid){ready.current=false;lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;setData(makeDefault());}
+      if(prevUid.current&&prevUid.current!==u.uid){ready.current=false;lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;healClear();setData(makeDefault());}
       prevUid.current=u.uid;
       setUser(u);
     });
@@ -54181,7 +54271,7 @@ function useCloudSync(data,setData,getData){
     subFresh.current=user.uid;
     slog('dinleyici: kuruluyor',(fresh?'yeni':'yeniden')+' uid='+user.uid.slice(0,6));
     setStatus('syncing');ready.current=false;confirmed.current=false;
-    if(fresh){lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];idsJson.current=[];skew.current=null;curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;}
+    if(fresh){lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];idsJson.current=[];skew.current=null;curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;healClear();}
     docCache.current=new Map();   // yeni dinleyici tüm dokümanları 'eklendi' olarak getirir
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
     clearSettle();
@@ -55045,7 +55135,7 @@ function useCloudSync(data,setData,getData){
       if(r.ok)lsSave(u.uid,json);else setRolling(false);   // düştüyse yeni yapı açık: eski senkron yine onun ardında durur
       slog('geri dönüş: '+(r.ok?'tamamlandı':'tamamlanmadı'),'adım='+r.step);
       return r;
-    },authErr,clearAuthErr:()=>setAuthErr(''),forcePull,healNeed,healFrom,diag,probe,
+    },authErr,clearAuthErr:()=>setAuthErr(''),forcePull,healNeed,healInfo,healFrom,healUse,healFile,diag,probe,
     signIn:(e,p)=>FB().auth().signInWithEmailAndPassword(String(e||'').trim(),String(p||'')),
     signUp:(e,p)=>FB().auth().createUserWithEmailAndPassword(String(e||'').trim(),String(p||'')),
     methodsFor:(e)=>FB().auth().fetchSignInMethodsForEmail(String(e||'').trim()).catch(()=>[]),
@@ -55748,8 +55838,8 @@ function SyncAlerts({sync,openDiag}){
           <>⚠ {L('Boş veri mevcut kayıtların üzerine yazılmadı. Değişikliklerini yedekleyip takımını kontrol et.',
             'An empty workspace was blocked from overwriting your records. Back up your changes and check your team.')}</>
         ):sync.healNeed?(
-          <>⚠ <b>{L('Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı.','Part of the cloud record is missing and could not be completed automatically.')}</b> {L('Verin başka bir cihazında açıksa önce onu internete bağla. Yoksa Yedekleme sekmesinden son otomatik yedeğe dön. Çıkış yapma.',
-            'If another device still shows your data, connect it to the internet first. Otherwise go back to the last automatic backup on the Backup tab. Do not sign out.')}</>
+          <>⚠ <b>{L('Buluttaki kaydın bir bölümü eksik ve kendiliğinden tamamlanamadı.','Part of the cloud record is missing and could not be completed automatically.')}</b> {L('Sağlam bölümler ayrı bir yere kopyalandı. Nasıl tamamlanacağını açılan ekrandan seç. Çıkış yapma.',
+            'The intact parts were copied to a safe place. Choose how to complete it on the screen that opens. Do not sign out.')}</>
         ):isRules?(
           <>⚠ {L('Erişim izni reddedildi. Değişiklikler kaydedilmemiş olabilir. Hesabını ve kulüp yetkilerini kontrol et.',
             'Permission denied. Changes may not have been saved. Check your account and club permissions.')}</>
@@ -72344,6 +72434,76 @@ function OfflineGate({sync}){
     </div>
   </div>,document.body);
 }
+/* KAYIT KURTARMA EKRANI. Buluttaki kaydın bazı parçaları yok ve kendiliğinden tamamlanamadı (450 → healNeed). Eskiden arkada boş
+   örnek takım açık kalıyordu: koç verisinin silindiğini sanıyor, oraya eklediği bir sporcu da kurtarmayı zorlaştırıyordu. Artık
+   ekran seçim yapılana kadar kapalıdır. Sağlam parçaların kopyası bu ekran açılmadan önce alınmıştır; koç seçmeden buluta
+   hiçbir şey yazılmaz. Kayıt başka bir cihazdan onarılırsa ekran kendiliğinden kapanır. */
+const HEAL_FAIL=()=>L('Yapılamadı, hiçbir şey değişmedi. İnternet bağlantını kontrol edip yeniden dene.','It did not work and nothing was changed. Check your connection and try again.');
+function HealGate({sync}){
+  const on=!!sync.healNeed,info=sync.healInfo||{};
+  const uid=sync.user&&sync.user.uid;
+  const[snaps,setSnaps]=useState(null);
+  const[busy,setBusy]=useState('');
+  const[err,setErr]=useState('');
+  const[diag,setDiag]=useState(false);
+  const file=useRef(null);
+  useEffect(()=>{
+    if(!on)return;
+    const r=document.getElementById('root');if(r)r.inert=true;
+    let live=true;
+    cloudSnapshotList(FB(),uid).then(l=>{if(live)setSnaps(l);},()=>{if(live)setSnaps([]);});
+    return()=>{live=false;if(r)r.inert=false;};
+  },[on,uid]);
+  if(!on)return null;
+  const run=async(key,ask,fn)=>{
+    if(busy||!confirm(ask))return;
+    setBusy(key);setErr('');
+    try{if(await fn()==='no')setErr(HEAL_FAIL());}catch(e){slog('kurtarma: düştü',(e&&e.code)||(e&&e.message)||'?');setErr(HEAL_FAIL());}
+    setBusy('');
+  };
+  const save=(text,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+  const what=s=>L(`${s.athletes} sporcu, ${s.sessions} seans`,`${s.athletes} athletes, ${s.sessions} sessions`);
+  const b=info.best,pct=b?Math.max(1,Math.round(100*b.loss/b.of)):0;
+  const from=b&&(/^\d{4}-/.test(b.label)?L(`${fd(b.label.slice(0,10))} yedeği`,`the ${fd(b.label.slice(0,10))} backup`):L('bu cihazdaki kopya','the copy on this device'));
+  const pick=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+    f.text().then(t=>{const p=JSON.parse(t);if(!p.teams&&!p.setup)throw new Error('biçim');
+      return run('file',L('Buluttaki kaydın yerine bu dosya konsun mu?','Replace the cloud record with this file?'),()=>sync.healFrom(migrate(p)));})
+      .catch(()=>setErr(L('Dosya okunamadı.','Could not read the file.')));};
+  return ReactDOM.createPortal(<div className="heal-lock" role="dialog" aria-modal="true" aria-labelledby="heal-t">
+    <div className="net-card heal-card">
+      <h2 id="heal-t">{L('Kaydın bir bölümü eksik','Part of your record is missing')}</h2>
+      <p>{L(`Buluttaki kaydının ${info.of} parçasından ${info.missing} tanesi yok. Kalanı duruyor ve ayrı bir yere de kopyalandı. Sen seçmeden hiçbir şey değişmez.`,
+        `${info.missing} of the ${info.of} parts of your cloud record are missing. The rest is intact and was also copied to a safe place. Nothing changes until you choose.`)}</p>
+      {b&&<div className="heal-opt">
+        <b>{L('Sağlam bölümler + yedek','Intact parts + backup')}</b>
+        <span>{L(`Buluttaki sağlam bölümler korunur, eksik yerler ${from} ile tamamlanır (kaydın yaklaşık %${pct} kadarı). Sonuç: ${what(b)}.`,
+          `Intact cloud parts are kept and the gaps are filled from ${from} (about ${pct}% of the record). Result: ${what(b)}.`)}</span>
+        <button type="button" className="btn" disabled={!!busy} onClick={()=>run('best',L('Kayıt böyle tamamlansın mı?','Complete the record this way?'),()=>sync.healUse('best'))}>{busy==='best'?L('Kurtarılıyor…','Recovering…'):L('Birleştirerek kurtar','Recover by combining')}</button>
+      </div>}
+      {info.local&&<div className="heal-opt">
+        <b>{L('Bu cihazdaki kopya','The copy on this device')}</b>
+        <span>{L(`Bu tarayıcıda kalan son hâl: ${what(info.local)}. Daha eski olabilir.`,`The last state kept in this browser: ${what(info.local)}. It may be older.`)}</span>
+        <button type="button" className="btn sec" disabled={!!busy} onClick={()=>run('local',L('Buluttaki kaydın yerine bu cihazdaki kopya konsun mu?','Replace the cloud record with the copy on this device?'),()=>sync.healUse('local'))}>{busy==='local'?L('Yazılıyor…','Writing…'):L('Bu kopyayı kullan','Use this copy')}</button>
+      </div>}
+      <details className="heal-more">
+        <summary>{L('Günlük yedekler ve dosya','Daily backups and file')}</summary>
+        {snaps===null?<span>{L('Yükleniyor…','Loading…')}</span>:!snaps.length?<span>{L('Günlük yedek bulunamadı.','No daily backups found.')}</span>
+          :<ul>{snaps.map(m=><li key={m.day}><span>{fd(m.day)}{m.sessions!=null?' · '+m.sessions+' '+L('seans','sessions'):''}</span>
+            <button type="button" className="btn xs sec" disabled={!!busy} onClick={()=>run(m.day,L(`${fd(m.day)} yedeğine dönülsün mü? O günden sonraki değişiklikler görünmez.`,`Go back to the ${fd(m.day)} backup? Later changes will not be shown.`),
+              async()=>sync.healFrom(migrate(JSON.parse(await cloudSnapshotLoad(FB(),uid,m)))))}>{busy===m.day?'…':L('Bu yedeğe dön','Go back')}</button></li>)}</ul>}
+        <button type="button" className="btn sm sec" disabled={!!busy} onClick={()=>file.current.click()}>{L('Yedek dosyası yükle','Load a backup file')}</button>
+        <input type="file" accept=".json" ref={file} onChange={pick} className="hidden"/>
+      </details>
+      {err&&<p className="heal-err" role="alert">{err}</p>}
+      <div className="heal-foot">
+        <button type="button" className="btn sm sec" onClick={()=>{const t=sync.healFile();if(t)save(t,`atletron_kurtarma_${fmt(today)}.json`);}}>{L('Kurtarma dosyasını indir','Download recovery file')}</button>
+        <button type="button" className="btn sm sec" onClick={()=>setDiag(true)}>{L('Senkron teşhisi','Sync diagnostics')}</button>
+      </div>
+      {diag&&<SyncDiag sync={sync} onClose={()=>setDiag(false)}/>}
+    </div>
+  </div>,document.body);
+}
 /* Kısa süren eşitleme (her düzenlemede yarım saniye) göstergede yazıyı oynatmasın: sarı yazı ancak bu kadar sürerse çıkar. */
 const MSYNC_CALM_MS=1200;
 function MobileSync({sync}){
@@ -72726,7 +72886,7 @@ function App(){
   const clubName=String(team.setup.clubName||'').trim();
 
   return(<div className={"app"+(menuOpen?' menu-open':'')}>
-    <OfflineGate sync={sync}/>
+    <OfflineGate sync={sync}/><HealGate sync={sync}/>
     {/* Desktop top bar: brand, the squad being looked at, sync state, language, account.
         On phones the same things live in the drawer instead (see .brand-team below). */}
     <div className="topbar">

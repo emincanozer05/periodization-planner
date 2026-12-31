@@ -471,7 +471,8 @@ function Backup({data,setData,sync}){
     a.href=URL.createObjectURL(b);a.download=`atletron_backup_${fmt(today)}.json`;a.click();URL.revokeObjectURL(a.href);};
   /* Buluttaki kayıt okunamıyorsa (sync.healNeed) senkron yazmayı durdurmuştur; seçilen yedek onun üstüne bilerek yazılır. */
   const broken=!!(sync&&sync.healNeed&&sync.healFrom);
-  const replaceAll=st=>{if(broken)sync.healFrom(st);else setData(st);};
+  const replaceAll=async st=>{if(!broken){setData(st);return;}
+    try{await sync.healFrom(st);}catch(e){alert(HEAL_FAIL());}};
   const imp=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();
     r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(!p.teams&&!p.setup){alert(L('Geçersiz dosya','Invalid file'));return;}if(confirm(L('Tüm veriler değiştirilsin mi?','Replace all data?')))replaceAll(migrate(p));}catch{alert(L('Okuma hatası','Read error'));}};
     r.readAsText(f);e.target.value='';};
@@ -505,7 +506,7 @@ function Backup({data,setData,sync}){
   const snapRestore=async m=>{try{restoreFrom(await snapJson(m),fd(m.day));}catch(e){alert(L('Yedek okunamadı: ','Could not read backup: ')+((e&&e.message)||'?'));}};
   const snapUse=async m=>{
     if(!confirm(L(`${fd(m.day)} yedeğine dönülsün mü? Bu yedekten sonra yapılan değişiklikler geri gelmez.`,`Go back to the ${fd(m.day)} backup? Changes made after it will not come back.`)))return;
-    try{replaceAll(migrate(JSON.parse(await snapJson(m))));setSnapMsg(L(`✓ ${fd(m.day)} yedeğine dönüldü.`,`✓ Restored the ${fd(m.day)} backup.`));}
+    try{await replaceAll(migrate(JSON.parse(await snapJson(m))));setSnapMsg(L(`✓ ${fd(m.day)} yedeğine dönüldü.`,`✓ Restored the ${fd(m.day)} backup.`));}
     catch(e){alert(L('Yedek okunamadı: ','Could not read backup: ')+((e&&e.message)||'?'));}};
   const snapDownload=async m=>{try{const j=await snapJson(m);
     const b=new Blob([j],{type:'application/json'});const a=document.createElement('a');

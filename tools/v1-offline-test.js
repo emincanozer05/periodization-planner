@@ -9,8 +9,9 @@
      1  telefonun sayfası açık kalır, ağ döner
      2  telefonun sayfası internetsizken kapanır, sonra internetle yeniden açılır (kuyruk diskten sürer)
      3  bulutta parça eksik: elinde yalnız günlük yedek olan yeni bir cihaz eksiği tamamlar
-     4  kaydın çoğu eksik: sessizce ezilmez; koç Yedekleme sekmesinde "Bu yedeğe dön" der, hesap açılır
+     4  kaydın çoğu eksik: sessizce ezilmez; koç kurtarma ekranında "Bu yedeğe dön" der, hesap açılır
      5  internet gidince ekran kilitlenir, gelince açılır; ekrandaki iş durur
+     6  kaydın çoğu eksik (telefon): sağlam parçaların kopyası alınır, "Birleştirerek kurtar" güncel bölümleri korur
 
    Çalıştırma (~1,5 dakika; emulator'ü kendisi açıp kapatır):
      node build.js && cd rules-test && npx firebase emulators:exec --config ../firebase.json \
@@ -189,16 +190,55 @@ function proxy() {
       await col.doc(uid).update({ st: new Date(Date.now() - 3600e3) });
     });
     const r1 = (await cloud(uid)).rev, D = await device('yeni bilgisayar', uid, false);
-    check('kendiliğinden ezilmedi, durum kırmızı', await until(() => D.page.evaluate(() => /onarım: BAŞARISIZ/.test(slogText())), 25000) && (await cloud(uid)).rev === r1);
+    check('kendiliğinden ezilmedi, durum kırmızı', await until(() => D.page.evaluate(() => /onarım: seçim koça bırakıldı/.test(slogText())), 25000) && (await cloud(uid)).rev === r1);
     await sleep(14000);                                                          // gözcünün çekimleri durumu bozmamalı
-    await D.page.evaluate(() => { const e = [...document.querySelectorAll('button,a,[role=button],.nav-item,li')].filter(x => /^(Yedekleme|Backup)$/.test((x.innerText || '').trim())); e[e.length - 1].click(); });
-    const btn = D.page.getByRole('button', { name: /Bu yedeğe dön|Go back to this backup/ }).first();
-    check('Yedekleme sekmesinde "Bu yedeğe dön" var', await btn.waitFor({ timeout: 10000 }).then(() => true, () => false));
+    await D.page.locator('.heal-more > summary').click();
+    const btn = D.page.getByRole('button', { name: /Bu yedeğe dön|Go back/ }).first();
+    check('kurtarma ekranında "Bu yedeğe dön" var', await btn.waitFor({ timeout: 10000 }).then(() => true, () => false));
     if (process.env.V1_SHOT) await D.page.screenshot({ path: process.env.V1_SHOT, fullPage: false });
     await btn.click();
     check('seçilen yedek buluta yazıldı, bulut bütün', await until(async () => { const c = await cloud(uid); return c.rev !== r1 && !c.miss.length; }, 15000));
     check('ekranda yedekteki veri, gösterge yeşil', await until(async () => (await D.note('a3')).startsWith('ilk') && await D.page.evaluate(() => /Synced|Senkronize/.test(document.querySelector('.sync-txt b')?.innerText || '')), 10000), 'a3=' + await D.note('a3'));
     if (process.env.V1_LOG) console.log((await D.log()).split('\n').slice(-30).join('\n'));
+    await D.ctx.close();
+  };
+  const combine = async () => {
+    console.log('\n== 6. kaydın çoğu eksik (telefon) → birleştirerek kurtar');
+    const uid = 'v1off-f', A = await device('bilgisayar', uid, false);
+    await until(() => A.page.evaluate(() => /Synced|Senkronize/.test(document.querySelector('.sync-txt b')?.innerText || '')), 20000);
+    await seed(A);
+    await until(async () => { const c = await cloud(uid); return c && c.n > 8 && !c.miss.length; }, 20000);
+    await A.page.evaluate(u => cloudSnapshotDaily(FB(), u, window.__COACHOS_STORE.get()), uid);
+    const r0 = (await cloud(uid)).rev;
+    await A.edit("d.teams[0].athletes.forEach((a,k)=>{if(k>1&&k<6)a.note='sonra '+a.note.split('').reverse().join('');});" + setNote('a0', 'yn0').replace('const a=', 'const b=').replace(/a\.note/g, 'b.note') + setNote('a7', 'yn7'));
+    await until(async () => { const c = await cloud(uid); return c.rev !== r0 && !c.miss.length; }, 20000);
+    await sleep(1500); await A.ctx.close();
+    const left = await admin(async db => {
+      const col = db.collection('kullanici_verileri'), all = (await col.where('userId', '==', uid).get()).docs, ids = all.find(d => d.id === uid).data().ids;
+      const mid = ids.slice(Math.round(ids.length * 0.28), Math.round(ids.length * 0.72));
+      for (const h of mid) await col.doc(uid + '_' + h).delete();
+      await col.doc(uid).update({ st: new Date(Date.now() - 3600e3) });
+      return ids.filter(h => !mid.includes(h)).map(h => ({ h, c: all.find(d => d.id === uid + '_' + h).data().c }));
+    });
+    const c1 = await cloud(uid), D = await device('telefon', uid, true);
+    check('kurtarma ekranı açıldı, buluta dokunulmadı', await until(() => D.page.locator('.heal-lock').count(), 25000) && (await cloud(uid)).rev === c1.rev, 'eksik=' + c1.miss.length + '/' + c1.n);
+    const kept = () => admin(async db => {
+      const u = db.collection('users').doc(uid), m = (await u.collection('rescue').get()).docs; if (!m.length) return false;
+      const v = m[0].data(); let j = ''; for (let i = 0; i < v.n; i++) j += (await u.collection('rescue_parts').doc(m[0].id + '_' + i).get()).data().c;
+      const by = new Map(JSON.parse(j).parts); return left.every(x => by.get(x.h) === x.c);
+    });
+    check('sağlam parçaların hepsi ayrı yerde', await kept(), left.length + ' parça');
+    const st = await D.page.evaluate(() => ({ at: [[195, 30], [60, 825], [195, 420]].map(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.heal-lock')), inert: document.getElementById('root').inert, wide: document.documentElement.scrollWidth <= innerWidth }));
+    check('arkadaki boş takıma dokunulamıyor, ekran taşmıyor', st.at.every(Boolean) && st.inert && st.wide, JSON.stringify(st));
+    if (process.env.V1_SHOT6) { await sleep(400); await D.page.screenshot({ path: process.env.V1_SHOT6 }); }
+    const btn = D.page.getByRole('button', { name: /Birleştirerek kurtar|Recover by combining/ });
+    check('"Birleştirerek kurtar" var', await btn.count() === 1);
+    if (await btn.count()) await btn.click();
+    check('bulut yeniden bütün', await until(async () => { const c = await cloud(uid); return c.rev !== c1.rev && !c.miss.length; }, 15000));
+    const seen = async () => (await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(k => D.note('a' + k)))).map(x => (x || '').split(' ')[0]).join(',');
+    check('sağlam bölümler güncel, eksikler yedekten, ekran kapandı', await until(async () => await seen() === 'yn0,ilk,ilk,ilk,ilk,ilk,ilk,yn7' && !await D.page.locator('.heal-lock').count(), 8000), await seen());
+    check('kopya yazdıktan sonra da duruyor', await kept());
+    if (process.env.V1_LOG) console.log((await D.log()).split('\n').slice(-25).join('\n'));
     await D.ctx.close();
   };
   const gate = async () => {
@@ -223,6 +263,7 @@ function proxy() {
     const jobs = [];
     if (!ONLY || ONLY === '5') jobs.push(gate());
     if (!ONLY || ONLY === '4') jobs.push(choice());
+    if (!ONLY || ONLY === '6') jobs.push(combine());
     if (!ONLY || ONLY === '3') jobs.push(lost());
     if (!ONLY || ONLY === '1') jobs.push(run('1. telefonun sayfası açık kalır', 'v1off-a', false));
     if (!ONLY || ONLY === '2') jobs.push(run('2. telefonun sayfası internetsizken kapanır', 'v1off-b', true));
