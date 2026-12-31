@@ -316,21 +316,17 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
       ?{athletes:t.athletes.map(a=>a.id===id?{...a,position}:a)}:{})}));
     setSort('court');
   };
-  // The 7-day bar has no natural ceiling, so the squad's own heaviest week is the one
-  // it is drawn against: the bars then compare athletes to each other, which is the
-  // only comparison that means anything here.
-  const maxL7=Math.max(1,...rows.map(r=>r.l7||0));
   /* The whole squad on one screen. A roster is read as a group — who is fit, who is
      loaded, who has not checked in — and a page break through the middle of it hid half
      the answer behind a button. */
   const list=sorted;
   const fmtLoad=v=>v?v.toLocaleString('en-US').replace(/,/g,'.'):'—';
-  /* Kadro kartı: "Akış" dili (19zzzz-akis.css, `rt-*`). Saha ve ızgara aynı kartı çizer. */
+  /* Kadro kartı: "Akış" dili (19zzzz-akis.css, `rt-*`). Saha ve ızgara aynı kartı çizer.
+     Kartta yalnız hazır oluş durur; 7 günlük yük ve antrenman günü liste görünümündedir. */
   const card=(r,style)=>{
     const a=r.a;
     const rcls=r.rd==null?'na':r.rd>=4?'ok':r.rd>=3?'warn':'bad';
     const posFull=POS_FULL[a.position]||a.position||'—';
-    const tdTot=r.td.attended+r.td.missed;
     return(<div key={a.id} data-ath={a.id} className="rt" style={style} role="button" tabIndex={0} onClick={()=>openAth(a.id)}
       onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openAth(a.id);}}}>
       <div className="rt-top">
@@ -342,25 +338,12 @@ function Athletes({sprintWs,team,updateTeam,weeks,ai,exercises,customTests,focus
       </div>
       <div className="rt-name" title={a.name}>{a.name}</div>
       <div className="rt-pos"><span>{posFull}{r.age!=null?L(` · ${r.age} yaş`,` · ${r.age} yrs`):''}</span></div>
-      <div className="rt-stats">
+      <div className="rt-bot">
         <div className="rt-st" title={L('Son check-in\'lerden hazır oluş (0–5)','Readiness from the latest check-ins (0–5)')}>
           <span className="k">{L('Hazır Oluş','Readiness')}</span>
           <span className="v"><b className={`rd ${rcls}`}>{r.rd!=null?r.rd.toFixed(1):'—'}</b>{r.rd!=null&&<small>/5</small>}</span>
           <span className={`bar ${rcls}`}><i style={{width:`${r.rd!=null?Math.min(100,r.rd/5*100):0}%`}}/></span>
         </div>
-        <div className="rt-st">
-          <span className="k">{L('7g yük','7d load')}</span>
-          <span className="v"><b>{fmtLoad(r.l7)}</b></span>
-          <span className="bar ld"><i style={{width:`${Math.min(100,(r.l7||0)/maxL7*100)}%`}}/></span>
-        </div>
-        <div className="rt-st" title={L(`${r.td.attended} antrenman günü katıldı · ${r.td.missed} kaçırdı${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · takıma katılım tarihinden itibaren':''}`,`${r.td.attended} training days attended · ${r.td.missed} missed${r.td.from?` — ${fd(r.td.from)}${r.td.to?` → ${fd(r.td.to)}`:''}`:''}${a.joinDate?' · counted from the date they joined':''}`)}>
-          <span className="k">{L('Antrenman','Training')}</span>
-          <span className="v">{tdTot>0?<><b>{r.td.attended}</b><small>/{tdTot}</small></>:<b>—</b>}{r.td.missed>0&&<em>−{r.td.missed}</em>}</span>
-          <span className="bar td"><i style={{width:`${tdTot?r.td.attended/tdTot*100:0}%`}}/></span>
-        </div>
-      </div>
-      <div className="rt-bot">
-        <span className="rt-more">{L('Profili aç','Open profile')}</span>
         <span className="rt-num">{a.number||''}</span>
       </div>
     </div>);
