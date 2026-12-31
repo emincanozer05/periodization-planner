@@ -8,15 +8,18 @@ const { getEnv, seed } = require('./env');
 const { WS, device, clone, D, sample, same, start, deviceCtl, A0 } = require('./sm-harness');
 
 before(getEnv);
+/* Emulator, az önce kapanan dinleyiciler ve yazımlar sürerken temizliğe 500 dönebiliyor: kısa ara verip bir kez daha. */
+const wipe = async () => { const env = await getEnv(); try { await env.clearFirestore(); } catch (e) { await new Promise(r => setTimeout(r, 500)); await env.clearFirestore(); } };
 beforeEach(async () => {
-  try { await (await getEnv()).clearFirestore(); } catch (e) { await new Promise(r => setTimeout(r, 500)); await (await getEnv()).clearFirestore(); }
+  await wipe();
   await seed(async s => {
     await setDoc(doc(s, 'workspaces/alice'), { name: 'Kulüp', ownerUid: 'alice', schemaVersion: 2 });
     await setDoc(doc(s, 'workspaces/alice/members/alice'), { uid: 'alice', role: 'owner', teams: ['*'] });
     await setDoc(doc(s, 'workspaces/alice/members/dan'), { uid: 'dan', role: 'coach', teams: ['*'] });
   });
 });
-after(async () => (await getEnv()).cleanup());
+/* Son test 900 kayıt yazıyor: temizlenmeden çıkılırsa sıradaki dosyanın (migrate) ilk temizliği 500 ile düşüyordu. */
+after(async () => { await wipe(); await (await getEnv()).cleanup(); });
 
 const ALL = { metaSkip: true, echoSkip: true, pipeWrite: true, staleEcho: true, incMap: true, scopeWrite: true, delGuard: true, normLocal: true, incRead: true, softDel: true };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
