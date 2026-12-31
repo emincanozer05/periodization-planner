@@ -275,7 +275,7 @@ function loadSyncModule(world, sm = globalThis) {
   const args = ['bag', 'firebase', 'window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage',
     'Worker', 'Blob', 'requestIdleCallback', 'cancelIdleCallback'];
   const bag = {};
-  new Function('sm', ...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.splitChunks=splitChunks;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.SYNC_DEFAULT_ON=SYNC_DEFAULT_ON;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncCfgSnap=syncCfgSnap;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
+  new Function('sm', ...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.splitChunks=splitChunks;bag.idsDelta=idsDelta;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.SYNC_DEFAULT_ON=SYNC_DEFAULT_ON;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncCfgSnap=syncCfgSnap;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
     sm, bag, world.firebase, world.win, world.document, world.navigator, world.location,
     world.localStorage, world.sessionStorage,
     undefined, undefined, undefined, undefined);   // Worker/Blob yok → parçalama ana iş parçacığında
@@ -821,6 +821,34 @@ async function scenarioMissingChunkChoice() {
 }
 /* İnternet yokken yapılan kayıt, eski parçaların silinmesini KUYRUĞA KOYMAMALI: kuyruk saatler sonra gider ve o arada
    başka bir cihazın yeniden kullandığı parçayı da siler (hatanın asıl sebebi). */
+async function scenarioOldQueue() {
+  /* c0 ortak kayıt; telefon üstüne L yazmış (kuyrukta, sayfa kapanmış), bilgisayar R yazmış. */
+  const L = OLD.slice(); L[0] = 'tel'; const Rr = OLD.slice(); Rr[7] = 'pc'; const both = L.slice(); both[7] = 'pc';
+  for (const [name, showBase, accepted] of [['önce eski hâl görünür, sonra bilgisayarınki', true, false], ['doğrudan bilgisayarınki gelir', false, false], ['kayıt kabul edilir', false, true]]) {
+    scene('önceki oturumdan bekleyen internetsiz düzenleme — ' + name);
+    const w = makeWorld(); BAG = loadSyncModule(w);
+    const put = (st, rev) => { const p = BAG.splitChunks(JSON.stringify(st)); p.forEach(x => w.fake.docs.has('coach1_' + x.h) || w.fake.docs.set('coach1_' + x.h, { userId: 'coach1', c: x.c, h: x.h, rev })); return p.map(x => x.h); };
+    const man = (ids, rev, base, was) => ({ userId: 'coach1', v: 2, n: ids.length, rev, base, ids, st: w.fake.now(), ...(was ? { bd: BAG.idsDelta(was, ids) } : {}) });
+    const i0 = put(bigState(OLD), 100), iL = put(bigState(L), 200), iR = put(bigState(Rr), 150);
+    w.fake.docs.set('coach1', man(iL, 200, 100, i0));
+    w.fake.pendingId = 'coach1'; w.fake.serverSnaps = false;
+    const { out, h } = mountApp();
+    await sleep(600);
+    check('açılışta telefonun düzenlemesi ekranda', words(out) === L.join(','), words(out));
+    w.fake.pendingId = null; w.fake.serverSnaps = true;
+    if (accepted) w.fake.emit({});
+    else {
+      if (showBase) { w.fake.docs.set('coach1', man(i0, 100, 50)); w.fake.serverSnaps = false; w.fake.emit({}); await sleep(30); w.fake.serverSnaps = true; }
+      w.fake.docs.set('coach1', man(iR, 150, 100, i0)); w.fake.emit({});
+    }
+    await sleep(2500);
+    const want = (accepted ? L : both).join(',');
+    check('hiçbir düzenleme kaybolmadı', words(out) === want, words(out));
+    check('bulutta da öyle', JSON.parse(cloudState(w)).teams[0].athletes.map(a => a.note.split(' ')[0]).join(',') === want);
+    check('gösterge yeşil', out.sync.status === 'synced', 'status=' + out.sync.status);
+    endScene(); h.unmount();
+  }
+}
 async function scenarioNoQueuedDeletes() {
   scene('internet yokken yapılan kayıt parça silmeyi kuyruğa koymuyor; bağlantı varken çöp yine toplanıyor');
   const w = makeWorld(); BAG = loadSyncModule(w);
@@ -1456,7 +1484,7 @@ const COMMIT_WAIT = 17000;   // COMMIT_MS (15sn) + gözcü payı
     scenarioPendingWriteBlindness, scenarioSilentStream, scenarioSilenceCostsNothing,
     scenarioNeverReachesServer, scenarioStaleOverwrite, scenarioSingleDeleteSyncs,
     scenarioBlindWriteMerged, scenarioBlindWriteNoAncestor, scenarioConcurrentWriteRejected,
-    scenarioMissingChunkRepaired, scenarioMissingChunkFromBackup, scenarioMissingChunkPull, scenarioMissingChunkPatched, scenarioMissingChunkChoice, scenarioNoQueuedDeletes, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
+    scenarioMissingChunkRepaired, scenarioMissingChunkFromBackup, scenarioMissingChunkPull, scenarioMissingChunkPatched, scenarioMissingChunkChoice, scenarioNoQueuedDeletes, scenarioOldQueue, scenarioHealReadFails, scenarioWedgedConnectionEdit, scenarioWedgedOnWake, scenarioWedgedLong,
     scenarioNoNeedlessKick, scenarioSlowAckNoLoss, scenarioCloseDuringPreRead, scenarioAutoWriteLoop, scenarioLogSurvivesCrash, scenarioSigCompactWritten,
     scenarioMigratedLegacyHandsOff, scenarioMigratedWhileOpen, scenarioSyncFlags, scenarioUnrenderedEditStore,
     scenarioWorkspaceIsolation, scenarioOpeningAndRemoval, scenarioCacheConfirmation, scenarioPendingDocuments,

@@ -93,6 +93,7 @@ function useCloudSync(data,setData,getData){
     const m=gone.current;m.delete(v.h);m.set(v.h,v.c);
     while(m.size>120)m.delete(m.keys().next().value);
   };
+  const oldQueue=useRef(0);            // önceki oturumdan kuyrukta kalmış KENDİ kaydımızın rev'i (sunucu henüz kabul etmedi)
   const missing=useRef(null);          // {n,of}: okunamayan manifestin eksik parça sayısı (teşhis)
   const healRev=useRef(0);
   const healTried=useRef({key:'',at:0});   // yedeklerle de tamamlanamayan kayıt: aynı yedekler her denemede yeniden indirilmesin
@@ -1206,13 +1207,13 @@ function useCloudSync(data,setData,getData){
          atıyoruz — kullanıcı giriş ekranını görür, bir kere girer ve slot temizlenir. */
       if(u&&u.isAnonymous){fb.auth().signOut().catch(()=>{});return;}
       if(!u){
-        ready.current=false;lastSynced.current=null;ancestor.current=null;prevUid.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();
+        ready.current=false;lastSynced.current=null;ancestor.current=null;prevUid.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;
         if(timer.current){clearTimeout(timer.current);timer.current=null;}
         clearSettle();
         setData(makeDefault());setStatus('offline');setSyncErr('');setUser(null);
         return;
       }
-      if(prevUid.current&&prevUid.current!==u.uid){ready.current=false;lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();setData(makeDefault());}
+      if(prevUid.current&&prevUid.current!==u.uid){ready.current=false;lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;setData(makeDefault());}
       prevUid.current=u.uid;
       setUser(u);
     });
@@ -1230,7 +1231,7 @@ function useCloudSync(data,setData,getData){
     subFresh.current=user.uid;
     slog('dinleyici: kuruluyor',(fresh?'yeni':'yeniden')+' uid='+user.uid.slice(0,6));
     setStatus('syncing');ready.current=false;confirmed.current=false;
-    if(fresh){lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];idsJson.current=[];skew.current=null;curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();}
+    if(fresh){lastSynced.current=null;ancestor.current=null;prevN.current=0;lastRev.current=0;chunkIds.current=[];idsJson.current=[];skew.current=null;curRev.current=null;hist.current.clear();refIds.current.clear();gone.current.clear();oldQueue.current=0;}
     docCache.current=new Map();   // yeni dinleyici tüm dokümanları 'eklendi' olarak getirir
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
     clearSettle();
@@ -1389,7 +1390,7 @@ function useCloudSync(data,setData,getData){
             let json=hit?hit.json:assembleFrom(manifest,byHash,chunks);
             if(json!=null){missing.current=null;
               if(!miss.length)refPut(manifest.rev,manifest.ids);
-              if(_pend)learnBase(manifest);}   // önceki oturumdan bekleyen kendi kaydımız: neyin üstüne yazıldığını öğren
+            }
             if(!hit&&idsKey!=null&&json!=null)idsJson.current=[{key:idsKey,json},idsJson.current[0]].filter(Boolean);
             /* Bu manifestin içeriği elimizde, ama sunucunun gösterdiği parçalardan biri eksik:
                öteki cihazlar onu okuyamıyor. Eksikleri geri yükle (bkz. repairChunks). Yalnızca
@@ -1441,6 +1442,7 @@ function useCloudSync(data,setData,getData){
             }
             if(json===lastSynced.current){
               if(typeof mrev==='number'){curRev.current=mrev;histPut(mrev,json);}
+              if(!_pend)oldQueue.current=0;
               // Kendi yazımımızın yankısı: bulut onu gösterdiğine göre artık ortak atadır
               // ve onay beklemesi de bitmiştir — bulutta duran şey bu.
               ancestor.current=json;writeAcked.current=true;
@@ -1450,7 +1452,23 @@ function useCloudSync(data,setData,getData){
             }
             let parsed;try{parsed=migrate(JSON.parse(json));}catch(e){return;}  // tutarsız → bekle
             lsSave(user.uid,json);   // cihazda emniyet kopyası: bulut bir daha okunamazsa buradan dönülür
+            /* ÖNCEKİ OTURUMDAN BEKLEYEN KENDİ KAYDIMIZ. Sayfa internetsizken düzenlenip kapatılmış; ekrana gelen bu kayıt
+               BULUTTA DEĞİL, cihazın kuyruğunda. "Bulutla mutabık hâl" sayılırsa sunucu onu reddettiğinde (arada başka
+               cihaz yazmış) görünen eski hâl ya da öteki cihazın kaydı düzenlemenin yerine geçerdi. Ortak ata, onun
+               dayandığı kayıttır; kendisi de henüz onaylanmamış yazımımızdır. */
+            let mineQueued=false;
+            if(_pend&&!healed&&!oldQueue.current&&!dirty.current&&!writing.current&&typeof mrev==='number')
+              snap.forEach(d=>{if(d.id===user.uid&&d.metadata&&d.metadata.hasPendingWrites===true)mineQueued=true;});
+            if(mineQueued)learnBase(manifest);
+            else if(oldQueue.current&&mrev!==oldQueue.current&&!_pend){
+              slog('önceki oturumun bekleyen kaydı buluta girmemiş → düzenleme birleştirilip yeniden yazılacak');
+              oldQueue.current=0;writeAcked.current=true;dirty.current=true;
+            }
             const back=applyRemote(json,parsed,mAt,meta);   // yerel düzenleme varsa birleştirir, ezmez
+            if(mineQueued&&!back){
+              const b=hist.current.get(manifest.base);
+              if(b!=null){oldQueue.current=mrev;myRevs.current.add(mrev);ancestor.current=b;writeAcked.current=false;}
+            }
             setSyncErr('');
             /* ZİNCİRİN NEREDE GEÇTİĞİNİ ÖLÇ. "Telefonda geç görünüyor" tek bir belirti ama
                arkasında iki ayrı süre var ve bunlar birbirinden ayrılmadan hiçbir düzeltme

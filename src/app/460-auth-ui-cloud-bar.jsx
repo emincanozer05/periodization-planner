@@ -50,7 +50,7 @@ const LN_FEATURES=[
 ];
 const LN_EXTRAS=[
   ['Seçmeler havuzu','Tryouts pool'],['Interval zamanlayıcı','Interval timer'],['Ortak kulüp takvimi','Shared club calendar'],
-  ['Türkçe / İngilizce','Turkish / English'],['Çevrimdışı çalışır','Works offline'],['Bulut senkronu ve yedekleme','Cloud sync & backup'],
+  ['Türkçe / İngilizce','Turkish / English'],['Telefon, tablet ve bilgisayar','Phone, tablet and computer'],['Bulut senkronu ve yedekleme','Cloud sync & backup'],
 ];
 
 function LangSeg(){

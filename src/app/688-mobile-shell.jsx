@@ -11,6 +11,60 @@ function useOnline(){
     return()=>{window.removeEventListener('online',f);window.removeEventListener('offline',f);};},[]);
   return on;
 }
+/* İNTERNETSİZ KULLANIM KAPALI (sahibin kararı, 2026-12-31). Bağlantı yokken ekran kilitlenir: hiçbir şey değiştirilemez, bu
+   yüzden buluta sonradan gidecek bir düzenleme birikmez. Ekrandaki iş silinmez; bağlantı gelince kilit kendiliğinden kalkar.
+   Karar tarayıcının "çevrimdışı" bilgisine bırakılmaz (Wi-Fi bağlı görünüp internet geçmeyebilir, bazı bilgisayarlar da
+   bağlıyken "çevrimdışı" der): sitenin kendisine küçük bir istek atılır. Yoklama yalnızca şüphede yapılır: tarayıcı
+   çevrimdışı dediğinde ya da eşitleme uzadığında. HEAD isteğini service worker karşılamaz, cevap gerçekten sunucudandır. */
+const NET_PING_MS=6000,NET_DOUBT_MS=12000,NET_RETRY_MS=4000;
+const netPing=async()=>{
+  const c=typeof AbortController==='function'?new AbortController():null,t=setTimeout(()=>{if(c)c.abort();},NET_PING_MS);
+  try{await fetch('logo-wordmark.png?net='+Date.now(),{method:'HEAD',cache:'no-store',signal:c?c.signal:undefined});return true;}
+  catch(e){return false;}
+  finally{clearTimeout(t);}
+};
+function OfflineGate({sync}){
+  const online=useOnline();
+  const[off,setOff]=useState(false);
+  const[busy,setBusy]=useState(false);
+  const box=useRef(null);
+  const local=typeof location!=='undefined'&&location.protocol==='file:';
+  const doubt=!online||sync.status==='syncing';
+  useEffect(()=>{
+    if(local||(!doubt&&!off))return;
+    let live=true,t=0,miss=0;
+    const run=async()=>{
+      if(document.visibilityState==='hidden'){t=setTimeout(run,NET_RETRY_MS);return;}
+      const ok=await netPing();
+      if(!live)return;
+      miss=ok?0:miss+1;
+      if(ok)setOff(false);
+      else if(miss>=(navigator.onLine===false?1:2)){if(!off)slog('internet yok → ekran kilitlendi');setOff(true);}
+      t=setTimeout(run,ok?NET_DOUBT_MS:off||miss>1?NET_RETRY_MS:1500);
+    };
+    t=setTimeout(run,off?(online?300:NET_RETRY_MS):!online?1200:NET_DOUBT_MS);
+    const now=()=>{clearTimeout(t);t=setTimeout(run,300);};
+    if(off)window.addEventListener('online',now);
+    return()=>{live=false;clearTimeout(t);window.removeEventListener('online',now);};
+  },[doubt,online,off,local]);
+  /* Kilitliyken arkadaki hiçbir şeye klavyeyle de ulaşılamaz. */
+  useEffect(()=>{
+    if(!off)return;
+    const was=document.activeElement,els=[...document.body.children].filter(e=>e!==box.current&&!e.inert);
+    els.forEach(e=>{e.inert=true;});
+    const b=box.current&&box.current.querySelector('button');if(b)b.focus();
+    return()=>{els.forEach(e=>{e.inert=false;});try{if(was&&was.focus)was.focus({preventScroll:true});}catch(e){}};
+  },[off]);
+  if(!off)return null;
+  const retry=async()=>{setBusy(true);const ok=await netPing();setBusy(false);if(ok)setOff(false);};
+  return ReactDOM.createPortal(<div className="net-lock" ref={box} role="alertdialog" aria-modal="true" aria-labelledby="net-lock-t">
+    <div className="net-card">
+      <h2 id="net-lock-t">{L('İnternet bağlantısı yok','No internet connection')}</h2>
+      <p>{L('Atletron internetsiz çalışmaz. Ekrandaki işin duruyor; bağlantı gelince kaldığın yerden devam edersin.','Atletron does not work without internet. What is on screen is kept; you continue where you left off once the connection is back.')}</p>
+      <button type="button" className="btn" disabled={busy} onClick={retry}>{busy?L('Deneniyor…','Trying…'):L('Yeniden dene','Try again')}</button>
+    </div>
+  </div>,document.body);
+}
 /* Kısa süren eşitleme (her düzenlemede yarım saniye) göstergede yazıyı oynatmasın: sarı yazı ancak bu kadar sürerse çıkar. */
 const MSYNC_CALM_MS=1200;
 function MobileSync({sync}){
@@ -30,7 +84,6 @@ function MobileSync({sync}){
   </>);
 }
 function MobileTopBar({team,teams,onTeam,onMenu,sync}){
-  const online=useOnline();
   const[diag,setDiag]=useState(false);
   const name=team.setup.teamName;
   return(<>
@@ -47,7 +100,6 @@ function MobileTopBar({team,teams,onTeam,onMenu,sync}){
       <MobileSync sync={sync}/>
     </div>
     <div className="m-alerts">
-      {!online&&<div className="m-off" role="status">{L('İnternet yok. Değişikliklerin bu cihazda saklanıyor, bağlantı gelince kendiliğinden gönderilir.','No internet. Your changes are kept on this device and are sent when the connection returns.')}</div>}
       <SyncAlerts sync={sync} openDiag={()=>setDiag(true)}/>
       {diag&&<SyncDiag sync={sync} onClose={()=>setDiag(false)}/>}
     </div>

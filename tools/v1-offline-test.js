@@ -10,6 +10,7 @@
      2  telefonun sayfası internetsizken kapanır, sonra internetle yeniden açılır (kuyruk diskten sürer)
      3  bulutta parça eksik: elinde yalnız günlük yedek olan yeni bir cihaz eksiği tamamlar
      4  kaydın çoğu eksik: sessizce ezilmez; koç Yedekleme sekmesinde "Bu yedeğe dön" der, hesap açılır
+     5  internet gidince ekran kilitlenir, gelince açılır; ekrandaki iş durur
 
    Çalıştırma (~1,5 dakika; emulator'ü kendisi açıp kapatır):
      node build.js && cd rules-test && npx firebase emulators:exec --config ../firebase.json \
@@ -200,8 +201,27 @@ function proxy() {
     if (process.env.V1_LOG) console.log((await D.log()).split('\n').slice(-30).join('\n'));
     await D.ctx.close();
   };
+  const gate = async () => {
+    console.log('\n== 5. internet kilidi (telefon)');
+    const uid = 'v1off-e', A = await device('telefon', uid, true);
+    await until(() => A.page.evaluate(() => window.__COACHOS_STORE.get().teams.length > 0 && !!document.querySelector('.mnav,.mtopbar')), 20000);
+    check('internet varken kilit yok', await A.page.locator('.net-lock').count() === 0);
+    await seed(A); await sleep(1500);
+    await A.ctx.setOffline(true); const t0 = Date.now();
+    check('internet gidince ekran kilitlendi', await until(async () => await A.page.locator('.net-lock').count() === 1, 9000), ((Date.now() - t0) / 1000).toFixed(1) + ' sn');
+    const st = await A.page.evaluate(() => { const at = [[195, 40], [60, 820], [195, 300]].map(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.net-lock')); return { at, inert: document.getElementById('root').inert, btn: document.activeElement?.closest('.net-lock') != null }; });
+    check('arkaya dokunulamıyor, klavyeyle de ulaşılamıyor', st.at.every(Boolean) && st.inert && st.btn, JSON.stringify(st));
+    if (process.env.V1_SHOT5) { await sleep(500); await A.page.screenshot({ path: process.env.V1_SHOT5 }); }
+    await A.page.getByRole('button', { name: /Yeniden dene|Try again/ }).click(); await sleep(400);
+    check('internetsiz "Yeniden dene" kilidi açmıyor', await A.page.locator('.net-lock').count() === 1);
+    await A.ctx.setOffline(false); const t1 = Date.now();
+    check('internet gelince kilit kalktı', await until(async () => await A.page.locator('.net-lock').count() === 0, 9000), ((Date.now() - t1) / 1000).toFixed(1) + ' sn');
+    check('ekrandaki iş duruyor, arka yeniden açık', await A.note('a3') != null && await A.page.evaluate(() => !document.getElementById('root').inert));
+    await A.ctx.close();
+  };
   try {
     const jobs = [];
+    if (!ONLY || ONLY === '5') jobs.push(gate());
     if (!ONLY || ONLY === '4') jobs.push(choice());
     if (!ONLY || ONLY === '3') jobs.push(lost());
     if (!ONLY || ONLY === '1') jobs.push(run('1. telefonun sayfası açık kalır', 'v1off-a', false));
