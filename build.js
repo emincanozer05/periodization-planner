@@ -29,8 +29,9 @@ const OUT = path.join(ROOT, 'dist');
 const PAGES = ['index.html', 'travel.html'];
 
 // dist/'e KOPYALANMAYANLAR: sunucu tarafı kod, araçlar, testler, belgeler.
-const SKIP_DIRS = new Set(['.git', '.github', '.claude', 'node_modules', 'functions', 'tools', 'api', 'dist', 'src']);
-const SKIP_FILES = new Set(['build.js', 'assemble.js', 'check-syntax.js', 'validator-test.js', 'sync-test.js', 'sw-test.js', 'headers-test.js', 'deps.js', 'shell-test.js', 'theme-test.js', 'exercise-content-test.js']);
+const SKIP_DIRS = new Set(['.git', '.github', '.claude', 'node_modules', 'functions', 'tools', 'api', 'dist', 'src', 'docs', 'rules-test']);
+const SKIP_FILES = new Set(['build.js', 'assemble.js', 'check-syntax.js', 'deps.js']);
+const SKIP_TEST = /-test\.js$/;   // testler yayına çıkmaz (yeni eklenen de kendiliğinden)
 const SKIP_EXT = new Set(['.md', '.zip']);
 
 /* KÜÇÜLTME — terser (node_modules/terser, depoda duruyor; @babel/standalone gibi kurulum gerekmez).
@@ -98,7 +99,7 @@ function copyTree(dir, rel) {
       if (!rel && SKIP_DIRS.has(ent.name)) continue;
       fs.mkdirSync(path.join(OUT, r), { recursive: true });
       copyTree(src, r);
-    } else if (!rel && (SKIP_FILES.has(ent.name) || PAGES.includes(ent.name))) {
+    } else if (!rel && (SKIP_FILES.has(ent.name) || SKIP_TEST.test(ent.name) || PAGES.includes(ent.name))) {
       continue;
     } else if (!SKIP_EXT.has(path.extname(ent.name))) {
       fs.copyFileSync(src, path.join(OUT, r));

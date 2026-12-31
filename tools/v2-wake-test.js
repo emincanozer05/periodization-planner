@@ -27,7 +27,6 @@ const DIST = process.env.WAKE_DIST || path.join(ROOT, 'dist');
 const [EH, EP] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
 const UID = 'smoke-user', LIMIT = 75000;
 const RUT = require(path.join(ROOT, 'rules-test', 'node_modules', '@firebase', 'rules-unit-testing'));
-const FLAGS = ['metaSkip', 'echoSkip', 'pipeWrite', 'staleEcho', 'incMap', 'scopeWrite', 'delGuard', 'normLocal', 'incRead', 'softDel'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { if (ok) pass++; else fail++; console.log((ok ? '  ok   ' : '  FAIL ') + n + (d ? '  [' + d + ']' : '')); };
@@ -54,7 +53,7 @@ function proxy() {
     firestore: { host: EH, port: Number(EP), rules: fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8') } });
   await env.clearFirestore();
   const admin = fn => env.withSecurityRulesDisabled(c => fn(c.firestore()));
-  await admin(db => db.doc('config/sync').set({ off: false, kill: {}, flags: Object.fromEntries(FLAGS.map(f => [f, true])) }));
+  /* config/sync yazılmaz: sınanmış bayraklar varsayılan açık gelir (447 → SYNC_DEFAULT_ON), yayındaki kurulum da böyle. */
 
   const { chromium } = playwright(), cache = {};
   const body = key => cache[key] || (cache[key] = Buffer.concat([fs.readFileSync(libFile(key)), Buffer.from(key === 'fbauth' ? FAKE_AUTH : '')]));

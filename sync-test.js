@@ -261,7 +261,7 @@ function loadSyncModule(world, sm = globalThis) {
   const args = ['bag', 'firebase', 'window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage',
     'Worker', 'Blob', 'requestIdleCallback', 'cancelIdleCallback'];
   const bag = {};
-  new Function('sm', ...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
+  new Function('sm', ...args, stub + src + '\n;bag.useCloudSync=useCloudSync;bag.slogText=slogText;bag.slogPrevText=slogPrevText;bag.slog=slog;bag.slogSave=slogSave;bag.lsSave=lsSave;bag.lsFlush=lsFlush;bag.sigCompacted=n=>{_sigCompactPending=n;};bag.SYNC_FLAGS=SYNC_FLAGS;bag.SYNC_DEFAULT_ON=SYNC_DEFAULT_ON;bag.syncFlag=syncFlag;bag.syncCfgSet=syncCfgSet;bag.syncCfgSnap=syncCfgSnap;bag.syncFlagTrip=syncFlagTrip;bag.syncFlagsFromUrl=syncFlagsFromUrl;bag.syncFlagsReport=syncFlagsReport;bag.createDataStore=createDataStore;')(
     sm, bag, world.firebase, world.win, world.document, world.navigator, world.location,
     world.localStorage, world.sessionStorage,
     undefined, undefined, undefined, undefined);   // Worker/Blob yok → parçalama ana iş parçacığında
@@ -1072,7 +1072,7 @@ async function scenarioMigratedWhileOpen() {
 /* Senkron hız planı R0 (G2, G3, G5): bayrak yalnızca tanımlıysa, bulut ayarı okunduysa ve kapatılmamışsa
    açık sayılır. Kapatma (off / kill) cihazdaki açmayı da yener; ayar okunamazsa hepsi kapalı. */
 async function scenarioSyncFlags() {
-  scene('senkron bayrakları: varsayılan kapalı, uzaktan kapatma her şeyi yener');
+  scene('senkron bayrakları: varsayılanlar, uzaktan kapatma her şeyi yener');
   const w = makeWorld(); BAG = loadSyncModule(w);
   const B = BAG, F = 'testFlag', LS = 'coachos_syncflag_' + F;
   B.SYNC_FLAGS[F] = 'deneme';
@@ -1104,13 +1104,43 @@ async function scenarioSyncFlags() {
   B.syncFlagTrip(F, 'sınama');
   check('kendiliğinden kapanma: kapalı ve cihazdaki açma silindi', B.syncFlag(F) === false && w.localStorage.getItem(LS) === null);
   check('günlükte söylendi', /bayrak kendiliğinden kapandı: testFlag/.test(BAG.slogText()));
+  /* Sınanmış bayraklar Console ayarı olmadan açık gelir; her kapatma yolu yine çalışır. */
+  const w3 = makeWorld(), B3 = (BAG = loadSyncModule(w3)), D = 'metaSkip', LD = 'coachos_syncflag_' + D;
+  check('varsayılan açık: ayar duyulmadan yine kapalı', B3.syncFlag(D) === false);
+  B3.syncCfgSet(null, 'error');
+  check('varsayılan açık: ayar okunamadıysa kapalı', B3.syncFlag(D) === false);
+  B3.syncCfgSet(null, 'ok');
+  check('varsayılan açık: ayar belgesi yokken açık, raporda "varsayılan"', B3.syncFlag(D) === true && /metaSkip=AÇIK \(varsayılan\)/.test(B3.syncFlagsReport()), B3.syncFlagsReport());
+  check('varsayılan açık: hepsi tanımlı ve açık; srvImport değil', B3.SYNC_DEFAULT_ON.length === 10 && B3.SYNC_DEFAULT_ON.every(n => B3.SYNC_FLAGS[n] && B3.syncFlag(n)) && B3.syncFlag('srvImport') === false);
+  B3.syncCfgSet({ minClient: 4 }, 'ok');
+  check('varsayılan açık: ayarda yalnız minClient varken de açık', B3.syncFlag(D) === true);
+  B3.syncCfgSet({ flags: { [D]: false } }, 'ok');
+  check('varsayılan açık: flags: false kapatıyor, öbürleri açık', B3.syncFlag(D) === false && B3.syncFlag('softDel') === true);
+  B3.syncCfgSet({ flags: { [D]: 'true' } }, 'ok');
+  check('varsayılan açık: anlaşılmayan değer (metin) kapalı sayılıyor', B3.syncFlag(D) === false);
+  B3.syncCfgSet({ kill: { [D]: true } }, 'ok');
+  check('varsayılan açık: kill kapatıyor', B3.syncFlag(D) === false && B3.syncFlag('softDel') === true);
+  B3.syncCfgSet({ off: true }, 'ok');
+  check('varsayılan açık: off hepsini kapatıyor', B3.SYNC_DEFAULT_ON.every(n => !B3.syncFlag(n)));
+  B3.syncCfgSet(null, 'ok'); B3.syncFlagsFromUrl('?syncflag=-' + D);
+  check('varsayılan açık: ?syncflag=-ad bu cihazda kapatıyor', B3.syncFlag(D) === false && w3.localStorage.getItem(LD) === '0' && /metaSkip=kapalı \(bu cihazda kapalı\)/.test(B3.syncFlagsReport()));
+  B3.syncFlagsFromUrl('?syncflag=' + D);
+  check('…ve ?syncflag=ad yeniden açıyor', B3.syncFlag(D) === true);
+  B3.syncFlagTrip(D, 'sınama');
+  check('varsayılan açık: onarım ağı bu oturumda kapatıyor', B3.syncFlag(D) === false);
+  /* İnternetsiz açılış: önbellekte olmayan ayar "yok" diye gelir; kapatma anahtarı duyulmadan bayrak açılmamalı. */
+  const B4 = (BAG = loadSyncModule(makeWorld())), snap = (d, fromCache) => ({ exists: !!d, data: () => d, metadata: { fromCache } });
+  check('önbellekten "ayar yok": duyulmuş sayılmaz, hepsi kapalı', B4.syncCfgSnap(snap(null, true)) === false && !B4.syncFlag(D));
+  check('sunucudan "ayar yok": varsayılanlar açık', B4.syncCfgSnap(snap(null, false)) === true && B4.syncFlag(D));
+  check('sonradan bağlantı koparsa (yine önbellekten) açık kalır', B4.syncCfgSnap(snap(null, true)) === false && B4.syncFlag(D));
+  check('önbellekteki kapatma internetsiz de geçerli', B4.syncCfgSnap(snap({ kill: { [D]: true } }, true)) === true && !B4.syncFlag(D) && B4.syncFlag('softDel'));
   const B2 = (BAG = loadSyncModule(makeWorld()));   // yeni oturum
   B2.SYNC_FLAGS.a = 'x'; B2.SYNC_FLAGS.b = 'y'; B2.syncCfgSet(null, 'ok');
   const done = B2.syncFlagsFromUrl('?v2pilot=1&syncflag=a,b,yok');
   check('adres ?syncflag=a,b bu cihazda açıyor, tanımsızı yok sayıyor', B2.syncFlag('a') && B2.syncFlag('b') && done.join() === 'a,b', done.join());
   B2.syncFlagsFromUrl('?syncflag=-a');
   check('adres ?syncflag=-a kapatıyor', !B2.syncFlag('a') && B2.syncFlag('b'));
-  check('rapor durumu ve sebebi söylüyor', /a=kapalı \(kapalı\), b=AÇIK \(bu cihazda açık\)/.test(B2.syncFlagsReport()), B2.syncFlagsReport());
+  check('rapor durumu ve sebebi söylüyor', /a=kapalı \(bu cihazda kapalı\), b=AÇIK \(bu cihazda açık\)/.test(B2.syncFlagsReport()), B2.syncFlagsReport());
   endScene();
 }
 

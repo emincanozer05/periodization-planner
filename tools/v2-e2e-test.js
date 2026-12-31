@@ -21,6 +21,7 @@
    Çalıştırma (emulator'ü kendisi açıp kapatır):
      node build.js && cd rules-test && npx firebase emulators:exec --config ../firebase.json \
        --only firestore --project periodization-planner "node ../tools/v2-e2e-test.js"
+   İkinci tur, sınanmış bayrakların hepsi ayar belgesi olmadan açıkken: başına E2E_DEFAULTS=1 ekle.
    CI'da çalışmaz (Chromium + npm kütüphaneleri ister); senkronu değiştiren işlerde elle.
    ═══════════════════════════════════════════════════════════════════════════ */
 const fs = require('fs');
@@ -32,6 +33,8 @@ const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const EMU = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080';
 const [EH, EP] = EMU.split(':');
+const DEFAULTS = process.env.E2E_DEFAULTS === '1';
+const DEFAULT_ON = JSON.parse(/const SYNC_DEFAULT_ON=(\[[^\]]*\])/.exec(fs.readFileSync(path.join(ROOT, 'src/app', fs.readdirSync(path.join(ROOT, 'src/app')).find(f => f.startsWith('447-'))), 'utf8'))[1].replace(/'/g, '"'));
 const UID = 'smoke-user';   // smoke-test.js'teki sahte oturumun kimliği
 const RUT = require(path.join(ROOT, 'rules-test', 'node_modules', '@firebase', 'rules-unit-testing'));
 
@@ -87,9 +90,19 @@ const SEED = () => {
   const origin = 'http://localhost:' + srv.address().port;
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   const errors = [];
-  const open = async (name, uid = UID, query = '?v2pilot=1') => {
+  /* İki tur: varsayılan olarak her cihaz YALNIZ adresinde yazan bayraklarla açılır (öbürleri bu cihazda kapalı),
+     böylece eski ve yeni davranış aynı hesapta karışık sınanır. E2E_DEFAULTS=1: hiçbir şey kapatılmaz; ayar belgesi
+     olmayan yeni bir kurulumdaki gibi sınanmış bayrakların hepsi her cihazda açıktır. */
+  const flagsIn = query => {
+    if (DEFAULTS) return query;
+    const m = /[?&]syncflag=([^&]*)/.exec(query), on = m ? m[1].split(',') : [];
+    const all = [...on, ...DEFAULT_ON.filter(n => !on.includes(n)).map(n => '-' + n)].join(',');
+    return m ? query.replace(m[1], all) : query + (query ? '&' : '?') + 'syncflag=' + all;
+  };
+  const open = async (name, uid = UID, query = '?v2pilot=1', port = EP) => {
+    query = flagsIn(query);
     const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, serviceWorkers: 'block' });
-    await ctx.addInitScript(([h, p, u]) => { window.__COACHOS_EMU = { host: h, port: Number(p), mockUserToken: { sub: u, user_id: u } }; }, [EH, EP, uid]);
+    await ctx.addInitScript(([h, p, u]) => { window.__COACHOS_EMU = { host: h, port: Number(p), mockUserToken: { sub: u, user_id: u } }; }, [EH, port, uid]);
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(name + ': ' + e.message.slice(0, 200)));
     page.on('dialog', d => d.accept());
@@ -241,6 +254,13 @@ const SEED = () => {
     check('uzaktan kapatma canlı duyuldu (off → hepsi kapalı)', !!(await until(() => D.evaluate(() => /HEPSİ KAPALI/.test(syncFlagsReport())), 10000)),
       await D.evaluate(() => syncFlagsReport()));
     await admin(db => db.doc('config/sync').delete());
+    /* Sunucuya hiç ulaşamayan yeni cihaz: Firestore ayar belgesini önbellekten "yok" diye bildirir (~10 sn sonra). Bu, ayarın
+       olmadığı anlamına gelmez; kapatma anahtarı duyulmadan hiçbir bayrak açılmamalı. */
+    const N = await open('N', 'net-yok', '?v2pilot=1', '1');
+    await N.evaluate(() => { window.__cfgRaw = 0; FB().firestore().collection('config').doc('sync').onSnapshot({ includeMetadataChanges: true }, s => { if (!s.exists && s.metadata.fromCache) window.__cfgRaw++; }); });
+    check('internetsiz cihaz: Firestore önbellekten "ayar yok" dedi', !!(await until(() => N.evaluate(() => window.__cfgRaw > 0), 25000)));
+    check('…ama bayraklar kapalı kaldı', await N.evaluate(() => /ayar bekleniyor/.test(syncFlagsReport()) && !Object.keys(SYNC_FLAGS).some(n => syncFlag(n))), await N.evaluate(() => syncFlagsReport()));
+    await N.context().close();
     check('7. bölümde sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
 
     /* Senkron hız planı R2 — metaSkip: E bu cihazda bayrakla açılır (?syncflag=metaSkip), D kapalı (gölge).
@@ -248,7 +268,7 @@ const SEED = () => {
     console.log('\n== 8. metaSkip: bir cihaz bayrakla, öbürü gölgede');
     const E = await open('E', UID, '?syncflag=metaSkip');
     check('E\'de metaSkip açık', !!(await until(() => E.evaluate(() => syncFlag('metaSkip')), 10000)), await E.evaluate(() => syncFlagsReport()));
-    check('D\'de metaSkip kapalı', !(await D.evaluate(() => syncFlag('metaSkip'))));
+    check('D\'de metaSkip ' + (DEFAULTS ? 'ayar belgesi olmadan açık' : 'kapalı'), (await D.evaluate(() => syncFlag('metaSkip'))) === DEFAULTS, await D.evaluate(() => syncFlagsReport()));
     await until(async () => (await data(E)).teams && ath(await data(E), 'a1'), 20000);
     for (let i = 0; i < 5; i++) {
       await edit(E, `d.teams[0].athletes.find(a=>a.id==='a0').tests[0].cmj=${60 + i};`);
@@ -437,7 +457,9 @@ const SEED = () => {
     await dropG();
     check('ikinci silmede yine uyarı', !!(await until(heldBox, 10000)));
     check('"Gönder" tıklandı', await answer('^(Gönder|Send)$'));
-    check('gönder: silme buluta gitti', !!(await until(async () => !(await get(`workspaces/${UID}/exercises/g0`)) && !(await get(`workspaces/${UID}/exercises/g11`)))));
+    /* Yumuşak silme açıkken (varsayılan turda) belge kalkmaz, çöp işareti alır. */
+    const gone = async p => { const x = await get(p); return !x || (DEFAULTS && !!x._del); };
+    check('gönder: silme buluta gitti' + (DEFAULTS ? ' (çöpe)' : ''), !!(await until(async () => (await gone(`workspaces/${UID}/exercises/g0`)) && (await gone(`workspaces/${UID}/exercises/g11`)))), JSON.stringify(await get(`workspaces/${UID}/exercises/g0`)));
     check('D silmeyi görüyor', !!(await until(async () => !(await data(D)).exercises.some(e => /^g\d+$/.test(e.id)))));
     {
       const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
