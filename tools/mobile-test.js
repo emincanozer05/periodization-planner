@@ -54,7 +54,10 @@ function seed() {
 /* Sayfada çalışır: görünen ekranın kusurları. */
 const AUDIT = () => {
   const W = document.documentElement.clientWidth, out = { overflow: 0, cut: [], inputs: [], taps: [] };
-  const name = e => { const c = (typeof e.className === 'string' ? e.className : '').trim().split(/\s+/).filter(Boolean).slice(0, 3).join('.'); const t = (e.innerText || e.value || e.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 24); return e.tagName.toLowerCase() + (c ? '.' + c : '') + (t ? ' "' + t + '"' : ''); };
+  const cls = e => (e && typeof e.className === 'string' ? e.className : '').trim().split(/\s+/).filter(Boolean).slice(0, 3).join('.');
+  /* Sınıfı olmayan (ya da yalnız "on" olan) öğe, sınıflı ilk atasıyla adlandırılır; yoksa hangisi olduğu anlaşılmaz. */
+  const owner = e => { let p = e.parentElement; while (p && !cls(p)) p = p.parentElement; return p ? '.' + cls(p) + ' > ' : ''; };
+  const name = e => { const c = cls(e), pre = !c || c === 'on' ? owner(e) : ''; const t = (e.innerText || e.value || e.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 24); return pre + e.tagName.toLowerCase() + (c ? '.' + c : '') + (t ? ' "' + t + '"' : ''); };
   out.overflow = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - W;
   const visible = e => { const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return null; const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return null; return r; };
   /* Yatay kaydırılabilir (ya da kırpan süs) bir atanın içindeyse kesik sayılmaz. */
@@ -115,7 +118,49 @@ async function run(devName, browser, origin, body, SEED) {
 
 /* Sekmenin içindeki ekranlar: alt sekmeler, ayrıntılar, pencereler. */
 const click = async (page, sel) => { const ok = await page.evaluate(s => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, sel); await page.waitForTimeout(250); return ok; };
-const SUB = {};
+/* Yazısı t ile başlayan düğme (baştaki simge atlanır). */
+const by = async (page, sel, t) => { const ok = await page.evaluate(([sel, t]) => { const e = [...document.querySelectorAll(sel)].find(b => b.textContent.trim().replace(/^[^\p{L}]+/u, '').startsWith(t)); if (e) e.click(); return !!e; }, [sel, t]); await page.waitForTimeout(250); return ok; };
+/* Ekrana ulaşılamadıysa sessizce geçme: adı değişen düğme taramayı köreltmesin. */
+const must = (ok, what) => { if (!ok) throw new Error('mobile-test: açılamadı → ' + what); };
+/* Başka sekmeye gidip dönmek açık alt ekranı kapatır. */
+const reset = async (page, go) => { await page.keyboard.press('Escape'); await page.evaluate(() => { const o = [...document.querySelectorAll('.nav-item')].find(e => !e.classList.contains('active')); o.click(); }); await page.waitForTimeout(250); await go(); await page.waitForTimeout(400); };
+const SUB = {
+  'Sezon': async (page, m) => {
+    for (const t of ['Aylık Takvim', 'Mikrosikluslar', 'Faz Tarihleri']) { must(await by(page, '.sp-tabs button', t), 'Sezon › ' + t); await m('Sezon › ' + t); }
+  },
+  'Takvim': async (page, m, go) => {
+    must(await by(page, '.calm-seg button', 'Ay'), 'Takvim › Ay'); await m('Takvim › Ay');
+    must(await by(page, '.calm-seg button', 'Hafta'), 'Takvim › Hafta');
+    must(await click(page, '.wt'), 'Takvim › seans');
+    for (const t of ['Sporcular', 'Program']) { must(await by(page, '.dw button', t), 'Takvim › seans › ' + t); await m('Takvim › seans › ' + t); }
+    must(await click(page, '.dw-h .x'), 'Takvim › seans › kapat');
+    await reset(page, go);
+    must(await by(page, '.calm-ctrl button', 'Paylaş'), 'Takvim › Paylaş'); await m('Takvim › Paylaş');
+    await reset(page, go);
+  },
+  'Kadro': async (page, m, go) => {
+    must(await by(page, '.rost-tabs button', 'Teknik'), 'Kadro › Teknik ekip'); await m('Kadro › Teknik ekip'); await reset(page, go);
+    must(await by(page, '.ph-acts button', 'Sporcu Ekle'), 'Kadro › Sporcu Ekle'); await m('Kadro › Sporcu Ekle'); await reset(page, go);
+    must(await click(page, '.rt'), 'Kadro › profil');
+    const tabs = await page.$$eval('.ath-tabs2 button', b => b.map(x => x.textContent.trim()));
+    for (const t of tabs) { must(await by(page, '.ath-tabs2 button', t), 'Kadro › profil › ' + t); await m('Kadro › profil › ' + t); }
+    await reset(page, go);
+  },
+  'Test ve Değerlendirme': async (page, m, go) => {
+    for (const [s, t] of [['.ph-acts button', 'Takım Verileri'], ['.ev-rt-acts button', 'Test Sonuçları'], ['.ev2-go', 'Testi Başlat']]) { must(await by(page, s, t), 'Test › ' + t); await m('Test › ' + t); await reset(page, go); }
+  },
+  'Wellness': async (page, m, go) => {
+    must(await click(page, '.wv-ckc .ckc-card'), 'Wellness › sporcu'); await m('Wellness › sporcu'); await reset(page, go);
+    must(await click(page, '.ckc-go'), 'Wellness › günlük'); await m('Wellness › günlük'); await reset(page, go);
+  },
+  'Egzersiz Kütüphanesi': async (page, m, go) => {
+    must(await by(page, '.ex-category', 'Diz Dominant'), 'Egzersiz › kategori'); await m('Egzersiz › kategori'); await reset(page, go);
+    must(await by(page, 'button', 'Egzersiz Ekle'), 'Egzersiz › ekle'); await m('Egzersiz › ekle'); await reset(page, go);
+  },
+  'Bireyselleştirme': async (page, m, go) => { must(await click(page, '.iv-card-hd'), 'Bireyselleştirme › sporcu'); await m('Bireyselleştirme › sporcu'); await reset(page, go); },
+  'Programlar': async (page, m, go) => { must(await by(page, '.ph-acts button', 'Yeni Program'), 'Programlar › yeni'); await m('Programlar › yeni'); await reset(page, go); },
+  'Seçmeler': async (page, m, go) => { must(await by(page, 'button', 'Aday Ekle'), 'Seçmeler › aday'); await m('Seçmeler › aday'); await reset(page, go); },
+};
 
 module.exports = { DEVICES, AUDIT, seed, SUB, click };
 if (require.main === module) (async () => {

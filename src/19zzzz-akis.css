@@ -2036,3 +2036,297 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 .brand-tag{display:block;margin-top:8px;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap;color:var(--muted)}
 .brand{flex-direction:column}
 .brand .brand-logo{max-width:140px}
+
+/* ═════════════ TELEFON KABUĞU ═════════════ docs/telefon-ve-senkron-plani.md B1; bileşenler src/app/688-mobile-shell.jsx.
+   --bn-h: alt gezinmenin kapladığı yükseklik. Alta yapışan her şey (bildirim, kaydet çubuğu) bunun üstünde durur.
+   env(safe-area-inset-*): çentik ve ana ekran çizgisi payı (viewport-fit=cover). */
+:root{--sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px);--bn-h:0px}
+.mnav,.m-alerts{display:none}
+@media(max-width:1024px){
+  :is(:root,:root[data-theme]) .mtopbar{gap:10px;padding:calc(8px + var(--sa-t)) calc(12px + var(--sa-r)) 8px calc(12px + var(--sa-l));background:var(--k-bg,#000);background:color-mix(in srgb,var(--s-shell) 94%,transparent)}
+  .mtb-logo{height:24px;flex:none}
+  .mtb-team{position:relative;display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0;height:40px;margin:0;color:var(--text2)}
+  .mtb-team>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mtb-team svg{flex:none;color:var(--muted)}
+  :is(:root,:root[data-theme]) .mtb-team select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+  .mtb-team:focus-within{outline:2px solid var(--sel);outline-offset:-2px;border-radius:3px}
+  .mtb-sync{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 4px;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .mtb-sync i{width:9px;height:9px;border-radius:50%;background:var(--green)}
+  .mtb-sync.syncing i{background:var(--yellow)}
+  .mtb-sync.offline i{background:var(--dim)}
+  .mtb-sync.error{color:var(--red)}
+  .mtb-sync.error i{background:var(--red)}
+  .m-alerts{display:block;padding:0 14px}
+  .m-alerts>*{margin-top:10px!important}
+  .m-off{padding:9px 12px;border-radius:5px;background:var(--srf);color:var(--text2);font-size:12.5px;line-height:1.45}
+  :is(:root,:root[data-theme]) .sidebar{padding-top:calc(14px + var(--sa-t));padding-bottom:calc(14px + var(--sa-b));padding-left:calc(14px + var(--sa-l));overscroll-behavior:contain}
+  .mclose{top:calc(12px + var(--sa-t));width:40px;height:40px}
+  :is(:root,:root[data-theme]) .sidebar .nav-item{min-height:44px}
+  main{padding-left:calc(20px + var(--sa-l));padding-right:calc(20px + var(--sa-r));padding-bottom:calc(20px + var(--bn-h) + var(--sa-b))}
+}
+@media(max-width:760px){
+  :root{--bn-h:calc(58px + var(--sa-b))}
+  main{padding:14px calc(14px + var(--sa-r)) calc(22px + var(--bn-h)) calc(14px + var(--sa-l))}
+  .mham{display:none}
+  .mnav{position:fixed;left:0;right:0;bottom:0;z-index:140;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    height:var(--bn-h);padding:0 var(--sa-r) var(--sa-b) var(--sa-l);background:var(--s-shell);border-top:1px solid var(--k-line)}
+  .mnav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:0 2px;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .mnav button svg{width:21px;height:21px}
+  .mnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mnav button.on{color:var(--sel)}
+  /* Seçim çizgisi eski sekmeden yenisine kayar. */
+  .mnav-on{position:absolute;top:-1px;left:var(--sa-l);width:calc((100% - var(--sa-l) - var(--sa-r))/5);height:3px;transform:translateX(calc(var(--mn-i)*100%));transition:transform var(--mo-dur) var(--mo-ease)}
+  .mnav-on::after{content:"";display:block;width:28px;height:100%;margin:0 auto;border-radius:0 0 3px 3px;background:var(--sel)}
+  .app.menu-open .mnav{z-index:210}
+  .app.menu-open .sidebar{padding-bottom:calc(14px + var(--bn-h))}
+  .aic-fab{bottom:calc(20px + var(--bn-h))}
+  :is(:root,:root[data-theme]) .pg-toast{bottom:calc(14px + var(--bn-h));max-width:calc(100vw - 28px)}
+  :is(:root,:root[data-theme]) .iv-toast{left:14px;right:14px;bottom:calc(14px + var(--bn-h));background:var(--srf);text-align:center}
+}
+@media(prefers-reduced-motion:reduce){.mnav-on{transition:none}}
+/* iPhone 16px'ten küçük alana dokununca sayfayı yakınlaştırır ve geri dönmez: dokunmatik ekranda bütün yazı alanları 16px. */
+@media(max-width:1024px) and (pointer:coarse){
+  :is(:root,:root[data-theme]):is(:root,#_) :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit])){font-size:16px!important}
+}
+@media print{.mnav,.mtopbar,.m-alerts{display:none!important}}
+
+/* ═════════════ TELEFONDA SAYFA BAŞLIĞI ═════════════ sayılar eşit sütunlu tek bir ızgara, düğmeler altında ayrı satır. */
+@media(max-width:760px){
+  :is(:root,:root[data-theme]) .ph-hero{gap:14px;align-items:stretch;margin-bottom:16px}
+  .ph-hero-l{flex:1 1 100%}
+  :is(:root,:root[data-theme]) .ph-hero-r{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%}
+  :is(:root,:root[data-theme]) .ph-hero-r>*{grid-column:span 2;min-width:0}
+  :is(:root,:root[data-theme]) .ph-stat{padding:10px 12px}
+  .ph-stat-l{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  :is(:root,:root[data-theme]) .ph-hero-r>.ph-acts{grid-column:1/-1;justify-content:stretch;width:100%}
+  .ph-acts>*{flex:1 1 auto}
+  :is(:root,:root[data-theme]) .ph-hero-r:not(:has(>.ph-stat:nth-child(3)))>.ph-stat{grid-column:span 3}
+  :is(:root,:root[data-theme]) .ph-hero-r:has(>.ph-stat:nth-child(4)):not(:has(>.ph-stat:nth-child(5)))>.ph-stat{grid-column:span 3}
+}
+
+/* ═════════════ TELEFONDA SEKMELER ═════════════ docs/telefon-ve-senkron-plani.md B2, B3.
+   Araç çubukları tam genişlik ve eşit sütun, kartlar içeriği kadar, uzun listeler sıkı. Denetim: tools/mobile-test.js. */
+@media(hover:none){.ath-search .kbd,.pg-search kbd,.calw-hint{display:none!important}}   /* klavye ve sürükleme ipuçları */
+@media screen and (max-width:760px){
+  /* Ortak: panel içi pay, düğme satırları, sekme yuvaları */
+  :is(:root,:root[data-theme]) main .panel{padding:16px}
+  .ph-stat-l{contain:inline-size;width:100%}
+  :is(:root,:root[data-theme]) .ph-stat-l{letter-spacing:.03em}
+  :is(:root,:root[data-theme]) .ph-hero-r:has(>.ph-stat:nth-child(3)):not(:has(>.ph-stat:nth-child(4))){grid-template-columns:repeat(3,minmax(min-content,1fr))}
+  :is(:root,:root[data-theme]) .ph-hero-r:has(>.ph-stat:nth-child(3)):not(:has(>.ph-stat:nth-child(4)))>.ph-stat{grid-column:auto}
+  .ph-acts :is(.btn,button){justify-content:center;text-align:center}
+  .ph-acts:has(>:nth-child(4)):not(:has(>:nth-child(5))){display:grid;grid-template-columns:1fr 1fr}
+  :is(:root,:root[data-theme]) :is(.ath-seg,.rost-tabs,.wv-ath-tools>.lb-seg,.lm-head .lb-seg,.lb-head .lb-seg,.plyo-who,.calw-srcbar .lb-seg,.iv-modes){display:flex;width:100%}
+  :is(:root,:root[data-theme]) :is(.ath-seg,.rost-tabs,.wv-ath-tools>.lb-seg,.lm-head .lb-seg,.lb-head .lb-seg,.calw-srcbar .lb-seg,.iv-modes)>button{flex:1 1 auto;min-width:0;justify-content:center;text-align:center}
+  /* Geniş tablolar: sporcu sütunu yerinde kalır, sayılar altından kayar */
+  main table.lb-tbl :is(th,td):first-child{position:sticky;left:0;z-index:2;background:var(--panel)}
+  /* Ad sütunu daralır, ilk veri sütunu kaydırmadan tam görünür. */
+  main table.lb-tbl:not(.mn-tbl) :is(th,td):first-child{width:132px;min-width:132px;max-width:132px;padding-left:8px;padding-right:8px;white-space:normal}
+  main table.lb-tbl .lb-av{display:none}
+  main table.lb-tbl .lb-name{white-space:normal;overflow:visible;line-height:1.25}
+  .ck-daynav{display:grid;grid-template-columns:36px minmax(0,1fr) 36px auto;gap:8px}
+  .ck-daynav>input{width:100%;min-width:0}
+  main table.lb-tbl tbody td:first-child{background:var(--srf)}
+
+  /* Kadro, Test araç çubukları */
+  .rost-subbar{gap:10px;margin-bottom:14px}
+  .rost-subbar>.sp,.ev2-bar-sp{display:none}
+  .rost-sort{flex:1 1 0;min-width:0}
+  .rost-sort select{width:100%}
+  .ev2-tabs{flex-wrap:nowrap;width:100%;overflow-x:auto;scrollbar-width:none}
+  .ev2-tabs::-webkit-scrollbar{display:none}
+  .ev2-tab{flex:none}
+  .ev2-search{flex:1 1 100%}
+  .ev2-sort{flex:1 1 0;min-width:0}
+  :is(:root,:root[data-theme]) .ev2-step-a{justify-content:flex-start;margin-left:0}
+  .ev2-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  :is(:root,:root[data-theme]) .ev2-tile{position:relative;padding:10px 30px 10px 16px;align-items:flex-start;min-height:62px;gap:8px}
+  .ev2-tile-chk{position:absolute;top:10px;right:9px}
+  :is(:root,:root[data-theme]) .ev2-tile-t{font-size:12.5px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+  .ev2-tile-s{display:none}
+  .ev2-tile-fms{width:22px;height:22px}
+  .ev2-foot{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ev2-foot-f{min-width:0}
+  .ev2-foot-f :is(input,select){width:100%;min-width:0}
+  .ev2-foot>.ev2-go{grid-column:1/-1}
+
+  /* Takvim: hafta */
+  :is(:root,:root[data-theme]) .cal-head{padding:0;gap:10px;margin-bottom:14px}
+  .calm-ctrl{width:100%;gap:8px}
+  :is(:root,:root[data-theme]) .calm-ctrl>.calm-seg{display:flex;flex:1 1 0;flex-wrap:nowrap}
+  .calm-ctrl>.calm-seg>button{flex:1 1 0;min-height:32px}
+  .wr-cta,.wr-btn{width:100%}
+  .calm-ctrl>.calm-nav{order:-1;margin:0}
+  .calm-ctrl>.calm-nav>button{min-width:38px;height:36px}
+  .calm-ctrl>.btn{flex:1 1 40%;justify-content:center}
+  .calm-ctrl>.calm-nav{flex:1 1 auto}
+  .calm-ctrl>.calm-nav>.td{flex:1}
+  main .panel:has(>.calw-grid){display:flex;flex-direction:column}
+  .panel>.calw-srcbar{order:2;margin-top:18px}
+  .panel>.calw-stats{order:3;margin-bottom:0}
+  .calw-col{min-height:0}
+  :is(:root,:root[data-theme]) .calw-col{border-left:0;border-top:1px solid var(--border);padding:0 10px 12px}
+  :is(:root,:root[data-theme]) .calw-col:first-of-type{border-top:0}
+  :is(:root,:root[data-theme]) .calw-col .dh{margin:0 -10px;padding:10px 10px 0;border-bottom:0;align-items:center}
+  .calw-col .dh .add{width:36px;height:36px}
+  .calw-col .dh-d{flex-direction:row;align-items:baseline;gap:8px}
+  .calw-avg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .calw-avg .cav{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;padding:7px 8px;border:0}
+  .calw-avg .cav+.cav{border-left:1px solid var(--border)}
+  .calw-avg .cav em{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  :is(:root,:root[data-theme]) .wt-zone{min-height:0}
+  :is(:root,:root[data-theme]) .wt{min-height:92px}
+  :is(:root,:root[data-theme]) .wt-sub{margin-bottom:8px}
+  :is(:root,:root[data-theme]) .wt-act button{width:32px;height:32px;font-size:13px}
+  .calw-empty{min-height:0;flex-direction:row;padding:12px}
+  /* Takım analizi kartları masaüstünde sütunu doldurur; telefonda içeriği kadar. */
+  .tib-grid{flex-direction:column;flex-wrap:nowrap}
+  .tib-col{flex:none;width:100%;height:auto}
+  .tib-col>.tib-card{flex:none;min-height:0}
+
+  /* Yük Takibi */
+  :is(:root,:root[data-theme]) .rp-bar{gap:14px}
+  :is(:root,:root[data-theme]) .rp-bar .rp-grp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%}
+  .rp-grp>.rp-k{grid-column:1/-1}
+  .rp-step{justify-content:space-between;height:38px}
+  .lm-head>div:last-child{width:100%}
+  .lm-wksel{width:100%;justify-content:space-between}
+
+  /* Wellness */
+  .wv-hero-acts,.wv-day-nav{width:100%}
+  .wv-hero-acts>.btn{flex:1;justify-content:center}
+  .wv-day-nav{justify-content:space-between}
+  .wv-day-nav button{width:40px;height:40px}
+  :is(:root,:root[data-theme]) .wv-ath-tools{width:100%}
+  :is(:root,:root[data-theme]) .wv-ckc .ckc-card{padding:12px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px 10px;align-items:center}
+  .wv-ckc .ckc-card>*{grid-column:1/-1;margin:0}
+  .wv-ckc .ckc-card>.ckc-av{grid-column:1;width:44px;height:44px}
+  .wv-ckc .ckc-card>.ckc-id{grid-column:2;padding-right:52px}
+  .wv-ckc .ckc-id b{font-size:16px;line-height:1.25}
+  :is(:root,:root[data-theme]) .wv-ckc .ckc-go{width:44px;height:44px;padding:0;justify-content:center}
+  .wv-ckc .ckc-go .ckc-lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .wv-ckc :is(.wx-load,.wx-ws,.wx-pz){padding-top:8px;padding-bottom:8px}
+  .wv-ckc .wx-pz{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .wv-ckc .wx-pz-l{margin:0}
+  .wv-ckc .wx-mx{padding:8px 10px}
+
+  /* Bireyselleştirme */
+  main .iv-athbar.panel{margin-bottom:12px}
+  .iv-wrap .iv-modes{margin:0 0 12px!important}
+  :is(:root,:root[data-theme]) .iv-bar{margin-bottom:12px}
+  .iv-bar .iv-f:first-child,.iv-datenav{width:100%}
+  .iv-datenav>input{flex:1;min-width:0}
+  .iv-datenav>button{min-width:44px}
+  .iv-athbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+  .iv-athbar>.btn{grid-column:span 2;justify-content:center}
+  :is(:root,:root[data-theme]) .iv-athbar>.iv-athchip{grid-column:span 3;margin:0!important;min-height:36px;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .iv-card-hd{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto}
+  .iv-card-hd>.iv-id{grid-column:2}
+  .iv-card-hd>.iv-pri{grid-column:3;grid-row:1}
+  .iv-card-hd>.iv-ch{grid-column:4;grid-row:1}
+  .iv-card-hd>.iv-daybar{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;margin:0;gap:6px}
+
+  /* Sezon: dört sekme iki satır */
+  :is(:root,:root[data-theme]) .sp-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+  .sp-tabs>button{min-height:36px}
+  .rp-grid>:is(.rp-wk,.rp-day:nth-child(8n+16)){grid-column:1/-1}
+  /* Faz tarihleri: her faz iki satır; üstte ad ile süre, altta başlangıç ile bitiş */
+  main .sp-table table,main .sp-table tbody{display:block;width:100%}
+  main .sp-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--border)}
+  main .sp-table thead{display:block}
+  main .sp-table thead tr{padding:8px 0}
+  main .sp-table thead th:is(:first-child,:last-child){display:none}
+  main .sp-table :is(th,td){display:block;width:auto!important;padding:0!important;border:0!important}
+  main .sp-table td:last-child{grid-column:2;grid-row:1;text-align:right}
+  main .sp-table .dmy{width:100%!important;min-width:0!important}
+  main .sp-table .dmy-t{min-height:42px}
+
+  /* Kadro: sporcu profili */
+  :is(:root,:root[data-theme]) .ap-head{padding:16px;gap:14px;align-items:center}
+  .ap-id{flex:1 1 0;min-width:0}
+  .ap-id .ap-meta{gap:4px 14px}
+  .ap-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ap-head>.ap-info{flex:1}
+  :is(:root,:root[data-theme]) .ath-tabs.ath-tabs2{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+  :is(:root,:root[data-theme]) .ath-tabs2>button{grid-column:span 2;min-height:42px;padding:0 4px;gap:6px}
+  :is(:root,:root[data-theme]) .ath-tabs2>button:nth-child(-n+2){grid-column:span 3}
+  .pf2-goal textarea{min-height:120px!important;height:130px}
+
+  /* Pencereler: tam genişlik, çentik payı, kapat düğmesi sağda */
+  .modal-bg,.lp-modal-bg{padding:calc(10px + var(--sa-t)) 10px calc(10px + var(--sa-b))}
+  .modal{max-height:calc(100dvh - 20px - var(--sa-t) - var(--sa-b))}
+  .modal-head>:first-child{flex:1 1 0;min-width:0}
+  .modal-head>.x-btn{margin-left:auto;width:40px;height:40px;flex:none}
+  .modal-foot .btn{min-height:42px}
+  :is(:root,:root[data-theme]) .dw.dwx{padding-top:var(--sa-t);padding-bottom:var(--sa-b)}
+  .dw-h .x{width:44px;height:44px}
+  .shw-side textarea{max-height:200px}
+
+  /* Seans düzenleyici */
+  .dwx-acts>.btn{flex:1 1 30%;justify-content:center}
+  .sk-stats>.sk-st:last-child:nth-child(odd){grid-column:1/-1}
+  .sk-pp-num{display:none}
+
+  /* Egzersiz satırı: küçük görsel solda, kategori ve sıra düğmeleri yanında; ad, dozlar ve not tam genişlik */
+  .pt .pt-item,.pt .pt-item.mv{grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center}
+  .pt .pt-body{display:contents}
+  .pt .pt-img{grid-column:1;grid-row:1;width:84px;height:63px;max-width:none}
+  .pt .pt-img-ph{gap:2px;padding:2px}
+  .pt .pt-img-ph svg{width:18px;height:18px}
+  .pt .pt-img-ph small{display:none}
+  .pt .pt-pat{grid-column:2;grid-row:1;min-width:0;margin:0}
+  .pt .pt-item:not(.mv) .pt-pat{grid-column:2/-1}
+  .pt .pt-cat{width:100%}
+  .pt .pt-mvcol{grid-column:3;grid-row:1;flex-direction:column;gap:4px}
+  .pt .pt-mvcol button{width:34px;height:30px;opacity:1}
+  .pt .pt-mvcol button:disabled{opacity:.3}
+  .pt .pt-body>:not(.pt-pat){grid-column:1/-1;margin:0;min-width:0}
+  .pt .pt-dose{align-items:end;gap:8px 6px}
+  .pt .pt-x{width:34px;height:34px;opacity:1}
+  .pt .pt-more{width:34px}
+  .pp-bar-add{gap:6px}
+
+  /* Bireyselleştirme: antrenman tablosu başlığı iki satır */
+  .di-fgrid .di-fhd{flex-wrap:wrap;gap:8px}
+  .di-fgrid .di-fhd>label{flex:1 1 100%}
+  .di-fgrid .di-fhd>.btn{flex:1 1 100%;width:auto}
+  .di-fgrid .di-fhd-x{display:flex;flex:1 1 100%;margin:0;gap:8px}
+  .di-fgrid .di-fhd-x>.btn{flex:1;justify-content:center;min-height:36px}
+
+  /* Egzersiz Kütüphanesi, Programlar */
+  .ex-wrap .ex-toolbar .ex-search{flex:1 1 100%}
+  .ex-wrap .ex-toolbar>.btn{flex:1 1 0}
+  .ex-wrap .ex-toolbar>.lib-dl{flex:1 1 0}
+  .ex-wrap .ex-toolbar>.lib-dl>.btn{width:100%;justify-content:center;min-height:36px}
+  .pg-head-sp,.pg-head-ago{display:none}
+  .pg-head-top>.pg-ib{margin-left:auto;width:36px;height:36px}
+  :is(:root,:root[data-theme]) .pg-tdd,:is(:root,:root[data-theme]) .pg-tdd-b{width:100%;min-height:40px}
+  .pg-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pg-bar>*{width:100%;min-width:0;min-height:40px;justify-content:center}
+  .pg-bar .pg-pr>button{width:100%;min-height:40px;justify-content:center}
+}
+
+/* ═══ PARMAK HEDEFLERİ ═══════════════════════════════════════════════════════
+   Yalnız dokunmatik telefon ve tablette. Metinli düğme en az 36px yüksek olur;
+   yazısı, rengi ve kenarı değişmez. Yerleşimi bozmadan büyüyemeyen küçük simgeler
+   görünmez bir alanla genişler (::after), görünüşleri aynı kalır.
+   Sayı kutusunun artır/azalt okları parmakla tutmuyor: dokunmatikte gizli, sayı
+   klavyeden yazılır; boşalan yer rakama kalır. */
+@media screen and (max-width:1024px) and (pointer:coarse){
+  :is(:root,:root[data-theme]) :is(.iv-athchip,.iv-chip,.pp-add,.pp-load,.tryo-fl,.notes-add,.focus-trig,.pt-altadd,.di-viewbtn,.di-printbtn,.di-fold,
+    .pm-month,.pg-fc,.pg-tplc-go,.pg-back,.lm-wknow,.ab-sc,.ab-note,.atc-tchip,.sp-sel,.blk-details-t,.td,
+    .calm-seg>button,.atc-seg>button,.sp-seg>button,.exf-lvl>button,.sp-wv-f>button,.sp-ck-r>button){min-height:36px}
+  :is(:root,:root[data-theme]) :is(.calm-nav>button,.lm-wksel>button,.stf-x,.atc-seg:not(.atc-mode)>button){min-width:36px;min-height:36px}
+  .cmp-h{min-height:40px;align-items:center}
+  .pt-spin{display:none!important}
+  .sk-scale>button,.sk-scale>button:hover{height:32px;padding:13px 0}
+  :is(:root,:root[data-theme]) .sk-scale>button.on{padding:8px 0}
+  .pt .pt-mvcol>button{width:34px;height:30px;opacity:1}
+  .pt .pt-mvcol>button:disabled{opacity:.3}
+  .pt .pt-x{width:34px;height:34px;opacity:1}
+  :is(:root,:root[data-theme]) .wt-act button{width:32px;height:32px}
+  /* Yan yana duran sil/kopyala düğmeleri burada YOK: genişleyen alanlar üst üste biner, yanlış silme olur. */
+  :is(.ap-paste,.iv-blockch,.pt-pill,.dmy-btn,.tcard-x,.su-tm-del,.su-crest-edit>button)::after{content:"";position:absolute;inset:-9px}
+  .tryo-rate>button::after{content:"";position:absolute;inset:-9px 0}
+  :is(.iv-blockch,.pt-pill,.tcard-x,.su-tm-del,.su-crest-edit>button,.tryo-rate>button){position:relative}
+}
