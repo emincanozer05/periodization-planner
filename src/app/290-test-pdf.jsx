@@ -548,6 +548,9 @@ function generateTestPDF(test,ath,setup,customTests,athletes){
      Jump and speed cards stand two to a row. */
   let secN=0;
   const secH=(title,d)=>`<div class="sec-h"><span class="n">${++secN}</span><div><div class="t">${title}</div>${d?`<div class="d">${d}</div>`:''}</div></div>`;
+  /* Atletik kart (298): genel puanı çıkacak kadar test varsa raporun başında. */
+  const acCard=acCardOf(test,ath,athletes,customTests);
+  const cardSec=acCard&&acCard.score!=null?`<section>${secH(L('Atletik Kart','Athletic Card'),L('takıma ve pozisyona göre puan','scored against the squad and the position'))}${acPrintHtml(acCard,setup)}</section>`:'';
   const groups=TEST_GROUPS.filter(g=>g.id!=='all'&&g.id!=='custom').map(g=>{
     const mine=ids.filter(id=>(TEST_META[id]||{}).g===g.id&&!FMS_PART_IDS.includes(id)&&id!=='fms');
     const parts=[];
@@ -607,6 +610,7 @@ table.rt{width:100%;table-layout:fixed;border:1px solid var(--ln);border-radius:
 .fms-pg img{display:block;margin:0 auto;max-height:var(--fms-ph,185mm);max-width:100%;border:1px solid var(--ln);border-radius:5px;background:#fff}
 .fms-pgn{font-size:8.5px;color:var(--mu);margin-top:3px}
 .fms-src{font-size:8.5px;color:var(--mu);text-align:right}
+${AC_PRINT_CSS}
 </style></head><body>
 <div class="pbar">${L('Test raporu hazır','Test report is ready')} · <button onclick="window.print()">${L('Yazdır / PDF olarak kaydet','Print / Save as PDF')}</button><button class="sec" onclick="window.close()">${L('Kapat','Close')}</button></div>
 <div class="hd">
@@ -616,6 +620,7 @@ table.rt{width:100%;table-layout:fixed;border:1px solid var(--ln);border-radius:
   <div class="r">${hasMedia(setup.logo)||setup.teamName?`<div class="tm">${hasMedia(setup.logo)?`<img src="${esc(mediaSrc(setup.logo))}" alt=""/>`:''}${setup.teamName?`<span>${esc(setup.teamName)}</span>`:''}</div>`:''}<div class="t">${L('Test ve Değerlendirme','Test &amp; Assessment')}</div><div class="d">${fdL(test.date)}</div>
     <div class="c">${L('Testi Alan Antrenör: Emincan Özer','Test Administered by: Emincan Özer')}</div></div>
 </div>
+${cardSec}
 ${groups}
 ${custom}
 ${notes}

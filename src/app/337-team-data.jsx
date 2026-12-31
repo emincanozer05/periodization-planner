@@ -174,7 +174,7 @@ function tdView(X,sort){
   const partAt=(r,mo,i)=>{const e=entry(r,mo);return e?tdVal(parts[i].m,e.t):null;};
   return{rows,pos,lo:a,hi:b,lastAvg,best,months,per,at,parts,draw,partAt};
 }
-function TeamData({athletes,setup,Lx}){
+function TeamData({athletes,setup,customTests,Lx}){
   const theme=useAppTheme();
   const roster=useMemo(()=>[...athletes].sort(byAthleteName),[athletes]);
   const model=useMemo(()=>tdBuild(roster,tdItems()),[roster]);
@@ -435,5 +435,8 @@ function TeamData({athletes,setup,Lx}){
         </div>
       </div></>}
     </div>
+
+    {/* 5 · Atletik kartlar (298) */}
+    <AcGallery athletes={roster} setup={setup} customTests={customTests}/>
   </div>);
 }
