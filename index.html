@@ -12634,11 +12634,15 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 
 /* ═════════════ TEST VE DEĞERLENDİRME — SPORCU KARTLARI ═════════════ */
 /* Kadro kartının aynısı (`rt`); istatistik yerine iki düğme, sağ üstte test sayısı. */
-:is(:root,:root[data-theme]) .ev-rt{min-height:268px}
+:is(:root,:root[data-theme]) .ev-rt{min-height:0;padding:14px}
+:is(:root,:root[data-theme]) .ev-rt .rt-top{margin-bottom:10px}
+:is(:root,:root[data-theme]) .ev-rt .rt-pos{margin-top:5px}
+:is(:root,:root[data-theme]) .ev-rt .rt-acts{flex-direction:column;align-items:flex-end;gap:5px}
 :is(:root,:root[data-theme]) .ev-rt-n{font-size:11.5px;font-weight:600;line-height:1;
   padding:6px 10px;border-radius:3px;background:color-mix(in srgb,currentColor 12%,transparent);white-space:nowrap}
 :is(:root,:root[data-theme]) .ev-rt-n.none{opacity:.55}
-:is(:root,:root[data-theme]) .ev-rt-acts{display:grid;gap:var(--g2);margin-top:16px}
+:is(:root,:root[data-theme]) .ev-rt-n.sel{background:var(--sel);color:var(--sel-ink)}
+:is(:root,:root[data-theme]) .ev-rt-acts{display:grid;gap:var(--g2);margin-top:auto;padding-top:12px}
 :is(:root,:root[data-theme]) .ev-rt-acts .btn{width:100%;justify-content:center;min-height:32px;font-size:12px;font-weight:600;box-shadow:none;
   transition:background var(--mo-dur) var(--mo-ease),color var(--mo-dur) var(--mo-ease),border-color var(--mo-dur) var(--mo-ease)}
 :is(:root,:root[data-theme]) .ev-rt-acts .btn.sec{background:transparent;color:inherit;border:1px solid var(--srf-line)}
@@ -12646,10 +12650,9 @@ main canvas{animation:stFade 500ms var(--ease-out) both}
 :is(:root,:root[data-theme]) .ev-rt-acts .btn:not(.sec){background:var(--text);color:var(--bg);border:1px solid var(--text)}
 :is(:root,:root[data-theme]) .ev-rt-acts .btn:not(.sec):disabled{opacity:.35;cursor:not-allowed}
 :is(:root,:root[data-theme]) .ev-rt-acts .btn:active{transform:scale(.98)}
-:is(:root,:root[data-theme]) .ev-rt .rt-bot{margin-top:14px}
-:is(:root,:root[data-theme]) .ev-rt.on{box-shadow:inset 0 0 0 2px var(--sel)}
-:is(:root,:root[data-theme]) .ev-rt.on .rt-num{color:var(--sel)}
-:is(:root,:root[data-theme]) .ev-rt.on .rt-more{color:var(--text)}
+/* Seçili kart: çerçeve yok; zemin bir ton açılır, sağ üstte "Seçili" etiketi çıkar */
+:is(:root,:root[data-theme]) .ev-rt.on{background:var(--srf-h)}
+:is(:root,:root[data-theme]) .ev-rt.on .rt-av{background:var(--srf);box-shadow:none}
 
 /* ═════════════ SPORCU YÜK PANOSU ═════════════ */
 /* Her satır kendi başına yuvarlak bir şerit; değeri olan RPE günü kendi renginde dolu. */
@@ -39054,26 +39057,25 @@ function EvaluationView({team,updateTeam,data,setData}){
 
     {roster.length===0&&<div className="empty-st">{Lx('Bu filtreye uyan sporcu yok.','No athlete matches this filter.')}</div>}
 
-    {/* Kadro'daki kartlarla aynı dil (19zzzz-akis.css, `rt-*`): yuvarlak köşeli; ad geniş
-        büyük harfle, forma numarası sağ altta büyük; seçili sporcu mavi çerçeveli. */}
+    {/* Kadro'daki kartlarla aynı dil (19zzzz-akis.css, `rt-*`): ad geniş büyük
+        harfle. Kart kısa: forma numarası ve alt satır yok. Seçili sporcu çerçeveyle değil,
+        açık zemin ve sağ üstteki "Seçili" etiketiyle belli olur. */}
     {!listView&&roster.length>0&&<div className="rt-grid ev-rt-grid">{roster.map(a=>{
       const age=ageOf(a);const n=(a.tests||[]).length;const on=a.id===selId;
       const pick=()=>{setSelId(on?null:a.id);setEditingId(null);};
       return(<div key={a.id} className={'rt ev-rt'+(on?' on':'')} role="button" tabIndex={0} aria-pressed={on} onClick={pick}
+        title={on?undefined:Lx('Test için seç','Select to test')}
         onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick();}}}>
         <div className="rt-top">
           <div className="rt-av">{a.photo?<img src={mediaSrc(a.photo)} alt=""/>:initials(a.name)}</div>
           <div className="rt-acts">
             <span className={'ev-rt-n'+(n?'':' none')}>{n} {Lx('test',n===1?'test':'tests')}</span>
+            {on&&<span className="ev-rt-n sel">{Lx('Seçili','Selected')}</span>}
           </div>
         </div>
         <div className="rt-name">{a.name}</div>
         <div className="rt-pos"><span>{(POS_FULL[a.position]||a.position||'—')}{age!=null?Lx(` · ${age} yaş`,` · ${age} yrs`):''}</span></div>
         {athActs(a,'ev-rt-acts')}
-        <div className="rt-bot">
-          <span className="rt-more">{on?Lx('Seçili','Selected'):Lx('Test için seç','Select to test')}</span>
-          <span className="rt-num">{a.number!=null?a.number:''}</span>
-        </div>
       </div>);
     })}</div>}
 
