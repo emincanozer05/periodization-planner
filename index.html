@@ -13862,9 +13862,18 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 .spd-runs{display:grid;gap:var(--g2)}
 .spd-runs>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:12px;background:var(--srf-h)}
 .spd-confirm{margin:14px 0}
-.spd-marks{display:grid;gap:var(--g2)}
-.spd-marks>div{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 84px 84px;gap:var(--g2)}
-.spd-marks>div.ok>button:first-child{box-shadow:inset 0 0 0 1.5px var(--sel)}
+.spd-marks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0 6px}
+:is(:root,:root[data-theme]) .sprint-panel .spd-marks>button{min-height:52px;padding:7px 8px;text-align:left;line-height:1.3;font-weight:600}
+:is(:root,:root[data-theme]) .sprint-panel .spd-marks>button.ok:not([aria-pressed=true]){box-shadow:inset 0 0 0 1.5px var(--sel)}
+:is(:root,:root[data-theme]) .sprint-panel .spd-marks>button[aria-pressed=true] small{color:inherit}
+.spd-accept{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 8px 8px 12px;border-radius:4px;background:var(--seg)}
+.spd-accept small{flex:1 1 180px}
+:is(:root,:root[data-theme]) .sprint-panel .spd-accept>button{min-height:42px;padding:8px 16px;font-weight:700;box-shadow:inset 0 0 0 1px var(--sel)}
+@container (max-width:560px){.spd-marks{grid-template-columns:repeat(2,minmax(0,1fr))}.spd-accept>button{flex:1 1 100%}}
+:is(:root,:root[data-theme]) .sprint-panel .spd-trials label{margin-bottom:0}
+:is(:root,:root[data-theme]) .sprint-panel .spd-valid{display:flex;align-items:center;align-self:center;margin:0}
+.sprint-panel .spd-group{display:flex;align-items:center;gap:10px;margin:8px 0}
+:is(:root,:root[data-theme]) .sprint-panel .spd-group select{width:auto;min-width:150px;margin:0}
 .spd-trials{display:grid;gap:var(--g2);margin:8px 0}
 .spd-trials>div{display:grid;grid-template-columns:78px repeat(3,minmax(0,1fr)) auto auto;gap:var(--g2) 6px;align-items:end;padding:6px 12px;background:var(--srf)}
 .spd-trials>div>b{align-self:center}
@@ -13941,7 +13950,8 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 :is(:root,:root[data-theme]) .sp-drafts button:first-child:hover{background:var(--sel);color:var(--sel-ink);outline:0}
 :is(:root,:root[data-theme]) .sp-drafts button:first-child:hover small{color:inherit}
 .sprint-panel .sp-more{margin:var(--g2) 0}
-.sprint-panel .sp-more>summary{padding:9px 12px;background:var(--srf-h);font-weight:600}
+.sprint-panel .sp-more>summary{padding:9px 12px;border-radius:3px;background:var(--srf-h);font-weight:600}
+.sprint-panel .sp-more>summary small{display:inline;margin-left:8px;font-weight:500}
 .sprint-panel .sp-more>summary:hover{outline:1px solid var(--sel)}
 .sprint-panel .sp-more[open]>:not(summary){margin-top:8px}
 :is(:root,:root[data-theme]) .sprint-panel .sp-file{position:relative;margin:0;padding:8px;overflow:hidden;
@@ -14200,8 +14210,6 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 .sp-res .sp-max{margin-top:6px}
 .sp-times{max-height:330px;overflow:auto}
 :is(:root,:root[data-theme]) .sprint-panel .sp-times td{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-:is(:root,:root[data-theme]) .sprint-panel .sp-times tbody th:has(button){padding:0}
-:is(:root,:root[data-theme]) .sprint-panel .sp-times tbody button{width:100%;padding:8px 10px;background:none;text-align:left;font-weight:600}
 :is(:root,:root[data-theme]) .sprint-panel .sp-times tr.g th{padding:6px 10px 0;background:none;font-size:11.5px;font-weight:600;color:var(--lbl)}
 :is(:root,:root[data-theme]) .sprint-panel .sp-times tr.on>:is(td,th){background:color-mix(in srgb,var(--sel) 20%,var(--srf-h))}
 :is(:root,:root[data-theme]) .sprint-panel .sp-times tfoot :is(td,th){background:var(--seg)}
@@ -14215,6 +14223,38 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 :is(:root,:root[data-theme]) .sprint-panel .sp-calform label{flex:1 1 200px;margin:0;font:inherit;color:inherit;letter-spacing:0;text-transform:none}
 :is(:root,:root[data-theme]) .sprint-panel .sp-calform :is(input,button:not(.sp-main)){background:var(--srf)}
 :is(:root,:root[data-theme]) .sprint-panel .sp-calform button{margin-bottom:4px}
+/* Oynatıcının altı: kare okları, süre, hız ve yakınlaştırma tek satırda. Geri kalanı kapalı bölümlerde. */
+.sprint-panel .sp-play{gap:8px 10px}
+.sp-arrows{display:flex;gap:4px}
+:is(:root,:root[data-theme]) .sprint-panel .sp-arrows button{min-width:52px;min-height:42px;font-size:17px}
+.sp-play>b{margin-right:auto;font-size:15px;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .sprint-panel .sp-play select{width:auto;min-height:42px;margin:0}
+@container spview (max-width:420px){:is(:root,:root[data-theme]) .sprint-panel .sp-play{flex-wrap:nowrap;gap:6px}:is(:root,:root[data-theme]) .sprint-panel .sp-arrows button{min-width:44px}:is(:root,:root[data-theme]) .sprint-panel .sp-play select{min-width:0;padding:6px 2px;font-size:12px}.sp-play>b{font-size:13px}}
+.sprint-panel .sp-checks{gap:6px 16px}
+:is(:root,:root[data-theme]) .sprint-panel :is(.sp-checks,.sp-more) label:has(>input[type=checkbox]){display:flex;align-items:center;margin:0}
+:is(:root,:root[data-theme]) .sprint-panel .sp-events{display:flex;flex-wrap:wrap;gap:5px;max-height:190px;margin:8px 0;padding:2px;overflow:auto}
+:is(:root,:root[data-theme]) .sprint-panel .sp-events button{padding:6px 9px;text-align:left;line-height:1.3}
+:is(:root,:root[data-theme]) .sprint-panel .sp-events button[aria-pressed=true] small{color:inherit}
+/* Yeni video: önce dosya, sonra tek ana düğme. */
+:is(:root,:root[data-theme]) .sprint-panel .sp-drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:150px;margin:0;padding:12px;
+  border:1px dashed var(--sel);border-radius:5px;background:var(--seg);color:var(--sel);font-size:14px;font-weight:700;text-align:center;cursor:pointer}
+:is(:root,:root[data-theme]) .sprint-panel .sp-drop>:is(span,small){color:var(--num);font-size:12px;font-weight:500}
+.sprint-panel .sp-drop:is(:hover,:focus-within){outline:1px solid var(--sel)}
+:is(:root,:root[data-theme]) .sprint-panel .sp-drop input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.sprint-panel fieldset[hidden]{display:none}
+.sp-clip{display:grid;grid-template-columns:minmax(110px,160px) minmax(0,1fr);align-items:end;gap:0 10px;margin:8px 0}
+.sprint-panel .sp-clip>.sp-more{margin:4px 0}
+.sp-clip>.sp-more[open]{grid-column:1/-1}
+.sp-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 16px;margin-top:12px;padding-top:12px;border-top:1px solid var(--srf-line)}
+:is(:root,:root[data-theme]) .sprint-panel .sp-end label{flex:1 1 220px;margin:0}
+.sp-end .sp-main{min-width:150px}
+/* Arşiv: her kayıt tek satır, dokununca açılır. */
+.sp-arch-h{justify-content:space-between;min-height:36px}
+.sp-arch{display:grid;gap:5px;margin:6px 0 14px}
+:is(:root,:root[data-theme]) .sprint-panel .sp-arch>button{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;min-height:46px;padding:9px 12px;text-align:left;font-weight:500}
+:is(:root,:root[data-theme]) .sprint-panel .sp-arch>button small{margin-left:auto}
+:is(:root,:root[data-theme]) .sprint-panel .sp-arch>button[aria-pressed=true] small{color:inherit}
+.sprint-panel .sp-angle{margin:0 0 10px}
 .sprint-panel .sp-shots button{font-variant-numeric:tabular-nums}
 .sprint-panel .sp-dist{gap:12px;font-weight:600}
 :is(:root,:root[data-theme]) .sprint-panel .sp-dist .spd-switch>button{min-width:58px;min-height:36px}
@@ -14611,229 +14651,172 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
   min-width: 0;
 }
 
-/* Four-step manual review. Keep controls next to the frame on a tablet. */
-.sp-accel :is(.sa-input, .sa-review) {
-  display: block;
-  margin: 14px 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--srf-line);
-}
-.sp-accel summary {
-  padding: 8px 0;
-}
-.sp-accel :is(.sa-review, .sa-input) {
-  display: grid;
-  align-items: center;
-  gap: 12px;
-}
-.sp-accel .sa-input {
-  grid-template-columns: minmax(100px, 20%) 1fr;
-}
-.sp-accel .sa-review {
-  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
-  align-items: start;
-}
-.sp-accel canvas {
-  position: static;
-  height: auto;
-  touch-action: auto;
-  display: block;
-  width: 100%;
-  max-height: 42vh;
-  object-fit: contain;
-  border-radius: 5px;
-  background: #000;
-}
-.sp-accel input[type='range'] {
-  padding: 0;
-  height: 32px;
-  accent-color: var(--sel);
-}
-.sp-accel .sa-nav {
-  justify-content: space-between;
-  font-variant-numeric: tabular-nums;
-}
-.sp-accel .sa-nav button {
-  width: 52px;
-  font-size: 18px;
-}
-.sp-accel .sa-analysis {
-  margin: 12px 0;
-  padding: 6px 12px 12px;
-  background: var(--seg);
-  border-radius: 5px;
-}
-.sp-accel .sa-analysis progress {
-  width: 100%;
-  accent-color: var(--sel);
-}
-.sp-accel tfoot {
-  color: var(--sel);
-  font-weight: 700;
-}
-@container (max-width: 680px) {
-  .sp-accel .sa-review {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sp-accel :is(td, th) {
-    padding: 6px 3px;
-  }
-}
-.sp-accel canvas.sa-pick { cursor: crosshair; }
-.sp-accel .sa-warning { color: #e6b133; }
 
-/* Athlete summary, scoped to acceleration. */
-.sp-accel .sa-card {
-  margin: 16px 0;
-  padding: clamp(10px,2cqi,20px);
-  border: 1px solid var(--srf-line);
-  border-radius: 5px;
-  background: var(--seg);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+/* Etiketler uygulamanın büyük harfli form etiketi değil, düz yazı. */
+.sprint-panel label { color: inherit; font-size: 12px; letter-spacing: normal; text-transform: none; }
+.sprint-panel button.sa-quiet { padding: 8px 6px; background: transparent; color: var(--sel); font-size: 12px; }
+.sprint-panel .sa-warning { color: #e6b133; }
+:root[data-theme="light"] .sprint-panel .sa-warning { color: #7d5600; }
+
+/* Başlık: solda ad, sağda tek ana düğme ve "⋯" menüsü. Alt ekranlarda solda geri oku. */
+.sprint-panel .sa-title {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px; margin: 0 0 10px;
 }
-.sp-accel .sa-card .sa-identity > small:first-child { color: var(--sel); letter-spacing: .08em; font-weight: 700; }
-.sp-accel .sa-card h3 { font-size: clamp(20px,3.5cqi,28px); margin: 2px 0; }
-.sp-accel .sa-card h4 { font-size: 16px; margin-top: 14px; }
-.sp-accel :is(.sa-gates,.sa-focus) {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 9px;
-  margin: 10px 0;
+.sprint-panel .sa-title > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.sprint-panel .sa-title h3 { margin: 0; font-size: 23px; line-height: 1.25; }
+.sprint-panel .sa-title > div:first-child small { color: var(--sel); }
+.sprint-panel .sa-sub { justify-content: flex-start; }
+.sprint-panel .sa-sub h3 { flex: 1 1 200px; min-width: 0; margin: 0; font-size: 19px; }
+.sprint-panel .sa-back { width: 40px; min-height: 40px; font-size: 18px; }
+.sprint-panel .sa-actions { display: flex; align-items: center; gap: 6px; }
+.sprint-panel button.sp-main { min-height: 42px; padding: 10px 17px; }
+.sprint-panel:has(.sa-menu[open]) { position: relative; z-index: 5; } /* menü alttaki kartın üstünde kalsın */
+.sprint-panel .sa-menu { position: relative; }
+.sprint-panel .sa-menu > summary {
+  display: grid; place-items: center; width: 42px; height: 42px; padding: 0;
+  border-radius: 3px; background: var(--srf-h); font-size: 20px; font-weight: 700; list-style: none;
 }
-.sp-accel :is(.sa-gates,.sa-focus) > div {
-  background: var(--srf);
-  padding: clamp(9px,2cqi,16px);
-  border-radius: 5px;
+.sprint-panel .sa-menu > summary::-webkit-details-marker { display: none; }
+.sprint-panel .sa-menu > summary:hover, .sprint-panel .sa-menu[open] > summary { outline: 1px solid var(--sel); }
+.sprint-panel .sa-menu > div {
+  position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; width: max-content; max-width: 78vw;
+  display: grid; gap: 2px; padding: 5px; border: 1px solid var(--srf-line); border-radius: 5px;
+  background: var(--srf); box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
 }
-.sp-accel .sa-gates strong { font-size: clamp(21px,4cqi,32px); line-height: 1.3; }
+.sprint-panel .sa-menu > div button { min-height: 40px; padding: 8px 14px; background: transparent; text-align: left; }
+.sprint-panel .sa-menu > div button:hover { outline: 0; background: var(--srf-h); }
+.sprint-panel .sa-empty { padding: 26px 16px; border-radius: 5px; background: var(--seg); text-align: center; }
+.sprint-panel .sa-empty b { font-size: 15px; }
+.sprint-panel .sa-empty p { margin: 4px auto 0; max-width: 46ch; color: var(--num); }
+
+/* Sporcu kartı */
+.sp-accel .sa-card { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sp-accel .sa-identity { display: none; } /* yalnız çıktıda */
+.sp-accel .sa-when { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 10px; }
+.sp-accel .sa-when b { font-size: 14px; }
+.sp-accel .sa-when select { width: auto; margin: 0; font-weight: 700; }
+.sp-accel .sa-card h4 { margin: 18px 0 8px; font-size: 15px; }
+.sp-accel :is(.sa-gates, .sa-focus) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 10px 0; }
+.sp-accel :is(.sa-gates, .sa-focus) > div { padding: clamp(10px, 2cqi, 16px); border-radius: 5px; background: var(--seg); }
+.sp-accel .sa-focus > div:only-child { grid-column: 1 / -1; }
+.sp-accel .sa-gates b { font-size: 12px; font-weight: 600; color: var(--num); }
+.sp-accel .sa-gates strong { font-size: clamp(24px, 4cqi, 32px); line-height: 1.3; }
+.sp-accel .sa-focus p { margin: 2px 0 6px; }
 .sp-accel .sa-focus span { color: var(--sel); font-weight: 600; }
-.sp-accel .sa-card .sa-metrics { border-collapse: collapse; white-space: normal; margin: 12px 0; }
-.sp-accel .sa-metrics :is(td,th) { text-align: right; font-size: 13px; padding: 8px 4px; }
-.sp-accel .sa-metrics tr>th:first-child { text-align: left; }
-.sp-accel .sa-metrics th small { display: inline; font-weight:400; text-transform: none; }
-.sp-accel .sa-card .sa-metrics tbody th { background:transparent; color:inherit; font-weight: 600; letter-spacing: normal; text-transform: none; }
-.sp-accel .sa-metrics thead th { font-size: 11px; }
-.sp-accel :is(.sa-card .sa-green) { color: #66cd98; }
-.sp-accel :is(.sa-card .sa-yellow) { color: #efc057; }
-.sp-accel :is(.sa-card .sa-red) { color: #ff8f83; }
+.sp-accel .sa-card .sa-metrics { border-collapse: collapse; white-space: normal; margin: 12px 0 8px; }
+.sp-accel .sa-metrics :is(td, th) { padding: 10px 4px; font-size: 13px; text-align: right; }
+.sp-accel .sa-metrics tr > th:first-child { text-align: left; }
+.sp-accel .sa-metrics tbody tr:last-child > :is(td, th) { border-bottom: 0; }
+.sp-accel .sa-metrics td[data-name="Bu test"] { font-size: 15px; }
+.sp-accel .sa-metrics th small { display: inline; font-weight: 400; text-transform: none; }
+.sp-accel .sa-card .sa-metrics tbody th { background: transparent; color: inherit; font-weight: 600; letter-spacing: normal; text-transform: none; }
+.sp-accel .sa-card .sa-metrics thead th { padding: 6px 4px; background: transparent; color: var(--num); font-size: 11.5px; font-weight: 600; letter-spacing: normal; text-transform: none; }
+.sp-accel .sa-doubt { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #e6b133; vertical-align: middle; }
+.sp-accel .sa-card .sa-green { color: #66cd98; }
+.sp-accel .sa-card .sa-yellow { color: #efc057; }
+.sp-accel .sa-card .sa-red { color: #ff8f83; }
+:root[data-theme="light"] .sp-accel .sa-card .sa-green { color: #13643e; }
+:root[data-theme="light"] .sp-accel .sa-card .sa-yellow { color: #7d5600; }
+:root[data-theme="light"] .sp-accel .sa-card .sa-red { color: #a32424; }
 .sp-accel .sa-card .sa-grey { color: var(--text2); }
+
+/* Açılır bölümler: tek satır, üstünde ince çizgi. */
+.sp-accel summary { padding: 12px 0; font-weight: 600; }
+.sp-accel .sa-menu > summary { padding: 0; }
+.sp-accel :is(.sa-help, .sa-tools, .sa-detail, .sa-attach, .sa-detail details) { border-top: 1px solid var(--srf-line); }
+.sp-accel .sa-detail { margin-top: 14px; }
+.sp-accel .sa-detail details details { margin-left: 12px; }
+.sp-accel .sa-select { position: relative; padding: 10px 14px; border-radius: 3px; background: var(--srf-h); font-size: 13px; cursor: pointer; }
+.sp-accel .sa-select:is(:hover, :focus-within) { outline: 1px solid var(--sel); }
+.sp-accel .sa-select input[type=file] { position: absolute; inset: 0; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sp-accel .sa-replay canvas[hidden] { display: none; }
 .sp-accel .sa-bound {
-  display:grid;
-  grid-template-columns: minmax(0,2fr) repeat(2,minmax(64px,1fr));
-  align-items:center; gap:9px; padding:5px 0;
-  border-bottom:1px solid var(--srf-line);
-}
-.sp-accel .sa-attach { border-top:1px solid var(--srf-line); }
-.sp-accel .sa-select { color:var(--sel); cursor:pointer; position:relative; padding:9px; background:var(--srf); border-radius:3px; }
-.sp-accel .sa-select input[type=file] { opacity:0; inset:0; position:absolute; height:100%; cursor:pointer; margin:0; }
-.sp-accel .sa-select:focus-within { outline:1px solid var(--sel); }
-.sp-accel .sa-replay canvas[hidden] {display:none;}
-@container (max-width: 660px) {
-  .sp-accel .sa-card .sa-metrics { display:block; }
-  .sp-accel .sa-metrics thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-  .sp-accel .sa-metrics tbody { display:block; }
-  .sp-accel .sa-metrics tr {
-    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(52px,.85fr); align-items:start;
-    padding:6px 0; border-top:1px solid var(--srf-line); gap:2px;
-  }
-  .sp-accel .sa-metrics :is(th,td) { text-align:left; padding:0; border:0; }
-  .sp-accel .sa-metrics tr>th:first-child { grid-column:1/4; }
-  .sp-accel .sa-metrics tr>td:nth-child(5) { grid-row:1; grid-column:4; text-align:right; font-size:12px; }
-  .sp-accel .sa-metrics td[data-name]::before { display:block; content:attr(data-name); font-size:11px; color:var(--text2); }
-  .sp-accel .sa-metrics tr>td:last-child { grid-column:4; font-size:12px; text-align:right; }
-  .sp-accel .sa-metrics tr>td:last-child::before { display:block;content:"Güven";color:var(--text2);font-size:11px; }
-  .sp-accel .sa-card .sa-focus { grid-template-columns:1fr; }
-  .sp-accel .sa-card .sa-focus p { margin:2px 0; }
-  .sp-accel .sa-card .sa-gates {margin:6px 0;}
-  .sp-accel .sa-metrics tr>td:nth-child(5) b {font-size:11px;}
-  .sp-accel .sa-card .sa-metrics { margin-bottom:6px; }
-  .sp-accel .sa-select { color:var(--sel); font-size:11px; }
+  display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(64px, 1fr)); align-items: center;
+  gap: 9px; padding: 5px 0; border-bottom: 1px solid var(--srf-line);
 }
 
-/* Progressive video entry and review */
-.sp-accel .sa-title, .sp-accel .sa-foot, .sp-accel .sa-change,
-.sp-accel .sa-modes, .sp-accel .sa-submit, .sp-accel .sa-history {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:6px;
-  margin:6px 0;
-}
-.sp-accel .sa-title>div:first-child {min-width:0;overflow-wrap:anywhere;}
-.sp-accel .sa-title h3 { margin:0; }
-.sp-accel .sa-title small { color:var(--sel); }
-.sp-accel button.sp-main { padding:11px 17px; font-weight:700; }
-.sp-accel .sa-history select {width:auto;}
-.sp-accel :is(.sa-day,.sa-help,.sa-more,.sa-tools,.sa-detail) {border-top:1px solid var(--srf-line);}
-.sp-accel .sa-help {margin-top:12px;}
-.sp-accel summary {padding:11px 0;font-weight:600;}
-.sp-accel .sa-stage,.sp-accel .sa-ticks,.sp-accel .sa-fields {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
-}
-.sp-accel .sa-stage {margin:14px 0 6px;}
-.sp-accel .sa-stage span,.sp-accel .sa-ticks span {
-  border-bottom:2px solid var(--srf-line); text-align:center; padding:5px 0;
-  font-size:12px; color:var(--text2);
-}
-.sp-accel :is(.sa-stage,.sa-ticks) .sa-done {color:var(--sel);border-color:var(--sel);}
-.sp-accel .sa-stage span[aria-current] {font-weight:700;}
-.sp-accel .sa-ticks {margin:0 0 8px;gap:3px;}
-.sp-accel .sa-tape {margin-bottom:6px;}
-.sp-accel .sa-ticks span {padding:3px;}
+/* Yeni deneme: üç adım, her adımda tek ana düğme. */
+.sp-accel :is(.sa-stage, .sa-fields) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sp-accel .sa-stage { margin: 14px 0 6px; }
+.sp-accel .sa-stage span { padding: 5px 0; border-bottom: 2px solid var(--srf-line); color: var(--text2); font-size: 12px; text-align: center; }
+.sp-accel .sa-stage .sa-done { border-color: var(--sel); color: var(--sel); }
+.sp-accel .sa-stage span[aria-current] { font-weight: 700; }
+.sp-accel .sa-title button.sa-quiet { padding-inline: 0; color: var(--num); }
+.sp-accel .sa-title button.sa-quiet span { margin-left: 6px; color: var(--sel); }
 .sp-accel .sa-upload {
-  display:flex;position:relative;cursor:pointer;
-  flex-direction:column;gap:7px;align-items:center;
-  justify-content:center;background:var(--seg);color:var(--sel);
-  border:1px dashed var(--sel);border-radius:5px;
-  min-height:142px;text-transform:none;letter-spacing:normal;
-  font-size:14px;padding:10px;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  min-height: 142px; padding: 10px; border: 1px dashed var(--sel); border-radius: 5px;
+  background: var(--seg); color: var(--sel); font-size: 14px; cursor: pointer;
 }
-.sp-accel .sa-upload:focus-within{outline:2px solid var(--sel);outline-offset:3px;}
-.sp-accel .sa-upload span {font-size:12px;color:var(--num);font-weight:500;}
-.sp-accel .sa-chosen {min-height:0;flex-direction:row;justify-content:flex-start;border:0;margin-bottom:12px;}
-.sp-accel .sa-chosen b {min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;}
-.sp-accel .sa-chosen span {margin-left:auto; color:var(--sel);}
-.sp-accel .sa-upload input[type=file] {position:absolute;inset:0;cursor:pointer;opacity:0;margin:0;padding:0;height:100%;}
-.sp-accel :is(.sa-fields,.sa-upload)[hidden] {display:none;}
-.sp-accel :is(.sa-fields,.sa-input,.sa-submit,.sa-modes) label {
-  color:inherit;text-transform:none;font-size:12px;letter-spacing:normal;min-width:0;
-}
-.sp-accel .sa-fields label {display:flex;flex-direction:column;justify-content:space-between;}
-.sp-accel :is(.sa-fields,.sa-input) input:not([type=checkbox]) {min-height:40px;background:var(--seg);font-size:16px; color:inherit;}
-.sp-accel .sa-input,.sp-accel .sa-review {margin:8px 0;padding-top:6px;}
-.sp-accel .sa-setup {grid-template-columns:minmax(0,1fr);}
-.sp-accel button.sa-quiet {font-size:12px; background:transparent; padding:8px 0; color:var(--num);}
-.sp-accel button.sa-quiet span,.sp-accel .sa-modes button.sa-quiet {color:var(--sel);}
-.sp-accel button.sa-quiet span {margin-left:6px;}
-.sp-accel .sa-foot {justify-content:start;margin:0 0 10px;}
-.sp-accel .sa-foot button {padding:7px 12px;}
-.sp-accel .sa-foot button:nth-of-type(3){margin-left:auto;font-size:12px;}
+.sp-accel .sa-upload:focus-within { outline: 2px solid var(--sel); outline-offset: 3px; }
+.sp-accel .sa-upload span { color: var(--num); font-size: 12px; font-weight: 500; }
+.sp-accel .sa-upload input[type=file] { position: absolute; inset: 0; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.sp-accel .sa-chosen { flex-direction: row; justify-content: flex-start; min-height: 0; margin-bottom: 12px; border: 0; }
+.sp-accel .sa-chosen b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-accel .sa-chosen span { margin-left: auto; color: var(--sel); }
+.sp-accel :is(.sa-fields, .sa-upload)[hidden] { display: none; }
+.sp-accel .sa-fields label { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.sp-accel :is(.sa-fields, .sa-input) input { min-height: 42px; background: var(--seg); color: inherit; font-size: 16px; }
+.sp-accel .sa-input { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: end; gap: 8px 16px; margin: 8px 0; }
+.sp-accel .sa-input small { padding-bottom: 8px; }
+.sp-accel .sa-analysis { margin: 12px 0; padding: 10px 12px 12px; border-radius: 5px; background: var(--seg); }
+.sp-accel .sa-analysis progress { width: 100%; accent-color: var(--sel); }
+.sp-accel .sa-lead { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+
+/* Video solda, işaretler sağda. Dar alanda alt alta. */
+.sp-accel .sa-review { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); align-items: start; gap: 14px 18px; margin: 10px 0; }
+.sp-accel .sa-setup { grid-template-columns: minmax(0, 1fr); }
+.sp-accel canvas { position: static; display: block; width: 100%; height: auto; max-height: 42vh; object-fit: contain; border-radius: 5px; background: #000; touch-action: auto; }
+.sp-accel .sa-review canvas { width: min(100%, calc(42vh * var(--video-ratio, 1.77778))); margin-inline: auto; }
+.sp-accel canvas.sa-pick { cursor: crosshair; }
+.sp-accel input[type='range'] { height: 32px; padding: 0; accent-color: var(--sel); }
+.sp-accel .sa-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.sp-accel .sa-nav button { min-width: 56px; min-height: 44px; font-size: 18px; }
+.sp-accel .sa-nav button.sa-play { flex: 1; font-size: 13px; font-weight: 600; }
+.sp-accel .sa-tape { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 40px; margin-bottom: 4px; }
+.sp-accel .sa-tape b { margin-right: auto; }
+.sp-accel .sa-tape small { flex-basis: 100%; }
+.sp-accel .sa-foot { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
+.sp-accel .sa-foot button { min-width: 64px; min-height: 40px; }
+.sp-accel .sa-foot button:first-of-type { margin-left: auto; }
 .sp-accel .sa-events {
-  display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));
-  align-items:center;text-align:center;gap:5px;
-  font-variant-numeric:tabular-nums;font-size:12px;
+  display: grid; grid-template-columns: auto repeat(5, minmax(0, 1fr)); align-items: center; gap: 5px;
+  font-size: 12px; font-variant-numeric: tabular-nums; text-align: center;
 }
-.sp-accel .sa-events button {padding:10px 0;min-height:39px;}
-.sp-accel .sa-events small {font-size:10px; font-weight:500;}
-.sp-accel .sa-events .sa-low,.sp-accel .sa-flag {color:#ffda69;background:#46391c;font-weight:bold;}
-.sp-accel .sa-events .sa-low[aria-pressed=true] {outline:2px solid #ffda69;}
-.sp-accel .sa-change {background:var(--seg);border-radius:5px;padding:8px;margin:10px 0 5px;}
-.sp-accel .sa-change button {font-size:12px;}
-.sp-accel .sa-tools {margin-top:8px;}
-.sp-accel .sa-submit {padding-top:10px;margin-top:10px;border-top:1px solid var(--srf-line);}
-.sp-accel .sa-submit button {min-width:140px;margin-left:auto;}
-.sp-accel .sa-submit small {max-width:55%;}
-@container (max-width:450px) {
-  .sp-accel .sa-fields,.sp-accel .sa-events {gap:4px;}
-  .sp-accel .sa-fields label {font-size:11px;}
-  .sp-accel .sa-foot button {padding:8px;}
-  .sp-accel .sa-events button {font-size:11px;}
-  .sp-accel .sa-submit small {max-width:none;}
-  .sp-accel .sa-submit button.sp-main {width:100%;}
+.sp-accel .sa-events button { min-height: 42px; padding: 8px 0; }
+.sp-accel .sa-events small { font-size: 10px; font-weight: 500; }
+.sp-accel .sa-events .sa-low { background: #46391c; color: #ffda69; font-weight: 700; }
+.sp-accel .sa-events .sa-low[aria-pressed=true] { outline: 2px solid #ffda69; }
+.sp-accel .sa-change { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 10px 0; padding: 10px; border-radius: 5px; background: var(--seg); }
+.sp-accel .sa-change > div { flex: 1 1 150px; }
+.sp-accel .sa-change .sa-accept { min-width: 150px; min-height: 42px; margin-left: auto; font-weight: 700; box-shadow: inset 0 0 0 1px var(--sel); }
+.sp-accel .sa-submit { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--srf-line); }
+.sp-accel .sa-submit small { flex: 1 1 200px; }
+.sp-accel .sa-submit button.sp-main { min-width: 150px; }
+.sp-accel tfoot { color: var(--sel); font-weight: 700; }
+@container (max-width: 680px) {
+  .sp-accel .sa-review { grid-template-columns: minmax(0, 1fr); }
+  .sp-accel :is(td, th) { padding: 6px 3px; }
 }
-.sp-accel .sa-review canvas { width:min(100%, calc(42vh * var(--video-ratio, 1.77778))); margin-inline:auto; }
+@container (max-width: 560px) {
+  /* Ölçüm adı üstte, değerleri altında. Durum adın karşısında. */
+  .sp-accel .sa-card .sa-metrics:has(td:nth-child(4)) { display: block; }
+  .sp-accel .sa-metrics:has(td:nth-child(4)) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sp-accel .sa-metrics:has(td:nth-child(4)) tbody { display: block; }
+  .sp-accel .sa-metrics:has(td:nth-child(4)) tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--srf-line); }
+  .sp-accel .sa-metrics:has(td:nth-child(4)) tbody :is(th, td) { padding: 0; border: 0; text-align: left; }
+  .sp-accel .sa-metrics:has(td:nth-child(4)) tbody th { grid-column: 1 / -1; }
+  .sp-accel .sa-metrics:has(td:nth-child(4)):has(.sa-state) tbody th { grid-row: 1; grid-column: 1 / 3; }
+  .sp-accel .sa-metrics:has(td:nth-child(4)) tbody .sa-state { grid-row: 1; grid-column: 3; text-align: right; font-size: 12px; }
+  .sp-accel .sa-metrics:has(td:nth-child(4)) td[data-name]::before { content: attr(data-name); display: block; color: var(--text2); font-size: 11px; }
+  .sp-accel .sa-card .sa-focus { grid-template-columns: 1fr; }
+}
+@container (max-width: 450px) {
+  .sp-accel .sa-fields { gap: 6px; }
+  .sp-accel .sa-fields label { font-size: 11px; }
+  .sp-accel .sa-change .sa-accept, .sp-accel .sa-submit button.sp-main { width: 100%; }
+}
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
 
@@ -43782,7 +43765,7 @@ function SprintTableMain({ res, day }) {
   );
 }
 
-function SprintDecision({ ath, res, updAth, onVideo }) {
+function SprintDecision({ ath, res, updAth }) {
   const day = res.last?.date,
     saved = ath.sprintText,
     current = saved && saved.stamp === SprintRules.stamp(res) ? saved : null;
@@ -43794,7 +43777,6 @@ function SprintDecision({ ath, res, updAth, onVideo }) {
         <p className="spd-line">Henüz sprint ölçümü yok.</p>
         <p>Fotosel sürelerini aşağıdan gir. Nedeni görmek için yandan 240 fps en az 2 deneme çek.</p>
         {times}
-        <SprintGuide />
       </div>
     );
   const hasVideo = res.rows.some((r) => r.m.kind === 'video' && r.label),
@@ -43856,17 +43838,15 @@ function SprintDecision({ ath, res, updAth, onVideo }) {
       <SprintTableMain res={res} day={day} />
       {!hasVideo && (
         <p className="spd-note">
-          Temas süresi, frekans ve açılar "neden?" sorusunu yanıtlar, bu sporcuda henüz yok.
-          {onVideo && <button onClick={onVideo}>Yandan video ekle</button>}
+          Temas süresi, frekans ve açılar "neden?" sorusunu yanıtlar, bu sporcuda henüz yok. Yandan video ekle.
         </p>
       )}
       {times}
       <details className="sp-more" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary>Detay</summary>
+        <summary>Ayrıntılar</summary>
         {open && <SprintDetail ath={ath} res={res} updAth={updAth} />}
       </details>
       <SprintTexts key={SprintRules.stamp(res)} ath={ath} res={res} current={current} updAth={updAth} />
-      <SprintGuide />
     </div>
   );
 }
@@ -43939,7 +43919,7 @@ function SprintTimes({ ath, updAth, start }) {
   const lacking = ['start', 'gates', 'surface'].some((k) => String(e.protocol[k] ?? '').trim() === '');
   return (
     <details className="sp-more spd-times">
-      <summary>Fotosel süreleri ve test protokolü</summary>
+      <summary>Fotosel süresi gir</summary>
       <div className="sp-grid">
         {input('Test tarihi', e.date, (d) => d && (setNote(''), setE(spdEntry(ath, d))), { type: 'date' })}
         {proto('start', 'Çizginin ilk kapıya uzaklığı · m', { inputMode: 'decimal', placeholder: '0,5' })}
@@ -43967,21 +43947,34 @@ function SprintTimes({ ath, updAth, start }) {
                 <input inputMode="decimal" value={t[k] ?? ''} onChange={(ev) => trial(t.id, { [k]: ev.target.value })} />
               </label>
             ))}
-            <button aria-pressed={t.valid !== false} onClick={() => trial(t.id, { valid: t.valid === false })}>
-              {t.valid !== false ? 'Geçerli' : 'Geçersiz'}
-            </button>
-            <button aria-label={'Deneme ' + (i + 1) + ' sil'} onClick={() => set({ trials: e.trials.filter((x) => x !== t) })}>
-              Sil
-            </button>
+            <label className="spd-valid">
+              <input
+                type="checkbox"
+                checked={t.valid !== false}
+                onChange={(x) => trial(t.id, { valid: x.target.checked })}
+              />
+              Geçerli
+            </label>
+            {e.trials.length > 1 && (
+              <button
+                className="sa-quiet"
+                aria-label={'Deneme ' + (i + 1) + ' sil'}
+                onClick={() => set({ trials: e.trials.filter((x) => x !== t) })}
+              >
+                Sil
+              </button>
+            )}
           </div>
         ))}
       </div>
+      <button className="sa-quiet" onClick={() => set({ trials: [...e.trials, spdTrial()] })}>
+        + Deneme ekle
+      </button>
       <label>
         <input type="checkbox" checked={e.retest} onChange={(x) => set({ retest: x.target.checked })} /> Bu bir tekrar
         test (ölçüm hatasını bulmak için, antrenman etkisi beklenmeden)
       </label>
       <div className="sp-line">
-        <button onClick={() => set({ trials: [...e.trials, spdTrial()] })}>Deneme ekle</button>
         <button className="sp-main" disabled={!filled.length || wrong || !e.date} onClick={save}>
           Kaydet
         </button>
@@ -43994,6 +43987,7 @@ function SprintTimes({ ath, updAth, start }) {
                 : '')}
         </span>
       </div>
+      <SprintGuide />
     </details>
   );
 }
@@ -44364,13 +44358,16 @@ function SprintTeam({ ctx }) {
   return (
     <div className="spd">
       {groups.length > 1 && (
-        <div className="sp-line" role="group" aria-label="Olgunlaşma grubu">
-          {[['', 'Tümü'], ...groups].map(([id, text]) => (
-            <button key={id} aria-pressed={group === id} onClick={() => setGroup(id)}>
-              {text}
-            </button>
-          ))}
-        </div>
+        <label className="spd-group">
+          Olgunlaşma grubu
+          <select value={group} onChange={(e) => setGroup(e.target.value)}>
+            {[['', 'Tümü'], ...groups].map(([id, text]) => (
+              <option key={id} value={id}>
+                {text}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
       <table className="spd-table spd-team">
         <thead>
@@ -44422,14 +44419,26 @@ function SprintTeam({ ctx }) {
 // ---- Videodan kayda: ilk 3 adımın 6 karesi antrenör onayından geçmeden ölçüm eklenmez ----
 function SprintConfirm({ v, meta, setMeta, update, show, now, runs, id, add }) {
   const s = useMemo(() => SprintMath.start(v), [v]);
+  // null until the coach opens a moment, so the frame that happens to be on screen is never accepted by accident.
+  const [slot, setSlot] = useState(null),
+    [same, setSame] = useState(false);
   const set = (n, mark) => {
     const marks = s.list.map((x, k) => (k === n ? mark : v.marks?.[k] || null));
     update({ marks });
   };
-  const move = (n, i, ok = false) => {
-    if (i < 0 || i >= v.frames.length) return;
-    set(n, { i, ok });
-    show(v.frames[i].t);
+  const open = (n) => {
+    setSlot(n);
+    setSame(false);
+    if (s.list[n]) show(v.frames[s.list[n].i].t);
+  };
+  const accept = () => {
+    // Two moments cannot share a frame: a second quick press must not confirm the next moment unseen.
+    if (s.list.some((x, n) => n !== slot && x?.ok && x.i === now.current)) return setSame(true);
+    setSame(false);
+    const next = [1, 2, 3, 4, 5].map((k) => (slot + k) % 6).find((n) => !s.list[n]?.ok);
+    set(slot, { i: now.current, ok: true });
+    if (next == null) return;
+    open(next);
   };
   const left = s.list.filter((x) => !x?.ok).length,
     exists = runs.some((r) => r.id === id);
@@ -44469,45 +44478,55 @@ function SprintConfirm({ v, meta, setMeta, update, show, now, runs, id, add }) {
   return (
     <section className="spd-confirm" aria-label="İlk 3 adım onayı">
       <h4>İlk 3 adımı onayla</h4>
-      <p>
-        <b>Temas:</b> ayağın zemine değdiği ilk kare. <b>Kopuş:</b> ayağın zeminden ayrıldığı ilk kare. Kareye git, 
-        gerekirse kaydır, doğruysa onayla.
-      </p>
-      <div className="sp-line" role="group" aria-label="İlk basan ayak">
-        İlk basan ayak
-        {[0, 1].map((foot) => (
-          <button key={foot} aria-pressed={s.front === foot} onClick={() => update({ front: foot })}>
-            {sprintFoot(foot)}
-          </button>
-        ))}
-        {(v.marks || v.front != null) && (
-          <button onClick={() => update({ marks: null, front: null })}>Otomatik öneriye dön</button>
-        )}
-      </div>
+      <p>Bir kareyi aç, gerekirse videonun altındaki oklarla kaydır ve onayla. Sıradaki kare kendiliğinden açılır.</p>
       <div className="spd-marks">
         {SPD_SLOTS.map((text, n) => {
           const m = s.list[n];
           return (
-            <div key={text} className={m?.ok ? 'ok' : ''}>
-              <button disabled={!m} onClick={() => show(v.frames[m.i].t)}>
-                {text}
-                <small>{m ? 'kare ' + m.i + ' · ' + sprintNum(v.frames[m.i].t, 3) + ' sn' : 'işaretlenmedi'}</small>
-              </button>
-              <button disabled={!m} aria-label={text + ' bir kare geri'} onClick={() => move(n, m.i - 1)}>
-                −1
-              </button>
-              <button disabled={!m} aria-label={text + ' bir kare ileri'} onClick={() => move(n, m.i + 1)}>
-                +1
-              </button>
-              <button aria-label={text + ' için ekrandaki kareyi seç'} onClick={() => move(n, now.current)}>
-                Bu kare
-              </button>
-              <button disabled={!m} aria-pressed={!!m?.ok} aria-label={text + ' onayla'} onClick={() => set(n, { i: m.i, ok: !m.ok })}>
-                {m?.ok ? 'Onaylı' : 'Onayla'}
-              </button>
-            </div>
+            <button key={text} className={m?.ok ? 'ok' : ''} aria-pressed={slot === n} onClick={() => open(n)}>
+              {text}
+              <small>{m ? (m.ok ? '✓ ' : '') + 'kare ' + m.i : 'işaretlenmedi'}</small>
+            </button>
           );
         })}
+      </div>
+      <div className="spd-accept">
+        <small role="status">
+          {same
+            ? 'Bu kare başka bir ana ait. Oklarla doğru kareye ilerle.'
+            : slot == null
+            ? 'Başlamak için 1. adımın temasına dokun.'
+            : slot % 2
+              ? 'Kopuş: ayağın zeminden ayrıldığı ilk kare.'
+              : 'Temas: ayağın zemine değdiği ilk kare.'}
+        </small>
+        <button disabled={slot == null} onClick={accept}>
+          {slot == null ? 'Ekrandaki kareyi onayla' : SPD_SLOTS[slot] + ' bu kare'}
+        </button>
+      </div>
+      <div className="sp-line">
+        <label>
+          İlk basan ayak
+          <select value={s.front ?? ''} onChange={(e) => update({ front: +e.target.value })}>
+            {s.front == null && <option value="">Seç</option>}
+            {[0, 1].map((foot) => (
+              <option key={foot} value={foot}>
+                {sprintFoot(foot)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {(v.marks || v.front != null) && (
+          <button
+            className="sa-quiet"
+            onClick={() => {
+              setSlot(null);
+              update({ marks: null, front: null });
+            }}
+          >
+            Otomatik öneriye dön
+          </button>
+        )}
       </div>
       {s.fps != null && s.fps >= min && s.fps < good && (
         <p role="alert">
@@ -44590,6 +44609,7 @@ const sprintMean = (list, key) => {
   return all.length > 1 ? all.reduce((a, b) => a + b) / all.length : null;
 };
 // `mark`, `add`, `setMax` and `calibrate` are absent in the archive, `seek` when the video is gone.
+// mark and setMax arrive only while the coach corrects by hand, otherwise the tables are for reading.
 function SprintResults({ steps, step, pick, at, seek, mark, canMark, add, maxFrom, setMax, calibrate }) {
   const { list } = steps;
   if (!list.length)
@@ -44687,9 +44707,10 @@ function SprintResults({ steps, step, pick, at, seek, mark, canMark, add, maxFro
       </table>
       {s.check && <small>Bu adımda ayak noktaları net değil. Kareleri gözle kontrol et.</small>}
       {setMax && (
-        <button className="sp-max" aria-pressed={maxFrom === n} onClick={() => setMax(maxFrom === n ? null : n)}>
+        <label className="sp-max">
+          <input type="checkbox" checked={maxFrom === n} onChange={() => setMax(maxFrom === n ? null : n)} />
           Maksimum sürat bu adımdan başlıyor
-        </button>
+        </label>
       )}
       <h4>Zaman ve mesafe</h4>
       <div className="sp-times">
@@ -44716,9 +44737,7 @@ function SprintResults({ steps, step, pick, at, seek, mark, canMark, add, maxFro
                 )}
                 <tr className={j === n ? 'on' : ''}>
                   <th scope="row">
-                    <button onClick={() => pick(j)}>
-                      {j + 1} {sprintFoot(x.foot)}
-                    </button>
+                    {j + 1} {sprintFoot(x.foot)}
                   </th>
                   {sprintStepTimes.map(([key, , , digits]) => (
                     <td key={key}>{sprintNum(x[key], digits)}</td>
@@ -45043,14 +45062,15 @@ function SprintKinematics({ report, seek, phases, setPhases }) {
                 <th colSpan="4" scope="colgroup">
                   <span>{g.title}</span>
                   {setPhases && (
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      aria-label={g.title + ' bu videoda var'}
-                      onClick={() => setPhases({ [g.phase]: !on })}
-                    >
-                      Videoda {on ? 'var' : 'yok'}
-                    </button>
+                    <label>
+                      <input
+                        type="checkbox"
+                        aria-label={g.title + ' bu videoda var'}
+                        checked={on}
+                        onChange={() => setPhases({ [g.phase]: !on })}
+                      />
+                      Videoda var
+                    </label>
                   )}
                 </th>
               </tr>
@@ -45103,6 +45123,8 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
     [fix, setFix] = useState(false),
     [metric, setMetric] = useState('trunk'),
     [step, setStep] = useState(0),
+    [picked, setPicked] = useState(null),
+    [speed, setSpeed] = useState(1),
     [pts, setPts] = useState([]),
     [span, setSpan] = useState(null),
     [foot, setFoot] = useState(0);
@@ -45150,9 +45172,19 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
     return () => el.cancelVideoFrameCallback(handle);
   }, [v.url, offset]);
   function mark(foot, type) {
-    if (!v.manual) return change([...v.events, { foot, type, i: idx }]);
-    const { events, i, ...rest } = here();
-    edit({ ...rest, events: [...events, { foot, type, i }].sort((a, b) => a.i - b.i) });
+    const added = { foot, type };
+    if (!v.manual) change([...v.events, Object.assign(added, { i: idx })]);
+    else {
+      const { events, i, ...rest } = here();
+      edit({ ...rest, events: [...events, Object.assign(added, { i })].sort((a, b) => a.i - b.i) });
+    }
+    setPicked(added);
+  }
+  // A landing alternates with the one before it, a toe-off belongs to the landing before it.
+  function markHere(type) {
+    const before = v.events.filter((e) => e.type !== 'off' && frames[e.i].t <= time + 1e-6).at(-1),
+      last = before?.foot ?? 1;
+    mark(type === 'on' ? 1 - last : last, type);
   }
   // The frame on screen. A clip that could not be decoded has no frames of its own, they are added when marked.
   function here(events = v.events) {
@@ -45364,6 +45396,8 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
   function change(events) {
     edit({ events: events.sort((a, b) => a.i - b.i) });
   }
+  // Edits rebuild the list, so the selection counts only while its event is still in it.
+  const chosen = v.events?.includes(picked) ? picked : null;
   const joint = mode === 'place' ? sprintJoints[pts.length][1] : '',
     drawn = (v.draw || []).filter((d) => d.t != null).map((d) => d.t),
     shots = [...new Set([...(v.shots || []), ...drawn])].sort((a, b) => a - b),
@@ -45455,63 +45489,92 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
                   : '— Gerekli noktalar bu karede yeterince görünmüyor.'}</small>}
             </div>
           )}
-          <div className="sp-line">
-            {frames.length > 0 &&
-              [-1, 1].map((d) => (
-                <button
-                  key={d}
-                  onClick={() => seek(frames[Math.max(0, Math.min(frames.length - 1, idx + d))].t)}
-                >
-                  {d < 0 ? 'Önceki' : 'Sonraki'} {archived ? 'işaret' : 'kare'}
-                </button>
-              ))}
-            {[0.25, 0.5, 1].map((x) => (
-              <button key={x} onClick={() => (video.current.playbackRate = x)}>
-                {x}×
-              </button>
-            ))}
-            <button aria-pressed={zoom > 1} onClick={() => setZoom(zoom === 4 ? 1 : zoom * 2)}>
-              Yakınlaştır {zoom === 4 ? 1 : zoom * 2}×
-            </button>
-            <button aria-pressed={bones} onClick={() => setBones(!bones)}>
-              İskelet
-            </button>
-            {side && (
-              <button aria-pressed={showAngles} onClick={() => setAngles(!showAngles)}>
-                {showAngles ? 'Açıları gizle' : 'Açıları göster'}
-              </button>
+          <div className="sp-line sp-play">
+            {frames.length > 0 && (
+              <div className="sp-arrows">
+                {[-1, 1].map((d) => (
+                  <button
+                    key={d}
+                    aria-label={(d < 0 ? 'Önceki ' : 'Sonraki ') + (archived ? 'işaret' : 'kare')}
+                    onClick={() => seek(frames[Math.max(0, Math.min(frames.length - 1, idx + d))].t)}
+                  >
+                    {d < 0 ? '←' : '→'}
+                  </button>
+                ))}
+              </div>
             )}
             <b>{sprintNum(time, 3)} sn</b>
+            <select
+              aria-label="Oynatma hızı"
+              value={speed}
+              onChange={(e) => {
+                setSpeed(+e.target.value);
+                video.current.playbackRate = +e.target.value;
+              }}
+            >
+              {[1, 0.5, 0.25].map((x) => (
+                <option key={x} value={x}>
+                  {String(x).replace('.', ',')}× hız
+                </option>
+              ))}
+            </select>
+            <select aria-label="Yakınlaştırma" value={zoom} onChange={(e) => setZoom(+e.target.value)}>
+              {[1, 2, 4].map((x) => (
+                <option key={x} value={x}>
+                  {x}× zoom
+                </option>
+              ))}
+            </select>
           </div>
           {v.frames && (
-            <div className="sp-line sp-tools">
+            <details className="sp-more sp-tools">
+              <summary>Ölçüm ve görünüm</summary>
               {!archived && (
-                <>
+                <div className="sp-line">
                   {Object.entries(sprintTools).map(
                     ([k, tool]) =>
-                      (side || k !== 'calib') && (
+                      // Until the first calibration the button sits next to the missing distances.
+                      (k !== 'calib' || (side && v.metresPerPixel > 0)) && (
                         <button key={k} aria-pressed={mode === k} onClick={() => arm(k)}>
-                          {k === 'calib' && v.metresPerPixel > 0 ? 'Yeniden kalibre et' : tool.name}
+                          {k === 'calib' ? 'Yeniden kalibre et' : tool.name}
                         </button>
                       ),
                   )}
-                  <button disabled={!v.draw?.length} onClick={() => update({ draw: v.draw.slice(0, -1) })}>
-                    Son çizimi sil
-                  </button>
-                  <button
-                    aria-pressed={!!v.shots?.includes(kept)}
-                    onClick={() =>
-                      update({
-                        shots: v.shots?.includes(kept) ? v.shots.filter((t) => t !== kept) : [...(v.shots || []), kept],
-                      })
-                    }
-                  >
-                    Kareyi kaydet
-                  </button>
-                </>
+                  {v.draw?.length > 0 && (
+                    <button onClick={() => update({ draw: v.draw.slice(0, -1) })}>Son çizimi sil</button>
+                  )}
+                </div>
               )}
-              <button onClick={grab}>Kareyi indir</button>
-            </div>
+              <div className="sp-line sp-checks">
+                <label>
+                  <input type="checkbox" checked={bones} onChange={() => setBones(!bones)} />
+                  İskelet
+                </label>
+                {side && (
+                  <label>
+                    <input type="checkbox" checked={showAngles} onChange={() => setAngles(!showAngles)} />
+                    Açılar
+                  </label>
+                )}
+                {!archived && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!!v.shots?.includes(kept)}
+                      onChange={() =>
+                        update({
+                          shots: v.shots?.includes(kept)
+                            ? v.shots.filter((t) => t !== kept)
+                            : [...(v.shots || []), kept],
+                        })
+                      }
+                    />
+                    Bu kareyi sakla
+                  </label>
+                )}
+                <button onClick={grab}>Kareyi indir</button>
+              </div>
+            </details>
           )}
           {mode && (sprintTools[mode] || mode === 'place') && (
             <p className="sp-hint" role="status">
@@ -45547,7 +45610,7 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
           )}
           {shared && v.frames && (
             <button disabled={!near} onClick={() => update({ anchor: f.t })}>
-              Ortak olay · {sprintNum(v.anchor, 3)} sn
+              Ortak olay bu kare{v.anchor != null && ' · şu an ' + sprintNum(v.anchor, 3) + ' sn'}
             </button>
           )}
           {!archived && v.frames && (
@@ -45562,7 +45625,7 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
               <summary>Elle düzelt</summary>
               <div className="sp-line">
                 <button aria-pressed={mode === 'drag'} onClick={() => arm('drag')}>
-                  Nokta sürükle
+                  Noktayı sürükle
                 </button>
                 {[0, 1].map((k) => (
                   <button
@@ -45575,7 +45638,7 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
                       setMode(mode === 'place' && foot === k ? '' : 'place');
                     }}
                   >
-                    {sprintFoot(k)} noktaları elle yerleştir
+                    {sprintFoot(k)} tarafı yerleştir
                   </button>
                 ))}
                 {side && (
@@ -45583,23 +45646,31 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
                     aria-pressed={mode === 'floor'}
                     onClick={() => arm('floor')}
                   >
-                    Zemin için iki noktaya dokun
+                    Zemini çiz
                   </button>
                 )}
-                <button
-                  disabled={!v.undo?.length}
-                  onClick={() =>
-                    update({ ...v.undo.at(-1), undo: v.undo.slice(0, -1), edits: v.edits.slice(0, -1) })
-                  }
-                >
-                  Geri al
-                </button>
-                {v.auto && (
-                  <button disabled={!v.edits?.length} onClick={() => edit(v.auto)}>
+                {v.undo?.length > 0 && (
+                  <button
+                    onClick={() => {
+                      setPicked(null);
+                      update({ ...v.undo.at(-1), undo: v.undo.slice(0, -1), edits: v.edits.slice(0, -1) });
+                    }}
+                  >
+                    Geri al
+                  </button>
+                )}
+                {v.auto && v.edits?.length > 0 && (
+                  <button
+                    onClick={() => {
+                      setPicked(null);
+                      edit(v.auto);
+                    }}
+                  >
                     Otomatik tahmine dön
                   </button>
                 )}
               </div>
+              {mode === 'floor' && <small role="status">Görüntüde zemin çizgisinin iki ucuna dokun.</small>}
               {side && (
                 <>
                   <label>
@@ -45618,36 +45689,52 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
                       }
                     />
                   </label>
-                  <div className="sp-line">
-                    {[0, 1].flatMap((foot) =>
-                      ['on', 'off'].map((type) => (
-                        <button key={foot + type} disabled={!near && !v.manual} onClick={() => mark(foot, type)}>
-                          {sprintFoot(foot)} · {sprintEvent[type]} ekle
-                        </button>
-                      )),
-                    )}
-                  </div>
+                  <b>Temas ve ayrılma anları</b>
                   <div className="sp-events">
                     {v.events.map((e, i) => (
-                      <div className="sp-line" key={i}>
-                        <button onClick={() => seek(frames[e.i].t)}>
-                          {sprintEvent[e.type]} · {sprintNum(frames[e.i].t, 3)} sn
-                        </button>
-                        <button
-                          title="Taraf değiştir"
-                          onClick={() => change(v.events.map((x) => (x === e ? { ...x, foot: 1 - x.foot } : x)))}
-                        >
-                          {sprintFoot(e.foot)}
-                        </button>
+                      <button
+                        key={i}
+                        aria-pressed={e === chosen}
+                        onClick={() => {
+                          setPicked(e);
+                          seek(frames[e.i].t);
+                        }}
+                      >
+                        {sprintEvent[e.type]} · {sprintFoot(e.foot)}
+                        <small>{sprintNum(frames[e.i].t, 3)} sn</small>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="sp-line">
+                    {['on', 'off'].map((type) => (
+                      <button key={type} disabled={!near && !v.manual} onClick={() => markHere(type)}>
+                        {type === 'on' ? '+ Temas' : '+ Ayrılma'}
+                      </button>
+                    ))}
+                    {chosen && (
+                      <>
                         <button
                           disabled={!near}
-                          onClick={() => change(v.events.map((x) => (x === e ? { ...x, i: idx } : x)))}
+                          onClick={() => {
+                            const moved = { ...chosen, i: idx };
+                            change(v.events.map((x) => (x === chosen ? moved : x)));
+                            setPicked(moved);
+                          }}
                         >
                           Bu kareye taşı
                         </button>
-                        <button onClick={() => change(v.events.filter((x) => x !== e))}>Sil</button>
-                      </div>
-                    ))}
+                        <button
+                          onClick={() => {
+                            const turned = { ...chosen, foot: 1 - chosen.foot };
+                            change(v.events.map((x) => (x === chosen ? turned : x)));
+                            setPicked(turned);
+                          }}
+                        >
+                          {sprintFoot(1 - chosen.foot)} ayak yap
+                        </button>
+                        <button onClick={() => change(v.events.filter((x) => x !== chosen))}>Sil</button>
+                      </>
+                    )}
                   </div>
                 </>
               )}
@@ -45666,11 +45753,14 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
           }}
           seek={v.url ? seek : null}
           maxFrom={v.maxFrom}
-          {...(!archived && {
+          {...(fix && {
             mark: assign,
             canMark: canAssign,
+            // Top speed is not reached in a short sprint.
+            ...((distance >= 20 || v.maxFrom != null) && { setMax: (n) => update({ maxFrom: n }) }),
+          })}
+          {...(!archived && {
             add: (k) => mark(k, 'on'),
-            setMax: (n) => update({ maxFrom: n }),
             calibrate: () => mode !== 'calib' && arm('calib'),
           })}
         />
@@ -46092,6 +46182,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
     }
   }
   const ready = views.side && keys.every((k) => views[k].frames);
+  const needsRun = views.side && (!ready || keys.some((k) => views[k].manual));
   const files = {};
   if (ready)
     for (const k of keys) {
@@ -46178,19 +46269,38 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
       </label>
     );
   }
+  const pickFile = (k, children, className) => (
+    <label className={className}>
+      {children}
+      <input
+        type="file"
+        aria-label={sprintSide(k) + ' video'}
+        accept="video/mp4,video/webm,video/quicktime"
+        onChange={(e) => {
+          if (e.target.files[0]) choose(k, e.target.files[0]);
+          e.target.value = '';
+        }}
+      />
+    </label>
+  );
   return (
     <div>
-      {!ready && (
+      <SprintBack title="Yeni video analizi" back={close} disabled={!!busy} />
+      {!views.side && (
         <>
-          <p>
-            Analiz cihazında yapılır, video ve ölçümler bu cihazda taslak olarak saklanır. Video yalnızca arşive
-            kaydedersen ekibine açılır.
-          </p>
-          <small>MediaPipe Heavy · İlk kullanımda yaklaşık 31 MB indirilir. İşlem süresi cihaza göre değişir.</small>
+          {pickFile(
+            'side',
+            <>
+              <b>Yandan video seç</b>
+              <span>MP4, MOV veya WebM · Video bu cihazda kalır, yalnız arşive kaydedersen ekibine açılır</span>
+            </>,
+            'sp-drop',
+          )}
+          <small>İlk analizde yaklaşık 31 MB model indirilir.</small>
           <SprintGuide />
         </>
       )}
-      <fieldset disabled={!!busy}>
+      <fieldset disabled={!!busy} hidden={!views.side}>
         <div className="sp-line sp-dist">
           Mesafe
           <div className="spd-switch" role="group" aria-label="Mesafe">
@@ -46208,46 +46318,39 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
             ))}
           </div>
         </div>
-        <div className="sp-grid">
-          {field('date', 'Tarih', 'date')}
-          {field('trial', 'Deneme', 'number')}
-          {field('protocol', 'Başlangıç duruşu')}
-          {field('start', 'Çizginin ilk kapıya uzaklığı · m')}
-          {field('surface', 'Zemin')}
-        </div>
-        {views.front && (
-          <div className="sp-line">
-            {[false, true].map((same) => (
-              <button
-                key={String(same)}
-                aria-pressed={same === meta.same}
-                onClick={() => {
-                  approve(false);
-                  setMeta({ ...meta, same, checked: false });
-                }}
-              >
-                {same ? 'Aynı sprint, iki kamera' : 'Farklı sprintler'}
-              </button>
-            ))}
+        <details className="sp-more">
+          <summary>
+            Test bilgileri
+            <small>
+              {[spdDay(meta.date), meta.trial + '. deneme', meta.protocol, meta.surface].filter(Boolean).join(' · ')}
+            </small>
+          </summary>
+          <div className="sp-grid">
+            {field('date', 'Tarih', 'date')}
+            {field('trial', 'Deneme', 'number')}
+            {field('protocol', 'Başlangıç duruşu')}
+            {field('start', 'Çizginin ilk kapıya uzaklığı · m')}
+            {field('surface', 'Zemin')}
           </div>
-        )}
-        <div className="sp-line">
-          {['side', 'front'].map((k) => (
-            <label key={k} className="sp-file">
-              {sprintSide(k)} video{' '}
-              {views[k] ? 'değiştir' : k === 'side' ? 'seç · zorunlu' : 'seç · isteğe bağlı'}
+          <div className="sp-line">
+            {pickFile('side', 'Yandan videoyu değiştir', 'sp-file')}
+            {pickFile('front', views.front ? 'Önden videoyu değiştir' : 'Önden video ekle', 'sp-file')}
+            {views.front && <button onClick={() => choose('front', null)}>Önden videoyu kaldır</button>}
+          </div>
+          {views.front && (
+            <label>
               <input
-                type="file"
-                accept="video/mp4,video/webm,video/quicktime"
+                type="checkbox"
+                checked={!!meta.same}
                 onChange={(e) => {
-                  if (e.target.files[0]) choose(k, e.target.files[0]);
-                  e.target.value = '';
+                  approve(false);
+                  setMeta({ ...meta, same: e.target.checked, checked: false });
                 }}
               />
+              İki video aynı sprintin iki kamerası
             </label>
-          ))}
-          {views.front && <button onClick={() => choose('front', null)}>Ön videoyu kaldır</button>}
-        </div>
+          )}
+        </details>
         <div className="sp-pair">
           {keys.map((k) => {
             const v = views[k],
@@ -46260,61 +46363,9 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
             return (
               <div key={k}>
                 {views.front && <h4>{sprintSide(k)}</h4>}
-                {analysed && (
-                  <div className="sp-line">
-                    <button onClick={() => redo(k)}>Yeniden analiz et</button>
-                    {v.raw && v.people > 1 && (
-                      <button onClick={() => nextPerson(k)}>
-                        İskelet yanlış kişide, değiştir ({v.pick + 1}/{v.people})
-                      </button>
-                    )}
-                  </div>
-                )}
-                {!analysed && (
-                  <>
-                    <small>
-                      {sprintSize(v.file.size)} · {v.w} × {v.h} · {sprintNum(v.duration, 2)} sn
-                    </small>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={!!v.mirrored}
-                        disabled={!!v.frames}
-                        onChange={(e) => update({ mirrored: e.target.checked })}
-                      />{' '}
-                      Aynalanmış görüntü · anatomik sağı ve solu değiştir
-                    </label>
-                  </>
-                )}
-                <div className="sp-grid">
-                  {!analysed &&
-                    ['start', 'end'].map((x, i) => (
-                      <label key={x}>
-                        {i ? 'Bitiş' : 'Başlangıç'} · sn
-                        <input
-                          type="number"
-                          min="0"
-                          step=".01"
-                          value={v[x] ?? ''}
-                          disabled={!!v.frames}
-                          onChange={(e) => update({ [x]: +e.target.value })}
-                        />
-                      </label>
-                    ))}
-                  {side && (
-                    <label>
-                      Koşu yönünü kontrol edin
-                      <select
-                        value={v.dir}
-                        onChange={(e) => update({ dir: +e.target.value, dirChosen: true })}
-                      >
-                        <option value="1">Sağa</option>
-                        <option value="-1">Sola</option>
-                      </select>
-                    </label>
-                  )}
+                <div className="sp-clip">
                   <label>
-                    Gerçek çekim hızı · fps
+                    Çekim hızı (fps)
                     <input
                       type="number"
                       min="1"
@@ -46327,6 +46378,71 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
                       }}
                     />
                   </label>
+                  <details className="sp-more">
+                    <summary>
+                      Video ayarları
+                      <small>
+                        {!analysed && v.duration > 0 && sprintNum(v.start, 1) + '–' + sprintNum(v.end, 1) + ' sn'}
+                        {analysed && side && (v.dir > 0 ? 'Sağa koşuyor' : 'Sola koşuyor')}
+                        {analysed && v.people > 1 && ' · Kadrajda ' + v.people + ' kişi'}
+                      </small>
+                    </summary>
+                    {!analysed && (
+                      <>
+                        <small>
+                          {sprintSize(v.file.size)} · {v.w} × {v.h} · {sprintNum(v.duration, 2)} sn · En fazla 15
+                          saniyelik bölüm analiz edilir.
+                        </small>
+                        <div className="sp-grid">
+                          {['start', 'end'].map((x, i) => (
+                            <label key={x}>
+                              {i ? 'Bitiş' : 'Başlangıç'} · sn
+                              <input
+                                type="number"
+                                min="0"
+                                step=".01"
+                                value={v[x] ?? ''}
+                                disabled={!!v.frames}
+                                onChange={(e) => update({ [x]: +e.target.value })}
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {side && (
+                      <label>
+                        Koşu yönü
+                        <select
+                          value={v.dir}
+                          onChange={(e) => update({ dir: +e.target.value, dirChosen: true })}
+                        >
+                          <option value="1">Sağa</option>
+                          <option value="-1">Sola</option>
+                        </select>
+                      </label>
+                    )}
+                    {!analysed ? (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={!!v.mirrored}
+                          disabled={!!v.frames}
+                          onChange={(e) => update({ mirrored: e.target.checked })}
+                        />
+                        Görüntü aynalanmış, sağ ve solu değiştir
+                      </label>
+                    ) : (
+                      <div className="sp-line">
+                        {v.raw && v.people > 1 && (
+                          <button onClick={() => nextPerson(k)}>
+                            İskelet yanlış kişide, değiştir ({v.pick + 1}/{v.people})
+                          </button>
+                        )}
+                        <button onClick={() => redo(k)}>Yeniden analiz et</button>
+                      </div>
+                    )}
+                  </details>
                 </div>
                 {!v.fps && !v.scale ? (
                   <small>
@@ -46474,10 +46590,12 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
             );
           })}
         </div>
-        {(!ready || keys.some((k) => views[k].manual)) && (
-          <button className="sp-main" onClick={analyze}>
-            Analiz Et
-          </button>
+        {needsRun && (
+          <div className="sp-end">
+            <button className="sp-main" onClick={analyze}>
+              Analiz et
+            </button>
+          </div>
         )}
         {ready && (
           <>
@@ -46512,13 +46630,15 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
             </label>
             {rights.allowed && (
               <>
-                <label>
-                  <input type="checkbox" checked={approved} onChange={(e) => approve(e.target.checked)} />{' '}
-                  İşaretleri ve ölçümleri inceledim, onaylıyorum
-                </label>
-                <button className="sp-main" onClick={save}>
-                  Videoları ve Analizi Kaydet
-                </button>
+                <div className="sp-end">
+                  <label>
+                    <input type="checkbox" checked={approved} onChange={(e) => approve(e.target.checked)} />
+                    İşaretleri ve ölçümleri inceledim, onaylıyorum
+                  </label>
+                  <button className="sp-main" onClick={save}>
+                    Arşive kaydet
+                  </button>
+                </div>
               </>
             )}
           </>
@@ -46527,10 +46647,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
       <div className="sp-line" aria-live="polite">
         {busy || message}
         {busy && worker.current && <button onClick={stop}>İptal</button>}
-        <button disabled={!!busy} onClick={close}>
-          Taslağı kapat
-        </button>
-        {disk === 'ok' && <small>Taslak bu cihazda kayıtlı</small>}
+        {!busy && !message && disk === 'ok' && <small>Taslak bu cihazda kayıtlı</small>}
       </div>
       {disk === 'fail' && (
         <p role="alert">
@@ -46542,7 +46659,9 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
   );
 }
 function SprintArchive({ api, items, refresh, saved, loaded }) {
-  const [pair, setPair] = useState([]),
+  // null while reading, a list of ids while the coach picks two records to compare.
+  const [pair, setPair] = useState(null),
+    [angle, setAngle] = useState('side'),
     [open, setOpen] = useState([]),
     [error, setError] = useState(''),
     [busy, busySet] = useState(false),
@@ -46563,8 +46682,10 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
   useEffect(() => {
     if (saved) inspect([saved], 'side');
   }, [saved]);
+  // Without an angle only the measurements are read, for records whose video is gone.
   async function inspect(ids, angle) {
     const rev = ++version.current;
+    setAngle(angle || 'side');
     setError('');
     busySet(true);
     release();
@@ -46605,7 +46726,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
       await api(all ? 'remove' : 'strip', { record });
       release();
       setOpen([]);
-      setPair([]);
+      setPair(null);
       refresh();
     } catch (e) {
       setError(e.message);
@@ -46614,6 +46735,22 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
     }
   }
   const [a, b] = open;
+  const current = (r) => open.some((x) => x.record === r.id);
+  function tap(r) {
+    if (!pair) {
+      if (!current(r)) return inspect([r.id], r.files.side ? 'side' : undefined);
+      version.current++;
+      release();
+      return setOpen([]);
+    }
+    const next = pair.includes(r.id) ? pair.filter((x) => x !== r.id) : [...pair, r.id];
+    if (next.length < 2) return setPair(next);
+    setPair(null);
+    // Older record first, the list runs from new to old.
+    const at = (id) => items.findIndex((i) => i.id === id);
+    inspect(next.sort((x, y) => at(y) - at(x)), 'side');
+  }
+  const bothAngles = open.length > 0 && open.every((x) => x.summary.files.side && x.summary.files.front);
   const compatible =
     b &&
     a.data.protocol === b.data.protocol &&
@@ -46627,78 +46764,64 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
   );
   return (
     <>
-      <div className="sp-line">
-        <button disabled={busy || pair.length !== 2} onClick={() => inspect(pair, 'side')}>
-          Karşılaştır
-        </button>
-        {pair.length === 2 && (
-          <button disabled={busy} onClick={() => inspect(pair, 'front')}>
-            Önden karşılaştır
+      <div className="sp-line sp-arch-h">
+        <h4>Video arşivi</h4>
+        {items.length > 1 && (
+          <button
+            className={pair ? '' : 'sa-quiet'}
+            disabled={busy}
+            onClick={() => {
+              setError('');
+              setPair(pair ? null : []);
+            }}
+          >
+            {pair ? 'Vazgeç' : 'İki kaydı karşılaştır'}
           </button>
         )}
-        {busy ? 'Açılıyor…' : error}
       </div>
+      {(busy || error || pair) && (
+        <p role="status">{busy ? 'Açılıyor…' : error || (pair.length ? 'İkinci kaydı seç.' : 'İlk kaydı seç.')}</p>
+      )}
       {items.length === 0 ? (
         loaded && <p>Bu sporcu için henüz sprint analizi yok.</p>
       ) : (
-        <div className="sp-scroll">
-          <table>
-            <thead>
-              <tr>
-                {['Tarih', 'Mesafe', 'Deneme', 'Yandan izle', 'Önden izle', 'Durum', 'İncele'].map((x) => (
-                  <th key={x}>{x}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={pair.includes(r.id)}
-                        disabled={!pair.includes(r.id) && pair.length >= 2}
-                        onChange={(e) =>
-                          setPair(
-                            e.target.checked
-                              ? [r.id, ...pair].sort(
-                                  (x, y) =>
-                                    items.findIndex((i) => i.id === y) - items.findIndex((i) => i.id === x),
-                                )
-                              : pair.filter((x) => x !== r.id),
-                          )
-                        }
-                      />
-                      {r.date}
-                    </label>
-                  </td>
-                  <td>{r.distance} m</td>
-                  <td>{r.trial}</td>
-                  {['side', 'front'].map((k) => (
-                    <td key={k}>
-                      {r.files[k] ? (
-                        <button disabled={busy} onClick={() => inspect([r.id], k)}>
-                          İzle
-                        </button>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  ))}
-                  <td>
-                    {r.deleting ? 'Silme tamamlanmadı' : r.deleted ? 'Yalnız ölçümler' : 'Hazır'} ·{' '}
-                    {r.approvedBy ? 'Onaylı' : 'Kontrol gerekli'}
-                  </td>
-                  <td>
-                    <button disabled={busy} onClick={() => inspect([r.id])}>
-                      İncele
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="sp-arch">
+          {items.map((r) => (
+            <button
+              key={r.id}
+              disabled={busy}
+              aria-pressed={pair ? pair.includes(r.id) : current(r)}
+              onClick={() => tap(r)}
+            >
+              <b>{spdDay(r.date)}</b>
+              <span>
+                {r.distance} m · {r.trial}. deneme
+              </span>
+              <small>
+                {[
+                  r.deleting ? 'Silme tamamlanmadı' : r.deleted && 'Yalnız ölçümler',
+                  !r.deleted && r.files.front && 'İki açı',
+                  r.approvedBy ? 'Onaylı' : 'Kontrol gerekli',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            </button>
+          ))}
+        </div>
+      )}
+      {bothAngles && (
+        <div className="spd-switch sp-angle" role="group" aria-label="Kamera açısı">
+          {['side', 'front'].map((k) => (
+            <button
+              key={k}
+              disabled={busy}
+              aria-pressed={angle === k}
+              onClick={() => angle !== k && inspect(open.map((x) => x.record), k)}
+            >
+              {sprintSide(k)}
+            </button>
+          ))}
         </div>
       )}
       {b &&
@@ -46747,7 +46870,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
         {open.map(({ record, v, data, summary }) => (
           <div key={record}>
             <h4>
-              {data.date} · {data.distance} m · {data.protocol} · {v.report ? 'Yandan' : 'Önden'}
+              {spdDay(data.date)} · {data.distance} m · {data.protocol} · {v.report ? 'Yandan' : 'Önden'}
             </h4>
             <SprintReview
               archived
@@ -46767,7 +46890,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
               {data.same ? 'Aynı sprint, iki kamera' : 'Bağımsız deneme'}
             </small>
             {data.views.front && v.report && (
-              <details>
+              <details className="sp-more">
                 <summary>Önden Görünüm · bağımsız ölçümler</summary>
                 <SprintReview archived v={data.views.front} side={false} />
                 <div className="sp-scroll">
@@ -46794,18 +46917,21 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
                 </div>
               </details>
             )}
-            <p>Antrenör Notları · {data.notes || '—'}</p>
+            {data.notes && <p>Antrenör Notları · {data.notes}</p>}
             {!b && (
-              <div className="sp-line">
-                {!summary.deleted && (
-                  <button disabled={busy} onClick={() => remove(record, false)}>
-                    Videoyu sil, ölçümleri koru
+              <details className="sp-more">
+                <summary>Kaydı sil</summary>
+                <div className="sp-line">
+                  {!summary.deleted && (
+                    <button disabled={busy} onClick={() => remove(record, false)}>
+                      Videoyu sil, ölçümleri koru
+                    </button>
+                  )}
+                  <button disabled={busy} onClick={() => remove(record, true)}>
+                    Tüm analizi sil
                   </button>
-                )}
-                <button disabled={busy} onClick={() => remove(record, true)}>
-                  Tüm analizi sil
-                </button>
-              </div>
+                </div>
+              </details>
             )}
           </div>
         ))}
@@ -46813,7 +46939,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
     </>
   );
 }
-function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
+function SprintPanel({ ws, team, athlete, ath, athletes, updAth, back }) {
   const day = fmt(new Date()),
     roster = athletes?.some((a) => a.id === ath?.id) ? athletes : ath ? [ath] : [];
   const ctx = useMemo(() => (ath ? SprintRules.team(roster, day) : null), [ath, athletes, day]),
@@ -46932,34 +47058,34 @@ function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
   };
   return (
     <section className="sprint-panel">
-      <div className="sp-line">
-        <h3>Sprint Analizi</h3>
-        {res && !draft && roster.length > 1 && (
-          <div className="spd-switch" role="group" aria-label="Görünüm">
-            {[
-              ['ath', 'Sporcu'],
-              ['team', 'Takım'],
-            ].map(([k, x]) => (
-              <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>
-                {x}
-              </button>
-            ))}
-          </div>
-        )}
-        {!draft && view === 'ath' && (
-          <button className="sp-main" disabled={refused} onClick={begin}>
-            Yeni Analiz
-          </button>
-        )}
-      </div>
+      {!draft && (
+        <SprintBack title="Fotosel, takım ve video" back={back}>
+          {res && roster.length > 1 && (
+            <div className="spd-switch" role="group" aria-label="Görünüm">
+              {[
+                ['ath', 'Sporcu'],
+                ['team', 'Takım'],
+              ].map(([k, x]) => (
+                <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>
+                  {x}
+                </button>
+              ))}
+            </div>
+          )}
+          {view === 'ath' && (
+            <button className="sp-main" disabled={refused} onClick={begin}>
+              Yeni video
+            </button>
+          )}
+        </SprintBack>
+      )}
       {res && !draft && view === 'ath' && (
-        <SprintDecision ath={ath} res={res} updAth={updAth} onVideo={refused ? null : begin} />
+        <SprintDecision ath={ath} res={res} updAth={updAth} />
       )}
       {res && !draft && view === 'team' ? (
         <SprintTeam ctx={ctx} />
       ) : (
         <>
-          {res && !draft && <h4>Video analizleri</h4>}
           {ath && ath.videoConsent !== 'yes' && (
             <small>
               {refused
@@ -47009,7 +47135,7 @@ function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
                     <div key={d.id}>
                       <button onClick={() => resume(d.id)}>
                         <b>
-                          {d.date} · {d.distance} m · Deneme {d.trial}
+                          {spdDay(d.date)} · {d.distance} m · {d.trial}. deneme
                         </b>
                         <small>
                           {d.ready ? 'Analiz hazır' : 'Analiz bekliyor'} · {sprintSize(d.size)}
@@ -47042,13 +47168,17 @@ function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
 }
 // Only independent, pre-marked trials count. Corrections made after viewing
 // predictions are still saved, but cannot serve as the reference.
-function SprintValidation({ stats, back }) {
+const sprintMoment = (i) => Math.floor(i / 2) + 1 + (i % 2 ? '. kalkış' : '. basış');
+function SprintValidation({ stats, back, add }) {
   return (
     <section className="sprint-panel sp-accel">
-      <div className="sp-line">
-        <h3>TD / TO doğrulaması</h3>
-        <button onClick={back}>Denemelere dön</button>
-      </div>
+      <SprintBack title="Model doğrulaması" back={back}>
+        {add && (
+          <button className="sp-main" onClick={add}>
+            Referans ekle
+          </button>
+        )}
+      </SprintBack>
       <div className="sp-stats">
         <div>
           Takım · 240 fps<strong>{stats.videos} / 15 video</strong>
@@ -47116,7 +47246,7 @@ function SprintValidation({ stats, back }) {
                 {diffs.map((d, i) => (
                   <tr key={i}>
                     <th>
-                      {Math.floor(i / 2) + 1}. {i % 2 ? 'TO' : 'TD'}
+                      {sprintMoment(i)}
                     </th>
                     <td>{reference.marks[i] + 1}</td>
                     <td>{auto.marks[i] == null ? '—' : auto.marks[i] + 1}</td>
@@ -47129,12 +47259,9 @@ function SprintValidation({ stats, back }) {
           </div>
         </details>
       ))}
-      <h4>Yeni referans ekle</h4>
-      <p>
-        Yeni denemede 240 fps çekim hızını onayla. Bağımsız doğrulamayı seç, model önerilerini görmeden beş
-        basış ve dört kalkış karesini işaretle ve kontrol et. Analizi çalıştırıp denemeyi kaydet.
-      </p>
       <small>
+        Referans eklerken 240 fps videoda beş basış ve dört kalkış karesini model önerilerini görmeden
+        işaretlersin, sonra analizi çalıştırıp denemeyi kaydedersin.
         Aynı dosya bir kez sayılır. Yalnız dokuz olaylı kör kayıtlar sayılır. Sonradan yapılan düzeltmeler
         hesaba girmez. Hedef en az 15 ayrı videoda olayların en az %90’ının ±2 kare içinde kalmasıdır.
       </small>
@@ -47179,35 +47306,48 @@ function sprintDrawPose(canvas, frame) {
   ctx.restore();
 }
 
+// Header of every sub-screen: back on the left, its one action on the right.
+function SprintBack({ title, back, disabled, children }) {
+  return (
+    <div className="sa-title sa-sub">
+      <button className="sa-back" aria-label="Sprint analizine dön" title="Geri" disabled={disabled} onClick={back}>
+        ←
+      </button>
+      <h3>{title}</h3>
+      <div className="sa-actions">{children}</div>
+    </div>
+  );
+}
+
 function SprintPredictions({ run }) {
-  if (!run.auto) return null;
+  const auto = run.auto;
   return (
     <details>
-      <summary>Otomatik ve onaylı kareler</summary>
-      <small>Modelin ilk ayağı · {run.auto.foot == null ? '—' : sprintFoot(run.auto.foot)}</small>
+      <summary>İşaretli kareler</summary>
+      {auto && <small>Modelin bulduğu ilk ayak · {auto.foot == null ? '—' : sprintFoot(auto.foot)}</small>}
       <div className="sp-scroll">
         <table>
           <thead>
             <tr>
               <th>Olay</th>
-              <th>Otomatik</th>
-              <th>Güven</th>
               <th>Onaylı</th>
+              {auto && <th>Otomatik</th>}
+              {auto && <th>Güven</th>}
             </tr>
           </thead>
           <tbody>
             {run.marks.map((m, i) => {
-              const a = run.auto.marks[i],
-                s = run.auto.scores[i];
+              const a = auto?.marks[i],
+                s = auto?.scores[i];
               if (m == null && a == null) return null;
               return (
                 <tr key={i}>
                   <th>
-                    {Math.floor(i / 2) + 1}. {i % 2 ? 'TO' : 'TD'}
+                    {sprintMoment(i)}
                   </th>
-                  <td>{a == null ? '—' : a + 1}</td>
-                  <td>{s == null ? '—' : s + ' / 100'}</td>
                   <td>{m == null ? '—' : m + 1}</td>
+                  {auto && <td>{a == null ? '—' : a + 1}</td>}
+                  {auto && <td>{s == null ? '—' : s + ' / 100'}</td>}
                 </tr>
               );
             })}
@@ -47226,16 +47366,16 @@ function SprintAngles({ run }) {
       ? [
           ['length', 'Adım (m)'],
           ['ratio', 'Adım / bacak'],
-          ['landing', 'Basış / bacak · TD'],
+          ['landing', 'Basış mesafesi / bacak'],
         ]
       : []),
-    ['trunk', 'Gövde · TD'],
-    ['trunkTO', 'Gövde · TO'],
-    ['shin', 'Kaval · TD'],
-    ['extension', 'Kalça ekst. · TO'],
-    ['knee', 'Diz · TD'],
-    ['kneeTO', 'Diz · TO'],
-    ['spread', 'Uyluk açıklığı · TO'],
+    ['trunk', 'Gövde, basışta'],
+    ['trunkTO', 'Gövde, kalkışta'],
+    ['shin', 'Kaval, basışta'],
+    ['extension', 'Kalça, kalkışta'],
+    ['knee', 'Diz, basışta'],
+    ['kneeTO', 'Diz, kalkışta'],
+    ['spread', 'Uyluk açıklığı, kalkışta'],
   ];
   return (
     <>
@@ -47285,16 +47425,16 @@ const sprintCardFields = {
   contact: ['Temas süresi', 'ms', 1],
   hz: ['Adım frekansı', 'Hz', 2],
   ratio: ['Adım uzunluğu', '× bacak', 2],
-  trunk: ['Gövde açısı · TD', '°', 1],
-  shin: ['Kaval açısı · TD', '°', 1],
-  landing: ['Basış mesafesi · TD', '× bacak', 2],
-  extension: ['Kalça ekstansiyonu · TO', '°', 1],
+  trunk: ['Gövde açısı, basışta', '°', 1],
+  shin: ['Kaval açısı, basışta', '°', 1],
+  landing: ['Basış mesafesi', '× bacak', 2],
+  extension: ['Kalça açısı, kalkışta', '°', 1],
   flight: ['Uçuş süresi', 'ms', 1],
   length: ['Adım uzunluğu', 'm', 2],
-  trunkTO: ['Gövde açısı · TO', '°', 1],
-  knee: ['Diz açısı · TD', '°', 1],
-  kneeTO: ['Diz açısı · TO', '°', 1],
-  spread: ['Uyluk açıklığı · TO', '°', 1],
+  trunkTO: ['Gövde açısı, kalkışta', '°', 1],
+  knee: ['Diz açısı, basışta', '°', 1],
+  kneeTO: ['Diz açısı, kalkışta', '°', 1],
+  spread: ['Uyluk açıklığı, kalkışta', '°', 1],
 };
 function SprintThresholds({ ath, updAth, back }) {
   const [draft, setDraft] = useState(() => ({ df: 35, ...ath.sprintThresholds }));
@@ -47339,7 +47479,7 @@ function SprintThresholds({ ath, updAth, back }) {
   }
   return (
     <section className="sprint-panel sp-accel">
-      <h3>Sprint eşikleri · {ath.name}</h3>
+      <SprintBack title="Eşikler" back={back} />
       <p>Bu sporcu için hedef aralıkları belirle. Boş bıraktığın açılar ve basış mesafesi nötr görünür.</p>
       {SprintInsights.targets.map((k) => {
         const [name, unit] = sprintCardFields[k];
@@ -47373,17 +47513,16 @@ function SprintThresholds({ ath, updAth, back }) {
         {field('asymDeg', 'Açı farkı (°)')}
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="sp-line">
+      <div className="sa-submit">
         <button className="sp-main" onClick={submit}>
           Eşikleri kaydet
         </button>
-        <button onClick={back}>Vazgeç</button>
       </div>
     </section>
   );
 }
 
-function SprintReplay({ run, file }) {
+function SprintReplay({ run, file, again }) {
   const canvas = useRef(null),
     worker = useRef(null),
     target = useRef(0);
@@ -47449,11 +47588,22 @@ function SprintReplay({ run, file }) {
     );
     return () => clearTimeout(timer);
   }, [play, shown, error]);
-  if (error) return <p role="alert">{error}</p>;
+  if (error)
+    return (
+      <p role="alert">
+        {error} <button onClick={again}>Başka video seç</button>
+      </p>
+    );
   const seek = (i) => {
     setPlay(false);
     jump(i);
   };
+  // The arrows go from one marked moment to the next, the slider covers the frames between.
+  const moments = run.marks.filter((m) => m != null),
+    at = frames[shown],
+    moment = run.marks.indexOf(at),
+    before = moments.filter((m) => m < at).at(-1),
+    after = moments.find((m) => m > at);
   return (
     <div className="sa-replay">
       {shown == null && <small role="status">Dosya doğrulanıyor…</small>}
@@ -47468,8 +47618,12 @@ function SprintReplay({ run, file }) {
             max={frames.length - 1}
             onChange={(e) => seek(Number(e.target.value))}
           />
-          <div className="sp-line">
+          <div className="sa-nav">
+            <button aria-label="Önceki an" disabled={before == null} onClick={() => seek(frames.indexOf(before))}>
+              ←
+            </button>
             <button
+              className="sa-play"
               onClick={() => {
                 if (!play && shown === frames.length - 1) jump(0);
                 setPlay(!play);
@@ -47477,18 +47631,13 @@ function SprintReplay({ run, file }) {
             >
               {play ? 'Duraklat' : 'Yavaş oynat'}
             </button>
-            <small>Kare {frames[shown] + 1} · Sol sarı, sağ mavi</small>
+            <button aria-label="Sonraki an" disabled={after == null} onClick={() => seek(frames.indexOf(after))}>
+              →
+            </button>
           </div>
-          <div className="sp-line">
-            {run.marks.map(
-              (m, i) =>
-                m != null && (
-                  <button key={i} aria-pressed={m === frames[shown]} onClick={() => seek(frames.indexOf(m))}>
-                    {Math.floor(i / 2) + 1}. {i % 2 ? 'TO' : 'TD'}
-                  </button>
-                ),
-            )}
-          </div>
+          <small role="status">
+            {moment >= 0 ? sprintMoment(moment) + ' · ' : ''}Kare {frames[shown] + 1} · Sol sarı, sağ mavi
+          </small>
         </>
       )}
     </div>
@@ -47496,40 +47645,49 @@ function SprintReplay({ run, file }) {
 }
 
 function SprintVideoChoice({ day, session }) {
-  const [selected, setSelected] = useState(session);
+  const [selected, setSelected] = useState(session),
+    [open, setOpen] = useState(!!session);
   const entries = Object.entries(day.sprintAccel.trials).filter(
     ([, r]) => r.samples?.length && r.clip?.length,
   );
   if (!entries.length) return null;
   const run = selected && day.sprintAccel.trials[selected.trial];
   return (
-    <details className="sa-attach" open={!!selected}>
-      <summary>İskeletli tekrar</summary>
-      <div className="sp-line">
-        {entries
-          .filter(([n]) => !selected || String(selected.trial) === n)
-          .map(([n]) => (
-            <label key={n} className="sa-select">
-              {n}. deneme · {selected ? 'Dosyayı değiştir' : 'Videoyu seç'}
-              <input
-                type="file"
-                aria-label={n + '. deneme videosunu yeniden seç'}
-                accept="video/mp4,video/quicktime,.mp4,.mov,.m4v"
-                onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (file) setSelected({ trial: n, file, id: crypto.randomUUID() });
-                  e.target.value = '';
-                }}
-              />
-            </label>
-          ))}
-        {selected && (
-          <>
-            <button onClick={() => setSelected(null)}>Tekrarı kapat</button>
-          </>
-        )}
-      </div>
-      {run?.samples && <SprintReplay key={selected.id} file={selected.file} run={run} />}
+    <details
+      className="sa-attach"
+      open={open}
+      onToggle={(e) => {
+        setOpen(e.currentTarget.open);
+        // Closing releases the video.
+        if (!e.currentTarget.open) setSelected(null);
+      }}
+    >
+      <summary>İskeletli tekrar{selected ? ' · ' + selected.trial + '. deneme' : ''}</summary>
+      {!run && (
+        <>
+          <small>Denemenin orijinal videosunu bu cihazdan seç.</small>
+          <div className="sp-line">
+            {entries.map(([n]) => (
+              <label key={n} className="sa-select">
+                {n}. deneme
+                <input
+                  type="file"
+                  aria-label={n + '. deneme videosunu seç'}
+                  accept="video/mp4,video/quicktime,.mp4,.mov,.m4v"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) setSelected({ trial: n, file, id: crypto.randomUUID() });
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        </>
+      )}
+      {run?.samples && (
+        <SprintReplay key={selected.id} file={selected.file} run={run} again={() => setSelected(null)} />
+      )}
     </details>
   );
 }
@@ -47557,6 +47715,7 @@ function sprintPrintCard(el) {
     table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:12px 0}
     th,td{border-bottom:1px solid #ddd;text-align:left;padding:7px 4px}
     .sa-green{color:#13643e}.sa-red{color:#a32424}.sa-yellow{color:#815100}
+    .sa-doubt{display:inline-block;width:7px;height:7px;border-radius:50%;background:#b97a00;margin-right:5px}
     *{print-color-adjust:exact}tr,.sa-focus{break-inside:avoid}
   `;
   doc.head.appendChild(style);
@@ -47565,8 +47724,7 @@ function sprintPrintCard(el) {
   w.print();
 }
 
-function SprintAthleteCard({ ath, athletes, day, session, preview = false }) {
-  const area = useRef(null);
+function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session }) {
   const result = useMemo(() => {
     const date = day.date;
     const wellness = wvDay(ath, date);
@@ -47586,54 +47744,91 @@ function SprintAthleteCard({ ath, athletes, day, session, preview = false }) {
   const { rows, screen, health } = result;
   const number = (k, v, signed = false) =>
     (signed && v > 0 ? '+' : '') + sprintNum(v, sprintCardFields[k][2]);
-  const table = (keys, title) => (
-    <table className="sa-metrics" aria-label={title}>
-      <thead>
-        <tr>
-          {['Metrik', 'Bu test', 'Önceki', 'Değişim', 'Durum', 'Güven'].map((x) => (
-            <th key={x}>{x}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {keys.map((k) => {
-          const r = rows[k],
-            [label, unit] = sprintCardFields[k];
-          return (
-            <tr key={k}>
-              <th scope="row">
-                {label} <small>{unit}</small>
-              </th>
-              <td data-name="Bu test">
-                <b>{number(k, r.x)}</b>
-              </td>
-              <td data-name="Önceki">{number(k, r.y)}</td>
-              <td data-name="Değişim">
-                {number(k, r.delta, true)}
-                {r.trend && r.trend !== r.state && <small>{r.trend}</small>}
-              </td>
-              <td className={'sa-' + r.color}>
-                <b>
-                  {r.color === 'grey' ? '—' : { green: '✓', yellow: '≈', red: '!' }[r.color] + ' ' + r.state}
-                </b>
-              </td>
-              <td className={r.confidence === 'Düşük' ? 'sa-yellow' : ''}>{r.confidence}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
+  // Columns appear once there is something to put in them. A first test is a list of values.
+  // What was not measured is named in one line instead of a row of dashes each.
+  const table = (all, title) => {
+    const keys = all.filter((k) => rows[k].x != null || rows[k].y != null),
+      none = all.filter((k) => !keys.includes(k));
+    const list = keys.map((k) => rows[k]),
+      before = list.some((r) => r.y != null),
+      state = list.some((r) => r.color !== 'grey' || r.trend);
+    return (
+      <>
+      {keys.length > 0 && (
+      <table className="sa-metrics" aria-label={title}>
+        <thead>
+          <tr>
+            {['Ölçüm', 'Bu test', before && 'Önceki', before && 'Değişim', state && 'Durum']
+              .filter(Boolean)
+              .map((x) => (
+                <th key={x}>{x}</th>
+              ))}
+          </tr>
+        </thead>
+        <tbody>
+          {keys.map((k) => {
+            const r = rows[k],
+              [label, unit] = sprintCardFields[k];
+            return (
+              <tr key={k}>
+                <th scope="row">
+                  {label} <small>{unit}</small>
+                </th>
+                <td data-name="Bu test">
+                  {r.confidence === 'Düşük' && (
+                    <i className="sa-doubt" role="img" aria-label="Düşük güven" title="Düşük güven" />
+                  )}
+                  <b>{number(k, r.x)}</b>
+                </td>
+                {before && <td data-name="Önceki">{number(k, r.y)}</td>}
+                {before && <td data-name="Değişim">{number(k, r.delta, true)}</td>}
+                {state && (
+                  <td className={'sa-state sa-' + r.color}>
+                    {r.color !== 'grey' && (
+                      <b>{{ green: '✓', yellow: '≈', red: '!' }[r.color] + ' ' + r.state}</b>
+                    )}
+                    {r.trend && r.trend !== r.state && <small>{r.trend}</small>}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      )}
+      {none.length > 0 && (
+        <small>Ölçülmedi: {none.map((k) => sprintCardFields[k][0].replace(',', '')).join(', ')}</small>
+      )}
+      </>
+    );
+  };
+  const slow = Object.values(day.sprintAccel.trials).some((r) => r.fps < 120);
   const sideKeys = Object.keys(rows).filter((k) => rows[k].side);
   return (
     <article className="sa-card">
-      <div ref={area}>
+      <div className="sa-when">
+        {dates.length > 1 ? (
+          <select aria-label="Test tarihi" value={day.date} onChange={(e) => pick(e.target.value)}>
+            {dates.map((d) => (
+              <option key={d} value={d}>
+                {spdDay(d)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <b>{spdDay(day.date)}</b>
+        )}
+        <small>
+          {result.count}/3 deneme · {result.previous ? 'Önceki test ' + spdDay(result.previous) : 'İlk test'}
+        </small>
+      </div>
+      <div ref={report}>
         <div className="sa-identity">
-          <small>ATLETRON · 0–10 M İVMELENME {preview ? '· ÖNİZLEME' : ''}</small>
+          <small>ATLETRON · 0–10 M İVMELENME</small>
           <h3>{ath.name}</h3>
           <small>
-            {day.date} · {result.count}/3 deneme{' '}
-            {result.previous ? ' · Önceki ' + result.previous : ' · İlk test'}
+            {spdDay(day.date)} · {result.count}/3 deneme
+            {result.previous ? ' · Önceki ' + spdDay(result.previous) : ' · İlk test'}
           </small>
         </div>
         <div className="sa-gates">
@@ -47659,87 +47854,37 @@ function SprintAthleteCard({ ath, athletes, day, session, preview = false }) {
           })}
         </div>
         {table(SprintInsights.primary, 'Sprint özeti')}
-        <small>Kalça ortası kütle merkezinin yaklaşık göstergesidir. TD basış, TO kalkış anıdır.</small>
-        {Object.values(day.sprintAccel.trials).some((r) => r.fps < 120) && (
-          <small className="sa-warning">
-            120 fps altındaki videolardan yalnız düşük güvenli açılar alınır.
+        {SprintInsights.primary.some((k) => rows[k].confidence === 'Düşük') && (
+          <small>
+            <i className="sa-doubt" aria-hidden="true" />
+            Düşük güven. {slow ? '120 fps altındaki videodan yalnız açılar alınır.' : 'Denemenin karelerini kontrol et.'}
           </small>
         )}
-        <h4>Bu hafta 2 öncelik</h4>
+        {(result.checks.length > 0 || health.pain) && <h4>Bu haftanın öncelikleri</h4>}
         {health.pain && <p className="sa-warning">Ağrı bildirimi var. Önce değerlendir.</p>}
-        <div className="sa-focus">
-          {result.checks.map((c, i) => (
-            <div key={c.title}>
-              <b>
-                {i + 1}. {c.title}
-                {c.metric ? ' · ' + sprintCardFields[c.metric][0] : ''}
-              </b>
-              <p>{c.why}</p>
-              {!health.pain && <span>{c.work}</span>}
-            </div>
-          ))}
-        </div>
+        {result.checks.length > 0 && (
+          <div className="sa-focus">
+            {result.checks.map((c, i) => (
+              <div key={c.title}>
+                <b>
+                  {i + 1}. {c.title}
+                  {c.metric ? ' · ' + sprintCardFields[c.metric][0] : ''}
+                </b>
+                <p>{c.why}</p>
+                {!health.pain && <span>{c.work}</span>}
+                {!health.pain && c.alternative && <small>Alternatif · {c.alternative}</small>}
+              </div>
+            ))}
+          </div>
+        )}
         {!result.checks.length && <small>Mevcut ölçüm ve eşiklerle öncelik belirlenmedi.</small>}
       </div>
-      <div className="sp-line">
-        <button onClick={() => sprintPrintCard(area.current)}>PDF / Yazdır</button>
-      </div>
       <details className="sa-detail">
-        <summary>Detay</summary>
+        <summary>Ayrıntılar</summary>
+        <h4>Denemeler</h4>
+        <SprintTrials day={day} />
+        <h4>Ek ölçümler</h4>
         {table(SprintInsights.extra, 'Ek ölçümler')}
-        <p>
-          Her deneme ölçülebilen adımların, test ise denemelerin ortalamasıdır. Her iki testte üç değer varsa
-          fark, iki testin standart sapmalarından büyük olanını aşmalıdır. Süre ve frekansta farkın bir
-          karelik çözünürlüğü de aşması gerekir.
-        </p>
-        <p>
-          {result.category == null
-            ? 'Yaş kategorisi yok. Takım kıyası kapalı.'
-            : (result.category === 1 ? 'A takımı' : 'Altyapı') +
-              ' · Her metrik için en az 8 sporcu gerekir. En zayıf üçte birlik dilim önceliklidir.'}
-        </p>
-        <div className="sp-scroll">
-          <table aria-label="Karşılaştırma dayanakları">
-            <thead>
-              <tr>
-                <th>Metrik</th>
-                <th>Deneme</th>
-                <th>Değişim eşiği</th>
-                <th>Takım</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.values(rows).map((r) => (
-                <tr key={r.k}>
-                  <th>{sprintCardFields[r.k][0]}</th>
-                  <td>{r.n}/3</td>
-                  <td>{number(r.k, r.noise)}</td>
-                  <td>
-                    {r.priority == null
-                      ? '—'
-                      : r.peers + ' kişi · ' + (r.priority ? 'Öncelik' : 'Dilim dışı')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {result.checks
-          .filter((c) => c.alternative)
-          .map((c) => (
-            <p key={c.title}>
-              {c.title} · Alternatif egzersiz olarak {c.alternative} seçilebilir.
-            </p>
-          ))}
-        <h4>Hareket ve hazır oluş</h4>
-        <p>
-          OHS {screen.ohs ?? '—'}/3 · ASLR {screen.aslr ?? '—'}/3 · Dorsifleksiyon {sprintDegrees(screen.df)}{' '}
-          · Hazır oluş {sprintNum(health.ready)}/5
-        </p>
-        <small>
-          Test gününe kadar en son ölçüm ve çift taraflı testlerde düşük değer kullanılır. Dorsifleksiyon
-          eşiği {sprintDegrees(result.dfLimit)}.
-        </small>
         <h4>Sağ-sol farkı</h4>
         {!sideKeys.length ? (
           <small>Üç denemede de iki tarafın ölçümleri gerekir.</small>
@@ -47778,17 +47923,111 @@ function SprintAthleteCard({ ath, athletes, day, session, preview = false }) {
             </small>
           </div>
         )}
+        <h4>Hareket ve hazır oluş</h4>
+        <p>
+          OHS {screen.ohs ?? '—'}/3 · ASLR {screen.aslr ?? '—'}/3 · Dorsifleksiyon {sprintDegrees(screen.df)}{' '}
+          · Hazır oluş {sprintNum(health.ready)}/5
+        </p>
+        <small>
+          Test gününe kadar en son ölçüm ve çift taraflı testlerde düşük değer kullanılır. Dorsifleksiyon
+          eşiği {sprintDegrees(result.dfLimit)}.
+        </small>
+        <details>
+          <summary>Nasıl hesaplandı?</summary>
+          <p>Kalça ortası kütle merkezinin yaklaşık göstergesidir. Basış ayağın yere değdiği, kalkış ayrıldığı andır.</p>
+          <p>
+            Her deneme ölçülebilen adımların, test ise denemelerin ortalamasıdır. Her iki testte üç değer varsa
+            fark, iki testin standart sapmalarından büyük olanını aşmalıdır. Süre ve frekansta farkın bir
+            karelik çözünürlüğü de aşması gerekir.
+          </p>
+          <p>
+            {result.category == null
+              ? 'Yaş kategorisi yok. Takım kıyası kapalı.'
+              : (result.category === 1 ? 'A takımı' : 'Altyapı') +
+                ' · Her metrik için en az 8 sporcu gerekir. En zayıf üçte birlik dilim önceliklidir.'}
+          </p>
+          <div className="sp-scroll">
+            <table aria-label="Karşılaştırma dayanakları">
+              <thead>
+                <tr>
+                  <th>Metrik</th>
+                  <th>Deneme</th>
+                  <th>Değişim eşiği</th>
+                  <th>Takım</th>
+                  <th>Güven</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.values(rows).map((r) => (
+                  <tr key={r.k}>
+                    <th>{sprintCardFields[r.k][0]}</th>
+                    <td>{r.n}/3</td>
+                    <td>{number(r.k, r.noise)}</td>
+                    <td>
+                      {r.priority == null
+                        ? '—'
+                        : r.peers + ' kişi · ' + (r.priority ? 'Öncelik' : 'Dilim dışı')}
+                    </td>
+                    <td>{r.confidence}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       </details>
-      {!preview && ath.videoConsent !== 'no' && <SprintVideoChoice day={day} session={session} />}
+      {ath.videoConsent !== 'no' && <SprintVideoChoice day={day} session={session} />}
     </article>
   );
 }
+// One menu for everything that is not needed on every visit. Native details, closes on choice, outside tap and Escape.
+function SprintMenu({ items }) {
+  const box = useRef(null);
+  useEffect(() => {
+    const away = (e) => {
+      const el = box.current;
+      if (!el?.open) return;
+      if (e.type === 'keydown') {
+        if (e.key !== 'Escape') return;
+        el.firstElementChild.focus();
+      } else if (el.contains(e.target)) return;
+      el.open = false;
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', away);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', away);
+    };
+  }, []);
+  return (
+    <details className="sa-menu" ref={box}>
+      <summary aria-label="Diğer araçlar" title="Diğer araçlar">
+        ⋯
+      </summary>
+      <div>
+        {items.filter(Boolean).map(([label, run]) => (
+          <button
+            key={label}
+            onClick={() => {
+              box.current.open = false;
+              run();
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 // The legacy panel owns the archive and optional text generation. Mount it
 // only when the coach explicitly opens the other sprint tools.
 function SprintWorkspace(props) {
   const { ath, updAth } = props;
-  const [legacy, setLegacy] = useState(false);
-  const [validation, setValidation] = useState(false);
+  // '' is the athlete card. The others replace it: trial, blind, limits, validation, legacy.
+  const [view, setView] = useState('');
   const stats = useMemo(() => {
     const roster = [ath, ...(props.athletes || []).filter((a) => a.id !== ath.id)];
     return SprintDetection.validation(
@@ -47802,45 +48041,49 @@ function SprintWorkspace(props) {
       ),
     );
   }, [ath, props.athletes]);
-  const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState('');
-  const [settings, setSettings] = useState(false);
   const [selected, setSelected] = useState('');
   const [session, setSession] = useState(null);
+  const report = useRef(null);
   const denied = ath.videoConsent === 'no';
   const days = (ath.tests || [])
     .filter((t) => t.sprintAccel?.v === 1)
     .sort((a, b) => b.date.localeCompare(a.date));
   const active = days.find((t) => t.date === selected) || days[0];
-  if (settings) return <SprintThresholds ath={ath} updAth={updAth} back={() => setSettings(false)} />;
-  if (validation) return <SprintValidation stats={stats} back={() => setValidation(false)} />;
-  if (legacy)
-    return (
-      <>
-        <button className="btn" onClick={() => setLegacy(false)}>
-          ← 0–10 m ivmelenme
-        </button>
-        <SprintPanel {...props} />
-      </>
-    );
+  const home = () => setView('');
+  const begin = (kind) => {
+    setSession(null);
+    setSaved('');
+    setView(kind);
+  };
+  if (view === 'limits') return <SprintThresholds ath={ath} updAth={updAth} back={home} />;
+  if (view === 'validation')
+    return <SprintValidation stats={stats} back={home} add={denied ? null : () => begin('blind')} />;
+  if (view === 'legacy') return <SprintPanel {...props} back={home} />;
+  const editing = !denied && (view === 'trial' || view === 'blind');
   return (
     <section className="sprint-panel sp-accel">
       <div className="sa-title">
         <div>
           <h3>Sprint analizi</h3>
-          <small>0–10 m · {ath.name}</small>
+          <small>0–10 m{view === 'blind' && ' · Bağımsız doğrulama'}</small>
         </div>
-        {!editing && !denied && (
-          <button
-            className="sp-main"
-            onClick={() => {
-              setSession(null);
-              setEditing(true);
-              setSaved('');
-            }}
-          >
-            Yeni deneme
-          </button>
+        {!editing && (
+          <div className="sa-actions">
+            {!denied && (
+              <button className="sp-main" onClick={() => begin('trial')}>
+                Yeni deneme
+              </button>
+            )}
+            <SprintMenu
+              items={[
+                active && ['PDF / Yazdır', () => sprintPrintCard(report.current)],
+                ['Fotosel, takım ve video arşivi', () => setView('legacy')],
+                ['Eşikler', () => setView('limits')],
+                ['Model doğrulaması', () => setView('validation')],
+              ]}
+            />
+          </div>
         )}
       </div>
       {denied ? (
@@ -47848,93 +48091,68 @@ function SprintWorkspace(props) {
       ) : (
         ath.videoConsent !== 'yes' && <p>Çekimden önce video analiz iznini al ve sporcu profiline işle.</p>
       )}
-      {editing && !denied ? (
+      {editing ? (
         <SprintTrial
           ath={ath}
           days={days}
           updAth={updAth}
           validated={stats.passed}
-          athletes={props.athletes}
-          close={(note, view) => {
-            if (view) {
-              setSession(view);
-              setSelected(view.date);
+          blind={view === 'blind'}
+          close={(note, shown) => {
+            if (shown) {
+              setSession(shown);
+              setSelected(shown.date);
             }
-            setEditing(false);
+            setView('');
             setSaved(note);
           }}
         />
       ) : (
         <>
           {saved && <p role="status">{saved}</p>}
-          {!days.length && !denied && (
-            <small>İlk dört adımı incelemek için yandan çekilmiş bir video kullan.</small>
-          )}
-          {active && (
-            <>
-              {days.length > 1 && (
-                <label className="sa-history">
-                  Test tarihi
-                  <select
-                    value={active.date}
-                    onChange={(e) => {
-                      setSaved('');
-                      setSelected(e.target.value);
-                    }}
-                  >
-                    {days.map((t) => (
-                      <option key={t.date} value={t.date}>
-                        {t.date}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <SprintAthleteCard
-                key={active.date}
-                ath={ath}
-                athletes={props.athletes}
-                day={active}
-                session={session?.date === active.date ? session : null}
-              />
-            </>
-          )}
-          {active && (
-            <details key={active.id} className="sa-day">
-              <summary>Denemeleri incele</summary>
-              {Object.entries(active.sprintAccel.trials).map(([number, r]) => (
-                <details key={number}>
-                  <summary>
-                    Deneme {number} · 0–10 m <b>{sprintNum(r.t10, 2)} s</b> · {r.fps} fps
-                  </summary>
-                  <p>
-                    0–5 m {r.t5 == null ? '—' : sprintNum(r.t5, 2) + ' s'} · Bacak {sprintNum(r.legCm)} cm ·
-                    İlk basış {sprintFoot(r.foot)}
-                  </p>
-                  <SprintIntervals run={r} />
-                  <SprintAngles run={r} />
-                  <SprintPredictions run={r} />
-                  <small>
-                    Basış / kalkış kareleri ·{' '}
-                    {[0, 2, 4, 6].map((n) => r.marks[n] + 1 + ' / ' + (r.marks[n + 1] + 1)).join(' · ')}
-                    {r.marks[8] != null && ' · 5. basış ' + (r.marks[8] + 1)}
-                  </small>
-                </details>
-              ))}
-            </details>
-          )}
-          <details className="sa-more">
-            <summary>Diğer araçlar</summary>
-            <div className="sp-line">
-              <button onClick={() => setSettings(true)}>Eşikler</button>
-              <button onClick={() => setValidation(true)}>Doğrulama</button>
-              <button onClick={() => setLegacy(true)}>Diğer sprint analizleri ve arşiv</button>
+          {!active && !denied && (
+            <div className="sa-empty">
+              <b>Henüz 0–10 m denemesi yok</b>
+              <p>Yandan çekilmiş bir video seç. İlk dört adımın temas süresi, frekansı ve açıları çıkar.</p>
             </div>
-          </details>
+          )}
+          {active && (
+            <SprintAthleteCard
+              key={active.date}
+              ath={ath}
+              athletes={props.athletes}
+              day={active}
+              dates={days.map((t) => t.date)}
+              pick={(date) => {
+                setSaved('');
+                setSelected(date);
+              }}
+              report={report}
+              session={session?.date === active.date ? session : null}
+            />
+          )}
         </>
       )}
     </section>
   );
+}
+
+// Every saved trial of the day, one closed row each.
+function SprintTrials({ day }) {
+  return Object.entries(day.sprintAccel.trials).map(([number, r]) => (
+    <details key={number}>
+      <summary>
+        {number}. deneme <b>{sprintNum(r.t10, 2)} s</b>
+      </summary>
+      <small>
+        0–5 m {r.t5 == null ? '—' : sprintNum(r.t5, 2) + ' s'} · {r.fps} fps · Bacak {sprintNum(r.legCm)} cm · İlk
+        basış {sprintFoot(r.foot).toLowerCase()}
+      </small>
+      <SprintIntervals run={r} />
+      <SprintAngles run={r} />
+      <SprintPredictions run={r} />
+    </details>
+  ));
 }
 
 function SprintIntervals({ run }) {
@@ -47968,7 +48186,7 @@ function SprintIntervals({ run }) {
   );
 }
 
-function SprintTrial({ ath, athletes, days, updAth, validated, close }) {
+function SprintTrial({ ath, days, updAth, validated, blind, close }) {
   const today = fmt(new Date());
   const runs = (date) => days.find((d) => d.date === date)?.sprintAccel.trials || {};
   const free = (date) => [1, 2, 3].find((n) => !runs(date)[n]) || 1;
@@ -47985,10 +48203,10 @@ function SprintTrial({ ath, athletes, days, updAth, validated, close }) {
     if (!file || confirm('Kaydedilmemiş kare işaretleri silinsin mi?')) close('');
   };
   const save = (run) => {
-    if (exists && !confirm(date + ' tarihli ' + trial + '. denemenin ölçümleri değiştirilsin mi?')) return;
+    if (exists && !confirm(spdDay(date) + ' tarihli ' + trial + '. denemenin ölçümleri değiştirilsin mi?')) return;
     const blank = { ...makeTest(), date, year: parseD(date).getFullYear(), battery: [] };
     updAth(ath.id, (a) => ({ tests: SprintTiming.save(a.tests, blank, trial, run) }));
-    close(date + ' · ' + trial + '. deneme kaydedildi.', { date, trial, file: file.data, id: file.id });
+    close(spdDay(date) + ' · ' + trial + '. deneme kaydedildi.', { date, trial, file: file.data, id: file.id });
   };
   const numeric = (label, value, setter, placeholder) => (
     <label>
@@ -48020,14 +48238,13 @@ function SprintTrial({ ath, athletes, days, updAth, validated, close }) {
       </div>
       <div className="sa-title">
         <button className="sa-quiet" aria-expanded={editInfo} onClick={() => setEditInfo(!editInfo)}>
-          {date || 'Tarih seç'} · {trial}. deneme <span>{editInfo ? 'Kapat' : 'Düzenle'}</span>
+          {date ? spdDay(date) : 'Tarih seç'} · {trial}. deneme <span>{editInfo ? 'Kapat' : 'Düzenle'}</span>
         </button>
         <button className="sa-quiet" onClick={cancel}>
           İptal
         </button>
       </div>
       {editInfo && (
-        <>
           <div className="sp-grid">
             <label>
               Test tarihi
@@ -48051,7 +48268,6 @@ function SprintTrial({ ath, athletes, days, updAth, validated, close }) {
               </select>
             </label>
           </div>
-        </>
       )}
       {exists && <p role="alert">Bu deneme kayıtlı. Kaydederken değiştirmek için onay istenecek.</p>}
       <label className={'sa-upload' + (file ? ' sa-chosen' : '')} hidden={review}>
@@ -48094,18 +48310,8 @@ function SprintTrial({ ath, athletes, days, updAth, validated, close }) {
             file={file.data}
             date={date}
             save={save}
-            preview={(run) => {
-              const tests = SprintTiming.save(ath.tests, { date }, trial, run);
-              return (
-                <SprintAthleteCard
-                  preview
-                  ath={{ ...ath, tests }}
-                  athletes={athletes}
-                  day={tests.find((t) => t.date === date && t.sprintAccel)}
-                />
-              );
-            }}
             validated={validated}
+            blind={blind}
             onReview={setReview}
             retry={() => {
               setReview(false);
@@ -48118,8 +48324,6 @@ function SprintTrial({ ath, athletes, days, updAth, validated, close }) {
         </>
       )}
       {!review && (
-        <>
-          {' '}
           <details className="sa-help">
             <summary>Çekim rehberi</summary>
             <p>
@@ -48136,13 +48340,12 @@ function SprintTrial({ ath, athletes, days, updAth, validated, close }) {
               dinlen.
             </p>
           </details>
-        </>
       )}
     </>
   );
 }
 
-function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, validated, preview }) {
+function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, validated, blind }) {
   const worker = useRef(null),
     canvas = useRef(null),
     requested = useRef(0);
@@ -48150,7 +48353,6 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [fps, setFps] = useState('');
-  const [confirmed, setConfirmed] = useState(false);
   const [manual, setManual] = useState(false);
   const [slot, setSlot] = useState(0);
   const [retape, setRetape] = useState(false);
@@ -48158,11 +48360,11 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   const [target, setTarget] = useState(0);
   const [shown, setShown] = useState(null);
   const [marks, setMarks] = useState(() => Array(9).fill(null));
-  const [reviewed, setReviewed] = useState(false);
+  // Uncertain frames must have been on screen once before the trial can be saved.
+  const [seen, setSeen] = useState([0]);
   const analysis = useRef(null),
     poses = useRef(null);
   const [auto, setAuto] = useState(null);
-  const [blind, setBlind] = useState(false);
   const [reference, setReference] = useState(null);
   const [busy, setBusy] = useState(null);
   const [failure, setFailure] = useState('');
@@ -48196,7 +48398,8 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
           try {
             const movie = SprintTiming.timeline(data.pts, data.timescale);
             setClip(movie);
-            setFps(String(+movie.fileFps.toFixed(3)));
+            // A slow-motion file plays slower than it was filmed, so a low file rate says nothing about the camera.
+            setFps(movie.fileFps >= 119 ? String(+movie.fileFps.toFixed(3)) : '');
           } catch (e) {
             fail(e.message);
           }
@@ -48272,9 +48475,13 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   };
   const ready = target === shown && busy === null;
   const assign = (slot, i) => {
-    setSlot(slot);
     setMarks(marks.map((x, n) => (n === slot ? i : x)));
-    setReviewed(false);
+    setSeen([...new Set([...seen, slot])]);
+  };
+  const open = (n) => {
+    setSlot(n);
+    setSeen([...new Set([...seen, n])]);
+    if (marks[n] != null) jump(marks[n]);
   };
   const markLine = (next) => {
     try {
@@ -48287,7 +48494,6 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
       setLine(next);
       markers.current = next;
       setSkip(false);
-      setReviewed(false);
       jump(0);
     } catch (e) {
       setPickError(e.message);
@@ -48302,13 +48508,9 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
       y = (e.clientY - r.top - r.height / 2) / k + c.height / 2;
     if (x >= 0 && x < c.width && y >= 0 && y < c.height) markLine([...line, x, y]);
   };
-  const flip = () => {
-    const next = flips.includes(shown)
-      ? flips.filter((n) => n !== shown)
-      : [...flips, shown].sort((a, b) => a - b);
+  const setSides = (next) => {
     changes.current = next;
     setFlips(next);
-    setReviewed(false);
     jump(shown);
   };
   const eventLabel = (n) => Math.floor(n / 2) + 1 + (n % 2 ? '. kalkış' : '. basış');
@@ -48317,39 +48519,34 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     return (auto?.scores[n] != null && auto.scores[n] < SprintDetection.low) || frame?.swap || frame?.overlap;
   };
   const event = (n) => {
-    const m = marks[n],
-      score = auto?.scores[n];
+    const m = marks[n];
     return (
       <button
         type="button"
         key={n}
-        className={'sa-pin' + (suspect(n) ? ' sa-low' : '')}
-        aria-label={eventLabel(n) + (m == null ? 'ı işaretle' : ' karesine git')}
-        title={score != null ? 'İlk önerinin güveni ' + score + '/100' : undefined}
+        className={suspect(n) ? 'sa-low' : ''}
+        aria-label={eventLabel(n) + (m == null ? ' · işaretlenmedi' : ' · kare ' + (m + 1))}
+        title={suspect(n) ? 'Düşük güven, kareyi kontrol et' : undefined}
         aria-pressed={slot === n}
         disabled={!ready}
-        onClick={() => {
-          setSlot(n);
-          if (m == null) assign(n, shown);
-          else jump(m);
-        }}
+        onClick={() => open(n)}
       >
-        {m == null ? '+ Ekle' : '#' + (m + 1)}
-        {suspect(n) && <span aria-label="Düşük güven"> ⚠</span>}
+        {m == null ? '—' : m + 1}
       </button>
     );
   };
   const capture = SprintRules.num(fps);
-  const calibrated = line.length === 6 || skip || capture < 120;
+  const fast = capture >= 120;
+  const calibrated = line.length === 6 || skip || (capture > 0 && !fast);
   let run, why;
   try {
-    run = SprintTiming.measure(clip, { fps: capture, confirmed, foot, legCm, t5, t10, marks });
+    run = SprintTiming.measure(clip, { fps: capture, confirmed: capture > 0, foot, legCm, t5, t10, marks });
     if (poses.current)
       run.geometry = SprintGeometry.measure(
         run,
         poses.current,
         source.current.dir,
-        capture < 120 ? [] : line,
+        fast ? line : [],
         flips,
       );
     if (!date) why = 'Test tarihini gir.';
@@ -48363,7 +48560,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     setBusy(null);
   };
   const start = () => {
-    if (analysis.current || !confirmed || !ready) return;
+    if (analysis.current || !ready) return;
     setFailure('');
     if (!(capture > 0) || capture < clip.fileFps * 0.99 || clip.gaps.length) {
       setFailure(
@@ -48408,13 +48605,13 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
           source.current = { dir, key: data.key, initial: line };
           setAuto(result);
           setSlot(0);
+          setSeen([0]);
           onReview(true);
           if (blind) setReference({ clip: data.key, foot, marks: marks.slice() });
           else if (result) {
             setFoot(result.foot);
             setMarks(result.marks.slice());
           }
-          setReviewed(false);
           jump((blind || !result ? marks[0] : result.marks[0]) ?? 0);
           stop();
         } catch (e) {
@@ -48448,7 +48645,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     if (auto.foot !== null && auto.marks.slice(0, 8).every((m) => m != null)) {
       const { steps, mean } = SprintTiming.measure(clip, {
         fps: capture,
-        confirmed,
+        confirmed: true,
         foot: auto.foot,
         marks: auto.marks,
         legCm,
@@ -48467,7 +48664,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     save({ ...final, auto: original, ...(reference && { reference }) });
   };
   const analyzed = !!poses.current;
-  const marking = analyzed || manual || blind;
+  const marking = analyzed || manual || (blind && capture === 240);
   const referenceStep = blind && !reference;
   const canAnalyze = !analyzed && (!manual || referenceStep);
   const prompt = !date
@@ -48478,14 +48675,36 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
         ? '0–10 m fotosel süresini gir.'
         : t5 !== null && !(t5 > 0 && t5 < t10)
           ? '0–5 m süresini kontrol et.'
-          : !confirmed
-            ? 'Çekim hızını onayla.'
-            : !calibrated
-              ? 'Üç bandı işaretle veya mesafeleri atla.'
-              : '';
-  const showTape = capture >= 120 && (!analyzed || retape);
-  const issue = marks.findIndex((m, n) => suspect(n) || (m == null && (n < 8 || !!auto)));
-  const done = run && !why && (!requireReview || reviewed) && !referenceStep;
+          : !(capture > 0)
+            ? 'Kameranın çekim hızını gir.'
+            : blind && capture !== 240
+              ? 'Bağımsız doğrulama için 240 fps video gerekir.'
+              : !calibrated
+                ? 'Üç bandı işaretle. Bant yoksa mesafeleri atla.'
+                : '';
+  const showTape = fast && (!analyzed || retape);
+  const unseen = analyzed ? marks.findIndex((m, n) => suspect(n) && !seen.includes(n)) : -1;
+  const ok = run && !why && unseen < 0;
+  const askFoot = !auto || auto.foot == null;
+  // The one action of the review: accept what is on screen for the selected moment and move on.
+  const stepOn = () => {
+    const empty = marks[slot] == null;
+    if (shown !== marks[slot]) assign(slot, shown);
+    if (slot === 8) return;
+    if (!empty && shown === marks[slot]) return open(slot + 1);
+    // A new mark continues from the frame on screen. A corrected one stays, so the coach sees the result.
+    if (empty && marks[slot + 1] == null) setSlot(slot + 1);
+  };
+  const sides = (
+    <div className="sa-foot">
+      İlk basan ayak
+      {[0, 1].map((k) => (
+        <button key={k} aria-pressed={foot === k} onClick={() => setFoot(k)}>
+          {sprintFoot(k)}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <>
       {!analyzed && (
@@ -48496,35 +48715,25 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
               type="number"
               min="1"
               step="any"
+              placeholder="240"
               value={fps}
               disabled={busy != null}
               onChange={(e) => {
                 setFps(e.target.value);
-                setBlind(false);
                 setFailure('');
-                setConfirmed(false);
-                setReviewed(false);
               }}
             />
           </label>
-          <div>
-            <label>
-              <input
-                type="checkbox"
-                checked={confirmed}
-                disabled={!(capture > 0) || busy != null}
-                onChange={(e) => {
-                  setConfirmed(e.target.checked);
-                  setReviewed(false);
-                }}
-              />
-              Çekim hızını onaylıyorum
-            </label>
-            <small>Dosya {sprintNum(clip.fileFps, 2)} fps · Ağır çekimde kamera ayarını kullan.</small>
-          </div>
+          <small>
+            {clip.fileFps >= 119
+              ? 'Dosyadan okundu. Kamera ayarın farklıysa düzelt.'
+              : 'Dosya ' +
+                sprintNum(clip.fileFps, 0) +
+                ' fps oynuyor. Ağır çekimse kameradaki hızı, değilse bu değeri yaz.'}
+          </small>
         </div>
       )}
-      {capture > 0 && capture < 120 && (
+      {capture >= 24 && !fast && (
         <p className="sa-warning">120 fps altında yalnızca düşük güvenli açılar gösterilir.</p>
       )}
       {busy !== null && (
@@ -48539,27 +48748,17 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
       {failure && <p role="alert">{failure}</p>}
       <fieldset disabled={busy !== null}>
         {analyzed && (
-          <div className="sa-title">
+          <p className="sa-lead">
             <b>
               {auto
                 ? auto.marks.filter((n) => n != null).length + ' / 9 kare bulundu'
                 : 'Kareleri elle işaretle'}
             </b>
-            {auto && issue >= 0 && (
-              <button
-                className="sa-flag"
-                onClick={() => {
-                  setSlot(issue);
-                  if (marks[issue] != null) jump(marks[issue]);
-                }}
-              >
-                {marks[issue] == null ? 'Eksik kare' : '⚠ Düşük güven'} · {eventLabel(issue)}
-              </button>
-            )}
-          </div>
+            {marks.some((_, n) => suspect(n)) && <span className="sa-warning">Sarı karelerin güveni düşük</span>}
+          </p>
         )}
-        {referenceStep && (
-          <p>Modeli görmeden ilk ayağı ve dokuz kareyi işaretle. Onaydan sonra analizi başlat.</p>
+        {referenceStep && marking && (
+          <p>Modeli görmeden ilk ayağı ve dokuz kareyi işaretle. Ardından analizi başlat.</p>
         )}
         <div
           className={'sa-review' + (marking ? '' : ' sa-setup')}
@@ -48579,44 +48778,39 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
           <div>
             {showTape && (
               <div className="sa-tape">
-                <div className="sa-title">
-                  <b>
-                    {skip
-                      ? 'Mesafeler kapalı'
-                      : line.length === 6
-                        ? '✓ 0 · 3 · 6 m'
-                        : 'İlk karede ' + line.length * 1.5 + ' m bandına dokun'}
-                  </b>
-                  {shown !== 0 && <button onClick={() => jump(0)}>İlk kare</button>}
-                  {(line.length > 0 || skip) && (
-                    <button
-                      className="sa-quiet"
-                      aria-label="Kalibrasyonu sıfırla"
-                      onClick={() => markLine([])}
-                    >
-                      Sıfırla
-                    </button>
-                  )}
-                  {analyzed && calibrated && (
-                    <button
-                      onClick={() => {
-                        setRetape(false);
-                        jump(marks[slot] ?? 0);
-                      }}
-                    >
-                      Bitti
-                    </button>
-                  )}
-                </div>
-                {!skip && line.length < 6 && (
-                  <div className="sa-ticks" aria-label="Bant sırası">
-                    {[0, 3, 6].map((n, i) => (
-                      <span className={i <= line.length / 2 ? 'sa-done' : ''} key={i}>
-                        {i < line.length / 2 ? '✓ ' : ''}
-                        {n} m
-                      </span>
-                    ))}
-                  </div>
+                <b>
+                  {skip
+                    ? 'Mesafeler kapalı'
+                    : line.length === 6
+                      ? '✓ 0 · 3 · 6 m'
+                      : 'İlk karede ' + line.length * 1.5 + ' m bandına dokun'}
+                </b>
+                {!calibrated && shown !== 0 && <button onClick={() => jump(0)}>İlk kareye dön</button>}
+                {!calibrated && line.length === 0 && (
+                  <button
+                    className="sa-quiet"
+                    onClick={() => {
+                      markLine([]);
+                      setSkip(true);
+                    }}
+                  >
+                    Bant yok, atla
+                  </button>
+                )}
+                {(line.length > 0 || skip) && (
+                  <button className="sa-quiet" aria-label="Bantları yeniden işaretle" onClick={() => markLine([])}>
+                    Yeniden işaretle
+                  </button>
+                )}
+                {analyzed && calibrated && (
+                  <button
+                    onClick={() => {
+                      setRetape(false);
+                      jump(marks[slot] ?? 0);
+                    }}
+                  >
+                    Bitti
+                  </button>
                 )}
                 {pickError && <small role="alert">{pickError}</small>}
               </div>
@@ -48629,17 +48823,6 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
               className={shown === 0 && showTape && !calibrated ? 'sa-pick' : ''}
               onClick={showTape ? pick : undefined}
             />
-            {showTape && !calibrated && (
-              <button
-                className="sa-quiet"
-                onClick={() => {
-                  markLine([]);
-                  setSkip(true);
-                }}
-              >
-                Bant yok · mesafeleri atla
-              </button>
-            )}
             {marking && (
               <>
                 <div className="sp-line sa-nav">
@@ -48670,26 +48853,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
           </div>
           {marking && (
             <div>
-              <div className="sa-foot">
-                İlk basış
-                {[0, 1].map((k) => (
-                  <button
-                    key={k}
-                    aria-pressed={foot === k}
-                    onClick={() => {
-                      setFoot(k);
-                      setReviewed(false);
-                    }}
-                  >
-                    {sprintFoot(k)}
-                  </button>
-                ))}
-                {analyzed && (
-                  <button aria-pressed={flips.includes(shown)} disabled={!ready} onClick={flip}>
-                    Bacakları değiştir
-                  </button>
-                )}
-              </div>
+              {askFoot && sides}
               <div className="sa-events">
                 <span>Adım</span>
                 {[1, 2, 3, 4, 5].map((n) => (
@@ -48702,56 +48866,79 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
                 {[0, 2, 4, 6, 8].map(event)}
                 <b>Kalkış</b>
                 {[1, 3, 5, 7].map(event)}
-                {marks[8] != null ? (
-                  <button aria-label="Temizle" title="Beşinci basışı temizle" onClick={() => assign(8, null)}>
-                    ×
-                  </button>
-                ) : (
-                  <span>—</span>
-                )}
               </div>
               <div className="sa-change">
                 <div>
                   <b>{eventLabel(slot)}</b>
-                  {auto?.scores[slot] != null && (
-                    <small className={suspect(slot) ? 'sa-warning' : ''}>Güven {auto.scores[slot]}/100</small>
-                  )}
+                  <small className={suspect(slot) ? 'sa-warning' : ''}>
+                    {slot % 2 ? 'Ayağın yerden ayrıldığı ilk kare' : 'Ayağın yere değdiği ilk kare'}
+                    {slot === 8 && !blind && ' · İsteğe bağlı'}
+                  </small>
                 </div>
-                {auto?.marks[slot] != null && auto.marks[slot] !== marks[slot] && (
-                  <button onClick={() => jump(auto.marks[slot])}>Öneri #{auto.marks[slot] + 1}</button>
-                )}
-                {marks[slot] != null && (
-                  <button
-                    aria-label={eventLabel(slot) + 'ı işaretle'}
-                    disabled={!ready || shown === marks[slot]}
-                    onClick={() => assign(slot, shown)}
-                  >
-                    Bu kareyi kullan
+                {slot === 8 && marks[8] != null && (
+                  <button className="sa-quiet" onClick={() => assign(8, null)}>
+                    Kaldır
                   </button>
                 )}
+                {auto?.marks[slot] != null && auto.marks[slot] !== marks[slot] && (
+                  <button className="sa-quiet" onClick={() => jump(auto.marks[slot])}>
+                    Öneriyi göster
+                  </button>
+                )}
+                <button
+                  className="sa-accept"
+                  disabled={!ready || (slot === 8 && shown === marks[8])}
+                  onClick={stepOn}
+                >
+                  {marks[slot] == null
+                    ? 'Bu kareyi işaretle'
+                    : shown !== marks[slot]
+                      ? 'Bu kareyi kullan'
+                      : slot === 8
+                        ? 'Son kare'
+                        : 'Doğru, sonraki'}
+                </button>
               </div>
-              <small>
-                {marks.some((m) => m != null)
-                  ? 'Numaraya dokun, oklarla düzelt ve bu kareyi kullan.'
-                  : 'Oklarla kareyi bul. İlgili basış veya kalkış için + Ekle’ye dokun.'}
-              </small>
+              <details className="sa-tools">
+                <summary>Adım ölçümleri</summary>
+                {run ? (
+                  <>
+                    <SprintIntervals run={run} />
+                    <SprintAngles run={run} />
+                  </>
+                ) : (
+                  <small>İlk dört adım işaretlenince görünür.</small>
+                )}
+              </details>
               {analyzed && (
                 <details className="sa-tools">
-                  <summary>Görüntü ve düzeltme</summary>
+                  <summary>Düzeltme araçları</summary>
+                  {!askFoot && sides}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={overlay}
+                      onChange={(e) => {
+                        overlayOn.current = e.target.checked;
+                        setOverlay(e.target.checked);
+                        jump(target);
+                      }}
+                    />
+                    İskeleti göster
+                  </label>
                   <div className="sp-line">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={overlay}
-                        onChange={(e) => {
-                          overlayOn.current = e.target.checked;
-                          setOverlay(e.target.checked);
-                          jump(target);
-                        }}
-                      />
-                      İskeleti göster
-                    </label>
-                    {capture >= 120 && (
+                    <button
+                      disabled={!ready || flips.includes(shown)}
+                      onClick={() => setSides([...flips, shown].sort((a, b) => a - b))}
+                    >
+                      Bu kareden sonra bacakları değiştir
+                    </button>
+                    {flips.length > 0 && (
+                      <button onClick={() => setSides(flips.slice(0, -1))}>
+                        Kare {flips.at(-1) + 1} değişimini geri al
+                      </button>
+                    )}
+                    {fast && (
                       <button
                         onClick={() => {
                           setRetape(true);
@@ -48768,99 +48955,49 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
                     >
                       Baştan başla
                     </button>
-                    {flips.map((n) => (
-                      <button key={n} onClick={() => jump(n)}>
-                        ⇄ #{n + 1}
-                      </button>
-                    ))}
                   </div>
-                  <small>
-                    Basış (TD) ayağın yere değdiği, kalkış (TO) yerden ayrıldığı ilk karedir. Sarı sol, mavi
-                    sağ bacaktır. Bacak değişimi seçilen kareden itibaren geçerlidir. Aynı karede tekrar
-                    dokunarak geri al. Güven puanı ilk öneriye aittir.
-                  </small>
+                  <small>İskelette sarı sol, mavi sağ bacaktır. Taraflar karışmışsa bacakları değiştir.</small>
                 </details>
               )}
             </div>
           )}
         </div>
-        {!analyzed && busy == null && (
-          <div className="sa-modes">
-            <button
-              className="sa-quiet"
-              aria-pressed={manual}
-              onClick={() => {
-                setManual(!manual);
-                setBlind(false);
-                setReviewed(false);
-                jump(0);
-              }}
-            >
-              {manual ? 'Otomatik analize dön' : 'Elle işaretle'}
-            </button>
-            {capture === 240 && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={blind}
-                  onChange={(e) => {
-                    setBlind(e.target.checked);
-                    setManual(false);
-                    setReviewed(false);
-                  }}
-                />
-                Bağımsız doğrulama
-              </label>
+        {busy == null && (
+          <div className="sa-submit">
+            <small role="status">
+              {canAnalyze && !marking
+                ? prompt || 'Video bu cihazda analiz edilir.'
+                : (canAnalyze && prompt) ||
+                  why ||
+                  (unseen >= 0 ? 'Kaydetmeden önce ' + eventLabel(unseen) + ' karesine bak.' : '')}
+            </small>
+            {!analyzed && !blind && (
+              <button
+                className="sa-quiet"
+                onClick={() => {
+                  setManual(!manual);
+                  jump(0);
+                }}
+              >
+                {manual ? 'Otomatik analize dön' : 'Elle işaretle'}
+              </button>
+            )}
+            {canAnalyze ? (
+              <button
+                className="sp-main"
+                disabled={!ready || !!prompt || (referenceStep && !ok)}
+                onClick={start}
+              >
+                {referenceStep ? 'Kontrol ettim, analiz et' : 'Analiz et'}
+              </button>
+            ) : (
+              <button className="sp-main" disabled={!ok || !ready} onClick={saveResult}>
+                {requireReview ? 'Kontrol ettim, kaydet' : 'Denemeyi kaydet'}
+              </button>
             )}
           </div>
         )}
-        {marking && (
-          <>
-            {run && (
-              <details className="sa-tools" open={!auto}>
-                <summary>Adım ölçümleri</summary>
-                <SprintIntervals run={run} />
-                <SprintAngles run={run} />
-              </details>
-            )}
-            {why && <p role="status">{why}</p>}
-          </>
-        )}
-        {busy == null && (
-          <>
-            <div className="sa-submit">
-              {marking && requireReview && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={reviewed}
-                    disabled={!!why || !ready}
-                    onChange={(e) => setReviewed(e.target.checked)}
-                  />
-                  Kareleri kontrol ettim
-                </label>
-              )}
-              {canAnalyze && !marking && (
-                <small role="status">{prompt || 'Video bu cihazda analiz edilir.'}</small>
-              )}
-              {canAnalyze ? (
-                <button
-                  className="sp-main"
-                  disabled={!ready || !!prompt || (referenceStep && (!reviewed || !!why))}
-                  onClick={start}
-                >
-                  Analiz et
-                </button>
-              ) : (
-                <button className="sp-main" disabled={!done || !ready} onClick={saveResult}>
-                  Denemeyi kaydet
-                </button>
-              )}
-            </div>
-          </>
-        )}
       </fieldset>
-      {done && marking && preview(auto ? { ...run, auto } : run)}
     </>
   );
 }

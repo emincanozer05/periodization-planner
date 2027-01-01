@@ -73,24 +73,23 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
       await p.addScriptTag({ path: dir + '/node_modules/react-dom/umd/react-dom.production.min.js' });
       for (const css of ['akis', 'sprint']) await p.addStyleTag({ path: 'src/19zzzz-' + css + '.css' });
       const code =
-        'const {useRef,useState,useEffect,useMemo}=React,fmt=()=>"2026-01-01",lmPersist=async()=>{},FB=()=>({auth:()=>({currentUser:{getIdToken:async()=>"u"}})});' +
-        ['-config', '-math', '-draft', '-rules', '-decision', '-results', '']
+        'const {useRef,useState,useEffect,useMemo}=React,fmt=()=>"2026-01-01",fd=(d)=>d.split("-").reverse().join("."),lmPersist=async()=>{},FB=()=>({auth:()=>({currentUser:{getIdToken:async()=>"u"}})});' +
+        ['-config', '-math', '-draft', '-rules', '-decision', '-results', '-validation', '']
           .map((k) => fs.readFileSync('src/app/409-sprint' + k + '.jsx', 'utf8'))
           .join('\n') +
-        ';ReactDOM.createRoot(document.getElementById("app")).render(<SprintPanel ws="w" team="t" athlete="a"/>)';
+        ';ReactDOM.createRoot(document.getElementById("app")).render(<SprintPanel ws="w" team="t" athlete="a" back={() => {}}/>)';
       await p.addScriptTag({ content: babel.transform(code, { presets: ['react'] }).code });
     }
     await mount();
     const btn = (name) => p.getByRole('button', { name, exact: true }).first().click();
-    await btn('Yeni Analiz');
-    const input = p.locator('input[type=file]');
-    if (process.env.TWO_VIEWS) await input.last().setInputFiles(dir + '/test.mp4');
-    await btn('Analiz Et');
-    await p.getByText('Yandan video seçin.').waitFor();
-    await p
-      .locator('input[type=file]')
-      .first()
-      .setInputFiles(dir + '/test.mp4');
+    await btn('Yeni video');
+    // Nothing but the file is asked for first.
+    assert.equal(await p.getByRole('button', { name: 'Analiz et', exact: true }).count(), 0);
+    await p.getByLabel('Yandan video', { exact: true }).first().setInputFiles(dir + '/test.mp4');
+    if (process.env.TWO_VIEWS) {
+      await p.locator('summary', { hasText: 'Test bilgileri' }).click();
+      await p.getByLabel('Önden video', { exact: true }).setInputFiles(dir + '/test.mp4');
+    }
     await p.waitForFunction(() => document.querySelector('video').readyState >= 1);
     // Optional known landmarks exercise the player even with a person-free test clip.
     if (process.env.TEST_ANGLES) await p.evaluate(() => {
@@ -119,9 +118,9 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
         return draw.call(this,value,...args);
       };
     });
-    await btn('Analiz Et');
+    await btn('Analiz et');
     await p
-      .getByText('Elle düzelt')
+      .locator('summary', { hasText: 'Elle düzelt' })
       .nth(process.env.TWO_VIEWS ? 1 : 0)
       .waitFor();
     assert.deepEqual(actions, ['list']);
@@ -135,31 +134,36 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
           window.labels.includes(side+' '+name+' '+value)), [name,value]);
       }
       assert(await grid.evaluate(el => el.scrollWidth <= el.clientWidth));
-      await btn('Açıları gizle');
+      await p.locator('summary', { hasText: 'Ölçüm ve görünüm' }).click();
+      const angles = p.getByLabel('Açılar', { exact: true });
+      await angles.uncheck();
       assert.equal(await grid.count(),0);
-      await btn('Açıları göster');
+      await angles.check();
     }
-    await p.getByText('Elle düzelt').first().click();
-    await btn('Sol · İlk temas ekle');
-    const events = p.locator('.sp-events .sp-line'),
+    await p.locator('summary', { hasText: 'Elle düzelt' }).first().click();
+    await btn('+ Temas');
+    const events = p.locator('.sp-events button'),
       marks = await events.count();
     assert(marks > 0);
+    // Editing buttons belong to the chosen moment only.
+    await events.first().click();
+    await p.getByRole('button', { name: 'Bu kareye taşı', exact: true }).waitFor();
     // The draft outlives the page: no second upload, no second analysis.
     await p.getByLabel('Antrenör Notları').fill('yarım kalan not');
-    await btn('Taslağı kapat');
+    await btn('Sprint analizine dön');
     await p.getByText('Devam et').waitFor();
     await p.reload();
     await mount();
     await p.getByText('Analiz hazır').click();
     await p.waitForFunction(() => document.querySelector('video')?.readyState >= 1);
     assert.equal(await p.getByLabel('Antrenör Notları').inputValue(), 'yarım kalan not');
-    await p.getByText('Elle düzelt').first().click();
+    await p.locator('summary', { hasText: 'Elle düzelt' }).first().click();
     assert.equal(await events.count(), marks);
     assert(!actions.includes('put'));
-    await btn('Videoları ve Analizi Kaydet');
+    await btn('Arşive kaydet');
     if (process.env.TWO_VIEWS) {
       await p.getByText(/Arşiv tamamlanmadı/).waitFor();
-      await btn('Videoları ve Analizi Kaydet');
+      await btn('Arşive kaydet');
     }
     await p.getByText(/Analiz kaydedildi/).waitFor();
     // Archiving empties the device store.
@@ -174,17 +178,21 @@ if (!dir) throw Error('SPRINT_TEST_DIR is required');
     );
     await p.reload();
     await mount();
-    await p.getByText('2026-01-01').waitFor();
+    const row = p.locator('.sp-arch button').first();
+    await row.waitFor();
     assert.equal(actions.at(-1), 'list');
-    await btn('İzle');
+    await row.click();
     await p.waitForFunction(() => document.querySelector('video')?.readyState >= 1);
     await p.getByText(/Pose Landmarker Heavy/).waitFor();
     console.log('Mobile overflow', await p.evaluate(() => document.body.scrollWidth - innerWidth));
     p.on('dialog', (d) => d.accept());
+    const del = p.locator('summary', { hasText: 'Kaydı sil' });
+    await del.click();
     await btn('Videoyu sil, ölçümleri koru');
     await p.getByText(/Yalnız ölçümler/).waitFor();
     assert(!local.files.size);
-    await btn('İncele');
+    await row.click();
+    await del.click();
     await btn('Tüm analizi sil');
     await p.getByText(/henüz sprint/).waitFor();
     console.log('OK', actions);
