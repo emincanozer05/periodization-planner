@@ -49,8 +49,9 @@ function SprintValidation({ stats, back }) {
         </table>
       </div>
       <p>
-        Fark, otomatik karenin elle işaretlenen kareden kaç kare sonra (+) veya önce (−) geldiğini gösterir. İki
-        hata ortalaması eşleşen olaylardan hesaplanır. Eksik ve yanlış ayaklı olaylar başarı oranını düşürür.
+        Fark, otomatik karenin elle işaretlenen kareden kaç kare sonra (+) veya önce (−) geldiğini gösterir.
+        İki hata ortalaması eşleşen olaylardan hesaplanır. Eksik ve yanlış ayaklı olaylar başarı oranını
+        düşürür.
       </p>
       {stats.rows.map(({ label, reference, auto, diffs }, n) => (
         <details key={n}>
@@ -88,12 +89,12 @@ function SprintValidation({ stats, back }) {
       ))}
       <h4>Yeni referans ekle</h4>
       <p>
-        Yeni denemede 240 fps çekim hızını onayla. Bağımsız doğrulamayı seç, model önerilerini görmeden ilk dört
-        adımın sekiz karesini işaretle ve kontrol et. Analizi çalıştırıp denemeyi kaydet.
+        Yeni denemede 240 fps çekim hızını onayla. Bağımsız doğrulamayı seç, model önerilerini görmeden beş
+        basış ve dört kalkış karesini işaretle ve kontrol et. Analizi çalıştırıp denemeyi kaydet.
       </p>
       <small>
-        Aynı dosya bir kez sayılır. Beşinci basış ve sonradan yapılan düzeltmeler doğrulamaya girmez. Hedef en az
-        15 ayrı videoda olayların en az %90’ının ±2 kare içinde kalmasıdır.
+        Aynı dosya bir kez sayılır. Yalnız dokuz olaylı kör kayıtlar sayılır. Sonradan yapılan düzeltmeler
+        hesaba girmez. Hedef en az 15 ayrı videoda olayların en az %90’ının ±2 kare içinde kalmasıdır.
       </small>
     </section>
   );
@@ -172,5 +173,67 @@ function SprintPredictions({ run }) {
         </table>
       </div>
     </details>
+  );
+}
+
+function SprintAngles({ run }) {
+  const g = run.geometry;
+  if (!g) return null;
+  const rows = [
+    ...(run.fps >= 120
+      ? [
+          ['length', 'Adım (m)'],
+          ['ratio', 'Adım / bacak'],
+          ['landing', 'Basış / bacak · TD'],
+        ]
+      : []),
+    ['trunk', 'Gövde · TD'],
+    ['trunkTO', 'Gövde · TO'],
+    ['shin', 'Kaval · TD'],
+    ['extension', 'Kalça ekst. · TO'],
+    ['knee', 'Diz · TD'],
+    ['kneeTO', 'Diz · TO'],
+    ['spread', 'Uyluk açıklığı · TO'],
+  ];
+  return (
+    <>
+      <h4>Teknik ölçümler · {g.dir > 0 ? 'Soldan sağa →' : '← Sağdan sola'}</h4>
+      {run.fps < 120 ? (
+        <p>120 fps altında yalnız açılar · Düşük güven</p>
+      ) : (
+        !g.points.length && <p>Kalibrasyon yok. Mesafeler hesaplanmadı.</p>
+      )}
+      <div className="sp-scroll">
+        <table aria-label="Teknik ölçümler">
+          <thead>
+            <tr>
+              <th>Adım</th>
+              {[0, 1, 2, 3].map((i) => (
+                <th key={i}>
+                  {i + 1} · {sprintFoot((run.foot + i) % 2)}
+                </th>
+              ))}
+              <th>Ort.</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([k, label]) => (
+              <tr key={k}>
+                <th scope="row">{label}</th>
+                {[...g.steps, g.mean].map((s, i) => (
+                  <td key={i}>
+                    {['length', 'ratio', 'landing'].includes(k) ? sprintNum(s[k], 2) : sprintDegrees(s[k])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <small>
+        Öne eğim ve kalçanın önüne basış pozitiftir. Kalça ortası, kütle merkezinin yaklaşık göstergesidir.
+        Görünmeyen noktalar boş kalır.
+      </small>
+    </>
   );
 }

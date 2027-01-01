@@ -86,6 +86,7 @@
   "app/409-sprint-math.jsx",
   "app/409-sprint-timing.ts",
   "app/409-sprint-detection.ts",
+  "app/409-sprint-geometry.ts",
   "app/409-sprint-draft.jsx",
   "app/409-sprint-decision.jsx",
   "app/409-sprint-results.jsx",

@@ -249,3 +249,12 @@
     padding: 6px 3px;
   }
 }
+.sp-accel .sa-calibration {
+  margin: 6px 0;
+  padding: 8px;
+  border: 1px solid var(--srf-line);
+  border-radius: 5px;
+}
+.sp-accel .sa-calibration b { color: var(--sel); }
+.sp-accel canvas.sa-pick { cursor: crosshair; }
+.sp-accel .sa-warning { color: #e6b133; }

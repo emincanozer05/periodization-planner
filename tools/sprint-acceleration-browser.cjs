@@ -115,6 +115,12 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await button('Yeni deneme').click();
     const choose = page.locator('input[type=file]');
     await choose.setInputFiles(video);
+    const calibrate = async () => {
+      const canvas=page.locator('canvas');
+      const r=await canvas.boundingBox();
+      for (const x of [.065,.5,.935]) await canvas.click({position:{x:r.width*x,y:r.height*.85}});
+      await page.getByText('✓ 0 · 3 · 6 m').waitFor();
+    };
     const current = n => page.waitForFunction(i => document.querySelector('canvas')?.dataset.frame === String(i), n);
     const frame = async i => {
       await page.locator('input[type=range]').evaluate((el, n) => {
@@ -188,6 +194,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     if (heavy) {
       await choose.setInputFiles(blank);
       await current(0);
+      await calibrate();
       page.setDefaultTimeout(60000);
       await page.getByLabel('Çekim hızını onaylıyorum').check();
       await button('Analiz et').click();
@@ -195,14 +202,21 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.match(await page.getByRole('alert').innerText(), /kadraj|arka plan|Kamera/);
       assert.ok(assets.includes('heavy.task') && assets.some(x=>x.endsWith('.wasm')));
       assert.ok(await save.isDisabled());
+      assert.equal(await page.evaluate(async()=> (await (await caches.open('atletron-heavy-v1')).keys()).length),1);
+      await button('Analiz et').click();
+      await page.getByRole('alert').waitFor();
+      assert.equal(assets.filter(x=>x==='heavy.task').length,1);
       console.log('Real Heavy worker loaded and rejected footage without a runner');
     } else {
       await page.getByLabel('Çekim hızını onaylıyorum').check();
       await page.getByLabel('0–10 m (s)').fill('1,91');
       await button('Sol').click();
+      await button('İlk kare').click();
+      await current(0);
+      await calibrate();
       await page.getByLabel('Bağımsız doğrulama').check();
       assert.ok(await button('Analiz et').isDisabled());
-      for (const [n,i] of [31,62,80,112,130,162,180,212].entries()) {
+      for (const [n,i] of [31,62,80,112,130,162,180,212,230].entries()) {
         await page.locator('input[type=range]').evaluate((el, n) => {
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, n);
           el.dispatchEvent(new Event('input',{bubbles:true}));
@@ -230,6 +244,10 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(r.marks[0],29);
       assert.equal(r.reference.marks[0],31);
       assert.equal(r.reference.clip.length,4);
+      assert.equal(r.reference.marks.length,9);
+      assert.ok(r.geometry.mean.length>0 && r.geometry.mean.extension>0);
+      assert.ok(r.samples.length>100 && r.samples.every(Number.isFinite));
+      assert.notEqual(r.auto.geometry.mean.length,r.geometry.mean.length);
       assert.ok(r.auto.scores[2]<70);
       assert.ok(!JSON.stringify(r).includes('mp4'));
       await button('Doğrulama').click();
@@ -242,11 +260,15 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await page.setViewportSize({width:390,height:844});
       await choose.setInputFiles(highSpeed);
       await current(0);
+      await calibrate();
       await page.getByLabel('0–10 m (s)').fill('1,93');
       await page.getByLabel('Çekim hızını onaylıyorum').check();
       await button('Analiz et').click();
-      await page.getByText(/8 \/ 8 kare bulundu/).waitFor();
+      await page.getByText(/9 \/ 9 kare bulundu/).waitFor();
       await current(30);
+      await button('Bacakları değiştir').click();
+      assert.equal(await button('Bacakları değiştir').getAttribute('aria-pressed'),'true');
+      await button('Bacakları değiştir').click();
       assert.ok(await save.isDisabled());
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
       if(process.env.SPRINT_SCREENSHOTS) await page.screenshot({path:path.join(dir,'review-mobile.png'),fullPage:true});

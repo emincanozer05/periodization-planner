@@ -23,7 +23,8 @@ const SprintDetection = (() => {
         y = Math.floor(i / 64);
       if (x >= 8 && x < 56 && y > 8 && y < 31) continue;
       if (x === 0 || x === 63) continue;
-      if (Math.max(Math.abs(ref[i - 1] - ref[i + 1]), Math.abs(ref[i - 64] - ref[i + 64])) >= 12) edges.push(i);
+      if (Math.max(Math.abs(ref[i - 1] - ref[i + 1]), Math.abs(ref[i - 64] - ref[i + 64])) >= 12)
+        edges.push(i);
     }
     if (edges.length < 18) throw Error('Arka plan ayrıntıları yetersiz. Kamera sabitliği doğrulanamadı.');
     let moving = 0;
@@ -38,14 +39,16 @@ const SprintDetection = (() => {
   }
 
   function quality(frames: Frame[], w: number, h: number, fps: number) {
-    if (!Number.isFinite(fps) || fps < 120) throw Error('Otomatik tespit için en az 120 fps gerekli.');
+    if (!Number.isFinite(fps) || fps <= 0) throw Error('Çekim hızını kontrol et.');
     const bodies = frames.filter(
       ({ p, multi }) =>
         !multi &&
         [0, 11, 12, 23, 24].every(
           (k) => usable(p[k]) && p[k][0] > 0 && p[k][0] < w && p[k][1] > 0 && p[k][1] < h,
         ) &&
-        [29, 30, 31, 32].some((k) => usable(p[k]) && p[k][1] < h && p[k][1] > 0 && p[k][0] > 0 && p[k][0] < w),
+        [29, 30, 31, 32].some(
+          (k) => usable(p[k]) && p[k][1] < h && p[k][1] > 0 && p[k][0] > 0 && p[k][0] < w,
+        ),
     );
     if (bodies.length < Math.max(8, frames.length * 0.65))
       throw Error('Sporcunun tüm vücudu yeterince görünmüyor. Baş ve ayaklar kadrajda kalmalı.');
@@ -77,7 +80,7 @@ const SprintDetection = (() => {
         return null;
       return v;
     });
-    for (let i = 0; i < points.length; ) {
+    for (let i = 0; i < points.length;) {
       if (points[i] != null) {
         i++;
         continue;
@@ -97,6 +100,33 @@ const SprintDetection = (() => {
         b = points[i + 1];
       return a == null || b == null || v == null ? v : (a + 2 * v + b) / 4;
     });
+  }
+
+  // Smooth each coordinate around the same centre frame. Missing joints stay
+  // unmeasurable, even when short gaps help filter neighbouring observations.
+  function smooth(frames: Frame[], size: number, fps: number) {
+    const output = frames.map((f) => ({ ...f, p: f.p.map((p) => p.slice()) }));
+    for (const k of [11, 12, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]) {
+      const weak = frames.map(() => false);
+      for (const axis of [0, 1]) {
+        const values = clean(
+          frames.map((f) => (!f.multi && usable(f.p[k]) ? f.p[k][axis] : null)),
+          size,
+          fps,
+          weak,
+        );
+        values.forEach((v, i) => {
+          const p = output[i].p[k];
+          if (!usable(p)) return;
+          if (v == null) p[2] = 0;
+          else {
+            p[axis] = v;
+            if (weak[i]) p[2] = Math.min(p[2], 0.55);
+          }
+        });
+      }
+    }
+    return output;
   }
 
   function footEvents(frames: Frame[], foot: number, size: number, fps: number): Event[] {
@@ -163,7 +193,10 @@ const SprintDetection = (() => {
       const zone = frames.slice(at - 1, at + 2);
       const visibility = Math.min(...zone.flatMap((f) => [27, 29, 31].map((k) => f.p[k + foot]?.[2] ?? 0)));
       const obscured = weak.slice(Math.max(0, at - 2), at + 3).some(Boolean);
-      const score = Math.max(0, Math.round(100 * Math.min(1, visibility, travel / 0.18, obscured ? 0.55 : 1)));
+      const score = Math.max(
+        0,
+        Math.round(100 * Math.min(1, visibility, travel / 0.18, obscured ? 0.55 : 1)),
+      );
       events.push({ i: at, foot, landing: near, score });
       if (near) airborne = false;
     }
@@ -171,6 +204,7 @@ const SprintDetection = (() => {
   }
 
   function detect(frames: Frame[], w: number, h: number, fps: number) {
+    if (fps < 120) throw Error('Otomatik tespit için en az 120 fps gerekli.');
     const size = quality(frames, w, h, fps);
     const events = [...footEvents(frames, 0, size, fps), ...footEvents(frames, 1, size, fps)].sort(
       (a, b) => a.i - b.i,
@@ -186,7 +220,9 @@ const SprintDetection = (() => {
       marks[step * 2] = td.i;
       scores[step * 2] = td.score;
       if (step === 4) break;
-      const off = events.find((e) => e.foot === td.foot && !e.landing && e.i > td.i && (!next || e.i <= next.i));
+      const off = events.find(
+        (e) => e.foot === td.foot && !e.landing && e.i > td.i && (!next || e.i <= next.i),
+      );
       if (off) {
         marks[step * 2 + 1] = off.i;
         scores[step * 2 + 1] = off.score;
@@ -212,9 +248,10 @@ const SprintDetection = (() => {
         r.clip?.length !== 4 ||
         !r.clip.every(Number.isInteger) ||
         ![0, 1].includes(r.foot) ||
-        r.marks?.length !== 8 ||
+        r.marks?.length !== 9 ||
         !r.marks.every(
-          (m, i) => Number.isInteger(m) && m >= 0 && (!i || (i % 2 ? m > r.marks[i - 1] : m >= r.marks[i - 1])),
+          (m, i) =>
+            Number.isInteger(m) && m >= 0 && (!i || (i % 2 ? m > r.marks[i - 1] : m >= r.marks[i - 1])),
         )
       )
         continue;
@@ -244,10 +281,10 @@ const SprintDetection = (() => {
       videos: seen.size,
       total,
       rows,
-      td: report(diffs.filter((_, i) => i % 2 === 0)),
-      to: report(diffs.filter((_, i) => i % 2 === 1)),
+      td: report(rows.flatMap((row) => row.diffs.filter((_, i) => i % 2 === 0))),
+      to: report(rows.flatMap((row) => row.diffs.filter((_, i) => i % 2 === 1))),
       passed: seen.size >= 15 && total.rate != null && total.rate >= 90,
     };
   }
-  return { detect, camera, validation, low };
+  return { detect, camera, validation, low, quality, smooth };
 })();
