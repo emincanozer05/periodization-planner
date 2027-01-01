@@ -101,6 +101,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     const code = [
       'const {useState,useRef,useEffect,useMemo,useCallback,useLayoutEffect}=React;',
       'const fmt=()=>"2026-01-01",makeTest=()=>({id:"d"}),parseD=x=>new Date(x);',
+      'const wvDay=()=>null,athPainReports=()=>[],athPainNote=()=>null;',
       ...parts.map(readPart),
       `function Root(){
          const [a,set]=useState({id:"a",name:"Test Sporcusu",videoConsent:"yes"});
@@ -229,6 +230,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await page.getByText(/kare bulundu/).or(page.getByRole('alert')).first().waitFor();
       assert.match(await page.locator('.sp-accel').innerText(),/Düşük güven/);
       assert.ok(await save.isDisabled());
+      assert.equal(await page.getByRole('table',{name:'Sprint özeti'}).count(),0);
       await button('1. basış karesine git').click();
       await current(31);
       await button('Önceki kare').click();
@@ -250,6 +252,34 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.notEqual(r.auto.geometry.mean.length,r.geometry.mean.length);
       assert.ok(r.auto.scores[2]<70);
       assert.ok(!JSON.stringify(r).includes('mp4'));
+      const summary=page.getByRole('table',{name:'Sprint özeti'});
+      assert.equal(await summary.locator('tbody tr').count(),7);
+      const replay=page.getByLabel('İskeletli tekrar');
+      await button('5. TD').click();
+      await current(230);
+      assert.equal(await replay.getAttribute('data-frame'),'230');
+      await button('1. TO').click();
+      await current(62);
+      await button('Yavaş oynat').click();
+      await page.waitForFunction(()=>Number(document.querySelector('.sa-replay canvas').dataset.frame)>62);
+      await button('Duraklat').click();
+      await button('Tekrarı kapat').click();
+      assert.equal(await replay.count(),0);
+      const again=page.getByLabel('2. deneme videosunu yeniden seç');
+      await again.setInputFiles(video);
+      await page.getByRole('alert').filter({hasText:/eşleşmiyor/}).waitFor();
+      await again.setInputFiles(highSpeed);
+      await current(29);
+      await button('Eşikler').click();
+      await page.getByLabel('Kaval açısı · TD alt sınır').fill('5');
+      await button('Eşikleri kaydet').click();
+      await page.getByRole('alert').waitFor();
+      await page.getByLabel('Kaval açısı · TD üst sınır').fill('24');
+      await page.getByLabel('En kısa adım / bacak').fill('1,50');
+      await page.getByLabel('En düşük frekans (Hz)').fill('2');
+      await button('Eşikleri kaydet').click();
+      await summary.getByText(/Hedef altı/).waitFor();
+      assert.equal(await page.evaluate(()=>window.ath.sprintThresholds.ratioMin),1.5);
       await button('Doğrulama').click();
       await page.getByText(/1 \/ 15 video/).waitFor();
       await page.getByText('Test Sporcusu · 2026-01-01 · 2. deneme').click();
@@ -278,6 +308,32 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.deepEqual(normal.marks, [30,62,80,112,130,162,180,212,230]);
       assert.equal(normal.reference,undefined);
       assert.equal(normal.auto.mean.contact,normal.mean.contact);
+      await current(30);
+      await page.getByText('Detay',{exact:true}).click();
+      await page.getByRole('table',{name:'Ek ölçümler'}).waitFor();
+      await page.getByText('Detay',{exact:true}).click();
+      for (const width of [360,390,768,960]){
+        await page.setViewportSize({width,height:844});
+        assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+        assert.ok(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        assert.ok(await page.evaluate(()=>document.querySelector('.sa-identity').getBoundingClientRect().bottom<=document.querySelector('.sa-gates').getBoundingClientRect().top));
+        if(process.env.SPRINT_SCREENSHOTS) await page.locator('.sa-card').screenshot({path:path.join(dir,'card-'+width+'.png')});
+      }
+      await page.evaluate(()=>{
+        const open=window.open.bind(window);
+        window.open=(...args)=>{
+          const popup=open(...args);
+          popup.print=()=>window.printed=popup.document.body.innerHTML;
+          return popup;
+        };
+      });
+      const opened=page.waitForEvent('popup');
+      await button('PDF / Yazdır').click();
+      const popup=await opened;
+      const copy=await page.evaluate(()=>window.printed);
+      assert.ok(copy.includes('Bu hafta 2 öncelik') && !/canvas|input|mp4/.test(copy));
+      if (process.env.SPRINT_SCREENSHOTS) await popup.pdf({path:path.join(dir,'print.pdf'),format:'A4'});
+      await popup.close();
       await button('Yeni deneme').click();
     }
     await choose.setInputFiles(hevc);

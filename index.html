@@ -14721,6 +14721,75 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 .sp-accel .sa-calibration b { color: var(--sel); }
 .sp-accel canvas.sa-pick { cursor: crosshair; }
 .sp-accel .sa-warning { color: #e6b133; }
+
+/* Athlete summary, scoped to acceleration. */
+.sp-accel .sa-card {
+  margin: 16px 0;
+  padding: clamp(10px,2cqi,20px);
+  border: 1px solid var(--srf-line);
+  border-radius: 5px;
+  background: var(--seg);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sp-accel .sa-card .sa-identity > small:first-child { color: var(--sel); letter-spacing: .08em; font-weight: 700; }
+.sp-accel .sa-card h3 { font-size: clamp(20px,3.5cqi,28px); margin: 2px 0; }
+.sp-accel .sa-card h4 { font-size: 16px; margin-top: 14px; }
+.sp-accel :is(.sa-gates,.sa-focus) {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+  margin: 10px 0;
+}
+.sp-accel :is(.sa-gates,.sa-focus) > div {
+  background: var(--srf);
+  padding: clamp(9px,2cqi,16px);
+  border-radius: 5px;
+}
+.sp-accel .sa-gates strong { font-size: clamp(21px,4cqi,32px); line-height: 1.3; }
+.sp-accel .sa-focus span { color: var(--sel); font-weight: 600; }
+.sp-accel .sa-card .sa-metrics { border-collapse: collapse; white-space: normal; margin: 12px 0; }
+.sp-accel .sa-metrics :is(td,th) { text-align: right; font-size: 13px; padding: 8px 4px; }
+.sp-accel .sa-metrics tr>th:first-child { text-align: left; }
+.sp-accel .sa-metrics th small { display: inline; font-weight:400; text-transform: none; }
+.sp-accel .sa-card .sa-metrics tbody th { background:transparent; color:inherit; font-weight: 600; letter-spacing: normal; text-transform: none; }
+.sp-accel .sa-metrics thead th { font-size: 11px; }
+.sp-accel :is(.sa-card .sa-green) { color: #66cd98; }
+.sp-accel :is(.sa-card .sa-yellow) { color: #efc057; }
+.sp-accel :is(.sa-card .sa-red) { color: #ff8f83; }
+.sp-accel .sa-card .sa-grey { color: var(--text2); }
+.sp-accel .sa-bound {
+  display:grid;
+  grid-template-columns: minmax(0,2fr) repeat(2,minmax(64px,1fr));
+  align-items:center; gap:9px; padding:5px 0;
+  border-bottom:1px solid var(--srf-line);
+}
+.sp-accel .sa-attach { border-top:1px solid var(--srf-line); }
+.sp-accel .sa-select { color:var(--sel); cursor:pointer; position:relative; padding:9px; background:var(--srf); border-radius:3px; }
+.sp-accel .sa-select input[type=file] { opacity:0; inset:0; position:absolute; height:100%; cursor:pointer; margin:0; }
+.sp-accel .sa-select:focus-within { outline:1px solid var(--sel); }
+.sp-accel .sa-replay canvas[hidden] {display:none;}
+@container (max-width: 660px) {
+  .sp-accel .sa-card .sa-metrics { display:block; }
+  .sp-accel .sa-metrics thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .sp-accel .sa-metrics tbody { display:block; }
+  .sp-accel .sa-metrics tr {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(52px,.85fr); align-items:start;
+    padding:6px 0; border-top:1px solid var(--srf-line); gap:2px;
+  }
+  .sp-accel .sa-metrics :is(th,td) { text-align:left; padding:0; border:0; }
+  .sp-accel .sa-metrics tr>th:first-child { grid-column:1/4; }
+  .sp-accel .sa-metrics tr>td:nth-child(5) { grid-row:1; grid-column:4; text-align:right; font-size:12px; }
+  .sp-accel .sa-metrics td[data-name]::before { display:block; content:attr(data-name); font-size:11px; color:var(--text2); }
+  .sp-accel .sa-metrics tr>td:last-child { grid-column:4; font-size:12px; text-align:right; }
+  .sp-accel .sa-metrics tr>td:last-child::before { display:block;content:"Güven";color:var(--text2);font-size:11px; }
+  .sp-accel .sa-card .sa-focus { grid-template-columns:1fr; }
+  .sp-accel .sa-card .sa-focus p { margin:2px 0; }
+  .sp-accel .sa-card .sa-gates {margin:6px 0;}
+  .sp-accel .sa-metrics tr>td:nth-child(5) b {font-size:11px;}
+  .sp-accel .sa-card .sa-metrics { margin-bottom:6px; }
+  .sp-accel .sa-select { color:var(--sel); font-size:11px; }
+}
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
 
@@ -43237,6 +43306,235 @@ const SprintGeometry = (() => {
     width: 1 + joints.length
   };
 })();
+// All comparisons are per athlete and test day. The UI supplies only the
+// selected team's roster and the existing wellness interpretation.
+const SprintInsights = (() => {
+  const gates = ['t5', 't10'];
+  const primary = ['contact', 'hz', 'ratio', 'trunk', 'shin', 'landing', 'extension'];
+  const extra = ['flight', 'length', 'trunkTO', 'knee', 'kneeTO', 'spread'];
+  const angles = ['trunk', 'shin', 'extension', 'trunkTO', 'knee', 'kneeTO', 'spread'];
+  const targets = ['trunk', 'shin', 'landing', 'extension'];
+  const high = ['hz', 'ratio'];
+  const low = [...gates, 'contact', 'flight'];
+  const finite = n => typeof n === 'number' && Number.isFinite(n);
+  const number = x => {
+    if (finite(x)) return x;
+    if (typeof x !== 'string' || !/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(x.trim())) return null;
+    const n = Number(x.trim().replace(',', '.'));
+    return finite(n) ? n : null;
+  };
+  const avg = xs => {
+    const ns = xs.filter(finite);
+    return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null;
+  };
+  const sd = (ns, mean) => ns.length === 3 && mean != null ? Math.sqrt(ns.reduce((sum, v) => sum + (v - mean) ** 2, 0) / 2) : null;
+  const runs = day => Object.values(day?.sprintAccel?.trials || {});
+  const days = (ath, date) => (ath.tests || []).filter(t => t.date <= date && t.sprintAccel?.v === 1 && runs(t).length).sort((a, b) => b.date.localeCompare(a.date));
+  const group = a => a.ageCategory === 'Senior' ? 1 : /^U\d+$/.test(a.ageCategory || '') ? 0 : null;
+  function value(r, k) {
+    if (k === 't5' || k === 't10') return r[k];
+    if (r.fps < 120 && !angles.includes(k)) return null;
+    return r.mean[k] ?? r.geometry?.mean[k] ?? null;
+  }
+  function stats(list, k) {
+    const values = list.map(r => value(r, k)).filter(finite);
+    const mean = avg(values);
+    return {
+      mean,
+      sd: sd(values, mean),
+      n: values.length
+    };
+  }
+  // One frame in the units of the reported metric. For frequency take
+  // the larger of the two one-frame changes around its measured period.
+  function resolution(k, rate, hz) {
+    if (k === 'hz') return hz < rate ? hz * hz / (rate - hz) : Infinity;
+    if (gates.includes(k)) return 1 / rate;
+    if (low.includes(k)) return 1000 / rate;
+    return 0;
+  }
+  function confidence(list, k) {
+    if (gates.includes(k)) return 'Fotosel';
+    const scores = [];
+    let manual = false;
+    for (const r of list) {
+      if (!finite(value(r, k))) continue;
+      if (r.fps < 120) return 'Düşük';
+      const time = ['contact', 'flight', 'hz'].includes(k);
+      if (!r.auto || r.auto.foot !== r.foot || r.geometry?.flips?.length) manual = true;
+      const phases = k === 'contact' ? [0, 1] : k === 'flight' ? [1, 2] : ['hz', 'length', 'ratio'].includes(k) ? [0, 2] : ['extension', 'trunkTO', 'kneeTO', 'spread'].includes(k) ? [1] : [0];
+      for (let i = 0; i < 4; i++) {
+        if (!finite(r.steps[i]?.[k] ?? r.geometry?.steps[i]?.[k])) continue;
+        for (const phase of phases) {
+          const j = i * 2 + phase;
+          if (!r.auto || r.marks[j] !== r.auto.marks[j]) manual = true;else if (finite(r.auto.scores[j])) scores.push(r.auto.scores[j]);
+          const q = r.geometry?.scores[j];
+          if (!time && finite(q)) scores.push(q);
+        }
+      }
+    }
+    return scores.some(s => s < 70) ? 'Düşük' : manual ? 'Elle' : scores.length ? Math.min(...scores) + '/100' : '—';
+  }
+  function rank(v, peers, up) {
+    if (peers.length < 8) return null;
+    // Ties on the cut are not split arbitrarily. A wholly tied group
+    // therefore has no bottom-third priority.
+    const better = peers.filter(n => up ? n > v : n < v).length;
+    return better >= Math.ceil(2 * peers.length / 3);
+  }
+  function sides(list, k, config) {
+    if (list.length !== 3 || list.some(r => !finite(value(r, k)))) return null;
+    const degree = angles.includes(k);
+    const threshold = degree ? config.asymDeg : config.asymPct;
+    const delta = (r, l) => degree ? r - l : Math.max(Math.abs(l), Math.abs(r)) === 0 ? 0 : 100 * (r - l) / Math.max(Math.abs(l), Math.abs(r));
+    const pairs = list.map(run => {
+      const side = n => avg(run.steps.map((s, i) => (i + run.foot) % 2 === n ? s[k] ?? run.geometry?.steps[i]?.[k] ?? null : null));
+      const right = side(1),
+        left = side(0);
+      return {
+        right,
+        left,
+        d: finite(right) && finite(left) ? delta(right, left) : null
+      };
+    });
+    const diffs = pairs.map(p => p.d).filter(finite);
+    if (diffs.length !== 3) return null;
+    const r = avg(pairs.map(p => p.right)),
+      l = avg(pairs.map(p => p.left));
+    const consistent = finite(threshold) && threshold > 0 && [1, -1].some(sign => diffs.filter(v => v * sign >= threshold).length >= 2);
+    return {
+      right: r,
+      left: l,
+      diff: delta(r, l),
+      degree,
+      consistent
+    };
+  }
+  function screens(ath, date) {
+    const tests = (ath.tests || []).filter(t => t.date <= date).sort((a, b) => b.date.localeCompare(a.date));
+    const latest = get => {
+      for (const t of tests) {
+        const n = get(t);
+        if (finite(n)) return n;
+      }
+      return null;
+    };
+    const weaker = s => {
+      const ns = [number(s?.right), number(s?.left)].filter(finite);
+      return ns.length ? Math.min(...ns) : null;
+    };
+    return {
+      df: latest(t => weaker(t.ankleDF)),
+      ohs: latest(t => number(t.ohs?.score) ?? number(t.fms?.deepSquat)),
+      aslr: latest(t => weaker(t.aslr) ?? weaker(t.fms?.aslr))
+    };
+  }
+  function evaluate(ath, roster, date, config, health) {
+    const [today, previous] = days(ath, date);
+    const list = runs(today),
+      before = runs(previous);
+    const category = group(ath);
+    const peers = Array.from(new Map([...roster, ath].map(a => [a.id, a])).values()).filter(a => category != null && group(a) === category).map(a => runs(days(a, date)[0]));
+    const dfLimit = config.df ?? 35;
+    const screen = screens(ath, date);
+    const rate = Math.min(...[...list, ...before].map(r => r.fps));
+    function row(k) {
+      const now = stats(list, k),
+        old = stats(before, k);
+      const x = now.mean,
+        y = old.mean;
+      const higher = high.includes(k),
+        direct = higher || low.includes(k);
+      const delta = finite(x) && finite(y) ? x - y : null;
+      const noise = finite(now.sd) && finite(old.sd) ? Math.max(now.sd, old.sd, resolution(k, rate, Math.max(x ?? 0, y ?? 0))) : null;
+      const changed = finite(delta) && finite(noise) ? Math.abs(delta) > noise + 1e-10 : null;
+      const trend = changed == null ? '' : !changed ? 'Değişmedi' : !direct ? 'Değişti' : (higher ? delta > 0 : delta < 0) ? 'Gelişti' : 'Geriledi';
+      const values = peers.map(rs => stats(rs, k).mean).filter(finite);
+      const priority = finite(x) && direct ? rank(x, values, higher) : null;
+      const a = config[k + 'Min'],
+        b = config[k + 'Max'];
+      const zone = targets.includes(k) && finite(x) && finite(a) && finite(b) && a <= b ? x < a ? -1 : x > b ? 1 : 0 : null;
+      let state = '—',
+        color = 'grey';
+      if (zone != null) {
+        state = zone === 0 ? 'Hedefte' : zone < 0 ? 'Hedef altı' : 'Hedef üstü';
+        color = zone === 0 ? 'green' : 'red';
+      } else if (direct && finite(x)) {
+        if (priority) {
+          state = 'Öncelik';
+          color = 'red';
+        } else if (trend) {
+          state = trend;
+          color = trend === 'Gelişti' ? 'green' : trend === 'Geriledi' ? 'red' : 'yellow';
+        } else if (priority === false) {
+          state = 'Takım içi';
+          color = 'green';
+        }
+      }
+      return {
+        k,
+        x,
+        y,
+        n: now.n,
+        delta,
+        noise,
+        trend,
+        priority,
+        peers: values.length,
+        zone,
+        state,
+        color,
+        confidence: x == null ? '—' : confidence(list, k),
+        side: gates.includes(k) ? null : sides(list, k, config)
+      };
+    }
+    const rows = Object.fromEntries([...gates, ...primary, ...extra].map(k => [k, row(k)]));
+    const checks = [];
+    const add = (title, why, work, alternative, metric) => {
+      checks.push({
+        title,
+        why,
+        work: health.pain ? 'Önce değerlendir' : work,
+        alternative: health.pain ? undefined : alternative,
+        metric
+      });
+    };
+    const contact = rows.contact,
+      ratio = rows.ratio,
+      hz = rows.hz;
+    const long = finite(config.contactMax) ? finite(contact.x) && contact.x > config.contactMax : contact.priority;
+    const short = finite(config.ratioMin) ? finite(ratio.x) && ratio.x < config.ratioMin : ratio.priority;
+    const normal = finite(config.hzMin) ? finite(hz.x) && hz.x >= config.hzMin : hz.priority === false;
+    if (long && screen.df != null && screen.df < dfLimit) add('Temas uzun, dorsifleksiyon kısıtlı', 'Ayak bileği katkısını kontrol et.', 'Ayak bileği mobilitesi · İzometrik baldır', 'Pogo');
+    if (rows.landing.zone === 1 && rows.landing.x > 0) add('Ayak kalçanın önünde', 'Olası frenlemeyi kontrol et.', 'Duvar drili · Hafif kızak yürüyüşü');
+    const early = avg(list.map(r => avg((r.geometry?.steps || []).slice(0, 2).map(s => s.trunk))));
+    if (rows.trunk.zone != null && finite(early) && early < config.trunkMin) add('Gövde erken dikleşiyor', 'İlk iki basışta yatay itiş konumunu kontrol et.', 'Duvar drili · Kızak itme');
+    if (rows.extension.zone === -1) add('Kalkışta kalça ekstansiyonu eksik', 'İtişin tamamlanıp tamamlanmadığını kontrol et.', 'Hip thrust · Split squat', 'Bounding');
+    if (short && normal) add('Adım kısa, frekans normal', 'Yatay kuvvet üretimini kontrol et.', 'Kızak · Durarak uzun atlama');
+    const asym = [...primary, ...extra].find(k => rows[k].side?.consistent);
+    if (asym) add('Tutarlı sağ-sol farkı', 'Olası tek taraflı eksikliği kontrol et.', 'Tek bacak testi · Tek bacak çalışması', undefined, asym);
+    return {
+      rows,
+      checks: checks.slice(0, 2),
+      asym,
+      screen,
+      health,
+      count: list.length,
+      previous: previous?.date,
+      category,
+      dfLimit
+    };
+  }
+  return {
+    evaluate,
+    primary,
+    extra,
+    gates,
+    targets,
+    angles,
+    number
+  };
+})();
 // Unfinished sprint analyses stay in this browser. Clips are far too big for the synced state, and
 // they must not leave the device before the coach archives them. `heads` is the small list shown in
 // the panel, `parts` holds the marks (id/state) and the clips (id/side.file, id/side.copy, ...).
@@ -46937,6 +47235,503 @@ function SprintAngles({ run }) {
     </>
   );
 }
+const sprintCardFields = {
+  t5: ['0–5 m', 's', 3],
+  t10: ['0–10 m', 's', 3],
+  contact: ['Temas süresi', 'ms', 1],
+  hz: ['Adım frekansı', 'Hz', 2],
+  ratio: ['Adım uzunluğu', '× bacak', 2],
+  trunk: ['Gövde açısı · TD', '°', 1],
+  shin: ['Kaval açısı · TD', '°', 1],
+  landing: ['Basış mesafesi · TD', '× bacak', 2],
+  extension: ['Kalça ekstansiyonu · TO', '°', 1],
+  flight: ['Uçuş süresi', 'ms', 1],
+  length: ['Adım uzunluğu', 'm', 2],
+  trunkTO: ['Gövde açısı · TO', '°', 1],
+  knee: ['Diz açısı · TD', '°', 1],
+  kneeTO: ['Diz açısı · TO', '°', 1],
+  spread: ['Uyluk açıklığı · TO', '°', 1],
+};
+function SprintThresholds({ ath, updAth, back }) {
+  const [draft, setDraft] = useState(() => ({ df: 35, ...ath.sprintThresholds }));
+  const [error, setError] = useState('');
+  const field = (key, label, aria = label) => (
+    <label>
+      {label}
+      <input
+        inputMode="decimal"
+        aria-label={aria}
+        placeholder="—"
+        value={draft[key] ?? ''}
+        onChange={(e) => {
+          setError('');
+          setDraft({ ...draft, [key]: e.target.value });
+        }}
+      />
+    </label>
+  );
+  function submit() {
+    const next = {};
+    for (const [k, v] of Object.entries(draft)) {
+      if (String(v).trim() === '') continue;
+      const n = SprintInsights.number(v);
+      if (
+        n == null ||
+        (['asymPct', 'asymDeg', 'contactMax', 'ratioMin', 'hzMin', 'df'].includes(k) && n <= 0)
+      )
+        return setError('Geçerli bir sayı gir. Fark ve performans eşikleri pozitif olmalı.');
+      next[k] = n;
+    }
+    for (const k of SprintInsights.targets) {
+      const lo = next[k + 'Min'],
+        hi = next[k + 'Max'];
+      if ((lo == null) !== (hi == null) || lo > hi)
+        return setError(
+          sprintCardFields[k][0] + ' için iki sınırı küçükten büyüğe gir veya ikisini de boş bırak.',
+        );
+    }
+    updAth(ath.id, () => ({ sprintThresholds: next }));
+    back();
+  }
+  return (
+    <section className="sprint-panel sp-accel">
+      <h3>Sprint eşikleri · {ath.name}</h3>
+      <p>Bu sporcu için hedef aralıkları belirle. Boş bıraktığın açılar ve basış mesafesi nötr görünür.</p>
+      {SprintInsights.targets.map((k) => {
+        const [name, unit] = sprintCardFields[k];
+        return (
+          <div className="sa-bound" key={k}>
+            <b>
+              {name} ({unit})
+            </b>
+            {field(k + 'Min', 'Alt', name + ' alt sınır')}
+            {field(k + 'Max', 'Üst', name + ' üst sınır')}
+          </div>
+        );
+      })}
+      <h4>Öncelik kuralları</h4>
+      <small>
+        Temas, adım uzunluğu veya frekans sınırı boşsa aynı grupta en az sekiz sporcunun takım dilimi
+        kullanılır. Dorsifleksiyon için varsayılan eşik 35°.
+      </small>
+      <div className="sp-grid">
+        {field('contactMax', 'En uzun temas (ms)')}
+        {field('ratioMin', 'En kısa adım / bacak')}
+        {field('hzMin', 'En düşük frekans (Hz)')}
+        {field('df', 'Dorsifleksiyon alt sınırı (°)')}
+      </div>
+      <small>
+        Sağ-sol farkı aynı yönde üç denemenin en az ikisinde eşiğe ulaşırsa işaretlenir. Boşsa yalnız fark
+        gösterilir.
+      </small>
+      <div className="sp-grid">
+        {field('asymPct', 'Sağ-sol farkı (%)')}
+        {field('asymDeg', 'Açı farkı (°)')}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <div className="sp-line">
+        <button className="sp-main" onClick={submit}>
+          Eşikleri kaydet
+        </button>
+        <button onClick={back}>Vazgeç</button>
+      </div>
+    </section>
+  );
+}
+
+function SprintReplay({ run, file }) {
+  const canvas = useRef(null),
+    worker = useRef(null),
+    target = useRef(0);
+  const [error, setError] = useState(''),
+    [shown, setShown] = useState(null),
+    [play, setPlay] = useState(false);
+  const frames = useMemo(() => run.samples.filter((_, i) => i % SprintGeometry.width === 0), [run]);
+  const jump = (index) => {
+    target.current = index;
+    worker.current?.postMessage({ frame: frames[index] });
+  };
+  useEffect(() => {
+    let w;
+    const fail = (message) => {
+      w?.terminate();
+      worker.current = null;
+      setError(message);
+    };
+    try {
+      w = new Worker('sprint-frames.js?v=3');
+      worker.current = w;
+      w.onerror = () => fail('Video okuyucu açılamadı.');
+      w.onmessage = ({ data }) => {
+        if (data.error) return fail(data.error);
+        if (data.key) {
+          if (run.clip.length !== data.key.length || !data.key.every((n, i) => run.clip[i] === n))
+            return fail('Bu video kayıtla eşleşmiyor. Aynı orijinal dosyayı seç.');
+          jump(0);
+        }
+        const bitmap = data.bitmap;
+        if (!bitmap) return;
+        try {
+          const c = canvas.current,
+            i = target.current;
+          if (!c || frames[i] !== data.frame) return;
+          c.width = bitmap.width;
+          c.height = bitmap.height;
+          c.getContext('2d').drawImage(bitmap, 0, 0);
+          sprintDrawPose(c, SprintGeometry.unpack(run.samples, i * SprintGeometry.width));
+          setShown(i);
+        } finally {
+          bitmap.close();
+        }
+      };
+      w.postMessage({ file, verify: true });
+    } catch {
+      fail('Video okuyucu açılamadı.');
+    }
+    return () => {
+      w?.terminate();
+      worker.current = null;
+    };
+  }, [file, run]);
+  useEffect(() => {
+    if (!play || shown == null || error) return;
+    if (shown >= frames.length - 1) {
+      if (target.current === shown) setPlay(false);
+      return;
+    }
+    const timer = setTimeout(
+      () => jump(shown + 1),
+      Math.max(16, (1000 * (frames[shown + 1] - frames[shown])) / 30),
+    );
+    return () => clearTimeout(timer);
+  }, [play, shown, error]);
+  if (error) return <p role="alert">{error}</p>;
+  const seek = (i) => {
+    setPlay(false);
+    jump(i);
+  };
+  return (
+    <div className="sa-replay">
+      {shown == null && <small role="status">Dosya doğrulanıyor…</small>}
+      <canvas ref={canvas} aria-label="İskeletli tekrar" hidden={shown == null} data-frame={frames[shown]} />
+      {shown != null && (
+        <>
+          <input
+            type="range"
+            aria-label="Tekrar karesi"
+            value={shown}
+            min="0"
+            max={frames.length - 1}
+            onChange={(e) => seek(Number(e.target.value))}
+          />
+          <div className="sp-line">
+            <button
+              onClick={() => {
+                if (!play && shown === frames.length - 1) jump(0);
+                setPlay(!play);
+              }}
+            >
+              {play ? 'Duraklat' : 'Yavaş oynat'}
+            </button>
+            <small>Kare {frames[shown] + 1} · Sol sarı, sağ mavi</small>
+          </div>
+          <div className="sp-line">
+            {run.marks.map(
+              (m, i) =>
+                m != null && (
+                  <button key={i} aria-pressed={m === frames[shown]} onClick={() => seek(frames.indexOf(m))}>
+                    {Math.floor(i / 2) + 1}. {i % 2 ? 'TO' : 'TD'}
+                  </button>
+                ),
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SprintVideoChoice({ day, session }) {
+  const [selected, setSelected] = useState(session);
+  const entries = Object.entries(day.sprintAccel.trials).filter(
+    ([, r]) => r.samples?.length && r.clip?.length,
+  );
+  if (!entries.length) return null;
+  const run = selected && day.sprintAccel.trials[selected.trial];
+  return (
+    <div className="sa-attach">
+      <div className="sp-line">
+        {entries.map(([n]) => (
+          <label key={n} className="sa-select">
+            {n}. deneme · Videoyu seç
+            <input
+              type="file"
+              aria-label={n + '. deneme videosunu yeniden seç'}
+              accept="video/mp4,video/quicktime,.mp4,.mov,.m4v"
+              onChange={(e) => {
+                const file = e.target.files[0];
+                if (file) setSelected({ trial: n, file, id: crypto.randomUUID() });
+                e.target.value = '';
+              }}
+            />
+          </label>
+        ))}
+        {selected && <button onClick={() => setSelected(null)}>Tekrarı kapat</button>}
+      </div>
+      {run?.samples && <SprintReplay key={selected.id} file={selected.file} run={run} />}
+    </div>
+  );
+}
+
+// Print a copy of the rendered numeric report. Never copy the player,
+// controls, file inputs or unrelated athlete profile into the print window.
+function sprintPrintCard(el) {
+  const w = window.open('', '_blank');
+  if (!w) {
+    window.alert('Yazdırmak için açılır pencerelere izin ver.');
+    return;
+  }
+  const doc = w.document;
+  doc.title = 'Atletron · 0–10 m sprint';
+  doc.documentElement.lang = 'tr';
+  const style = doc.createElement('style');
+  style.textContent = `
+    @page{size:A4;margin:14mm}
+    body{font:12px/1.5 Arial,sans-serif;color:#1e1e1e;margin:0}
+    .sa-identity{padding:12px 16px;background:#1e1e1e;color:white;border-bottom:3px solid #d5af6f}
+    h3,h4,p{margin:6px 0}h3{font-size:18px}
+    .sa-gates,.sa-focus{display:flex;gap:12px;margin:12px 0}
+    .sa-gates>div,.sa-focus>div{flex:1;padding:10px;border:1px solid #ccc;border-radius:5px}
+    strong{font-size:22px;display:block}small{display:block;font-size:11px}
+    table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:12px 0}
+    th,td{border-bottom:1px solid #ddd;text-align:left;padding:7px 4px}
+    .sa-green{color:#13643e}.sa-red{color:#a32424}.sa-yellow{color:#815100}
+    *{print-color-adjust:exact}tr,.sa-focus{break-inside:avoid}
+  `;
+  doc.head.appendChild(style);
+  doc.body.appendChild(el.cloneNode(true));
+  w.focus();
+  w.print();
+}
+
+function SprintAthleteCard({ ath, athletes, day, session, preview = false }) {
+  const area = useRef(null);
+  const result = useMemo(() => {
+    const date = day.date;
+    const wellness = wvDay(ath, date);
+    const today = fmt(new Date());
+    const pain = !!(
+      wellness?.pain ||
+      wellness?.note ||
+      athPainReports(ath, date).length ||
+      athPainNote(ath, date) ||
+      (today !== date && (athPainReports(ath, today).length || athPainNote(ath, today)))
+    );
+    return SprintInsights.evaluate(ath, athletes || [], date, ath.sprintThresholds || {}, {
+      pain,
+      ready: wellness?.readiness ?? null,
+    });
+  }, [ath, athletes, day]);
+  const { rows, screen, health } = result;
+  const number = (k, v, signed = false) =>
+    (signed && v > 0 ? '+' : '') + sprintNum(v, sprintCardFields[k][2]);
+  const table = (keys, title) => (
+    <table className="sa-metrics" aria-label={title}>
+      <thead>
+        <tr>
+          {['Metrik', 'Bu test', 'Önceki', 'Değişim', 'Durum', 'Güven'].map((x) => (
+            <th key={x}>{x}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {keys.map((k) => {
+          const r = rows[k],
+            [label, unit] = sprintCardFields[k];
+          return (
+            <tr key={k}>
+              <th scope="row">
+                {label} <small>{unit}</small>
+              </th>
+              <td data-name="Bu test">
+                <b>{number(k, r.x)}</b>
+              </td>
+              <td data-name="Önceki">{number(k, r.y)}</td>
+              <td data-name="Değişim">
+                {number(k, r.delta, true)}
+                {r.trend && r.trend !== r.state && <small>{r.trend}</small>}
+              </td>
+              <td className={'sa-' + r.color}>
+                <b>
+                  {r.color === 'grey' ? '—' : { green: '✓', yellow: '≈', red: '!' }[r.color] + ' ' + r.state}
+                </b>
+              </td>
+              <td className={r.confidence === 'Düşük' ? 'sa-yellow' : ''}>{r.confidence}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+  const sideKeys = Object.keys(rows).filter((k) => rows[k].side);
+  return (
+    <article className="sa-card">
+      <div ref={area}>
+        <div className="sa-identity">
+          <small>ATLETRON · 0–10 M İVMELENME {preview ? '· ÖNİZLEME' : ''}</small>
+          <h3>{ath.name}</h3>
+          <small>
+            {day.date} · {result.count}/3 deneme{' '}
+            {result.previous ? ' · Önceki ' + result.previous : ' · İlk test'}
+          </small>
+        </div>
+        <div className="sa-gates">
+          {SprintInsights.gates.map((k) => {
+            const r = rows[k];
+            return (
+              <div key={k}>
+                <b>{sprintCardFields[k][0]}</b>
+                <strong>
+                  {number(k, r.x)}
+                  {r.x != null ? ' s' : ''}
+                </strong>
+                <small>
+                  {r.delta != null
+                    ? number(k, r.delta, true) + ' s · ' + (r.trend || 'Fark')
+                    : r.x == null
+                      ? 'Ölçülmedi'
+                      : 'Önceki ölçüm yok'}
+                </small>
+                {r.priority && <small className="sa-red">! Takım önceliği</small>}
+              </div>
+            );
+          })}
+        </div>
+        {table(SprintInsights.primary, 'Sprint özeti')}
+        <small>Kalça ortası kütle merkezinin yaklaşık göstergesidir. TD basış, TO kalkış anıdır.</small>
+        {Object.values(day.sprintAccel.trials).some((r) => r.fps < 120) && (
+          <small className="sa-warning">
+            120 fps altındaki videolardan yalnız düşük güvenli açılar alınır.
+          </small>
+        )}
+        <h4>Bu hafta 2 öncelik</h4>
+        {health.pain && <p className="sa-warning">Ağrı bildirimi var. Önce değerlendir.</p>}
+        <div className="sa-focus">
+          {result.checks.map((c, i) => (
+            <div key={c.title}>
+              <b>
+                {i + 1}. {c.title}
+                {c.metric ? ' · ' + sprintCardFields[c.metric][0] : ''}
+              </b>
+              <p>{c.why}</p>
+              <span>{c.work}</span>
+            </div>
+          ))}
+        </div>
+        {!result.checks.length && <small>Mevcut ölçüm ve eşiklerle öncelik belirlenmedi.</small>}
+      </div>
+      <div className="sp-line">
+        <button onClick={() => sprintPrintCard(area.current)}>PDF / Yazdır</button>
+      </div>
+      <details className="sa-detail">
+        <summary>Detay</summary>
+        {table(SprintInsights.extra, 'Ek ölçümler')}
+        <p>
+          Her deneme ölçülebilen adımların, test ise denemelerin ortalamasıdır. Her iki testte üç değer varsa
+          fark, iki testin standart sapmalarından büyük olanını aşmalıdır. Süre ve frekansta farkın bir
+          karelik çözünürlüğü de aşması gerekir.
+        </p>
+        <p>
+          {result.category == null
+            ? 'Yaş kategorisi yok. Takım kıyası kapalı.'
+            : (result.category === 1 ? 'A takımı' : 'Altyapı') +
+              ' · Her metrik için en az 8 sporcu gerekir. En zayıf üçte birlik dilim önceliklidir.'}
+        </p>
+        <div className="sp-scroll">
+          <table aria-label="Karşılaştırma dayanakları">
+            <thead>
+              <tr>
+                <th>Metrik</th>
+                <th>Deneme</th>
+                <th>Değişim eşiği</th>
+                <th>Takım</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.values(rows).map((r) => (
+                <tr key={r.k}>
+                  <th>{sprintCardFields[r.k][0]}</th>
+                  <td>{r.n}/3</td>
+                  <td>{number(r.k, r.noise)}</td>
+                  <td>
+                    {r.priority == null
+                      ? '—'
+                      : r.peers + ' kişi · ' + (r.priority ? 'Öncelik' : 'Dilim dışı')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {result.checks
+          .filter((c) => c.alternative)
+          .map((c) => (
+            <p key={c.title}>
+              {c.title} · Alternatif egzersiz olarak {c.alternative} seçilebilir.
+            </p>
+          ))}
+        <h4>Hareket ve hazır oluş</h4>
+        <p>
+          OHS {screen.ohs ?? '—'}/3 · ASLR {screen.aslr ?? '—'}/3 · Dorsifleksiyon {sprintDegrees(screen.df)}{' '}
+          · Hazır oluş {sprintNum(health.ready)}/5
+        </p>
+        <small>
+          Test gününe kadar en son ölçüm ve çift taraflı testlerde düşük değer kullanılır. Dorsifleksiyon
+          eşiği {sprintDegrees(result.dfLimit)}.
+        </small>
+        <h4>Sağ-sol farkı</h4>
+        {!sideKeys.length ? (
+          <small>Üç denemede de iki tarafın ölçümleri gerekir.</small>
+        ) : (
+          <div className="sp-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Metrik</th>
+                  <th>Sağ</th>
+                  <th>Sol</th>
+                  <th>Sağ − sol</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sideKeys.map((k) => {
+                  const s = rows[k].side;
+                  return (
+                    <tr key={k}>
+                      <th>{sprintCardFields[k][0]}</th>
+                      <td>{number(k, s.right)}</td>
+                      <td>{number(k, s.left)}</td>
+                      <td>
+                        {sprintNum(s.diff)}
+                        {s.degree ? '°' : '%'}
+                        {s.consistent ? ' · Tutarlı' : ''}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <small>
+              Açılarda derece farkı, diğer ölçümlerde farkın mutlak değeri büyük tarafa oranı gösterilir. Artı
+              işaret sağ değerin daha büyük olduğunu belirtir.
+            </small>
+          </div>
+        )}
+      </details>
+      {!preview && ath.videoConsent !== 'no' && <SprintVideoChoice day={day} session={session} />}
+    </article>
+  );
+}
 // The legacy panel owns the archive and optional text generation. Mount it
 // only when the coach explicitly opens the other sprint tools.
 function SprintWorkspace(props) {
@@ -46958,10 +47753,15 @@ function SprintWorkspace(props) {
   }, [ath, props.athletes]);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState('');
+  const [settings, setSettings] = useState(false);
+  const [selected, setSelected] = useState('');
+  const [session, setSession] = useState(null);
   const denied = ath.videoConsent === 'no';
   const days = (ath.tests || [])
     .filter((t) => t.sprintAccel?.v === 1)
     .sort((a, b) => b.date.localeCompare(a.date));
+  const active = days.find((t) => t.date === selected) || days[0];
+  if (settings) return <SprintThresholds ath={ath} updAth={updAth} back={() => setSettings(false)} />;
   if (validation) return <SprintValidation stats={stats} back={() => setValidation(false)} />;
   if (legacy)
     return (
@@ -46976,11 +47776,13 @@ function SprintWorkspace(props) {
     <section className="sprint-panel sp-accel">
       <div className="sp-line">
         <h3>Sprint analizi · 0–10 m</h3>
+        {!editing && <button onClick={() => setSettings(true)}>Eşikler</button>}
         {!editing && <button onClick={() => setValidation(true)}>Doğrulama</button>}
         {!editing && !denied && (
           <button
             className="sp-main"
             onClick={() => {
+              setSession(null);
               setEditing(true);
               setSaved('');
             }}
@@ -47001,7 +47803,12 @@ function SprintWorkspace(props) {
           days={days}
           updAth={updAth}
           validated={stats.passed}
-          close={(note) => {
+          athletes={props.athletes}
+          close={(note, view) => {
+            if (view) {
+              setSession(view);
+              setSelected(view.date);
+            }
             setEditing(false);
             setSaved(note);
           }}
@@ -47011,6 +47818,29 @@ function SprintWorkspace(props) {
           {saved && <p role="status">{saved}</p>}
           {!days.length && (
             <p>Yandan çekilmiş bir video seç, çekim hızını onayla ve Analiz et düğmesine bas.</p>
+          )}
+          {active && (
+            <>
+              {days.length > 1 && (
+                <label>
+                  Kart tarihi
+                  <select value={active.date} onChange={(e) => setSelected(e.target.value)}>
+                    {days.map((t) => (
+                      <option key={t.date} value={t.date}>
+                        {t.date}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <SprintAthleteCard
+                key={active.date}
+                ath={ath}
+                athletes={props.athletes}
+                day={active}
+                session={session?.date === active.date ? session : null}
+              />
+            </>
           )}
           {days.map((day) => (
             <div key={day.id} className="sa-day">
@@ -47076,7 +47906,7 @@ function SprintIntervals({ run }) {
   );
 }
 
-function SprintTrial({ ath, days, updAth, validated, close }) {
+function SprintTrial({ ath, athletes, days, updAth, validated, close }) {
   const today = fmt(new Date());
   const runs = (date) => days.find((d) => d.date === date)?.sprintAccel.trials || {};
   const free = (date) => [1, 2, 3].find((n) => !runs(date)[n]) || 1;
@@ -47091,7 +47921,7 @@ function SprintTrial({ ath, days, updAth, validated, close }) {
     if (exists && !confirm(date + ' tarihli ' + trial + '. denemenin ölçümleri değiştirilsin mi?')) return;
     const blank = { ...makeTest(), date, year: parseD(date).getFullYear(), battery: [] };
     updAth(ath.id, (a) => ({ tests: SprintTiming.save(a.tests, blank, trial, run) }));
-    close(date + ' · ' + trial + '. deneme kaydedildi.');
+    close(date + ' · ' + trial + '. deneme kaydedildi.', { date, trial, file: file.data, id: file.id });
   };
   const numeric = (label, value, setter) => (
     <label>
@@ -47167,6 +47997,17 @@ function SprintTrial({ ath, days, updAth, validated, close }) {
           file={file.data}
           date={date}
           save={save}
+          preview={(run) => {
+            const tests = SprintTiming.save(ath.tests, { date }, trial, run);
+            return (
+              <SprintAthleteCard
+                preview
+                ath={{ ...ath, tests }}
+                athletes={athletes}
+                day={tests.find((t) => t.date === date && t.sprintAccel)}
+              />
+            );
+          }}
           validated={validated}
           retry={() => setFile({ ...file, id: crypto.randomUUID() })}
           legCm={number(leg)}
@@ -47187,7 +48028,7 @@ function SprintTrial({ ath, days, updAth, validated, close }) {
   );
 }
 
-function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated }) {
+function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated, preview }) {
   const worker = useRef(null),
     canvas = useRef(null),
     requested = useRef(0);
@@ -47390,7 +48231,13 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated 
   try {
     run = SprintTiming.measure(clip, { fps: capture, confirmed, foot, legCm, t5, t10, marks });
     if (poses.current)
-      run.geometry = SprintGeometry.measure(run, poses.current, source.current.dir, line, flips);
+      run.geometry = SprintGeometry.measure(
+        run,
+        poses.current,
+        source.current.dir,
+        capture < 120 ? [] : line,
+        flips,
+      );
     if (!date) why = 'Test tarihini gir.';
     if (blind && !reference && marks[8] == null) why = 'Kör doğrulama için 5. basışı da işaretle.';
   } catch (e) {
@@ -47440,7 +48287,7 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated 
           const size = SprintDetection.quality(frames, data.w, data.h, capture);
           const dir = SprintGeometry.direction(frames, data.w);
           if (!dir) throw Error('Koşu yönü belirlenemedi. Yandan, sabit kamera ile çek.');
-          if (line.length && SprintGeometry.calibration(line)?.dir !== dir)
+          if (capture >= 120 && line.length && SprintGeometry.calibration(line)?.dir !== dir)
             throw Error('Bant sırası koşu yönüyle uyuşmuyor. Kalibrasyonu sıfırla ve 0 m bandından başla.');
           const result = capture >= 120 ? SprintDetection.detect(frames, data.w, data.h, capture) : null;
           poses.current = SprintDetection.smooth(frames, size, capture);
@@ -47754,7 +48601,7 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated 
                   {event(k * 2 + 1)}
                 </React.Fragment>
               ))}
-              <span>5</span>
+              <span>5{foot != null && <small>{sprintFoot(foot)}</small>}</span>
               {event(8)}
               {marks[8] == null ? (
                 <small>{blind ? 'Gerekli' : 'Görünüyorsa işaretle'}</small>
@@ -47767,10 +48614,11 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated 
         </div>
       </fieldset>
       {run && (
-        <>
+        <details open={!auto}>
+          <summary>Adım ölçümleri</summary>
           <SprintIntervals run={run} />
           <SprintAngles run={run} />
-        </>
+        </details>
       )}
       {why && <p role="status">{why}</p>}
       <div className="sp-line">
@@ -47793,6 +48641,11 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated 
           Denemeyi kaydet
         </button>
       </div>
+      {run &&
+        !why &&
+        (!requireReview || reviewed) &&
+        (!blind || reference) &&
+        preview(auto ? { ...run, auto } : run)}
     </>
   );
 }
