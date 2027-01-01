@@ -148,11 +148,14 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await screenshot('pick-file');
     const choose = page.locator('input[type=file]');
     await choose.setInputFiles(video);
-    const calibrate = async () => {
+    const calibrate = async (near='3', far='6') => {
+      await button('Bantları işaretle').click();
+      await page.getByLabel('Orta bant (m)').fill(near);
+      await page.getByLabel('Son bant (m)').fill(far);
       const canvas=page.locator('canvas');
       const r=await canvas.boundingBox();
       for (const x of [.065,.5,.935]) await canvas.click({position:{x:r.width*x,y:r.height*.85}});
-      await page.getByText('✓ 0 · 3 · 6 m').waitFor();
+      await page.getByText('✓ 0 · '+near+' · '+far+' m').waitFor();
     };
     const current = n => page.waitForFunction(i => document.querySelector('canvas')?.dataset.frame === String(i), n);
     const frame = async i => {
@@ -180,7 +183,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       'video must stay between input fields and controls');
     await page.getByLabel('Çekim hızı (fps)').fill('240');
     await page.getByLabel('Bacak boyu (cm)').fill('91,5');
-    await page.getByLabel('0–10 m (s)').fill('1,97');
+    assert.equal(await page.locator('.sa-dist [aria-pressed=true]').count(),0,'no distance unless the coach picks one');
     await button('Sol').click();
     const save = button('Kontrol ettim, kaydet'), accept = page.locator('.sa-accept');
     assert.ok(await save.isDisabled());
@@ -217,6 +220,8 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await save.click();
     const saved = await page.evaluate(() => window.ath.tests[0].sprintAccel.trials[1]);
     assert.equal(saved.legCm, 91.5);
+    assert.deepEqual(saved.gates, []);
+    assert.equal(await page.locator('.sa-gates').count(),0);
     assert.deepEqual(saved.marks, [0,48,60,96,120,156,180,210,null]);
     assert.equal(saved.steps[3].flight, null);
     assert.equal(saved.mean.hz, 2);
@@ -230,7 +235,31 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await button('Otomatik').click();
     await current(0);
     assert.equal(await button('Analiz et').count(),1);
+    assert.ok(await button('Analiz et').isEnabled(), 'neither a distance nor tapes are required');
+    // Any distance, with or without a time. A wrong time is still refused.
+    await button('0–20 m').click();
+    await button('Başka').click();
+    await page.getByLabel('Başka mesafe (m)').fill('7,5');
+    await page.getByLabel('Başka mesafe (m)').press('Enter');
+    await page.getByLabel('0–7,5 m (s)').fill('3,4');
+    assert.ok(await button('Analiz et').isEnabled());
+    await page.getByLabel('0–20 m (s)').fill('3,2');
+    await page.getByText('Uzun mesafenin süresi daha uzun olmalı.').waitFor();
     assert.ok(await button('Analiz et').isDisabled());
+    await screenshot('distances-tablet');
+    await button('0–7,5 m').click();
+    assert.equal(await page.getByLabel('0–7,5 m (s)').count(),0);
+    await button('0–20 m').click();
+    assert.ok(await button('Analiz et').isEnabled());
+    // Started but unfinished tapes are asked about, leaving them is one tap.
+    await button('Bantları işaretle').click();
+    assert.ok(await button('Analiz et').isEnabled());
+    await page.locator('canvas').click({position:{x:40,y:200}});
+    await page.getByText('İlk karede 3 m bandına dokun').waitFor();
+    assert.ok(await button('Analiz et').isDisabled());
+    await button('Bantsız devam et').click();
+    assert.ok(await button('Analiz et').isEnabled());
+    await button('0–10 m').click();
     if (heavy) {
       await choose.setInputFiles(blank);
       await current(0);
@@ -268,14 +297,13 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await add.click();
       await current(0);
       assert.equal(await save.count(),0);
-      assert.ok(await button('Açıları hesapla').isDisabled());
-      assert.equal(await accept.count(),0,'no marking by accident while the tapes are asked for');
+      assert.ok(await button('Açıları hesapla').isEnabled());
+      assert.equal(await accept.count(),0,'no marking by accident while the tapes are offered');
       await button('Açısız devam et').click();
       assert.ok(await save.isEnabled());
       await add.click();
       await current(0);
       await screenshot('manual-tapes');
-      await button('Bant yok, atla').click();
       await button('Açıları hesapla').click();
       await page.getByText('Açılar eklendi, karelerin aynı').waitFor();
       await current(31);
@@ -291,6 +319,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await button('Referans ekle').click();
       await choose.setInputFiles(highSpeed);
       await current(0);
+      await button('0–10 m').click();
       await page.getByLabel('0–10 m (s)').fill('1,91');
       await screenshot('prepare-tablet');
       await calibrate();
@@ -326,6 +355,8 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       if(process.env.SPRINT_SCREENSHOTS) await page.screenshot({path:path.join(dir,'review-auto.png'),fullPage:true});
       await save.click();
       const r=await page.evaluate(()=>window.ath.tests[0].sprintAccel.trials[2]);
+      assert.deepEqual(r.gates,[{m:10,s:1.91}]);
+      assert.deepEqual(r.geometry.tape,[3,6]);
       assert.equal(r.auto.marks[0],30);
       assert.equal(r.marks[0],29);
       assert.equal(r.reference.marks[0],31);
@@ -377,9 +408,17 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await choose.setInputFiles(highSpeed);
       await current(0);
       await screenshot('prepare-phone');
-      await calibrate();
+      await calibrate('4','8');
+      assert.equal(await button('0–10 m').getAttribute('aria-pressed'),'true','the trials of a day share the distance');
       await page.getByLabel('0–10 m (s)').fill('1,93');
+      await button('0–20 m').click();
       await screenshot('calibrated-phone');
+      for (const width of [960,390]) {
+        await page.setViewportSize({width,height:844});
+        const edge=async el=>(await el.boundingBox()).y;
+        const off=await edge(button('0–10 m'))-await edge(page.getByLabel('Bacak boyu (cm)'));
+        assert.ok(Math.abs(off)<2,'distance buttons line up with the field beside them: '+off+' at '+width);
+      }
       await button('Analiz et').click();
       await page.getByText(/9 \/ 9 kare bulundu/).waitFor();
       await current(30);
@@ -487,6 +526,10 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       const normal=await page.evaluate(()=>window.ath.tests[0].sprintAccel.trials[3]);
       assert.deepEqual(normal.marks, [30,62,80,112,130,162,180,212,230]);
       assert.equal(normal.reference,undefined);
+      assert.deepEqual(normal.gates,[{m:10,s:1.93},{m:20,s:null}]);
+      assert.deepEqual(normal.geometry.tape,[4,8]);
+      assert.deepEqual(normal.auto.geometry.tape,[4,8]);
+      assert.match(await page.locator('.sa-gates').innerText(),/0–10 m\s+1,920 s[\s\S]*0–20 m\s+—\s+Süre girilmedi/);
       assert.equal(normal.auto.mean.contact,normal.mean.contact);
       assert.deepEqual(normal.geometry.fixes.slice(0,2),[30,25]);
       assert.ok(Math.abs(normal.geometry.fixes[2]-132)<1.5 && Math.abs(normal.geometry.fixes[3]-245)<1.5);

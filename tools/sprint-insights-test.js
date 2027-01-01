@@ -32,7 +32,7 @@ const previous = (a, make) => {
 test('seven primary rows and no invented comparisons or targets', () => {
   const a = athlete();
   assert.equal(I.primary.length, 7);
-  assert.equal(card(a).rows.t5.x, null);
+  assert.deepEqual(card(a).gates, ['t10'], 'a distance nobody measured has no row');
   assert.equal(card(a).rows.contact.priority, null);
   assert.equal(card(a).rows.trunk.color, 'grey');
   assert.equal(card(a).rows.ratio.trend, '');
@@ -57,6 +57,20 @@ test('change must strictly exceed sample SD and one frame, with unit conversion'
   assert.equal(card(a).rows.contact.trend, '');
   assert.equal(card(a).rows.contact.side, null);
 });
+test('photocell rows follow the distances the coach chose, old trials included', () => {
+  const at = (...list) => () => trial({ t5: undefined, t10: undefined, gates: list.map(([m, s]) => ({ m, s })) });
+  const none = card(athlete('x', at()));
+  assert.deepEqual(none.gates, []);
+  assert.equal(none.rows.contact.x, 140, 'video metrics need no distance');
+  const now = card(previous(athlete('x', at([20, 3.1], [10, 1.8], [7.5, null])), () => trial()));
+  assert.deepEqual(now.gates, ['t7.5', 't10', 't20']);
+  assert.equal(now.rows.t10.trend, 'Gelişti', 'an old 0–10 m is the same distance');
+  assert.equal(now.rows.t20.x, 3.1);
+  assert.equal(now.rows.t20.delta, null, 'never compared with another distance');
+  assert.equal(now.rows['t7.5'].x, null);
+  assert.equal(now.rows.t20.confidence, 'Fotosel');
+  assert.deepEqual(I.times(trial({ t5: 1.1 })), [{ m: 5, s: 1.1 }, { m: 10, s: 1.9 }]);
+});
 test('team ranks depend on at least eight different athletes with valid data in the same group', () => {
   const a = athlete(),
     peers = Array.from({ length: 7 }, (_, i) =>
@@ -71,7 +85,7 @@ test('team ranks depend on at least eight different athletes with valid data in 
   assert.equal(r.hz.priority, false);
   assert.equal(r.t10.peers, 8);
   assert.equal(r.ratio.priority, false);
-  assert.equal(r.t5.priority, null);
+  assert.equal(r.t5, undefined);
   assert.equal(card({ ...a, ageCategory: '' }, {}, peers).rows.contact.priority, null);
 });
 test('rules use actual screens, health, and thresholds. At most two checks, no jumping with pain', () => {

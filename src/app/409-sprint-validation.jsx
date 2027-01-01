@@ -256,7 +256,7 @@ function SprintAngles({ run }) {
       {run.fps < 120 ? (
         <p>120 fps altında yalnız açılar · Düşük güven</p>
       ) : (
-        !g.points.length && <p>Kalibrasyon yok. Mesafeler hesaplanmadı.</p>
+        !g.points.length && <p>Bant işaretlenmedi. Adım uzunluğu ve basış mesafesi hesaplanmadı.</p>
       )}
       <div className="sp-scroll">
         <table aria-label="Teknik ölçümler">

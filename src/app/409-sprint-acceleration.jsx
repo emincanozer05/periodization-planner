@@ -84,7 +84,7 @@ function SprintWorkspace(props) {
       <div className="sa-title">
         <div>
           <h3>Sprint analizi</h3>
-          <small>0–10 m{view === 'blind' && ' · Bağımsız doğrulama'}</small>
+          <small>İlk dört adım{view === 'blind' && ' · Bağımsız doğrulama'}</small>
         </div>
         {!editing && (
           <div className="sa-actions">
@@ -130,7 +130,7 @@ function SprintWorkspace(props) {
           {saved && <p role="status">{saved}</p>}
           {!active && !denied && (
             <div className="sa-empty">
-              <b>Henüz 0–10 m denemesi yok</b>
+              <b>Henüz deneme yok</b>
               <p>Yandan çekilmiş bir video seç. İlk dört adımın temas süresi, frekansı ve açıları çıkar.</p>
             </div>
           )}
@@ -160,11 +160,15 @@ function SprintTrials({ day }) {
   return Object.entries(day.sprintAccel.trials).map(([number, r]) => (
     <details key={number}>
       <summary>
-        {number}. deneme <b>{sprintNum(r.t10, 2)} s</b>
+        {number}. deneme{' '}
+        <b>
+          {SprintInsights.times(r)
+            .map((g) => sprintGate(g.m) + (g.s == null ? '' : ' ' + sprintNum(g.s, 2) + ' s'))
+            .join(' · ')}
+        </b>
       </summary>
       <small>
-        0–5 m {r.t5 == null ? '—' : sprintNum(r.t5, 2) + ' s'} · {r.fps} fps · Bacak {sprintNum(r.legCm)} cm · İlk
-        basış {sprintFoot(r.foot).toLowerCase()}
+        {r.fps} fps · Bacak {sprintNum(r.legCm)} cm · İlk basış {sprintFoot(r.foot).toLowerCase()}
       </small>
       <SprintIntervals run={r} />
       <SprintAngles run={r} />
@@ -211,8 +215,21 @@ function SprintTrial({ ath, days, updAth, validated, blind, close }) {
   const [date, setDate] = useState(today);
   const [trial, setTrial] = useState(() => free(today));
   const [leg, setLeg] = useState(() => String(runs(today)[1]?.legCm ?? ''));
-  const [five, setFive] = useState('');
-  const [ten, setTen] = useState('');
+  // Distances are the coach's choice and may stay empty. The trials of one day usually share them.
+  const [gates, setGates] = useState(() => {
+    const last = Object.values(runs(today)).at(-1);
+    return last ? SprintInsights.times(last).map((g) => ({ m: g.m, s: '' })) : [];
+  });
+  const [other, setOther] = useState(null);
+  const [otherError, setOtherError] = useState('');
+  const measure = (m) => setGates([...gates, { m, s: '' }].sort((a, b) => a.m - b.m));
+  const addOther = () => {
+    const m = number(other);
+    setOtherError('');
+    if (other.trim() && !(m > 0 && m <= 400)) return setOtherError('Mesafeyi metre olarak yaz.');
+    if (m > 0 && !gates.some((g) => g.m === m)) measure(m);
+    setOther(null);
+  };
   const [file, setFile] = useState(null);
   const [review, setReview] = useState(false);
   const [editInfo, setEditInfo] = useState(false);
@@ -320,8 +337,51 @@ function SprintTrial({ ath, days, updAth, validated, blind, close }) {
         <>
           <div className="sa-fields" hidden={review && !editInfo}>
             {numeric('Bacak boyu (cm)', leg, setLeg, 'cm')}
-            {numeric('0–10 m (s)', ten, setTen, 'Saniye')}
-            {numeric('0–5 m (s)', five, setFive, 'Varsa')}
+            <div className="sa-dist" role="group" aria-label="Mesafe, isteğe bağlı">
+              Mesafe (m) · isteğe bağlı
+              <div>
+                {[...new Set([...sprintDistances, ...gates.map((g) => g.m)])]
+                  .sort((a, b) => a - b)
+                  .map((m) => {
+                    const on = gates.some((g) => g.m === m);
+                    return (
+                      <button
+                        key={m}
+                        aria-label={sprintGate(m)}
+                        aria-pressed={on}
+                        onClick={() => (on ? setGates(gates.filter((g) => g.m !== m)) : measure(m))}
+                      >
+                        {String(m).replace('.', ',')}
+                      </button>
+                    );
+                  })}
+                {other === null ? (
+                  <button onClick={() => setOther('')}>Başka</button>
+                ) : (
+                  <input
+                    autoFocus
+                    inputMode="decimal"
+                    aria-label="Başka mesafe (m)"
+                    placeholder="m"
+                    value={other}
+                    onChange={(e) => setOther(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+                    onBlur={addOther}
+                  />
+                )}
+              </div>
+              {otherError && <small role="alert">{otherError}</small>}
+            </div>
+            {gates.map((g) => (
+              <React.Fragment key={g.m}>
+                {numeric(
+                  sprintGate(g.m) + ' (s)',
+                  g.s,
+                  (s) => setGates(gates.map((x) => (x.m === g.m ? { ...x, s } : x))),
+                  'Varsa',
+                )}
+              </React.Fragment>
+            ))}
           </div>
           <SprintFrameEditor
             key={file.id}
@@ -336,8 +396,7 @@ function SprintTrial({ ath, days, updAth, validated, blind, close }) {
               setFile({ ...file, id: crypto.randomUUID() });
             }}
             legCm={number(leg)}
-            t5={five.trim() ? number(five) : null}
-            t10={number(ten)}
+            gates={gates.map((g) => ({ m: g.m, s: g.s.trim() ? number(g.s) : null }))}
           />
         </>
       )}
@@ -346,15 +405,16 @@ function SprintTrial({ ath, days, updAth, validated, blind, close }) {
             <summary>Çekim rehberi</summary>
             <p>
               Telefonu yatay tut, tripoda kalça yüksekliğinde sabitle. Yaklaşık 2,5 m hizasından koşu hattına
-              dik ve tam yandan çek. Uzaklığı −1 m ile 6 m arası kadrajı dolduracak şekilde ayarla.
+              dik ve tam yandan çek. Çıkış ve ilk beş basış, yani yaklaşık ilk 6 m kadrajı doldursun ve tüm
+              vücut görünsün.
             </p>
             <p>
-              Koşu çizgisinde 0, 3 ve 6 m’ye düz bant yapıştır. Çıkış ve ilk beş basış boyunca tüm vücut
-              görünsün. İyi ışıkta tercihen 240 fps, en az 120 fps kullan. Telefondaki orijinali seç.
+              Adım uzunluğu ve basış mesafesi de istiyorsan koşu çizgisine üç düz bant yapıştır, örneğin 0, 3
+              ve 6 m’ye. Bant yoksa süre, frekans ve açılar yine ölçülür. İyi ışıkta tercihen 240 fps, en az 120 fps kullan. Telefondaki orijinali seç.
               Mesajlaşma uygulamaları kare hızını düşürebilir.
             </p>
             <p>
-              İlk fotoselin 0,5 m gerisinden ayakta iki nokta çıkışı yap. Üç deneme arasında 2–3 dakika tam
+              Ayakta iki nokta çıkışı yap, fotosel kullanıyorsan ilk kapının 0,5 m gerisinden. Üç deneme arasında 2–3 dakika tam
               dinlen.
             </p>
           </details>
@@ -363,7 +423,7 @@ function SprintTrial({ ath, days, updAth, validated, blind, close }) {
   );
 }
 
-function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, validated, blind }) {
+function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, validated, blind }) {
   const worker = useRef(null),
     canvas = useRef(null),
     requested = useRef(0);
@@ -375,7 +435,10 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   // Manual marks can get angles too: the model then only finds the body, the marks stay.
   const [adding, setAdding] = useState(false);
   const [slot, setSlot] = useState(0);
-  const [retape, setRetape] = useState(false);
+  // Tapes on the ground are optional, they only add step length and landing distance.
+  const [taping, setTaping] = useState(false);
+  const [tape, setTape] = useState(['3', '6']);
+  const at = tape.map(SprintRules.num);
   const [foot, setFoot] = useState(null);
   const [target, setTarget] = useState(0);
   const [shown, setShown] = useState(null);
@@ -391,9 +454,9 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   const [overlay, setOverlay] = useState(true);
   const overlayOn = useRef(true);
   const [line, setLine] = useState([]);
-  const [skip, setSkip] = useState(false);
   const [flips, setFlips] = useState([]);
   const markers = useRef([]),
+    spots = useRef(tape),
     changes = useRef([]),
     source = useRef(null);
   const [pickError, setPickError] = useState('');
@@ -454,10 +517,14 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
         ctx.fillStyle = '#111';
         ctx.fillRect(x - r * 2, y - r * 3, r * 4, r * 2);
         ctx.fillStyle = '#fff';
-        ctx.fillText(i * 1.5 + ' m', x, y - r * 1.45);
+        ctx.fillText(['0', ...spots.current][i / 2] + ' m', x, y - r * 1.45);
       }
     }
   };
+  useLayoutEffect(() => {
+    spots.current = tape;
+    paint();
+  }, [tape]);
   useLayoutEffect(() => {
     moved.current = fixes;
     if (lens.current) lens.current.held = held;
@@ -546,14 +613,13 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   const markLine = (next) => {
     try {
       if (next.length === 6) {
-        const c = SprintGeometry.calibration(next);
+        const c = SprintGeometry.calibration(next, at);
         if (source.current && c.dir !== source.current.dir)
           throw Error('Bant sırası koşu yönüyle uyuşmuyor.');
       }
       setPickError('');
       setLine(next);
       markers.current = next;
-      setSkip(false);
       jump(0);
     } catch (e) {
       setPickError(e.message);
@@ -571,7 +637,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     ];
   };
   const pick = (e) => {
-    if (!ready || shown !== 0 || line.length === 6 || skip) return;
+    if (!ready || shown !== 0 || line.length === 6) return;
     const c = canvas.current,
       [x, y] = locate(e);
     if (x >= 0 && x < c.width && y >= 0 && y < c.height) markLine([...line, x, y]);
@@ -605,7 +671,6 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   };
   const capture = SprintRules.num(fps);
   const fast = capture >= 120;
-  const calibrated = line.length === 6 || skip || (capture > 0 && !fast);
   let run, why;
   // The angles of one moment are there before all nine frames are marked.
   const shape = (own) => {
@@ -618,6 +683,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
         fast ? line : [],
         flips,
         own,
+        at,
       );
     } catch (e) {
       why = e.message;
@@ -626,7 +692,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   };
   const form = shape(fixes);
   try {
-    run = SprintTiming.measure(clip, { fps: capture, confirmed: capture > 0, foot, legCm, t5, t10, marks });
+    run = SprintTiming.measure(clip, { fps: capture, confirmed: capture > 0, foot, legCm, gates, marks });
     if (form) run.geometry = form;
     if (!date) why = 'Test tarihini gir.';
     if (blind && !reference && marks[8] == null) why = 'Kör doğrulama için 5. basışı da işaretle.';
@@ -678,13 +744,14 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
           const size = SprintDetection.quality(frames, data.w, data.h, capture);
           const dir = SprintGeometry.direction(frames, data.w);
           if (!dir) throw Error('Koşu yönü belirlenemedi. Yandan, sabit kamera ile çek.');
-          if (capture >= 120 && line.length && SprintGeometry.calibration(line)?.dir !== dir)
+          if (capture >= 120 && line.length && SprintGeometry.calibration(line, at)?.dir !== dir)
             throw Error('Bant sırası koşu yönüyle uyuşmuyor. Kalibrasyonu sıfırla ve 0 m bandından başla.');
           const result = capture >= 120 && !manual ? SprintDetection.detect(frames, data.w, data.h, capture) : null;
           poses.current = SprintDetection.smooth(frames, size, capture);
-          source.current = { dir, key: data.key, initial: line };
+          source.current = { dir, key: data.key, initial: line, at };
           setAuto(result);
           setAdding(false);
+          setTaping(false);
           setSlot(0);
           setSeen([0]);
           onReview(true);
@@ -709,6 +776,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     (flips.length > 0 ||
       form?.fixes ||
       line !== source.current.initial ||
+      (line.length > 0 && at.join() !== source.current.at.join()) ||
       foot !== auto.foot ||
       marks.some((m, i) => m !== auto.marks[i]));
   const confident =
@@ -740,8 +808,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
         foot: auto.foot,
         marks: auto.marks,
         legCm,
-        t5,
-        t10,
+        gates,
       });
       const geometry = SprintGeometry.measure(
         { ...run, marks: auto.marks, foot: auto.foot },
@@ -749,6 +816,8 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
         source.current.dir,
         source.current.initial,
         [],
+        [],
+        source.current.at,
       );
       original = { ...auto, steps, mean, geometry };
     }
@@ -758,22 +827,28 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   const marking = analyzed || (manual && !adding) || (blind && capture === 240);
   const referenceStep = blind && !reference;
   const canAnalyze = !analyzed && (!manual || adding || referenceStep);
+  let fault = '';
+  try {
+    SprintTiming.gates(gates);
+    if (fast && line.length === 6) SprintGeometry.calibration(line, at);
+  } catch (e) {
+    fault = e.message;
+  }
   const prompt = !date
     ? 'Tarih seç.'
     : !(legCm > 0)
       ? 'Bacak boyunu gir.'
-      : !(t10 > 0)
-        ? '0–10 m fotosel süresini gir.'
-        : t5 !== null && !(t5 > 0 && t5 < t10)
-          ? '0–5 m süresini kontrol et.'
-          : !(capture > 0)
-            ? 'Kameranın çekim hızını gir.'
-            : blind && capture !== 240
-              ? 'Bağımsız doğrulama için 240 fps video gerekir.'
-              : !calibrated
-                ? 'Üç bandı işaretle. Bant yoksa mesafeleri atla.'
-                : '';
-  const showTape = fast && (analyzed ? retape : !manual || adding);
+      : fault
+        ? fault
+        : !(capture > 0)
+          ? 'Kameranın çekim hızını gir.'
+          : blind && capture !== 240
+            ? 'Bağımsız doğrulama için 240 fps video gerekir.'
+            : fast && line.length % 6
+              ? 'Üç bandı da işaretle ya da bantsız devam et.'
+              : '';
+  const offerTape = fast && !analyzed && (!manual || adding) && !taping;
+  const showTape = fast && taping && (analyzed || !manual || adding);
   const unseen = analyzed ? marks.findIndex((m, n) => suspect(n) && !seen.includes(n)) : -1;
   const ok = run && !why && unseen < 0;
   const askFoot = !auto || auto.foot == null;
@@ -960,36 +1035,57 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
           }}
         >
           <div>
+            {offerTape && (
+              <div className="sa-tape">
+                <span>Yerde bant varsa adım uzunluğu da ölçülür.</span>
+                <button
+                  className="sa-quiet"
+                  onClick={() => {
+                    setTaping(true);
+                    jump(0);
+                  }}
+                >
+                  Bantları işaretle
+                </button>
+              </div>
+            )}
             {showTape && (
               <div className="sa-tape">
                 <b>
-                  {skip
-                    ? 'Mesafeler kapalı'
-                    : line.length === 6
-                      ? '✓ 0 · 3 · 6 m'
-                      : 'İlk karede ' + line.length * 1.5 + ' m bandına dokun'}
+                  {line.length === 6
+                    ? '✓ ' + ['0', ...tape].join(' · ') + ' m'
+                    : 'İlk karede ' + ['0', ...tape][line.length / 2] + ' m bandına dokun'}
                 </b>
-                {!calibrated && shown !== 0 && <button onClick={() => jump(0)}>İlk kareye dön</button>}
-                {!calibrated && line.length === 0 && (
-                  <button
-                    className="sa-quiet"
-                    onClick={() => {
-                      markLine([]);
-                      setSkip(true);
-                    }}
-                  >
-                    Bant yok, atla
-                  </button>
-                )}
-                {(line.length > 0 || skip) && (
+                {['Orta bant (m)', 'Son bant (m)'].map((name, n) => (
+                  <label key={name}>
+                    {name}
+                    <input
+                      inputMode="decimal"
+                      value={tape[n]}
+                      onChange={(e) => setTape(tape.map((x, i) => (i === n ? e.target.value : x)))}
+                    />
+                  </label>
+                ))}
+                {line.length < 6 && shown !== 0 && <button onClick={() => jump(0)}>İlk kareye dön</button>}
+                {line.length > 0 && (
                   <button className="sa-quiet" aria-label="Bantları yeniden işaretle" onClick={() => markLine([])}>
                     Yeniden işaretle
                   </button>
                 )}
-                {analyzed && calibrated && (
+                <button
+                  className="sa-quiet"
+                  onClick={() => {
+                    markLine([]);
+                    setTaping(false);
+                    if (analyzed) jump(marks[slot] ?? 0);
+                  }}
+                >
+                  Bantsız devam et
+                </button>
+                {analyzed && line.length === 6 && (
                   <button
                     onClick={() => {
-                      setRetape(false);
+                      setTaping(false);
                       jump(marks[slot] ?? 0);
                     }}
                   >
@@ -1004,7 +1100,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
               tabIndex={0}
               aria-label="Video karesi"
               data-frame={shown}
-              className={shown === 0 && showTape && !calibrated ? 'sa-pick' : ''}
+              className={shown === 0 && showTape && line.length < 6 ? 'sa-pick' : ''}
               onClick={showTape ? pick : undefined}
               {...(fixing && { onPointerDown: grab, onPointerMove: drag, onPointerUp: drop, onPointerCancel: drop })}
             />
@@ -1190,11 +1286,11 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
                     {fast && (
                       <button
                         onClick={() => {
-                          setRetape(true);
+                          setTaping(true);
                           jump(0);
                         }}
                       >
-                        Bantları düzenle
+                        {line.length ? 'Bantları düzenle' : 'Bantları işaretle'}
                       </button>
                     )}
                     <button

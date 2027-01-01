@@ -2,14 +2,15 @@
 // presentation order and detecting gaps only. Indices are zero-based.
 const SprintTiming = (() => {
   type Mark = number | null;
+  // A distance from the start the coach chose, in metres, and its photocell time if there is one.
+  type Gate = { m: number; s: number | null };
   type Input = {
     marks: Mark[];
     fps: number;
     confirmed: boolean;
     foot: 0 | 1;
     legCm: number;
-    t5: number | null;
-    t10: number;
+    gates: Gate[];
   };
   const positive = (x: number) => Number.isFinite(x) && x > 0;
 
@@ -30,14 +31,23 @@ const SprintTiming = (() => {
     return { fileFps, gaps, count: pts.length };
   }
 
+  function gates(list: Gate[]): Gate[] {
+    const all = list.map(({ m, s }) => ({ m, s })).sort((a, b) => a.m - b.m);
+    if (all.some((g, i) => !positive(g.m) || (i > 0 && g.m === all[i - 1].m))) throw Error('Mesafeleri kontrol et.');
+    if (all.some((g) => g.s !== null && !positive(g.s)))
+      throw Error('Fotosel süresini kontrol et. Ölçmediysen boş bırak.');
+    const timed = all.filter((g) => g.s !== null);
+    if (timed.some((g, i) => i > 0 && g.s! <= timed[i - 1].s!)) throw Error('Uzun mesafenin süresi daha uzun olmalı.');
+    return all;
+  }
+
   function measure(clip: ReturnType<typeof timeline>, input: Input) {
-    const { fps, confirmed, foot, legCm, t5, t10, marks } = input;
+    const { fps, confirmed, foot, legCm, marks } = input;
     if (!confirmed || !positive(fps)) throw Error('Gerçek çekim hızını onayla.');
     if (fps < clip.fileFps * 0.99) throw Error('Çekim hızı dosya hızından düşük. FPS değerini kontrol et.');
     if (foot !== 0 && foot !== 1) throw Error('İlk basan ayağı seç.');
     if (!positive(legCm)) throw Error('Bacak boyunu santimetre olarak gir.');
-    if (!positive(t10) || (t5 !== null && (!positive(t5) || t5 >= t10)))
-      throw Error('0–10 m süresini gir. Varsa 0–5 m süresi daha kısa olmalı.');
+    const times = gates(input.gates);
     if (marks.length !== 9) throw Error('İlk dört adımı işaretle.');
     const indices: number[] = [];
     for (let n = 0; n < marks.length; n++) {
@@ -67,7 +77,7 @@ const SprintTiming = (() => {
     };
     const mean = { contact: avg('contact'), flight: avg('flight'), hz: avg('hz') };
     // Explicit allowlist. Never spread UI state, video metadata or frame images here.
-    return { fps, fileFps: clip.fileFps, foot, legCm, t5, t10, marks: marks.slice(), steps, mean };
+    return { fps, fileFps: clip.fileFps, foot, legCm, gates: times, marks: marks.slice(), steps, mean };
   }
 
   type Day = { date: string; sprintAccel?: { v: number; trials: Record<number, ReturnType<typeof measure>> } };
@@ -78,5 +88,5 @@ const SprintTiming = (() => {
     return day ? tests.map(t => t === day ? { ...t, sprintAccel } : t) : [...tests, { ...blank, sprintAccel }];
   }
 
-  return { timeline, measure, save };
+  return { timeline, gates, measure, save };
 })();
