@@ -10,6 +10,11 @@ const dir = process.env.SPRINT_TEST_DIR;
 const video = path.join(dir, 'frames.mp4');
 const hevc = path.join(dir, 'h265.mp4');
 const highSpeed = path.join(dir, 'high-speed.mp4');
+// The same run as a phone may hand it over: slow motion at 30 fps with a hole in it, and with the camera's note.
+const slowMotion = path.join(dir, 'slow.mp4');
+const noted = path.join(dir, 'noted.mp4');
+// An ordinary 60 fps phone video (every fourth frame of the run) with uneven frame times.
+const phone = path.join(dir, 'phone.mp4');
 const heavy = !!process.env.SPRINT_HEAVY;
 const blank = path.join(dir, 'empty.mp4');
 const fixture = `
@@ -20,7 +25,8 @@ const fixture = `
       return new PoseLandmarker();
     }
     detectForVideo(canvas,ms) {
-      const i=Math.round(ms*240/1000), x=60+i*2;
+      // Frames come in order, whatever rate the file claims.
+      const i=this.i=(this.i??-1)+(canvas.width===320 && this.i!=null ? 4 : 1), x=60+i*2;
       const pt=(x,y,v=.98)=>({x:x/640,y:y/360,visibility:v});
       const p=Array.from({length:33},()=>pt(x,90));
       for(let k=0;k<2;k++) {
@@ -59,6 +65,22 @@ execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 
   '-i', 'testsrc2=size=640x360:rate=240', '-frames:v', '240', '-c:v', 'libx264', '-threads', '2',
   '-preset', 'ultrafast', '-crf', '12', '-g', '120', highSpeed], { windowsHide: true });
 assert.ok(fs.statSync(highSpeed).size > 1024 * 1024);
+execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-i', highSpeed, '-vf',
+  "setpts=8*PTS,select='not(between(n,70,72))'", '-fps_mode', 'passthrough', '-video_track_timescale', '15360',
+  '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '2', slowMotion], { windowsHide: true });
+execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-itsscale', '8', '-i', highSpeed, '-c', 'copy',
+  '-movflags', 'use_metadata_tags', '-metadata', 'com.android.capture.fps=240.', noted], { windowsHide: true });
+execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-i', highSpeed, '-vf',
+  "select='not(mod(n,4))',scale=320:180,setpts='(N+0.5*floor(N/5))/60/TB'", '-fps_mode', 'passthrough',
+  '-video_track_timescale', '15360', '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '2', phone], { windowsHide: true });
+{
+  // Cameras store the note as a float, ffmpeg as text.
+  const bytes = fs.readFileSync(noted), at = bytes.lastIndexOf('240.');
+  assert.ok(at > 0 && bytes.toString('latin1', at - 12, at - 8) === 'data');
+  bytes.writeUInt32BE(23, at - 8);
+  bytes.writeFloatBE(240, at);
+  fs.writeFileSync(noted, bytes);
+}
 if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y','-i',highSpeed,
   '-frames:v','32','-c:v','copy',blank], { windowsHide:true });
 
@@ -169,11 +191,12 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     };
     await current(0);
     assert.equal(await choose.evaluate(el => el.files[0]?.name), 'frames.mp4');
-    // A 30 fps file may be slow motion, the camera rate has to be typed.
-    assert.equal(await page.getByLabel('Çekim hızı (fps)').inputValue(), '');
-    assert.ok(await button('Analiz et').isDisabled());
-    await page.getByLabel('Çekim hızı (fps)').fill('30');
-    await page.getByText(/120 fps altında/).waitFor();
+    // The rate of the file is used. Typing another one is an option.
+    const rate = page.locator('.sa-rate b');
+    assert.equal(await rate.innerText(), '30 fps');
+    assert.equal(await page.getByLabel('Çekim hızı (fps)').count(), 0);
+    await page.getByText(/120 fps altında yalnız açılar/).waitFor();
+    await button('Çekim hızını değiştir').click();
     assert.equal(await page.locator('.sa-events').count(),0);
     await button('Elle').click();
     assert.equal(await page.locator('.sa-tape').count(),0,'tapes only matter for distances');
@@ -207,7 +230,13 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await button('Kaldır').click();
     await button('5. basış · işaretlenmedi').waitFor();
     await page.getByLabel('Çekim hızı (fps)').fill('');
-    assert.ok(await save.isDisabled());
+    await page.getByText(/120 fps altında yalnız açılar/).waitFor();
+    assert.ok(await save.isEnabled(), 'empty is the rate of the file');
+    // Half a step per second is no sprint. The fitting rate is offered, nothing changes by itself.
+    await page.getByText(/Adım frekansı 0,5 Hz çıkıyor/).waitFor();
+    await button('240 fps kullan').click();
+    await page.getByText('156,3', {exact:true}).waitFor();
+    assert.equal(await button('240 fps kullan').count(), 0);
     await page.getByLabel('Çekim hızı (fps)').fill('120');
     await page.getByText('312,5', {exact:true}).waitFor();
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
@@ -228,7 +257,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await button('Yeni deneme').click();
     await choose.setInputFiles(highSpeed);
     await current(0);
-    assert.equal(await page.getByLabel('Çekim hızı (fps)').inputValue(), '240');
+    assert.equal(await rate.innerText(), '240 fps');
     await button('Elle').click();
     await page.getByLabel('Kare seç').press('End');
     await current(239);
@@ -277,6 +306,57 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(assets.filter(x=>x==='heavy.task').length,1);
       console.log('Real Heavy worker loaded and rejected footage without a runner');
     } else {
+      // The plain phone video: analysed at once, angles to check and no times.
+      await choose.setInputFiles(phone);
+      await current(0);
+      assert.equal(await rate.innerText(), '60 fps');
+      await page.getByText(/120 fps altında yalnız açılar/).waitFor();
+      await button('Analiz et').click();
+      await page.getByText(/[89] \/ 9 kare bulundu/).waitFor();
+      await page.getByText('Sarı karelerin güveni düşük').waitFor();
+      assert.equal(await page.getByRole('alert').count(), 0);
+      assert.equal(await page.locator('.sa-odd').count(), 0);
+      await screenshot('phone-60');
+      page.once('dialog', d => d.accept());
+      await button('İptal').click();
+      await button('Yeni deneme').click();
+      // The rate typed for it is twice the real one: every time would be halved.
+      await choose.setInputFiles(phone);
+      await current(0);
+      await button('Çekim hızını değiştir').click();
+      await page.getByLabel('Çekim hızı (fps)').fill('120');
+      await button('Analiz et').click();
+      await button('60 fps kullan').click();
+      await page.getByText(/[89] \/ 9 kare bulundu/).waitFor();
+      assert.equal(await page.locator('.sa-odd').count(), 0);
+      page.once('dialog', d => d.accept());
+      await button('İptal').click();
+      await button('Yeni deneme').click();
+      // Slow motion with three frames missing, nothing typed but the leg length of the day.
+      await choose.setInputFiles(slowMotion);
+      await current(0);
+      assert.equal(await rate.innerText(), '30 fps');
+      await screenshot('rate-tablet');
+      await button('Analiz et').click();
+      await page.getByText('Video ağır çekim görünüyor.',{exact:false}).waitFor();
+      await screenshot('slow-tablet');
+      await button('240 fps kullan').click();
+      await page.getByText('9 / 9 kare bulundu').waitFor();
+      assert.equal(await page.locator('.sa-odd').count(),0);
+      await page.getByText('Adım ölçümleri',{exact:true}).click();
+      // The hole is in the first flight: 18 frames between toe-off and landing, 21 with the missing ones.
+      const flights=await page.getByRole('table',{name:'İlk dört adım'}).locator('tbody tr').first().innerText();
+      assert.match(flights,/133,3\s+87,5/,flights);
+      page.once('dialog', d => d.accept());
+      await button('İptal').click();
+      await button('Yeni deneme').click();
+      await choose.setInputFiles(noted);
+      await current(0);
+      assert.equal(await rate.innerText(), '240 fps', 'the note of the camera');
+      assert.equal(await page.getByText(/Yalnız ağır çekim/).count(),0);
+      await button('0–10 m').click();
+      await choose.setInputFiles(highSpeed);
+      await current(0);
       // Marks set by hand, the model only adds the angles.
       await button('Elle').click();
       await page.getByLabel('0–10 m (s)').fill('1,95');

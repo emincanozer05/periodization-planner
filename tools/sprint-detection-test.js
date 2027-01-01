@@ -50,6 +50,21 @@ test('zero-phase filtering preserves TD/TO and skips the initial two-foot stance
     });
   }
 });
+test('a 50 or 60 fps phone video gives frames to check, never confident ones', () => {
+  for (const fps of [50, 60]) {
+    const r = D.detect(race(fps, (320 * fps) / 240), 640, 360, fps);
+    r.marks.forEach((n, i) => {
+      assert.ok(n != null && Math.abs(n - (marks[i] * fps) / 240) <= 1, fps + ' fps event ' + i + ' at ' + n);
+      assert.ok(r.scores[i] < D.low);
+    });
+  }
+});
+test('the camera may keep filming after the runner has left the picture', () => {
+  const gone = [...race(), ...Array.from({ length: 400 }, () => ({ p: [] }))];
+  assert.deepEqual(D.detect(gone, 640, 360, 240).marks, D.detect(race(), 640, 360, 240).marks);
+  const patchy = race().map((f, i) => (i % 2 ? { p: [] } : f));
+  assert.throws(() => D.quality(patchy, 640, 360, 240), /kadraj/);
+});
 test('a one-frame spike and short gap do not shift events or inflate confidence', () => {
   const frames = race();
   frames[70].p[29][1] = frames[70].p[31][1] = 70;
@@ -72,7 +87,7 @@ test('lost feet and truncated footage do not create measured events', () => {
   assert.equal(r.scores[5], null);
 });
 test('framing, camera motion, side angle and timing failures stop automatic analysis', () => {
-  assert.throws(() => D.detect(race(), 640, 360, 60), /120/);
+  assert.throws(() => D.detect(race(), 640, 360, 30), /50/);
   assert.throws(
     () =>
       D.detect(

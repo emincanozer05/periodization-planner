@@ -265,6 +265,10 @@
 .sp-accel .sa-mode small { flex: 1 1 220px; }
 .sp-accel .sa-input { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: end; gap: 8px 16px; margin: 8px 0; }
 .sp-accel .sa-input small { padding-bottom: 8px; }
+.sp-accel .sa-rate { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; }
+.sp-accel .sa-rate small { padding: 0; }
+.sp-accel .sa-odd { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 10px 0; }
+.sp-accel .sa-odd span { flex: 1 1 240px; }
 .sp-accel .sa-analysis { margin: 12px 0; padding: 10px 12px 12px; border-radius: 5px; background: var(--seg); }
 .sp-accel .sa-analysis progress { width: 100%; accent-color: var(--sel); }
 .sp-accel .sa-lead { display: flex; flex-wrap: wrap; gap: 2px 12px; }

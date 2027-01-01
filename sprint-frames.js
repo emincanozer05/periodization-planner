@@ -49,8 +49,20 @@ async function openVideo(file) {
   const stamp = s => Math.round(s.cts * 1e6 / timescale);
   const index = new Map(display.map((s, i) => [stamp(s), i]));
   if (index.size !== samples.length) throw Error('Kare zamanları tekrarlı. Orijinal videoyu seç.');
-  postMessage({ pts: display.map(s => s.cts), timescale });
+  postMessage({ pts: display.map(s => s.cts), timescale, camera: cameraRate(box) });
   return { file, samples, display, index, stamp, config, matrix, codecError };
+}
+
+// Android cameras write the rate they really filmed at, also into slow-motion files that play slower.
+function cameraRate(box) {
+  try {
+    const { moov } = box, meta = moov.meta || moov.udta?.meta;
+    const at = Object.keys(meta.keys.keys).find(k => meta.keys.keys[k].endsWith('com.android.capture.fps'));
+    const fps = Number(meta.ilst.list[at].value);
+    return fps > 0 && fps < 5000 ? fps : null;
+  } catch {
+    return null;
+  }
 }
 
 function render(frame, matrix, reuse) {
