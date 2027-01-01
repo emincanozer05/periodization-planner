@@ -196,6 +196,7 @@
 .sp-accel .sa-card h4 { margin: 18px 0 8px; font-size: 15px; }
 .sp-accel :is(.sa-gates, .sa-focus) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 10px 0; }
 .sp-accel :is(.sa-gates, .sa-focus) > div { padding: clamp(10px, 2cqi, 16px); border-radius: 5px; background: var(--seg); }
+.sp-accel .sa-gates { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .sp-accel .sa-focus > div:only-child { grid-column: 1 / -1; }
 .sp-accel .sa-gates b { font-size: 12px; font-weight: 600; color: var(--num); }
 .sp-accel .sa-gates strong { font-size: clamp(24px, 4cqi, 32px); line-height: 1.3; }
@@ -255,6 +256,10 @@
 .sp-accel :is(.sa-fields, .sa-upload)[hidden] { display: none; }
 .sp-accel .sa-fields label { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
 .sp-accel :is(.sa-fields, .sa-input) input { min-height: 42px; background: var(--seg); color: inherit; font-size: 16px; }
+.sp-accel .sa-dist { display: flex; flex-direction: column; grid-column: span 2; min-width: 0; font-size: 12px; }
+.sp-accel .sa-dist > div { display: flex; gap: 4px; margin-top: 4px; }
+.sp-accel .sa-dist :is(button, input) { flex: 1 1 0; min-width: 0; width: auto; min-height: 42px; margin: 0; padding: 0 4px; }
+.sp-accel .sa-dist input { flex-grow: 1.6; text-align: center; }
 .sp-accel .sa-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 10px; }
 .sp-accel .sa-mode button { min-width: 96px; min-height: 38px; }
 .sp-accel .sa-mode small { flex: 1 1 220px; }
@@ -285,6 +290,10 @@
 .sp-accel .sa-tape { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 40px; margin-bottom: 4px; }
 .sp-accel .sa-tape b { margin-right: auto; }
 .sp-accel .sa-tape small { flex-basis: 100%; }
+.sp-accel .sa-tape > span { margin-right: auto; }
+.sp-accel .sa-tape:has(label) b { flex-basis: 100%; }
+.sp-accel .sa-tape label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.sp-accel .sa-tape input { width: 62px; min-height: 40px; margin: 0; background: var(--seg); color: inherit; font-size: 16px; text-align: center; }
 .sp-accel .sa-foot { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
 .sp-accel .sa-foot button { min-width: 64px; min-height: 40px; }
 .sp-accel .sa-foot button:first-of-type { margin-left: auto; }
@@ -322,6 +331,6 @@
 }
 @container (max-width: 450px) {
   .sp-accel .sa-fields { gap: 6px; }
-  .sp-accel .sa-fields label { font-size: 11px; }
+  .sp-accel .sa-fields :is(label, .sa-dist) { font-size: 11px; }
   .sp-accel .sa-change .sa-accept, .sp-accel .sa-submit button.sp-main { width: 100%; }
 }

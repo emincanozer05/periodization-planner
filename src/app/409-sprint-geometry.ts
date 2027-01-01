@@ -1,5 +1,5 @@
 // Display coordinates: x right, y down. Distances use the running line only.
-// The three known distances determine a one-dimensional projective map.
+// Three tapes at known distances determine a one-dimensional projective map.
 const SprintGeometry = (() => {
   type P = number[];
   type Maybe = P | null;
@@ -9,23 +9,31 @@ const SprintGeometry = (() => {
   type Fix = { i: number; k: number; x: number; y: number };
   const valid = (p: P) => p && p[2] >= 0.4 && Number.isFinite(p[0]) && Number.isFinite(p[1]);
   const midpoint = (p: Maybe, q: Maybe) => (p && q ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : null);
-  function calibration(points: number[]) {
+  const metre = (m: number) => String(m).replace('.', ',');
+  // `at` is where the coach put the second and third tape, in metres from the first.
+  function calibration(points: number[], at: number[] = [3, 6]) {
     if (!points.length) return null;
+    const [near, far] = at,
+      part = near / far;
+    if (!(near > 0 && far > near && part >= 0.2 && part <= 0.8))
+      throw Error('Bant mesafelerini kontrol et. Orta bant ilk ve son bandın arasında olmalı.');
     const [a, y, b, v, c, z] = points;
     const ratio = (b - a) / (c - a);
+    // 1 when the camera looks straight at the line, further from it the more oblique the view.
+    const stretch = (part * (1 - ratio)) / (ratio * (1 - part));
     if (
       points.length !== 6 ||
       !points.every(Number.isFinite) ||
       Math.abs(c - a) < 24 ||
-      !(ratio > 0.25 && ratio < 0.75) ||
+      !(stretch > 1 / 3 && stretch < 3) ||
       Math.abs(z - y) > 0.15 * Math.abs(c - a) ||
       Math.abs(v - y - ratio * (z - y)) > Math.max(5, 0.04 * Math.abs(c - a))
     )
-      throw Error('İlk karede aynı çizgideki 0, 3 ve 6 m bantlarını sırayla seç.');
+      throw Error(`İlk karede aynı çizgideki 0, ${metre(near)} ve ${metre(far)} m bantlarını sırayla seç.`);
     const metres = (x: number) => {
       const u = (x - a) / (c - a);
-      const d = ratio + (1 - 2 * ratio) * u;
-      return u >= 0 && u <= 1 && d > 0 ? (6 * (1 - ratio) * u) / d : null;
+      const d = ratio * (1 - part) + (part - ratio) * u;
+      return u >= 0 && u <= 1 && d > 0 ? (near * (1 - ratio) * u) / d : null;
     };
     return { metres, dir: Math.sign(c - a) };
   }
@@ -96,8 +104,9 @@ const SprintGeometry = (() => {
     points: number[],
     flips: number[],
     fixes: Fix[] = [],
+    at?: number[],
   ) {
-    const line = calibration(points);
+    const line = calibration(points, at);
     if (line && line.dir !== dir)
       throw Error('Bant sırası koşu yönüyle uyuşmuyor. 0 m bandından başlayarak yeniden işaretle.');
     const legs = run.legCm / 100;
@@ -176,6 +185,7 @@ const SprintGeometry = (() => {
       scores: events.map((e) => e.score),
       dir,
       points: points.slice(),
+      ...(line && at && { tape: at.slice() }),
       flips: flips.slice(),
       // Flat frame, joint, x, y. Only the last position of a joint on a measured frame counts.
       ...(moved.length && { fixes: moved.flatMap(({ i, k, x, y }) => [i, k, x, y]) }),

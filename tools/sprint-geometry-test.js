@@ -24,6 +24,12 @@ function race(dir = 1) {
 test('3-point perspective, mirrored runs, joint angles and signed landing distances', () => {
   const m = G.calibration([0, 10, 200, 10, 500, 10]).metres;
   assert.deepEqual([m(0), m(200), m(500), m(530)], [0, 3, 6, null]);
+  // Tapes wherever the coach put them: the same view of 0, 2.5 and 10 m. x = 100 m / (1 + m / 20).
+  const seen = (d) => (100 * d) / (1 + d / 20),
+    own = G.calibration([seen(0), 10, seen(2.5), 10, seen(10), 10], [2.5, 10]).metres;
+  for (const d of [0, 1, 2.5, 6, 9.9]) assert.ok(Math.abs(own(seen(d)) - d) < 1e-9, 'at ' + d);
+  for (const at of [[6, 3], [0, 6], [3, NaN], [5.9, 6]])
+    assert.throws(() => G.calibration([0, 10, 200, 10, 500, 10], at), /Bant mesafelerini/);
   assert.throws(() => G.calibration([0, 0, 330, 50, 600, 0]));
   assert.throws(() => G.calibration([0, 0, 300, 0, 250, 0]));
   const right = race(),

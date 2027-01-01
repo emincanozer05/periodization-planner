@@ -1,6 +1,4 @@
 const sprintCardFields = {
-  t5: ['0–5 m', 's', 3],
-  t10: ['0–10 m', 's', 3],
   contact: ['Temas süresi', 'ms', 1],
   hz: ['Adım frekansı', 'Hz', 2],
   ratio: ['Adım uzunluğu', '× bacak', 2],
@@ -15,6 +13,9 @@ const sprintCardFields = {
   kneeTO: ['Diz açısı, kalkışta', '°', 1],
   spread: ['Uyluk açıklığı, kalkışta', '°', 1],
 };
+const sprintGate = (m) => '0–' + String(m).replace('.', ',') + ' m';
+// Photocell rows are named after the distance the coach chose.
+const sprintField = (k) => sprintCardFields[k] || [sprintGate(k.slice(1)), 's', 3];
 function SprintThresholds({ ath, updAth, back }) {
   const [draft, setDraft] = useState(() => ({ df: 35, ...ath.sprintThresholds }));
   const [error, setError] = useState('');
@@ -280,7 +281,7 @@ function sprintPrintCard(el) {
     return;
   }
   const doc = w.document;
-  doc.title = 'Atletron · 0–10 m sprint';
+  doc.title = 'Atletron · Sprint analizi';
   doc.documentElement.lang = 'tr';
   const style = doc.createElement('style');
   style.textContent = `
@@ -322,7 +323,7 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
   }, [ath, athletes, day]);
   const { rows, screen, health } = result;
   const number = (k, v, signed = false) =>
-    (signed && v > 0 ? '+' : '') + sprintNum(v, sprintCardFields[k][2]);
+    (signed && v > 0 ? '+' : '') + sprintNum(v, sprintField(k)[2]);
   // Columns appear once there is something to put in them. A first test is a list of values.
   // What was not measured is named in one line instead of a row of dashes each.
   const table = (all, title) => {
@@ -403,35 +404,39 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
       </div>
       <div ref={report}>
         <div className="sa-identity">
-          <small>ATLETRON · 0–10 M İVMELENME</small>
+          <small>ATLETRON · SPRINT ANALİZİ</small>
           <h3>{ath.name}</h3>
           <small>
             {spdDay(day.date)} · {result.count}/3 deneme
             {result.previous ? ' · Önceki ' + spdDay(result.previous) : ' · İlk test'}
           </small>
         </div>
-        <div className="sa-gates">
-          {SprintInsights.gates.map((k) => {
-            const r = rows[k];
-            return (
-              <div key={k}>
-                <b>{sprintCardFields[k][0]}</b>
-                <strong>
-                  {number(k, r.x)}
-                  {r.x != null ? ' s' : ''}
-                </strong>
-                <small>
-                  {r.delta != null
-                    ? number(k, r.delta, true) + ' s · ' + (r.trend || 'Fark')
-                    : r.x == null
-                      ? 'Ölçülmedi'
-                      : 'Önceki ölçüm yok'}
-                </small>
-                {r.priority && <small className="sa-red">! Takım önceliği</small>}
-              </div>
-            );
-          })}
-        </div>
+        {result.gates.length > 0 && (
+          <div className="sa-gates">
+            {result.gates.map((k) => {
+              const r = rows[k];
+              return (
+                <div key={k}>
+                  <b>{sprintField(k)[0]}</b>
+                  <strong>
+                    {number(k, r.x)}
+                    {r.x != null ? ' s' : ''}
+                  </strong>
+                  <small>
+                    {r.delta != null
+                      ? number(k, r.delta, true) + ' s · ' + (r.trend || 'Fark')
+                      : r.x == null
+                        ? 'Süre girilmedi'
+                        : result.previous
+                          ? 'Önceki testte yok'
+                          : 'Önceki ölçüm yok'}
+                  </small>
+                  {r.priority && <small className="sa-red">! Takım önceliği</small>}
+                </div>
+              );
+            })}
+          </div>
+        )}
         {result.methods && (
           <p className="sa-warning">
             Ölçüm yöntemi farklı: bu testin kareleri {result.methods[0]}, öncekinin {result.methods[1]} işaretlendi.
@@ -545,7 +550,7 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
               <tbody>
                 {Object.values(rows).map((r) => (
                   <tr key={r.k}>
-                    <th>{sprintCardFields[r.k][0]}</th>
+                    <th>{sprintField(r.k)[0]}</th>
                     <td>{r.n}/3</td>
                     <td>{number(r.k, r.noise)}</td>
                     <td>

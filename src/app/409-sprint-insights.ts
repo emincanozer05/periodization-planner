@@ -6,8 +6,10 @@ const SprintInsights = (() => {
   type Trial = {
     fps: number;
     foot: number;
-    t5: Value;
-    t10: number;
+    gates?: { m: number; s: Value }[];
+    // Before the distance was the coach's choice: 0–5 m and 0–10 m.
+    t5?: Value;
+    t10?: Value;
     marks: Value[];
     mean: Values;
     steps: Values[];
@@ -25,13 +27,14 @@ const SprintInsights = (() => {
   };
   type Athlete = { id: string; ageCategory?: string; tests?: Day[] };
   type Health = { pain: boolean; ready: Value };
-  const gates = ['t5', 't10'];
+  // Photocell rows are keyed by distance: t10 is 0–10 m.
+  const gate = (k: string) => /^t\d/.test(k);
   const primary = ['contact', 'hz', 'ratio', 'trunk', 'shin', 'landing', 'extension'];
   const extra = ['flight', 'length', 'trunkTO', 'knee', 'kneeTO', 'spread'];
   const angles = ['trunk', 'shin', 'extension', 'trunkTO', 'knee', 'kneeTO', 'spread'];
   const targets = ['trunk', 'shin', 'landing', 'extension'];
   const high = ['hz', 'ratio'];
-  const low = [...gates, 'contact', 'flight'];
+  const low = ['contact', 'flight'];
   const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
   const number = (x: unknown): Value => {
     if (finite(x)) return x;
@@ -39,6 +42,12 @@ const SprintInsights = (() => {
     const n = Number(x.trim().replace(',', '.'));
     return finite(n) ? n : null;
   };
+  const times = (r: Trial) =>
+    r.gates ||
+    [
+      { m: 5, s: r.t5 ?? null },
+      { m: 10, s: r.t10 ?? null },
+    ].filter((g) => g.s !== null);
   const avg = (xs: Value[]) => {
     const ns = xs.filter(finite);
     return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null;
@@ -53,7 +62,7 @@ const SprintInsights = (() => {
   const group = (a: Athlete) =>
     a.ageCategory === 'Senior' ? 1 : /^U\d+$/.test(a.ageCategory || '') ? 0 : null;
   function value(r: Trial, k: string) {
-    if (k === 't5' || k === 't10') return r[k];
+    if (gate(k)) return times(r).find((g) => 't' + g.m === k)?.s ?? null;
     if (r.fps < 120 && !angles.includes(k)) return null;
     return r.mean[k] ?? r.geometry?.mean[k] ?? null;
   }
@@ -66,12 +75,12 @@ const SprintInsights = (() => {
   // the larger of the two one-frame changes around its measured period.
   function resolution(k: string, rate: number, hz: number) {
     if (k === 'hz') return hz < rate ? (hz * hz) / (rate - hz) : Infinity;
-    if (gates.includes(k)) return 1 / rate;
+    if (gate(k)) return 1 / rate;
     if (low.includes(k)) return 1000 / rate;
     return 0;
   }
   function confidence(list: Trial[], k: string) {
-    if (gates.includes(k)) return 'Fotosel';
+    if (gate(k)) return 'Fotosel';
     const scores: number[] = [];
     let manual = false;
     for (const r of list) {
@@ -193,7 +202,7 @@ const SprintInsights = (() => {
       const x = now.mean,
         y = old.mean;
       const higher = high.includes(k),
-        direct = higher || low.includes(k);
+        direct = higher || gate(k) || low.includes(k);
       const delta = finite(x) && finite(y) ? x - y : null;
       const noise =
         finite(now.sd) && finite(old.sd)
@@ -253,9 +262,10 @@ const SprintInsights = (() => {
         state,
         color,
         confidence: x == null ? '—' : confidence(list, k),
-        side: gates.includes(k) ? null : sides(list, k, config),
+        side: gate(k) ? null : sides(list, k, config),
       };
     }
+    const gates = [...new Set(list.flatMap((r) => times(r).map((g) => g.m)))].sort((a, b) => a - b).map((m) => 't' + m);
     const rows = Object.fromEntries([...gates, ...primary, ...extra].map((k) => [k, row(k)]));
     const checks: { title: string; why: string; work: string; alternative?: string; metric?: string }[] = [];
     const add = (title: string, why: string, work: string, alternative?: string, metric?: string) => {
@@ -311,6 +321,7 @@ const SprintInsights = (() => {
       );
     return {
       rows,
+      gates,
       checks: checks.slice(0, 2),
       asym,
       screen,
@@ -322,5 +333,5 @@ const SprintInsights = (() => {
       dfLimit,
     };
   }
-  return { evaluate, primary, extra, gates, targets, angles, number };
+  return { evaluate, primary, extra, targets, angles, number, times };
 })();
