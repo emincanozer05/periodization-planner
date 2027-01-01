@@ -28,13 +28,25 @@ const fixture = `
         const dy=Math.min(...ground.map(([a,b])=>Math.max(a-i,i-b+1,0)));
         const y=330-Math.min(65,dy*4), dx=x+(k?18:-18);
         p[11+k]=pt(x+k*6,125); p[23+k]=pt(x+k*6,205);
-        p[25+k]=pt(dx,245); p[27+k]=pt(dx,y-15);
+        // The right knee is lost at the fourth toe-off.
+        p[25+k]=pt(dx,245,k && i===212 ? .1 : .98); p[27+k]=pt(dx,y-15);
         p[29+k]=pt(dx-12,y-2); p[31+k]=pt(dx+14,y,i===80 ? .45 : .98);
       }
       return {landmarks:[p]};
     }
     close(){}
   }`;
+const pose30 = `()=>{
+  const p=Array.from({length:33},()=>[120,90,.98]);
+  for(let k=0;k<2;k++){
+    const ground=k?[[0,15],[80,112],[180,212]]:[[0,5],[30,62],[130,162],[230,262]];
+    const dy=Math.min(...ground.map(([a,b])=>Math.max(a-30,30-b+1,0)));
+    const y=330-Math.min(65,dy*4), dx=120+(k?18:-18);
+    Object.assign(p,{[11+k]:[120+k*6,125,1],[23+k]:[120+k*6,205,1],[25+k]:[dx,245,1],[27+k]:[dx,y-15,1],
+      [29+k]:[dx-12,y-2,1],[31+k]:[dx+14,y,1]});
+  }
+  return p;
+}`;
 const rgb = Buffer.concat(Array.from({ length: 240 }, (_, n) => Buffer.alloc(160 * 90 * 3, n)));
 execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
   '-s', '160x90', '-r', '30', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-g', '60', '-bf', '3', video],
@@ -105,7 +117,12 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       ...parts.map(readPart),
       `function Root(){
          const [a,set]=useState({id:"a",name:"Test Sporcusu",videoConsent:"yes"});
-         window.ath=a; window.refuse=()=>set(x=>({...x,videoConsent:"no"}));
+         // Joints of frame 30 as the fixture draws them, both feet on the same side of the ground rule.
+         window.pose30=(${pose30})();
+         window.ath=a;
+         window.past=()=>set(x=>({...x,tests:[...x.tests,{id:"old",date:"2025-10-01",
+           sprintAccel:{v:1,trials:{1:x.tests[0].sprintAccel.trials[1]}}}]}));
+         window.refuse=()=>set(x=>({...x,videoConsent:"no"}));
          return <SprintWorkspace ath={a} updAth={(id,f)=>set(x=>({...x,...f(x)}))}/>;
        }
        ReactDOM.createRoot(document.getElementById("app")).render(<Root/>);`,
@@ -155,7 +172,8 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await page.getByLabel('Çekim hızı (fps)').fill('30');
     await page.getByText(/120 fps altında/).waitFor();
     assert.equal(await page.locator('.sa-events').count(),0);
-    await button('Elle işaretle').click();
+    await button('Elle').click();
+    assert.equal(await page.locator('.sa-tape').count(),0,'tapes only matter for distances');
     const pixels = await page.locator('canvas').boundingBox();
     const bar = await page.getByLabel('Kare seç').boundingBox();
     assert.ok(pixels.y >= (await choose.boundingBox()).y && pixels.y + pixels.height <= bar.y,
@@ -206,10 +224,10 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await choose.setInputFiles(highSpeed);
     await current(0);
     assert.equal(await page.getByLabel('Çekim hızı (fps)').inputValue(), '240');
-    await button('Elle işaretle').click();
+    await button('Elle').click();
     await page.getByLabel('Kare seç').press('End');
     await current(239);
-    await button('Otomatik analize dön').click();
+    await button('Otomatik').click();
     await current(0);
     assert.equal(await button('Analiz et').count(),1);
     assert.ok(await button('Analiz et').isDisabled());
@@ -230,6 +248,43 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(assets.filter(x=>x==='heavy.task').length,1);
       console.log('Real Heavy worker loaded and rejected footage without a runner');
     } else {
+      // Marks set by hand, the model only adds the angles.
+      await button('Elle').click();
+      await page.getByLabel('0–10 m (s)').fill('1,95');
+      await button('Sol').click();
+      const add = button('Açıları da hesapla');
+      assert.ok(await add.isDisabled(), 'the marks come first');
+      const byHand=[31,62,81,112,130,161,180,212];
+      for (const i of byHand) {
+        await page.locator('input[type=range]').evaluate((el, n) => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, n);
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+        }, i);
+        await current(i);
+        await accept.click();
+      }
+      assert.ok(await save.isEnabled(), 'angles are optional');
+      await screenshot('manual-marked');
+      await add.click();
+      await current(0);
+      assert.equal(await save.count(),0);
+      assert.ok(await button('Açıları hesapla').isDisabled());
+      assert.equal(await accept.count(),0,'no marking by accident while the tapes are asked for');
+      await button('Açısız devam et').click();
+      assert.ok(await save.isEnabled());
+      await add.click();
+      await current(0);
+      await screenshot('manual-tapes');
+      await button('Bant yok, atla').click();
+      await button('Açıları hesapla').click();
+      await page.getByText('Açılar eklendi, karelerin aynı').waitFor();
+      await current(31);
+      assert.match(await page.locator('.sa-change').innerText(),/Gövde -?\d/);
+      await button('Noktaları düzelt').click();
+      await button('Bitti').click();
+      await screenshot('manual-angles');
+      assert.deepEqual(await page.locator('.sa-events button').evaluateAll(all=>all.map(b=>b.innerText).filter(x=>x!=='—').map(Number).sort((a,b)=>a-b)),
+        byHand.map(i=>i+1));
       page.once('dialog', d => d.accept());
       await button('İptal').click();
       await menu('Model doğrulaması');
@@ -337,6 +392,95 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await page.getByText(/2\. basış karesine bak/).waitFor();
       await button('2. basış · kare 81').click();
       await current(80);
+      // Joints: the close-up, a drag with a mouse and with a finger, undo, back to the model.
+      await button('1. basış · kare 31').click();
+      await current(30);
+      const review=page.locator('.sa-change'), canvas=page.locator('canvas');
+      const before=await review.innerText();
+      assert.match(before,/Gövde -?\d+,\d° · Kaval/);
+      await button('Noktaları düzelt').click();
+      const reading=name=>page.locator('.sa-readings > div').filter({hasText:name}).locator('b').innerText();
+      const degrees=async name=>parseFloat((await reading(name)).replace(',','.'));
+      assert.equal(await save.count(),0,'one action at a time');
+      assert.ok(await button('Geri al').isDisabled());
+      // Screen position of a joint the fixture put at x, y of the 640 × 360 picture.
+      const place=async(x,y)=>{
+        const r=await canvas.boundingBox();
+        const view=await page.evaluate(()=>{
+          // All sixteen joints of frame 30, the same box as SprintGeometry.around.
+          const body=window.pose30, box=SprintGeometry.around({p:body},640,360);
+          return box;
+        });
+        return [r.x+(x-view.x)/view.w*r.width, r.y+(y-view.y)/view.h*r.height];
+      };
+      const box=await canvas.boundingBox();
+      assert.ok(box.height>300 && box.y>=0 && box.y+box.height<=844,'the close-up is large and on screen: '+JSON.stringify(box));
+      await screenshot('joints-phone');
+      const shin=await degrees('Kaval'), knee=await degrees('Diz');
+      // Frame 30, left side: hip 120/205, knee 102/245, ankle 102/315.
+      const [kx,ky]=await place(102,245);
+      await page.mouse.move(kx+8,ky+6);
+      await page.mouse.down();
+      await page.mouse.move(kx+9,ky+6);
+      await page.mouse.up();
+      assert.ok(await button('Geri al').isDisabled(),'selecting a joint is no correction');
+      await page.getByText('Sol diz seçili',{exact:false}).waitFor();
+      const [nx]=await place(132,245);
+      await page.mouse.down();
+      await page.mouse.move(kx+20,ky+6,{steps:3});
+      await page.mouse.move(nx+9,ky+6,{steps:4});
+      await page.mouse.up();
+      // 30 px forward over a 70 px shank: atan(30/70).
+      assert.ok(Math.abs(await degrees('Kaval')-shin-23.2)<1,'shin '+shin+' → '+await degrees('Kaval'));
+      assert.notEqual(await degrees('Diz'),knee);
+      assert.match(await page.locator('.sa-readings').innerText(),/Model/);
+      await screenshot('joints-phone-moved');
+      await button('Geri al').click();
+      assert.equal(await degrees('Kaval'),shin);
+      const cdp=await page.context().newCDPSession(page);
+      const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+      const scrolled=await page.evaluate(()=>scrollY);
+      await touch('touchStart',kx,ky);
+      for(const n of [5,10,20]) await touch('touchMove',kx+n,ky+n);
+      await touch('touchEnd');
+      assert.ok(await button('Geri al').isEnabled());
+      assert.equal(await page.evaluate(()=>scrollY),scrolled,'the page must not scroll under the finger');
+      assert.ok(await degrees('Kaval')>shin);
+      await button('Modelin noktalarına dön').click();
+      assert.equal(await degrees('Kaval'),shin);
+      await page.mouse.move(kx,ky);
+      await page.mouse.down();
+      await page.mouse.move(nx,ky,{steps:4});
+      await page.mouse.up();
+      assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+      await button('Bitti').click();
+      await current(30);
+      await page.getByText('Elle düzeltildi',{exact:false}).waitFor();
+      assert.notEqual(await review.innerText(),before);
+      assert.equal(await canvas.evaluate(c=>c.width),640,'back to the whole picture');
+      // A joint the model lost is placed with one tap, on a wide screen.
+      await page.setViewportSize({width:960,height:844});
+      await button('4. kalkış · kare 213').click();
+      await current(212);
+      assert.match(await review.innerText(),/Kalça — · Diz —/);
+      await button('Noktaları düzelt').click();
+      await page.getByText('Bulunamayan',{exact:false}).waitFor();
+      assert.equal(await reading('Diz'),'—');
+      await screenshot('joints-tablet');
+      await button('Sağ diz').click();
+      await page.getByText('Sağ diz nerede',{exact:false}).waitFor();
+      const wide=await canvas.boundingBox();
+      await page.mouse.click(wide.x+wide.width*.55,wide.y+wide.height*.62);
+      assert.ok(await degrees('Diz')>0 && await degrees('Kalça')>0 && await degrees('Uyluk açıklığı')>=0);
+      assert.equal(await page.getByText('Bulunamayan',{exact:false}).count(),0);
+      await screenshot('joints-tablet-placed');
+      await button('Geri al').click();
+      assert.equal(await reading('Diz'),'—');
+      await button('Bitti').click();
+      await page.setViewportSize({width:390,height:844});
+      await button('2. basış · kare 81').click();
+      await current(80);
+      assert.equal(await page.getByText('Elle düzeltildi',{exact:false}).count(),0);
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
       if(process.env.SPRINT_SCREENSHOTS) await page.screenshot({path:path.join(dir,'review-mobile.png'),fullPage:true});
       await save.click();
@@ -344,11 +488,22 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.deepEqual(normal.marks, [30,62,80,112,130,162,180,212,230]);
       assert.equal(normal.reference,undefined);
       assert.equal(normal.auto.mean.contact,normal.mean.contact);
+      assert.deepEqual(normal.geometry.fixes.slice(0,2),[30,25]);
+      assert.ok(Math.abs(normal.geometry.fixes[2]-132)<1.5 && Math.abs(normal.geometry.fixes[3]-245)<1.5);
+      assert.ok(normal.geometry.steps[0].shin-normal.auto.geometry.steps[0].shin>20,'the model keeps its own angle');
+      assert.deepEqual(normal.geometry.steps[1],normal.auto.geometry.steps[1]);
+      assert.equal(normal.auto.geometry.fixes,undefined);
       await current(30);
       await screenshot('saved-phone');
       await page.getByText('Ayrıntılar',{exact:true}).click();
       await page.getByRole('table',{name:'Ek ölçümler'}).waitFor();
+      await page.locator('.sa-detail summary').filter({hasText:'3. deneme'}).click();
+      await page.getByText('Noktaları elle düzeltilen anlar: 1. basış.').waitFor();
       await page.getByText('Ayrıntılar',{exact:true}).click();
+      // Trial 1 was marked by hand, 2 and 3 by the model. An older day marked by hand is another method.
+      assert.equal(await page.getByText('Ölçüm yöntemi farklı',{exact:false}).count(),0);
+      await page.evaluate(()=>window.past());
+      await page.getByText('bu testin kareleri karışık, öncekinin elle işaretlendi',{exact:false}).waitFor();
       for (const width of [360,390,768,960]){
         await page.setViewportSize({width,height:844});
         assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));

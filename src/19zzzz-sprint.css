@@ -255,6 +255,9 @@
 .sp-accel :is(.sa-fields, .sa-upload)[hidden] { display: none; }
 .sp-accel .sa-fields label { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
 .sp-accel :is(.sa-fields, .sa-input) input { min-height: 42px; background: var(--seg); color: inherit; font-size: 16px; }
+.sp-accel .sa-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 10px; }
+.sp-accel .sa-mode button { min-width: 96px; min-height: 38px; }
+.sp-accel .sa-mode small { flex: 1 1 220px; }
 .sp-accel .sa-input { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: end; gap: 8px 16px; margin: 8px 0; }
 .sp-accel .sa-input small { padding-bottom: 8px; }
 .sp-accel .sa-analysis { margin: 12px 0; padding: 10px 12px 12px; border-radius: 5px; background: var(--seg); }
@@ -267,6 +270,14 @@
 .sp-accel canvas { position: static; display: block; width: 100%; height: auto; max-height: 42vh; object-fit: contain; border-radius: 5px; background: #000; touch-action: auto; }
 .sp-accel .sa-review canvas { width: min(100%, calc(42vh * var(--video-ratio, 1.77778))); margin-inline: auto; }
 .sp-accel canvas.sa-pick { cursor: crosshair; }
+/* Nokta düzeltme: görüntü sporcuya yaklaşır, parmak sayfayı kaydırmaz. */
+.sp-accel .sa-fixing canvas { width: min(100%, calc(56vh * var(--video-ratio, 1))); max-height: 56vh; touch-action: none; cursor: grab; scroll-margin: 70px 0 12px; }
+.sp-accel .sa-fixing canvas:active { cursor: grabbing; }
+.sp-accel .sa-readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 6px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.sp-accel .sa-readings > div { display: flex; flex-direction: column; padding: 8px 6px; border-radius: 5px; background: var(--seg); }
+.sp-accel .sa-readings span { margin-bottom: auto; color: var(--num); font-size: 12px; line-height: 1.3; }
+.sp-accel .sa-readings small { font-size: 11px; white-space: nowrap; }
+.sp-accel .sa-readings b { font-size: 18px; }
 .sp-accel input[type='range'] { height: 32px; padding: 0; accent-color: var(--sel); }
 .sp-accel .sa-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; font-variant-numeric: tabular-nums; }
 .sp-accel .sa-nav button { min-width: 56px; min-height: 44px; font-size: 18px; }

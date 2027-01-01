@@ -372,6 +372,8 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   const [error, setError] = useState('');
   const [fps, setFps] = useState('');
   const [manual, setManual] = useState(false);
+  // Manual marks can get angles too: the model then only finds the body, the marks stay.
+  const [adding, setAdding] = useState(false);
   const [slot, setSlot] = useState(0);
   const [retape, setRetape] = useState(false);
   const [foot, setFoot] = useState(null);
@@ -395,7 +397,75 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     changes = useRef([]),
     source = useRef(null);
   const [pickError, setPickError] = useState('');
+  // Joints the coach moved: {i, k, x, y}, the last one of a joint counts. The model's own are never changed.
+  const [fixes, setFixes] = useState([]);
+  const [fixing, setFixing] = useState(false);
+  const [held, setHeld] = useState(null),
+    [placing, setPlacing] = useState(null);
+  const moved = useRef([]),
+    lens = useRef(null),
+    hold = useRef(null),
+    picture = useRef(null);
   useEffect(() => () => analysis.current?.terminate(), []);
+
+  // Draws the frame on screen from refs only, the worker and a drag both call it.
+  const paint = () => {
+    const c = canvas.current;
+    if (!c || !picture.current) return;
+    const { bitmap, frame } = picture.current,
+      view = lens.current,
+      z = view ? view.z : 1;
+    const w = Math.round((view ? view.w : bitmap.width) * z),
+      h = Math.round((view ? view.h : bitmap.height) * z);
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    c.style.setProperty('--video-ratio', String(w / h));
+    const ctx = c.getContext('2d');
+    const pose =
+      poses.current && SprintGeometry.corrected(poses.current[frame], frame, changes.current, moved.current);
+    if (view) {
+      ctx.setTransform(z, 0, 0, z, -view.x * z, -view.y * z);
+      ctx.drawImage(bitmap, 0, 0);
+      sprintDrawPose(c, { ...pose, multi: false, swap: false }, z);
+      // 11 px on screen, whatever the size of the video.
+      const size = (11 * c.width) / (c.getBoundingClientRect().width || c.width) / z;
+      sprintDrawHandles(ctx, pose, view.joints, view.held, size);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      return;
+    }
+    ctx.drawImage(bitmap, 0, 0);
+    if (overlayOn.current && pose) sprintDrawPose(c, pose);
+    if (frame === 0 && markers.current.length) {
+      const r = Math.max(4, c.width / 85);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold ' + r * 1.6 + 'px sans-serif';
+      for (let i = 0; i < markers.current.length; i += 2) {
+        const x = markers.current[i],
+          y = markers.current[i + 1];
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.55, 0, Math.PI * 2);
+        ctx.lineWidth = r * 0.25;
+        ctx.strokeStyle = '#111';
+        ctx.fillStyle = '#ffda69';
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#111';
+        ctx.fillRect(x - r * 2, y - r * 3, r * 4, r * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(i * 1.5 + ' m', x, y - r * 1.45);
+      }
+    }
+  };
+  useLayoutEffect(() => {
+    moved.current = fixes;
+    if (lens.current) lens.current.held = held;
+    paint();
+  }, [fixes, fixing, held]);
+  useLayoutEffect(() => {
+    if (fixing) canvas.current.scrollIntoView({ block: 'nearest' });
+  }, [fixing]);
 
   useEffect(() => {
     let w;
@@ -423,41 +493,11 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
           }
           return;
         }
-        const { frame, bitmap } = data;
-        try {
-          if (frame !== requested.current || !canvas.current) return;
-          const c = canvas.current;
-          c.width = bitmap.width;
-          c.height = bitmap.height;
-          c.style.setProperty('--video-ratio', String(c.width / c.height));
-          c.getContext('2d').drawImage(bitmap, 0, 0);
-          if (overlayOn.current && poses.current)
-            sprintDrawPose(c, SprintGeometry.corrected(poses.current[frame], frame, changes.current));
-          if (frame === 0 && markers.current.length) {
-            const ctx = c.getContext('2d');
-            const r = Math.max(4, c.width / 85);
-            ctx.textAlign = 'center';
-            ctx.font = 'bold ' + r * 1.6 + 'px sans-serif';
-            for (let i = 0; i < markers.current.length; i += 2) {
-              const x = markers.current[i],
-                y = markers.current[i + 1];
-              ctx.beginPath();
-              ctx.arc(x, y, r * 0.55, 0, Math.PI * 2);
-              ctx.lineWidth = r * 0.25;
-              ctx.strokeStyle = '#111';
-              ctx.fillStyle = '#ffda69';
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = '#111';
-              ctx.fillRect(x - r * 2, y - r * 3, r * 4, r * 2);
-              ctx.fillStyle = '#fff';
-              ctx.fillText(i * 1.5 + ' m', x, y - r * 1.45);
-            }
-          }
-          setShown(frame);
-        } finally {
-          bitmap.close();
-        }
+        if (data.frame !== requested.current || !canvas.current) return data.bitmap.close();
+        picture.current?.bitmap.close();
+        picture.current = data;
+        paint();
+        setShown(data.frame);
       };
       w.postMessage({ file });
     } catch {
@@ -466,6 +506,8 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     return () => {
       w?.terminate();
       worker.current = null;
+      picture.current?.bitmap.close();
+      picture.current = null;
     };
   }, [file]);
 
@@ -517,13 +559,21 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
       setPickError(e.message);
     }
   };
-  const pick = (e) => {
-    if (!ready || shown !== 0 || line.length === 6 || skip) return;
+  // Canvas pixel under the pointer and the size of one on screen. The picture is centred in its box.
+  const locate = (e) => {
     const c = canvas.current,
       r = c.getBoundingClientRect(),
       k = Math.min(r.width / c.width, r.height / c.height);
-    const x = (e.clientX - r.left - r.width / 2) / k + c.width / 2,
-      y = (e.clientY - r.top - r.height / 2) / k + c.height / 2;
+    return [
+      (e.clientX - r.left - r.width / 2) / k + c.width / 2,
+      (e.clientY - r.top - r.height / 2) / k + c.height / 2,
+      k,
+    ];
+  };
+  const pick = (e) => {
+    if (!ready || shown !== 0 || line.length === 6 || skip) return;
+    const c = canvas.current,
+      [x, y] = locate(e);
     if (x >= 0 && x < c.width && y >= 0 && y < c.height) markLine([...line, x, y]);
   };
   const setSides = (next) => {
@@ -557,16 +607,27 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   const fast = capture >= 120;
   const calibrated = line.length === 6 || skip || (capture > 0 && !fast);
   let run, why;
-  try {
-    run = SprintTiming.measure(clip, { fps: capture, confirmed: capture > 0, foot, legCm, t5, t10, marks });
-    if (poses.current)
-      run.geometry = SprintGeometry.measure(
-        run,
+  // The angles of one moment are there before all nine frames are marked.
+  const shape = (own) => {
+    if (!poses.current || foot === null) return null;
+    try {
+      return SprintGeometry.measure(
+        { marks, foot, legCm, fps: capture },
         poses.current,
         source.current.dir,
         fast ? line : [],
         flips,
+        own,
       );
+    } catch (e) {
+      why = e.message;
+      return null;
+    }
+  };
+  const form = shape(fixes);
+  try {
+    run = SprintTiming.measure(clip, { fps: capture, confirmed: capture > 0, foot, legCm, t5, t10, marks });
+    if (form) run.geometry = form;
     if (!date) why = 'Test tarihini gir.';
     if (blind && !reference && marks[8] == null) why = 'Kör doğrulama için 5. basışı da işaretle.';
   } catch (e) {
@@ -591,6 +652,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     if (
       capture >= 120 &&
       !blind &&
+      !manual &&
       marks.some((m) => m != null) &&
       !confirm('İşaretler otomatik önerilerle değiştirilsin mi?')
     )
@@ -618,10 +680,11 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
           if (!dir) throw Error('Koşu yönü belirlenemedi. Yandan, sabit kamera ile çek.');
           if (capture >= 120 && line.length && SprintGeometry.calibration(line)?.dir !== dir)
             throw Error('Bant sırası koşu yönüyle uyuşmuyor. Kalibrasyonu sıfırla ve 0 m bandından başla.');
-          const result = capture >= 120 ? SprintDetection.detect(frames, data.w, data.h, capture) : null;
+          const result = capture >= 120 && !manual ? SprintDetection.detect(frames, data.w, data.h, capture) : null;
           poses.current = SprintDetection.smooth(frames, size, capture);
           source.current = { dir, key: data.key, initial: line };
           setAuto(result);
+          setAdding(false);
           setSlot(0);
           setSeen([0]);
           onReview(true);
@@ -644,6 +707,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   const adjusted =
     auto &&
     (flips.length > 0 ||
+      form?.fixes ||
       line !== source.current.initial ||
       foot !== auto.foot ||
       marks.some((m, i) => m !== auto.marks[i]));
@@ -654,7 +718,16 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   const requireReview = !validated || capture !== 240 || !confident || adjusted || blind;
   const saveResult = () => {
     const final = poses.current
-      ? { ...run, clip: source.current.key, samples: SprintGeometry.pack(run, poses.current, flips) }
+      ? {
+          ...run,
+          clip: source.current.key,
+          samples: SprintGeometry.pack(
+            run,
+            poses.current,
+            flips,
+            fixes.filter((x) => marks.includes(x.i)),
+          ),
+        }
       : run;
     if (!auto) return save(final);
     // An incomplete prediction has no derived numbers. Never use corrected
@@ -682,9 +755,9 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     save({ ...final, auto: original, ...(reference && { reference }) });
   };
   const analyzed = !!poses.current;
-  const marking = analyzed || manual || (blind && capture === 240);
+  const marking = analyzed || (manual && !adding) || (blind && capture === 240);
   const referenceStep = blind && !reference;
-  const canAnalyze = !analyzed && (!manual || referenceStep);
+  const canAnalyze = !analyzed && (!manual || adding || referenceStep);
   const prompt = !date
     ? 'Tarih seç.'
     : !(legCm > 0)
@@ -700,7 +773,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
               : !calibrated
                 ? 'Üç bandı işaretle. Bant yoksa mesafeleri atla.'
                 : '';
-  const showTape = fast && (!analyzed || retape);
+  const showTape = fast && (analyzed ? retape : !manual || adding);
   const unseen = analyzed ? marks.findIndex((m, n) => suspect(n) && !seen.includes(n)) : -1;
   const ok = run && !why && unseen < 0;
   const askFoot = !auto || auto.foot == null;
@@ -712,6 +785,70 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     if (!empty && shown === marks[slot]) return open(slot + 1);
     // A new mark continues from the frame on screen. A corrected one stays, so the coach sees the result.
     if (empty && marks[slot + 1] == null) setSlot(slot + 1);
+  };
+  const joints = analyzed && foot !== null ? SprintGeometry.used(slot, foot, fast && line.length === 6) : [];
+  const body = analyzed && shown !== null ? SprintGeometry.corrected(poses.current[shown], shown, flips, fixes) : null;
+  const own = fixes.filter((x) => x.i === shown);
+  const readings = sprintReadings(form, slot);
+  const openJoints = () => {
+    const { width, height } = picture.current.bitmap,
+      box = SprintGeometry.around(body, width, height);
+    lens.current = { ...box, z: 1000 / Math.max(box.w, box.h), joints };
+    setHeld(null);
+    setPlacing(null);
+    setFixing(true);
+  };
+  const closeJoints = () => {
+    lens.current = null;
+    setFixing(false);
+  };
+  const spot = (e) => {
+    const [x, y, k] = locate(e),
+      view = lens.current;
+    return [view.x + x / view.z, view.y + y / view.z, k * view.z];
+  };
+  const put = (k, x, y, base) => {
+    const { width, height } = picture.current.bitmap,
+      inside = (v, full) => Math.round(10 * Math.min(full - 1, Math.max(0, v))) / 10;
+    setFixes([
+      ...base,
+      { i: shown, k: SprintGeometry.source(k, shown, flips), x: inside(x, width), y: inside(y, height) },
+    ]);
+  };
+  // The joint moves by as much as the finger does, so the finger does not have to cover it.
+  const grab = (e) => {
+    if (!ready || !e.isPrimary) return;
+    const [x, y, k] = spot(e);
+    let joint = placing,
+      at = [x, y];
+    if (placing !== null) {
+      put(placing, x, y, fixes);
+      setPlacing(null);
+    } else {
+      const near = joints
+        .filter((n) => SprintGeometry.valid(body?.p[n]))
+        .map((n) => [n, k * Math.hypot(body.p[n][0] - x, body.p[n][1] - y)])
+        .sort((a, b) => a[1] - b[1])[0];
+      if (!near || near[1] > 32) return;
+      joint = near[0];
+      at = body.p[joint];
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    hold.current = { joint, x, y, dx: at[0] - x, dy: at[1] - y, base: fixes };
+    setHeld(joint);
+  };
+  const drag = (e) => {
+    const h = hold.current;
+    if (!h) return;
+    const [x, y, k] = spot(e);
+    // A tap that only selects must not count as a correction.
+    if (!h.live && k * Math.hypot(x - h.x, y - h.y) < 3) return;
+    h.live = true;
+    put(h.joint, x + h.dx, y + h.dy, h.base);
+  };
+  const drop = (e) => {
+    if (e.type === 'pointercancel' && hold.current) setFixes(hold.current.base);
+    hold.current = null;
   };
   const sides = (
     <div className="sa-foot">
@@ -725,6 +862,32 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   );
   return (
     <>
+      {!analyzed && !blind && (
+        <div className="sa-mode">
+          <div className="spd-switch" role="group" aria-label="Kare işaretleme">
+            {['Otomatik', 'Elle'].map((name, n) => (
+              <button
+                key={name}
+                aria-pressed={manual === !!n}
+                disabled={busy !== null}
+                onClick={() => {
+                  setManual(!!n);
+                  setAdding(false);
+                  setFailure('');
+                  jump(0);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <small>
+            {manual
+              ? 'Basış ve kalkış karelerini sen işaretlersin. Açıları sonra ekleyebilirsin.'
+              : 'Kareleri ve açıları model bulur, sen kontrol edersin.'}
+          </small>
+        </div>
+      )}
       {!analyzed && (
         <div className="sa-input">
           <label>
@@ -770,7 +933,9 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
             <b>
               {auto
                 ? auto.marks.filter((n) => n != null).length + ' / 9 kare bulundu'
-                : 'Kareleri elle işaretle'}
+                : manual
+                  ? 'Açılar eklendi, karelerin aynı'
+                  : 'Kareleri elle işaretle'}
             </b>
             {marks.some((_, n) => suspect(n)) && <span className="sa-warning">Sarı karelerin güveni düşük</span>}
           </p>
@@ -779,10 +944,11 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
           <p>Modeli görmeden ilk ayağı ve dokuz kareyi işaretle. Ardından analizi başlat.</p>
         )}
         <div
-          className={'sa-review' + (marking ? '' : ' sa-setup')}
+          className={'sa-review' + (marking ? '' : ' sa-setup') + (fixing ? ' sa-fixing' : '')}
           onKeyDown={(e) => {
             if (
               !marking ||
+              fixing ||
               !['ArrowLeft', 'ArrowRight'].includes(e.key) ||
               e.altKey ||
               e.ctrlKey ||
@@ -840,8 +1006,9 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
               data-frame={shown}
               className={shown === 0 && showTape && !calibrated ? 'sa-pick' : ''}
               onClick={showTape ? pick : undefined}
+              {...(fixing && { onPointerDown: grab, onPointerMove: drag, onPointerUp: drop, onPointerCancel: drop })}
             />
-            {marking && (
+            {marking && !fixing && (
               <>
                 <div className="sp-line sa-nav">
                   <button disabled={target === 0} onClick={() => jump(target - 1)} aria-label="Önceki kare">
@@ -869,7 +1036,60 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
               </>
             )}
           </div>
-          {marking && (
+          {fixing && (
+            <div className="sa-joints">
+              <b>{eventLabel(slot)} · Noktaları düzelt</b>
+              <div className="sa-readings">
+                {sprintReadings(shape([]), slot).map(([name, model], n) => (
+                  <div key={name}>
+                    <span>{name}</span>
+                    <b>{readings[n][1]}</b>
+                    <small>Model {model}</small>
+                  </div>
+                ))}
+              </div>
+              <p role="status">
+                {placing !== null
+                  ? sprintJoint(placing) + ' nerede, videoda dokun.'
+                  : held !== null
+                    ? sprintJoint(held) + ' seçili. Sürükleyerek taşı.'
+                    : 'Yanlış duran noktayı tutup doğru yere sürükle.'}
+              </p>
+              {joints.some((k) => !SprintGeometry.valid(body?.p[k])) && (
+                <div className="sp-line">
+                  Bulunamayan
+                  {joints
+                    .filter((k) => !SprintGeometry.valid(body?.p[k]))
+                    .map((k) => (
+                      <button key={k} aria-pressed={placing === k} onClick={() => setPlacing(placing === k ? null : k)}>
+                        {sprintJoint(k)}
+                      </button>
+                    ))}
+                </div>
+              )}
+              {slot !== 8 && <small>Gövde, iki omuzun ve iki kalçanın ortasından ölçülür. Sarı sol, mavi sağ.</small>}
+              <div className="sa-change">
+                <button
+                  className="sa-quiet"
+                  disabled={!own.length}
+                  onClick={() => setFixes(fixes.filter((x) => x !== own.at(-1)))}
+                >
+                  Geri al
+                </button>
+                <button
+                  className="sa-quiet"
+                  disabled={!own.length}
+                  onClick={() => setFixes(fixes.filter((x) => x.i !== shown))}
+                >
+                  Modelin noktalarına dön
+                </button>
+                <button className="sa-accept" onClick={closeJoints}>
+                  Bitti
+                </button>
+              </div>
+            </div>
+          )}
+          {marking && !fixing && (
             <div>
               {askFoot && sides}
               <div className="sa-events">
@@ -892,7 +1112,18 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
                     {slot % 2 ? 'Ayağın yerden ayrıldığı ilk kare' : 'Ayağın yere değdiği ilk kare'}
                     {slot === 8 && !blind && ' · İsteğe bağlı'}
                   </small>
+                  {marks[slot] != null && readings.length > 0 && (
+                    <small>
+                      {readings.map((x) => x.join(' ')).join(' · ')}
+                      {fixes.some((x) => x.i === marks[slot]) && ' · Elle düzeltildi'}
+                    </small>
+                  )}
                 </div>
+                {joints.length > 0 && marks[slot] != null && !showTape && (
+                  <button className="sa-quiet" disabled={!ready || shown !== marks[slot]} onClick={openJoints}>
+                    Noktaları düzelt
+                  </button>
+                )}
                 {slot === 8 && marks[8] != null && (
                   <button className="sa-quiet" onClick={() => assign(8, null)}>
                     Kaldır
@@ -980,7 +1211,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
             </div>
           )}
         </div>
-        {busy == null && (
+        {busy == null && !fixing && (
           <div className="sa-submit">
             <small role="status">
               {canAnalyze && !marking
@@ -989,15 +1220,17 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
                   why ||
                   (unseen >= 0 ? 'Kaydetmeden önce ' + eventLabel(unseen) + ' karesine bak.' : '')}
             </small>
-            {!analyzed && !blind && (
+            {!analyzed && !blind && manual && (
               <button
                 className="sa-quiet"
+                disabled={!ready || (!adding && !ok)}
                 onClick={() => {
-                  setManual(!manual);
-                  jump(0);
+                  setAdding(!adding);
+                  setFailure('');
+                  jump(adding ? (marks[slot] ?? 0) : 0);
                 }}
               >
-                {manual ? 'Otomatik analize dön' : 'Elle işaretle'}
+                {adding ? 'Açısız devam et' : 'Açıları da hesapla'}
               </button>
             )}
             {canAnalyze ? (
@@ -1006,7 +1239,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
                 disabled={!ready || !!prompt || (referenceStep && !ok)}
                 onClick={start}
               >
-                {referenceStep ? 'Kontrol ettim, analiz et' : 'Analiz et'}
+                {referenceStep ? 'Kontrol ettim, analiz et' : adding ? 'Açıları hesapla' : 'Analiz et'}
               </button>
             ) : (
               <button className="sp-main" disabled={!ok || !ready} onClick={saveResult}>

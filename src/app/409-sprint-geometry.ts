@@ -5,6 +5,8 @@ const SprintGeometry = (() => {
   type Maybe = P | null;
   type Frame = { p: P[]; multi?: boolean; swap?: boolean; overlap?: boolean };
   type Run = { marks: (number | null)[]; foot: number; legCm: number; fps: number };
+  // A joint the coach put in place on one frame. `k` is the model's own landmark number.
+  type Fix = { i: number; k: number; x: number; y: number };
   const valid = (p: P) => p && p[2] >= 0.4 && Number.isFinite(p[0]) && Number.isFinite(p[1]);
   const midpoint = (p: Maybe, q: Maybe) => (p && q ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : null);
   function calibration(points: number[]) {
@@ -46,15 +48,55 @@ const SprintGeometry = (() => {
     if (Math.hypot(x, y) < 1 || Math.hypot(u, v) < 1) return null;
     return (Math.atan2(Math.abs(x * v - y * u), x * u + y * v) * 180) / Math.PI;
   }
-  // Corrections apply from the displayed frame until the next toggle. Keep
-  // the original landmarks immutable for blind validation and the raw result.
-  function corrected(f: Frame, i: number, flips: number[]) {
-    if (!f?.p.length || flips.filter((n) => n <= i).length % 2 === 0) return f;
+  const flipped = (i: number, flips: number[]) => flips.filter((n) => n <= i).length % 2 === 1;
+  // The model's number for a joint as it is shown on frame i. A moved joint stays with its leg
+  // when the sides are swapped afterwards.
+  const source = (k: number, i: number, flips: number[]) =>
+    k >= 23 && flipped(i, flips) ? (k % 2 ? k + 1 : k - 1) : k;
+  // Corrections apply from the displayed frame until the next toggle, moved joints to their own
+  // frame. Keep the original landmarks immutable for blind validation and the raw result.
+  function corrected(f: Frame, i: number, flips: number[], fixes: Fix[] = []): Frame {
+    const own = fixes.filter((x) => x.i === i),
+      turn = flipped(i, flips);
+    if (!f || (!own.length && (!turn || !f.p.length))) return f;
     const p = f.p.slice();
-    for (let k = 23; k <= 31; k += 2) [p[k], p[k + 1]] = [p[k + 1], p[k]];
-    return { ...f, p, swap: false };
+    for (const { k, x, y } of own) p[k] = [x, y, 1];
+    if (turn) for (let k = 23; k <= 31; k += 2) [p[k], p[k + 1]] = [p[k + 1], p[k]];
+    if (!own.length) return { ...f, p, swap: false };
+    // The coach has looked at this body, so it is measured. The doubt about the frame stays in the score.
+    return { ...f, p, swap: false, multi: false, overlap: !!(f.overlap || f.multi || (f.swap && !turn)) };
   }
-  function measure(run: Run, frames: Frame[], dir: number, points: number[], flips: number[]) {
+  // Joints behind the numbers of one marked moment. The toe only gives distances, so it needs the tapes.
+  function used(n: number, foot: number, tape: boolean) {
+    const side = (foot + Math.floor(n / 2)) % 2,
+      toe = tape ? [31 + side] : [];
+    if (n === 8) return toe;
+    return [11, 12, 23, 24, ...(n % 2 ? [25, 26, 27 + side] : [25 + side, 27 + side, ...toe])];
+  }
+  // Part of the picture around the runner, with room to move a joint that was found too close to the body.
+  function around(f: Frame | null, w: number, h: number) {
+    const seen = f ? joints.map((k) => f.p[k]).filter(valid) : [];
+    if (!seen.length) return { x: 0, y: 0, w, h };
+    const range = (axis: number) => {
+      const ns = seen.map((p) => p[axis]);
+      return [Math.min(...ns), Math.max(...ns)];
+    };
+    const [left, right] = range(0),
+      [top, bottom] = range(1);
+    const high = Math.min(h, Math.max(1.4 * (bottom - top), h / 5)),
+      wide = Math.min(w, Math.max(right - left + 0.5 * (bottom - top), 0.8 * high));
+    const from = (middle: number, size: number, full: number) =>
+      Math.min(full - size, Math.max(0, middle - size / 2));
+    return { x: from((left + right) / 2, wide, w), y: from((top + bottom) / 2, high, h), w: wide, h: high };
+  }
+  function measure(
+    run: Run,
+    frames: Frame[],
+    dir: number,
+    points: number[],
+    flips: number[],
+    fixes: Fix[] = [],
+  ) {
     const line = calibration(points);
     if (line && line.dir !== dir)
       throw Error('Bant sırası koşu yönüyle uyuşmuyor. 0 m bandından başlayarak yeniden işaretle.');
@@ -66,7 +108,7 @@ const SprintGeometry = (() => {
     const sample = (n: number) => {
       const i = run.marks[n],
         side = (run.foot + Math.floor(n / 2)) % 2;
-      const f = i == null ? null : corrected(frames[i], i, flips);
+      const f = i == null ? null : corrected(frames[i], i, flips, fixes);
       const at = (k: number) => (f && !f.multi && !f.swap && valid(f.p[k]) ? f.p[k] : null);
       const hips = midpoint(at(23), at(24)),
         shoulders = midpoint(at(11), at(12));
@@ -119,6 +161,9 @@ const SprintGeometry = (() => {
         spread: to.spread,
       };
     });
+    const moved = fixes.filter(
+      ({ i, k }, n) => run.marks.includes(i) && !fixes.some((x, m) => m > n && x.i === i && x.k === k),
+    );
     type Key = keyof (typeof steps)[number];
     const mean = {} as Record<Key, number | null>;
     for (const k of Object.keys(steps[0]) as Key[]) {
@@ -132,13 +177,15 @@ const SprintGeometry = (() => {
       dir,
       points: points.slice(),
       flips: flips.slice(),
+      // Flat frame, joint, x, y. Only the last position of a joint on a measured frame counts.
+      ...(moved.length && { fixes: moved.flatMap(({ i, k, x, y }) => [i, k, x, y]) }),
     };
   }
 
   // At most 600 samples + event frames per trial. Flat numeric storage avoids
   // nested Firestore arrays. Each visible joint fits in 22 bits (canvas <=1280).
   const joints = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
-  function pack(run: Run, frames: Frame[], flips: number[]) {
+  function pack(run: Run, frames: Frame[], flips: number[], fixes: Fix[] = []) {
     const marks = run.marks.filter((x): x is number => x != null);
     const start = marks[0],
       end = marks[marks.length - 1],
@@ -146,7 +193,7 @@ const SprintGeometry = (() => {
     const samples: number[] = [];
     for (let i = start; i <= end; i++) {
       if ((i - start) % stride && !marks.includes(i)) continue;
-      const f = corrected(frames[i], i, flips);
+      const f = corrected(frames[i], i, flips, fixes);
       samples.push(i);
       for (const k of joints) {
         const p = f?.p[k];
@@ -163,5 +210,17 @@ const SprintGeometry = (() => {
     });
     return { p };
   }
-  return { calibration, direction, measure, corrected, pack, unpack, width: 1 + joints.length };
+  return {
+    calibration,
+    direction,
+    measure,
+    corrected,
+    source,
+    used,
+    around,
+    pack,
+    unpack,
+    valid,
+    width: 1 + joints.length,
+  };
 })();
