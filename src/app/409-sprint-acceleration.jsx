@@ -19,10 +19,15 @@ function SprintWorkspace(props) {
   }, [ath, props.athletes]);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState('');
+  const [settings, setSettings] = useState(false);
+  const [selected, setSelected] = useState('');
+  const [session, setSession] = useState(null);
   const denied = ath.videoConsent === 'no';
   const days = (ath.tests || [])
     .filter((t) => t.sprintAccel?.v === 1)
     .sort((a, b) => b.date.localeCompare(a.date));
+  const active = days.find((t) => t.date === selected) || days[0];
+  if (settings) return <SprintThresholds ath={ath} updAth={updAth} back={() => setSettings(false)} />;
   if (validation) return <SprintValidation stats={stats} back={() => setValidation(false)} />;
   if (legacy)
     return (
@@ -37,11 +42,13 @@ function SprintWorkspace(props) {
     <section className="sprint-panel sp-accel">
       <div className="sp-line">
         <h3>Sprint analizi · 0–10 m</h3>
+        {!editing && <button onClick={() => setSettings(true)}>Eşikler</button>}
         {!editing && <button onClick={() => setValidation(true)}>Doğrulama</button>}
         {!editing && !denied && (
           <button
             className="sp-main"
             onClick={() => {
+              setSession(null);
               setEditing(true);
               setSaved('');
             }}
@@ -62,7 +69,12 @@ function SprintWorkspace(props) {
           days={days}
           updAth={updAth}
           validated={stats.passed}
-          close={(note) => {
+          athletes={props.athletes}
+          close={(note, view) => {
+            if (view) {
+              setSession(view);
+              setSelected(view.date);
+            }
             setEditing(false);
             setSaved(note);
           }}
@@ -72,6 +84,29 @@ function SprintWorkspace(props) {
           {saved && <p role="status">{saved}</p>}
           {!days.length && (
             <p>Yandan çekilmiş bir video seç, çekim hızını onayla ve Analiz et düğmesine bas.</p>
+          )}
+          {active && (
+            <>
+              {days.length > 1 && (
+                <label>
+                  Kart tarihi
+                  <select value={active.date} onChange={(e) => setSelected(e.target.value)}>
+                    {days.map((t) => (
+                      <option key={t.date} value={t.date}>
+                        {t.date}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <SprintAthleteCard
+                key={active.date}
+                ath={ath}
+                athletes={props.athletes}
+                day={active}
+                session={session?.date === active.date ? session : null}
+              />
+            </>
           )}
           {days.map((day) => (
             <div key={day.id} className="sa-day">
@@ -137,7 +172,7 @@ function SprintIntervals({ run }) {
   );
 }
 
-function SprintTrial({ ath, days, updAth, validated, close }) {
+function SprintTrial({ ath, athletes, days, updAth, validated, close }) {
   const today = fmt(new Date());
   const runs = (date) => days.find((d) => d.date === date)?.sprintAccel.trials || {};
   const free = (date) => [1, 2, 3].find((n) => !runs(date)[n]) || 1;
@@ -152,7 +187,7 @@ function SprintTrial({ ath, days, updAth, validated, close }) {
     if (exists && !confirm(date + ' tarihli ' + trial + '. denemenin ölçümleri değiştirilsin mi?')) return;
     const blank = { ...makeTest(), date, year: parseD(date).getFullYear(), battery: [] };
     updAth(ath.id, (a) => ({ tests: SprintTiming.save(a.tests, blank, trial, run) }));
-    close(date + ' · ' + trial + '. deneme kaydedildi.');
+    close(date + ' · ' + trial + '. deneme kaydedildi.', { date, trial, file: file.data, id: file.id });
   };
   const numeric = (label, value, setter) => (
     <label>
@@ -228,6 +263,17 @@ function SprintTrial({ ath, days, updAth, validated, close }) {
           file={file.data}
           date={date}
           save={save}
+          preview={(run) => {
+            const tests = SprintTiming.save(ath.tests, { date }, trial, run);
+            return (
+              <SprintAthleteCard
+                preview
+                ath={{ ...ath, tests }}
+                athletes={athletes}
+                day={tests.find((t) => t.date === date && t.sprintAccel)}
+              />
+            );
+          }}
           validated={validated}
           retry={() => setFile({ ...file, id: crypto.randomUUID() })}
           legCm={number(leg)}
@@ -248,7 +294,7 @@ function SprintTrial({ ath, days, updAth, validated, close }) {
   );
 }
 
-function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated }) {
+function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated, preview }) {
   const worker = useRef(null),
     canvas = useRef(null),
     requested = useRef(0);
@@ -451,7 +497,13 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated 
   try {
     run = SprintTiming.measure(clip, { fps: capture, confirmed, foot, legCm, t5, t10, marks });
     if (poses.current)
-      run.geometry = SprintGeometry.measure(run, poses.current, source.current.dir, line, flips);
+      run.geometry = SprintGeometry.measure(
+        run,
+        poses.current,
+        source.current.dir,
+        capture < 120 ? [] : line,
+        flips,
+      );
     if (!date) why = 'Test tarihini gir.';
     if (blind && !reference && marks[8] == null) why = 'Kör doğrulama için 5. basışı da işaretle.';
   } catch (e) {
@@ -501,7 +553,7 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated 
           const size = SprintDetection.quality(frames, data.w, data.h, capture);
           const dir = SprintGeometry.direction(frames, data.w);
           if (!dir) throw Error('Koşu yönü belirlenemedi. Yandan, sabit kamera ile çek.');
-          if (line.length && SprintGeometry.calibration(line)?.dir !== dir)
+          if (capture >= 120 && line.length && SprintGeometry.calibration(line)?.dir !== dir)
             throw Error('Bant sırası koşu yönüyle uyuşmuyor. Kalibrasyonu sıfırla ve 0 m bandından başla.');
           const result = capture >= 120 ? SprintDetection.detect(frames, data.w, data.h, capture) : null;
           poses.current = SprintDetection.smooth(frames, size, capture);
@@ -815,7 +867,7 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated 
                   {event(k * 2 + 1)}
                 </React.Fragment>
               ))}
-              <span>5</span>
+              <span>5{foot != null && <small>{sprintFoot(foot)}</small>}</span>
               {event(8)}
               {marks[8] == null ? (
                 <small>{blind ? 'Gerekli' : 'Görünüyorsa işaretle'}</small>
@@ -828,10 +880,11 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated 
         </div>
       </fieldset>
       {run && (
-        <>
+        <details open={!auto}>
+          <summary>Adım ölçümleri</summary>
           <SprintIntervals run={run} />
           <SprintAngles run={run} />
-        </>
+        </details>
       )}
       {why && <p role="status">{why}</p>}
       <div className="sp-line">
@@ -854,6 +907,11 @@ function SprintFrameEditor({ file, date, save, retry, legCm, t5, t10, validated 
           Denemeyi kaydet
         </button>
       </div>
+      {run &&
+        !why &&
+        (!requireReview || reviewed) &&
+        (!blind || reference) &&
+        preview(auto ? { ...run, auto } : run)}
     </>
   );
 }

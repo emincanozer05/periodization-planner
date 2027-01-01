@@ -305,3 +305,4 @@ console.log('Sprint runner tracking OK');
 require('./sprint-timing-test');
 require('./sprint-detection-test');
 require('./sprint-geometry-test');
+require('./sprint-insights-test');

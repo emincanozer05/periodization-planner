@@ -38,6 +38,17 @@ Otomatik denemelerde sayısal dosya özeti `clip`, teknik ölçümler `geometry`
 
 Ölçüm aynı günün testine `sprintAccel: {v: 1, trials: {1: …, 2: …, 3: …}}` olarak yazılır. Deneme alanları `fps, fileFps, foot` (0 sol, 1 sağ), `legCm, t5, t10, marks` (dört TD/TO çifti ve varsa beşinci TD), `steps, mean` (contact ve flight ms, hz). Eksik değer `null` kalır. Mevcut senkronizasyon test belgesini sporcuya bağlar. Eski `sprintRuns`, `sprintLab` ve `sprintSplits` değerleri korunur ve dört adım ölçümlerine katılmaz.
 
+### Sporcu kartı ve eşikler
+
+Kare onayından sonra sporcu kartı görünür. Kaydetmeden önce değişikliklerin etkisini görebilirsin. Kayıttan sonra kart tarihini değiştirerek eski sonuçları aç. **PDF / Yazdır** yalnızca kartı yazdırır. İskeletli tekrar yeni ölçümde aynı dosya üzerinden çalışır. Sonradan **Videoyu seç** ile orijinal dosyayı seç. Sayısal özet eşleşmeden kareler gösterilmez. Eski, koordinatsız kayıtlar ölçüm olarak okunabilir.
+
+- Her denemenin ölçülebilen adımlarının ortalaması alınır. Günlük kart, o gün var olan deneme ortalamalarına eşit ağırlık verir. Fotosellerde de mevcut denemelerin ortalaması kullanılır. Ayrıntılar için **Detay** bölümünü aç.
+- Önceki tarih ile fark her zaman sayısal olarak gösterilir. Değişim kararı için iki testte de ilgili metrikte üç deneme gerekir. Fark, iki örneklem standart sapmasının büyüğünü aşmalıdır. Sürelerde ayrıca en düşük çekim hızında bir kare, frekansta aynı dönem bir kare kısaldığında oluşacak değişim aşılmalıdır. Eşitlik değişim sayılmaz.
+- Takım kıyası test günü itibarıyla her sporcunun en son testiyle, yalnızca kayıtlı yaş kategorisine göre yapılır. Altyapı ve A takımı ayrıdır. En az sekiz sporcunun ölçümü gerekir. Grubun en az üçte ikisinin gerisinde kalan değer öncelik alır. Sınırdaki eşit değerler bölünmez.
+- **Eşikler** her sporcu için sayısal olarak kaydedilir. Dorsifleksiyonda zayıf taraf için varsayılan sınır 35°’dir. Süre ve frekans kuralları ile göreli adım uzunluğu için koç eşiği yoksa takım dilimi kullanılır. Hedef aralığı olmayan açılar ve basış mesafesi nötr kalır. Erken dikleşme ilk iki basışa göre değerlendirilir.
+- Sağ-sol için üç denemenin her birinde iki taraf da ölçülmüş olmalıdır. Yüzde farkı sağ eksi sol değerinin mutlak değeri daha büyük tarafa oranıdır. Açılarda derece farkı kullanılır. Aynı yönde iki deneme koç eşiğine ulaşırsa tutarlı sayılır. Eşik yoksa yalnızca sayılar gösterilir.
+- En fazla iki bulgu gösterilir. OHS, ASLR ve ayak bileği için test tarihine kadar son ölçüm kullanılır. Test gününde veya bugün ağrı bildirimi varsa egzersiz yerine **Önce değerlendir** uyarısı çıkar. Bu kartta dil modeli kullanılmaz.
+
 ### Yerel doğrulama
 
 `node tools/sprint-test.js` eski ölçümlerle birlikte yeni TypeScript hesaplarını ve Firestore belge dönüşümünü sınar. Tarayıcı testi için H.264 destekli Chromium, libx264 ve libx265 içeren ffmpeg ve aşağıdaki test bağımlılıkları gerekir. Test sentetik videolar üretir, ağ isteklerini yerel dosyalarla karşılar. Saha doğrulamasının yerini tutmaz.
@@ -47,7 +58,7 @@ export SPRINT_TEST_DIR="$(mktemp -d)"
 export NODE_PATH="$SPRINT_TEST_DIR/node_modules"
 export CHROMIUM=/usr/bin/chromium
 npm install --prefix "$SPRINT_TEST_DIR" react@18 react-dom@18 playwright mp4box@2.3.0 typescript@5.9.3
-node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2020 src/app/409-sprint-{timing,detection,geometry}.ts
+node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2020 src/app/409-sprint-{timing,detection,geometry,insights}.ts
 node tools/sprint-acceleration-browser.cjs
 npm install --prefix "$SPRINT_TEST_DIR" @mediapipe/tasks-vision@1.5.0
 curl -fLsS https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task -o "$SPRINT_TEST_DIR/heavy.task"
