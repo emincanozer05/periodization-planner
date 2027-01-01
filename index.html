@@ -14814,6 +14814,17 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 .sp-accel .sa-events .sa-low[aria-pressed=true] { outline: 2px solid #ffda69; }
 .sp-accel .sa-change { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 10px 0; padding: 10px; border-radius: 5px; background: var(--seg); }
 .sp-accel .sa-change > div { flex: 1 1 150px; }
+/* Dört adım ve ortalama telefonda da kaydırmadan sığar. */
+.sp-accel .sa-angles { width: 100%; white-space: normal; font-variant-numeric: tabular-nums; }
+.sp-accel .sa-angles :is(th, td) { padding: 7px 2px; font-size: 12.5px; letter-spacing: normal; text-align: right; text-transform: none; }
+.sp-accel .sa-angles tr > th:first-child { padding-right: 6px; text-align: left; line-height: 1.3; }
+.sp-accel .sa-angles thead small { display: block; font-size: 10.5px; font-weight: 500; }
+.sp-accel .sa-angles td:last-child { font-weight: 700; }
+.sp-accel .sa-tools[open] { padding-bottom: 12px; }
+/* Seçili karenin açıları: kutunun içinde, bütün genişlikte. */
+.sp-accel .sa-change .sa-readings { flex: 1 1 100%; margin: 2px 0; }
+.sp-accel .sa-change .sa-readings > div { background: var(--srf); }
+.sp-accel .sa-change .sa-lost { flex: 1 1 100%; }
 .sp-accel .sa-change .sa-accept { min-width: 150px; min-height: 42px; margin-left: auto; font-weight: 700; box-shadow: inset 0 0 0 1px var(--sel); }
 .sp-accel .sa-submit { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--srf-line); }
 .sp-accel .sa-submit small { flex: 1 1 200px; }
@@ -43508,7 +43519,8 @@ const SprintInsights = (() => {
   const gate = k => /^t\d/.test(k);
   const primary = ['contact', 'hz', 'ratio', 'trunk', 'shin', 'landing', 'extension'];
   const extra = ['flight', 'length', 'trunkTO', 'knee', 'kneeTO', 'spread'];
-  const angles = ['trunk', 'shin', 'extension', 'trunkTO', 'knee', 'kneeTO', 'spread'];
+  // In the order they are shown.
+  const angles = ['trunk', 'trunkTO', 'shin', 'knee', 'kneeTO', 'extension', 'spread'];
   const targets = ['trunk', 'shin', 'landing', 'extension'];
   const high = ['hz', 'ratio'];
   const low = ['contact', 'flight'];
@@ -47586,18 +47598,12 @@ function SprintPredictions({ run }) {
   );
 }
 
-function SprintAngles({ run }) {
+// `bare` leaves out the heading where the section around it already has one.
+function SprintAngles({ run, bare }) {
   const g = run.geometry;
   if (!g) return null;
   const moved = run.marks.map((m, n) => g.fixes?.some((x, i) => i % 4 === 0 && x === m) && sprintMoment(n)).filter(Boolean);
   const rows = [
-    ...(run.fps >= 120
-      ? [
-          ['length', 'Adım (m)'],
-          ['ratio', 'Adım / bacak'],
-          ['landing', 'Basış mesafesi / bacak'],
-        ]
-      : []),
     ['trunk', 'Gövde, basışta'],
     ['trunkTO', 'Gövde, kalkışta'],
     ['shin', 'Kaval, basışta'],
@@ -47605,23 +47611,30 @@ function SprintAngles({ run }) {
     ['knee', 'Diz, basışta'],
     ['kneeTO', 'Diz, kalkışta'],
     ['spread', 'Uyluk açıklığı, kalkışta'],
+    ...(run.fps >= 120 && g.points.length
+      ? [
+          ['length', 'Adım (m)'],
+          ['ratio', 'Adım / bacak'],
+          ['landing', 'Basış mesafesi / bacak'],
+        ]
+      : []),
   ];
   return (
     <>
-      <h4>Teknik ölçümler · {g.dir > 0 ? 'Soldan sağa →' : '← Sağdan sola'}</h4>
+      {!bare && <h4>Vücut açıları · {g.dir > 0 ? 'Soldan sağa →' : '← Sağdan sola'}</h4>}
       {run.fps < 120 ? (
-        <p>120 fps altında yalnız açılar · Düşük güven</p>
+        !bare && <p>120 fps altında yalnız açılar · Düşük güven</p>
       ) : (
         !g.points.length && <p>Bant işaretlenmedi. Adım uzunluğu ve basış mesafesi hesaplanmadı.</p>
       )}
       <div className="sp-scroll">
-        <table aria-label="Teknik ölçümler">
+        <table className="sa-angles" aria-label="Vücut açıları">
           <thead>
             <tr>
               <th>Adım</th>
               {[0, 1, 2, 3].map((i) => (
                 <th key={i}>
-                  {i + 1} · {sprintFoot((run.foot + i) % 2)}
+                  {i + 1} <small>{sprintFoot((run.foot + i) % 2)}</small>
                 </th>
               ))}
               <th>Ort.</th>
@@ -48033,6 +48046,7 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
       </>
     );
   };
+  const { angles } = SprintInsights;
   const slow = Object.values(day.sprintAccel.trials).some((r) => r.fps < 120);
   const sideKeys = Object.keys(rows).filter((k) => rows[k].side);
   return (
@@ -48094,8 +48108,16 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
             Küçük değişimler yöntemden gelebilir.
           </p>
         )}
-        {table(SprintInsights.primary, 'Sprint özeti')}
-        {SprintInsights.primary.some((k) => rows[k].confidence === 'Düşük') && (
+        {table(SprintInsights.primary.filter((k) => !angles.includes(k)), 'Sprint özeti')}
+        <h4>Vücut açıları</h4>
+        {angles.some((k) => rows[k].x != null || rows[k].y != null) ? (
+          table(angles, 'Vücut açıları')
+        ) : (
+          <small>
+            Bu testte açı ölçülmedi. Yeni denemede Otomatik’i seç ya da Elle’de Açıları da hesapla düğmesine bas.
+          </small>
+        )}
+        {[...SprintInsights.primary, ...angles].some((k) => rows[k].confidence === 'Düşük') && (
           <small>
             <i className="sa-doubt" aria-hidden="true" />
             Düşük güven. {slow ? '120 fps altındaki videodan yalnız açılar alınır.' : 'Denemenin karelerini kontrol et.'}
@@ -48125,7 +48147,7 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
         <h4>Denemeler</h4>
         <SprintTrials day={day} />
         <h4>Ek ölçümler</h4>
-        {table(SprintInsights.extra, 'Ek ölçümler')}
+        {table(SprintInsights.extra.filter((k) => !angles.includes(k)), 'Ek ölçümler')}
         <h4>Sağ-sol farkı</h4>
         {!sideKeys.length ? (
           <small>Üç denemede de iki tarafın ölçümleri gerekir.</small>
@@ -49485,13 +49507,21 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
                     {slot % 2 ? 'Ayağın yerden ayrıldığı ilk kare' : 'Ayağın yere değdiği ilk kare'}
                     {slot === 8 && !blind && ' · İsteğe bağlı'}
                   </small>
-                  {marks[slot] != null && readings.length > 0 && (
-                    <small>
-                      {readings.map((x) => x.join(' ')).join(' · ')}
-                      {fixes.some((x) => x.i === marks[slot]) && ' · Elle düzeltildi'}
-                    </small>
-                  )}
+                  {fixes.some((x) => x.i === marks[slot]) && <small>Elle düzeltildi</small>}
                 </div>
+                {marks[slot] != null && readings.length > 0 && (
+                  <div className="sa-readings">
+                    {readings.map(([name, value]) => (
+                      <div key={name}>
+                        <span>{name}</span>
+                        <b>{value}</b>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {marks[slot] != null && joints.length > 0 && readings.some((x) => x[1].startsWith('—')) && (
+                  <small className="sa-lost">— olan yerde model eklemi bulamadı. Noktaları düzelt ile yerleştir.</small>
+                )}
                 {joints.length > 0 && marks[slot] != null && !showTape && (
                   <button className="sa-quiet" disabled={!ready || shown !== marks[slot]} onClick={openJoints}>
                     Noktaları düzelt
@@ -49521,13 +49551,24 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
                         : 'Doğru, sonraki'}
                 </button>
               </div>
+              {(analyzed || !blind) && (
+                <details className="sa-tools" open>
+                  <summary>Vücut açıları</summary>
+                  {form ? (
+                    <SprintAngles run={{ fps: capture, foot, marks, geometry: form }} bare />
+                  ) : (
+                    <small>
+                      {analyzed
+                        ? 'İlk basan ayağı seçip basış ve kalkış karelerini işaretleyince açılar burada çıkar.'
+                        : 'İlk dört adımı işaretle, sonra Açıları da hesapla düğmesine bas.'}
+                    </small>
+                  )}
+                </details>
+              )}
               <details className="sa-tools">
-                <summary>Adım ölçümleri</summary>
+                <summary>Adım süreleri</summary>
                 {run ? (
-                  <>
-                    <SprintIntervals run={run} />
-                    <SprintAngles run={run} />
-                  </>
+                  <SprintIntervals run={run} />
                 ) : (
                   <small>İlk dört adım işaretlenince görünür.</small>
                 )}

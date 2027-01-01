@@ -311,6 +311,17 @@
 .sp-accel .sa-events .sa-low[aria-pressed=true] { outline: 2px solid #ffda69; }
 .sp-accel .sa-change { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 10px 0; padding: 10px; border-radius: 5px; background: var(--seg); }
 .sp-accel .sa-change > div { flex: 1 1 150px; }
+/* Dört adım ve ortalama telefonda da kaydırmadan sığar. */
+.sp-accel .sa-angles { width: 100%; white-space: normal; font-variant-numeric: tabular-nums; }
+.sp-accel .sa-angles :is(th, td) { padding: 7px 2px; font-size: 12.5px; letter-spacing: normal; text-align: right; text-transform: none; }
+.sp-accel .sa-angles tr > th:first-child { padding-right: 6px; text-align: left; line-height: 1.3; }
+.sp-accel .sa-angles thead small { display: block; font-size: 10.5px; font-weight: 500; }
+.sp-accel .sa-angles td:last-child { font-weight: 700; }
+.sp-accel .sa-tools[open] { padding-bottom: 12px; }
+/* Seçili karenin açıları: kutunun içinde, bütün genişlikte. */
+.sp-accel .sa-change .sa-readings { flex: 1 1 100%; margin: 2px 0; }
+.sp-accel .sa-change .sa-readings > div { background: var(--srf); }
+.sp-accel .sa-change .sa-lost { flex: 1 1 100%; }
 .sp-accel .sa-change .sa-accept { min-width: 150px; min-height: 42px; margin-left: auto; font-weight: 700; box-shadow: inset 0 0 0 1px var(--sel); }
 .sp-accel .sa-submit { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--srf-line); }
 .sp-accel .sa-submit small { flex: 1 1 200px; }

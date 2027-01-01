@@ -230,18 +230,12 @@ function SprintPredictions({ run }) {
   );
 }
 
-function SprintAngles({ run }) {
+// `bare` leaves out the heading where the section around it already has one.
+function SprintAngles({ run, bare }) {
   const g = run.geometry;
   if (!g) return null;
   const moved = run.marks.map((m, n) => g.fixes?.some((x, i) => i % 4 === 0 && x === m) && sprintMoment(n)).filter(Boolean);
   const rows = [
-    ...(run.fps >= 120
-      ? [
-          ['length', 'Adım (m)'],
-          ['ratio', 'Adım / bacak'],
-          ['landing', 'Basış mesafesi / bacak'],
-        ]
-      : []),
     ['trunk', 'Gövde, basışta'],
     ['trunkTO', 'Gövde, kalkışta'],
     ['shin', 'Kaval, basışta'],
@@ -249,23 +243,30 @@ function SprintAngles({ run }) {
     ['knee', 'Diz, basışta'],
     ['kneeTO', 'Diz, kalkışta'],
     ['spread', 'Uyluk açıklığı, kalkışta'],
+    ...(run.fps >= 120 && g.points.length
+      ? [
+          ['length', 'Adım (m)'],
+          ['ratio', 'Adım / bacak'],
+          ['landing', 'Basış mesafesi / bacak'],
+        ]
+      : []),
   ];
   return (
     <>
-      <h4>Teknik ölçümler · {g.dir > 0 ? 'Soldan sağa →' : '← Sağdan sola'}</h4>
+      {!bare && <h4>Vücut açıları · {g.dir > 0 ? 'Soldan sağa →' : '← Sağdan sola'}</h4>}
       {run.fps < 120 ? (
-        <p>120 fps altında yalnız açılar · Düşük güven</p>
+        !bare && <p>120 fps altında yalnız açılar · Düşük güven</p>
       ) : (
         !g.points.length && <p>Bant işaretlenmedi. Adım uzunluğu ve basış mesafesi hesaplanmadı.</p>
       )}
       <div className="sp-scroll">
-        <table aria-label="Teknik ölçümler">
+        <table className="sa-angles" aria-label="Vücut açıları">
           <thead>
             <tr>
               <th>Adım</th>
               {[0, 1, 2, 3].map((i) => (
                 <th key={i}>
-                  {i + 1} · {sprintFoot((run.foot + i) % 2)}
+                  {i + 1} <small>{sprintFoot((run.foot + i) % 2)}</small>
                 </th>
               ))}
               <th>Ort.</th>

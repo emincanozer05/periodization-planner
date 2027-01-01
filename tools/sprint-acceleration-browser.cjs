@@ -221,7 +221,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(await page.locator('.sa-change b').innerText(), (1 + Math.floor(n/2)) + (n%2 ? '. kalkış' : '. basış'));
       await accept.click();
     }
-    await page.getByText('Adım ölçümleri',{exact:true}).click();
+    await page.getByText('Adım süreleri',{exact:true}).click();
     await page.getByText('156,3', {exact:true}).waitFor();
     assert.ok(await save.isEnabled());
     await frame(234);
@@ -314,6 +314,12 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await button('Analiz et').click();
       await page.getByText(/[89] \/ 9 kare bulundu/).waitFor();
       await page.getByText('Sarı karelerin güveni düşük').waitFor();
+      // The angles are on screen without opening anything, the chosen frame and all steps.
+      assert.match(await page.locator('.sa-change .sa-readings').innerText(),/Gövde\s+-?\d+,\d°\s+Kaval\s+-?\d+,\d°\s+Diz\s+\d/);
+      const body=page.getByRole('table',{name:'Vücut açıları'});
+      assert.ok(await body.isVisible());
+      assert.equal(await body.locator('tbody tr').count(),7);
+      assert.match(await body.locator('tbody tr').filter({hasText:'Diz, basışta'}).innerText(),/(\d+,\d°\s*){5}/);
       assert.equal(await page.getByRole('alert').count(), 0);
       assert.equal(await page.locator('.sa-odd').count(), 0);
       await screenshot('phone-60');
@@ -343,7 +349,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await button('240 fps kullan').click();
       await page.getByText('9 / 9 kare bulundu').waitFor();
       assert.equal(await page.locator('.sa-odd').count(),0);
-      await page.getByText('Adım ölçümleri',{exact:true}).click();
+      await page.getByText('Adım süreleri',{exact:true}).click();
       // The hole is in the first flight: 18 frames between toe-off and landing, 21 with the missing ones.
       const flights=await page.getByRole('table',{name:'İlk dört adım'}).locator('tbody tr').first().innerText();
       assert.match(flights,/133,3\s+87,5/,flights);
@@ -387,7 +393,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await button('Açıları hesapla').click();
       await page.getByText('Açılar eklendi, karelerin aynı').waitFor();
       await current(31);
-      assert.match(await page.locator('.sa-change').innerText(),/Gövde -?\d/);
+      assert.match(await page.locator('.sa-change').innerText(),/Gövde\s+-?\d/);
       await button('Noktaları düzelt').click();
       await button('Bitti').click();
       await screenshot('manual-angles');
@@ -448,7 +454,11 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.ok(r.auto.scores[2]<70);
       assert.ok(!JSON.stringify(r).includes('mp4'));
       const summary=page.getByRole('table',{name:'Sprint özeti'});
-      assert.equal(await summary.locator('tbody tr').count(),7);
+      assert.equal(await summary.locator('tbody tr').count(),4);
+      // All seven angles stand on the card itself, none of them behind a closed section.
+      const bodyCard=page.locator('.sa-card').getByRole('table',{name:'Vücut açıları'});
+      assert.ok(await bodyCard.isVisible());
+      assert.equal(await bodyCard.locator('tbody tr').count(),7);
       const replay=page.getByLabel('İskeletli tekrar');
       await current(29);
       await button('Sonraki an').click();
@@ -475,7 +485,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await page.getByLabel('En kısa adım / bacak').fill('1,50');
       await page.getByLabel('En düşük frekans (Hz)').fill('2');
       await button('Eşikleri kaydet').click();
-      await summary.getByText(/Hedef altı/).waitFor();
+      await bodyCard.getByText(/Hedef altı/).waitFor();
       assert.equal(await page.evaluate(()=>window.ath.sprintThresholds.ratioMin),1.5);
       await menu('Model doğrulaması');
       await page.getByText(/1 \/ 15 video/).waitFor();
@@ -514,9 +524,15 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       // Joints: the close-up, a drag with a mouse and with a finger, undo, back to the model.
       await button('1. basış · kare 31').click();
       await current(30);
+      const allAngles=page.getByRole('table',{name:'Vücut açıları'});
+      for (const width of [360,960,390]) {
+        await page.setViewportSize({width,height:844});
+        assert.ok(await allAngles.evaluate(el=>el.offsetWidth<=el.parentElement.clientWidth),'all five columns fit at '+width);
+        if(process.env.SPRINT_SCREENSHOTS) await page.screenshot({path:path.join(dir,'angles-'+width+'.png'),fullPage:true});
+      }
       const review=page.locator('.sa-change'), canvas=page.locator('canvas');
       const before=await review.innerText();
-      assert.match(before,/Gövde -?\d+,\d° · Kaval/);
+      assert.match(before,/Gövde\s+-?\d+,\d°\s+Kaval/);
       await button('Noktaları düzelt').click();
       const reading=name=>page.locator('.sa-readings > div').filter({hasText:name}).locator('b').innerText();
       const degrees=async name=>parseFloat((await reading(name)).replace(',','.'));
@@ -581,7 +597,8 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await page.setViewportSize({width:960,height:844});
       await button('4. kalkış · kare 213').click();
       await current(212);
-      assert.match(await review.innerText(),/Kalça — · Diz —/);
+      assert.match(await review.innerText(),/Kalça\s+—\s+Diz\s+—/);
+      assert.match(await review.innerText(),/model eklemi bulamadı/);
       await button('Noktaları düzelt').click();
       await page.getByText('Bulunamayan',{exact:false}).waitFor();
       assert.equal(await reading('Diz'),'—');
@@ -618,6 +635,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(normal.auto.geometry.fixes,undefined);
       await current(30);
       await screenshot('saved-phone');
+      if(process.env.SPRINT_SCREENSHOTS) await page.screenshot({path:path.join(dir,'saved-full.png'),fullPage:true});
       await page.getByText('Ayrıntılar',{exact:true}).click();
       await page.getByRole('table',{name:'Ek ölçümler'}).waitFor();
       await page.locator('.sa-detail summary').filter({hasText:'3. deneme'}).click();
@@ -630,7 +648,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       for (const width of [360,390,768,960]){
         await page.setViewportSize({width,height:844});
         assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
-        assert.ok(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        for (const el of [summary,bodyCard]) assert.ok(await el.evaluate(x=>x.scrollWidth<=x.clientWidth+1));
         assert.ok(await page.evaluate(()=>document.querySelector('.sa-when').getBoundingClientRect().bottom<=document.querySelector('.sa-gates').getBoundingClientRect().top));
         if(process.env.SPRINT_SCREENSHOTS) await page.locator('.sa-card').screenshot({path:path.join(dir,'card-'+width+'.png')});
       }
