@@ -100,7 +100,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     const parts = require('../src/manifest.json').filter(p => p.startsWith('app/409-sprint'));
     const code = [
       'const {useState,useRef,useEffect,useMemo,useCallback,useLayoutEffect}=React;',
-      'const fmt=()=>"2026-01-01",makeTest=()=>({id:"d"}),parseD=x=>new Date(x);',
+      'const fmt=()=>"2026-01-01",fd=x=>x.split("-").reverse().join("."),makeTest=()=>({id:"d"}),parseD=x=>new Date(x);',
       'const wvDay=()=>null,athPainReports=()=>[],athPainNote=()=>null;',
       ...parts.map(readPart),
       `function Root(){
@@ -117,6 +117,15 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       if(process.env.SPRINT_SCREENSHOTS)await page.screenshot({path:path.join(dir,name+'.png'),fullPage:true});
     };
     await screenshot('empty');
+    assert.ok(!await button('Eşikler').isVisible());
+    const menu = async name => {
+      await page.getByLabel('Diğer araçlar').click();
+      await button(name).click();
+    };
+    await page.getByLabel('Diğer araçlar').click();
+    assert.ok(await button('Eşikler').isVisible());
+    assert.equal(await button('PDF / Yazdır').count(), 0, 'nothing to print yet');
+    await page.keyboard.press('Escape');
     assert.ok(!await button('Eşikler').isVisible());
     await button('Yeni deneme').click();
     await screenshot('pick-file');
@@ -140,6 +149,10 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     };
     await current(0);
     assert.equal(await choose.evaluate(el => el.files[0]?.name), 'frames.mp4');
+    // A 30 fps file may be slow motion, the camera rate has to be typed.
+    assert.equal(await page.getByLabel('Çekim hızı (fps)').inputValue(), '');
+    assert.ok(await button('Analiz et').isDisabled());
+    await page.getByLabel('Çekim hızı (fps)').fill('30');
     await page.getByText(/120 fps altında/).waitFor();
     assert.equal(await page.locator('.sa-events').count(),0);
     await button('Elle işaretle').click();
@@ -147,13 +160,11 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     const bar = await page.getByLabel('Kare seç').boundingBox();
     assert.ok(pixels.y >= (await choose.boundingBox()).y && pixels.y + pixels.height <= bar.y,
       'video must stay between input fields and controls');
-    assert.equal(await page.getByLabel('Çekim hızı (fps)').inputValue(), '30');
     await page.getByLabel('Çekim hızı (fps)').fill('240');
-    await page.getByLabel('Çekim hızını onaylıyorum').check();
     await page.getByLabel('Bacak boyu (cm)').fill('91,5');
     await page.getByLabel('0–10 m (s)').fill('1,97');
     await button('Sol').click();
-    const save = button('Denemeyi kaydet');
+    const save = button('Kontrol ettim, kaydet'), accept = page.locator('.sa-accept');
     assert.ok(await save.isDisabled());
     await frame(85);
     await page.locator('canvas').press('ArrowLeft');
@@ -162,23 +173,22 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await current(85);
     for (const [n, i] of [0,48,60,96,120,156,180,210].entries()) {
       await frame(i);
-      await button((1 + Math.floor(n/2)) + (n%2 ? '. kalkışı işaretle' : '. basışı işaretle')).click();
+      // The selected moment moves on by itself.
+      assert.equal(await page.locator('.sa-change b').innerText(), (1 + Math.floor(n/2)) + (n%2 ? '. kalkış' : '. basış'));
+      await accept.click();
     }
+    await page.getByText('Adım ölçümleri',{exact:true}).click();
     await page.getByText('156,3', {exact:true}).waitFor();
-    assert.ok(await save.isDisabled());
-    await page.getByLabel('Kareleri kontrol ettim').check();
     assert.ok(await save.isEnabled());
     await frame(234);
-    await button('5. basışı işaretle').click();
+    await accept.click();
+    await button('5. basış · kare 235').waitFor();
+    await button('Kaldır').click();
+    await button('5. basış · işaretlenmedi').waitFor();
+    await page.getByLabel('Çekim hızı (fps)').fill('');
     assert.ok(await save.isDisabled());
-    await button('5. basış karesine git').click();
-    await button('Temizle').click();
     await page.getByLabel('Çekim hızı (fps)').fill('120');
-    assert.ok(await save.isDisabled());
-    assert.equal(await page.getByLabel('Çekim hızını onaylıyorum').isChecked(), false);
-    await page.getByLabel('Çekim hızını onaylıyorum').check();
     await page.getByText('312,5', {exact:true}).waitFor();
-    await page.getByLabel('Kareleri kontrol ettim').check();
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
     if (process.env.SPRINT_SCREENSHOTS) {
       for (const width of [390, 960]) {
@@ -209,7 +219,6 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await calibrate();
       page.setDefaultTimeout(60000);
       await page.getByLabel('0–10 m (s)').fill('1,92');
-      await page.getByLabel('Çekim hızını onaylıyorum').check();
       await button('Analiz et').click();
       await page.getByRole('alert').waitFor();
       assert.match(await page.getByRole('alert').innerText(), /kadraj|arka plan|Kamera/);
@@ -221,35 +230,44 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(assets.filter(x=>x==='heavy.task').length,1);
       console.log('Real Heavy worker loaded and rejected footage without a runner');
     } else {
-      await page.getByLabel('Çekim hızını onaylıyorum').check();
+      page.once('dialog', d => d.accept());
+      await button('İptal').click();
+      await menu('Model doğrulaması');
+      await button('Referans ekle').click();
+      await choose.setInputFiles(highSpeed);
+      await current(0);
       await page.getByLabel('0–10 m (s)').fill('1,91');
       await screenshot('prepare-tablet');
       await calibrate();
-      await page.getByLabel('Bağımsız doğrulama').check();
       await button('Sol').click();
-      assert.ok(await button('Analiz et').isDisabled());
+      const analyze = button('Kontrol ettim, analiz et');
+      assert.ok(await analyze.isDisabled());
       for (const [n,i] of [31,62,80,112,130,162,180,212,230].entries()) {
         await page.locator('input[type=range]').evaluate((el, n) => {
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, n);
           el.dispatchEvent(new Event('input',{bubbles:true}));
         }, i);
         await current(i);
-        await button((1+Math.floor(n/2))+(n%2?'. kalkışı işaretle':'. basışı işaretle')).click();
+        await accept.click();
       }
-      await page.getByLabel('Kareleri kontrol ettim').check();
-      await button('Analiz et').click();
+      await analyze.click();
       await page.getByText(/kare bulundu/).or(page.getByRole('alert')).first().waitFor();
-      assert.match(await page.locator('.sp-accel').innerText(),/Düşük güven/);
+      assert.match(await page.locator('.sp-accel').innerText(),/güveni düşük/);
       assert.ok(await save.isDisabled());
       assert.equal(await page.getByRole('table',{name:'Sprint özeti'}).count(),0);
-      await button('1. basış karesine git').click();
       await current(31);
       await button('Önceki kare').click();
       await current(30);
       await button('Önceki kare').click();
       await current(29);
-      await button('1. basışı işaretle').click();
-      await page.getByLabel('Kareleri kontrol ettim').check();
+      await accept.click();
+      assert.equal(await accept.innerText(), 'Doğru, sonraki');
+      await accept.click();
+      await current(62);
+      assert.ok(await save.isDisabled(), 'the uncertain frame has not been looked at');
+      await accept.click();
+      await current(80);
+      assert.ok(await save.isEnabled());
       if(process.env.SPRINT_SCREENSHOTS) await page.screenshot({path:path.join(dir,'review-auto.png'),fullPage:true});
       await save.click();
       const r=await page.evaluate(()=>window.ath.tests[0].sprintAccel.trials[2]);
@@ -266,40 +284,39 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       const summary=page.getByRole('table',{name:'Sprint özeti'});
       assert.equal(await summary.locator('tbody tr').count(),7);
       const replay=page.getByLabel('İskeletli tekrar');
-      await button('5. TD').click();
-      await current(230);
-      assert.equal(await replay.getAttribute('data-frame'),'230');
-      await button('1. TO').click();
+      await current(29);
+      await button('Sonraki an').click();
       await current(62);
+      assert.equal(await replay.getAttribute('data-frame'),'62');
+      await page.getByText('1. kalkış · Kare 63',{exact:false}).waitFor();
       await button('Yavaş oynat').click();
       await page.waitForFunction(()=>Number(document.querySelector('.sa-replay canvas').dataset.frame)>62);
       await button('Duraklat').click();
-      await button('Tekrarı kapat').click();
-      assert.equal(await replay.count(),0);
       await page.locator('.sa-attach > summary').click();
-      const again=page.getByLabel('2. deneme videosunu yeniden seç');
+      await replay.waitFor({state:'detached'});
+      await page.locator('.sa-attach > summary').click();
+      const again=page.getByLabel('2. deneme videosunu seç');
       await again.setInputFiles(video);
       await page.getByRole('alert').filter({hasText:/eşleşmiyor/}).waitFor();
+      await button('Başka video seç').click();
       await again.setInputFiles(highSpeed);
       await current(29);
-      await page.getByText('Diğer araçlar',{exact:true}).click();
-      await button('Eşikler').click();
-      await page.getByLabel('Kaval açısı · TD alt sınır').fill('5');
+      await menu('Eşikler');
+      await page.getByLabel('Kaval açısı, basışta alt sınır').fill('5');
       await button('Eşikleri kaydet').click();
       await page.getByRole('alert').waitFor();
-      await page.getByLabel('Kaval açısı · TD üst sınır').fill('24');
+      await page.getByLabel('Kaval açısı, basışta üst sınır').fill('24');
       await page.getByLabel('En kısa adım / bacak').fill('1,50');
       await page.getByLabel('En düşük frekans (Hz)').fill('2');
       await button('Eşikleri kaydet').click();
       await summary.getByText(/Hedef altı/).waitFor();
       assert.equal(await page.evaluate(()=>window.ath.sprintThresholds.ratioMin),1.5);
-      await page.getByText('Diğer araçlar',{exact:true}).click();
-      await button('Doğrulama').click();
+      await menu('Model doğrulaması');
       await page.getByText(/1 \/ 15 video/).waitFor();
       await page.getByText('Test Sporcusu · 2026-01-01 · 2. deneme').click();
       await page.getByRole('table',{name:'Referans ve model kareleri'}).waitFor();
       assert.ok((await page.getByRole('table',{name:'Referans ve model kareleri'}).innerText()).includes('-1'));
-      await button('Denemelere dön').click();
+      await button('Sprint analizine dön').click();
       await button('Yeni deneme').click();
       await page.setViewportSize({width:390,height:844});
       await choose.setInputFiles(highSpeed);
@@ -307,18 +324,21 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await screenshot('prepare-phone');
       await calibrate();
       await page.getByLabel('0–10 m (s)').fill('1,93');
-      await page.getByLabel('Çekim hızını onaylıyorum').check();
       await screenshot('calibrated-phone');
       await button('Analiz et').click();
       await page.getByText(/9 \/ 9 kare bulundu/).waitFor();
       await current(30);
-      await button('Bacakları değiştir').click();
-      assert.equal(await button('Bacakları değiştir').getAttribute('aria-pressed'),'true');
-      await button('Bacakları değiştir').click();
+      await page.getByText('Düzeltme araçları',{exact:true}).click();
+      await button('Bu kareden sonra bacakları değiştir').click();
+      await button('Kare 31 değişimini geri al').click();
+      assert.equal(await button('Kare 31 değişimini geri al').count(),0);
+      await page.getByText('Düzeltme araçları',{exact:true}).click();
       assert.ok(await save.isDisabled());
+      await page.getByText(/2\. basış karesine bak/).waitFor();
+      await button('2. basış · kare 81').click();
+      await current(80);
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
       if(process.env.SPRINT_SCREENSHOTS) await page.screenshot({path:path.join(dir,'review-mobile.png'),fullPage:true});
-      await page.getByLabel('Kareleri kontrol ettim').check();
       await save.click();
       const normal=await page.evaluate(()=>window.ath.tests[0].sprintAccel.trials[3]);
       assert.deepEqual(normal.marks, [30,62,80,112,130,162,180,212,230]);
@@ -326,14 +346,14 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(normal.auto.mean.contact,normal.mean.contact);
       await current(30);
       await screenshot('saved-phone');
-      await page.getByText('Detay',{exact:true}).click();
+      await page.getByText('Ayrıntılar',{exact:true}).click();
       await page.getByRole('table',{name:'Ek ölçümler'}).waitFor();
-      await page.getByText('Detay',{exact:true}).click();
+      await page.getByText('Ayrıntılar',{exact:true}).click();
       for (const width of [360,390,768,960]){
         await page.setViewportSize({width,height:844});
         assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
         assert.ok(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-        assert.ok(await page.evaluate(()=>document.querySelector('.sa-identity').getBoundingClientRect().bottom<=document.querySelector('.sa-gates').getBoundingClientRect().top));
+        assert.ok(await page.evaluate(()=>document.querySelector('.sa-when').getBoundingClientRect().bottom<=document.querySelector('.sa-gates').getBoundingClientRect().top));
         if(process.env.SPRINT_SCREENSHOTS) await page.locator('.sa-card').screenshot({path:path.join(dir,'card-'+width+'.png')});
       }
       await page.evaluate(()=>{
@@ -345,10 +365,10 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
         };
       });
       const opened=page.waitForEvent('popup');
-      await button('PDF / Yazdır').click();
+      await menu('PDF / Yazdır');
       const popup=await opened;
       const copy=await page.evaluate(()=>window.printed);
-      assert.ok(copy.includes('Bu hafta 2 öncelik') && !/canvas|input|mp4/.test(copy));
+      assert.ok(copy.includes('Bu haftanın öncelikleri') && copy.includes('Test Sporcusu') && !/canvas|input|mp4/.test(copy));
       if (process.env.SPRINT_SCREENSHOTS) await popup.pdf({path:path.join(dir,'print.pdf'),format:'A4'});
       await popup.close();
       await button('Yeni deneme').click();

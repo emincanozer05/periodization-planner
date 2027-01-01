@@ -36,6 +36,7 @@ const sprintMean = (list, key) => {
   return all.length > 1 ? all.reduce((a, b) => a + b) / all.length : null;
 };
 // `mark`, `add`, `setMax` and `calibrate` are absent in the archive, `seek` when the video is gone.
+// mark and setMax arrive only while the coach corrects by hand, otherwise the tables are for reading.
 function SprintResults({ steps, step, pick, at, seek, mark, canMark, add, maxFrom, setMax, calibrate }) {
   const { list } = steps;
   if (!list.length)
@@ -133,9 +134,10 @@ function SprintResults({ steps, step, pick, at, seek, mark, canMark, add, maxFro
       </table>
       {s.check && <small>Bu adımda ayak noktaları net değil. Kareleri gözle kontrol et.</small>}
       {setMax && (
-        <button className="sp-max" aria-pressed={maxFrom === n} onClick={() => setMax(maxFrom === n ? null : n)}>
+        <label className="sp-max">
+          <input type="checkbox" checked={maxFrom === n} onChange={() => setMax(maxFrom === n ? null : n)} />
           Maksimum sürat bu adımdan başlıyor
-        </button>
+        </label>
       )}
       <h4>Zaman ve mesafe</h4>
       <div className="sp-times">
@@ -162,9 +164,7 @@ function SprintResults({ steps, step, pick, at, seek, mark, canMark, add, maxFro
                 )}
                 <tr className={j === n ? 'on' : ''}>
                   <th scope="row">
-                    <button onClick={() => pick(j)}>
-                      {j + 1} {sprintFoot(x.foot)}
-                    </button>
+                    {j + 1} {sprintFoot(x.foot)}
                   </th>
                   {sprintStepTimes.map(([key, , , digits]) => (
                     <td key={key}>{sprintNum(x[key], digits)}</td>

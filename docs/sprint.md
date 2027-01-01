@@ -4,11 +4,11 @@
 
 Sporcunun Atletik Profil sekmesinde **Sprint analizi · 0–10 m → Yeni deneme** yolunu kullan. Çekim rehberi kamera yerini, çıkışı ve dinlenmeyi açıklar. Her gün için üç ayrı deneme girilebilir.
 
-1. **Video** adımında dosyayı seç. Bugünün tarihi ve ilk boş deneme otomatik gelir. Gerekirse **Düzenle** ile değiştir. **Ölçüm** adımında bacak boyunu (cm) gir. 0–10 m fotosel süresi gerekli, 0–5 m isteğe bağlıdır. Aynı gün ve denemedeki kaydı değiştirmeden önce onay istenir.
-2. Yandan çekilen MP4/MOV dosyasını seç. Dosyadan okunan oynatma hızını kameranın gerçek çekim hızıyla karşılaştırıp onayla. Ağır çekim 30 fps görünebilir. Tarayıcı HEVC çözemiyorsa tüm kareleri koruyan H.264 MP4 kopyası kullan.
+1. **Video** adımında dosyayı seç. Bugünün tarihi ve ilk boş deneme otomatik gelir. Gerekirse başlığın altındaki **değiştir** ile düzelt. **Ölçüm** adımında bacak boyunu (cm) gir. 0–10 m fotosel süresi gerekli, 0–5 m isteğe bağlıdır. Aynı gün ve denemedeki kaydı değiştirmeden önce onay istenir.
+2. Yandan çekilen MP4/MOV dosyasını seç. Dosya 120 fps veya üzerindeyse çekim hızı alanı kendiliğinden dolar, yanlışsa değiştir. Ağır çekim 30 fps görünebilir, bu durumda alan boş gelir ve kameradaki değeri yazarsın. Tarayıcı HEVC çözemiyorsa tüm kareleri koruyan H.264 MP4 kopyası kullan.
 3. Telefonu yatay, kalça yüksekliğinde, yaklaşık 2,5 m hizasında sabitle. −1 ile 6 m arası, tüm vücut ve ilk beş basış görünsün. İlk karede koşu hattına yapıştırdığın düz bantları **0, 3, 6 m** sırasıyla seç. Kalibrasyon yoksa mesafeleri atla. **Analiz et** düğmesine bas. Web Worker yalnız MediaPipe Pose Landmarker Heavy kullanır. İlk açılışta model ve web kitaplığı yüklenir. İlerleme çubuğu işlenen kareleri gösterir. **Durdur** elle girdiğin karelere dokunmadan analizi durdurur.
-4. İlk basan ayağı ve modelin önerilerini kontrol et. TD ayağın yere değdiği ilk kare, TO yerden ayrıldığı ilk karedir. **Kontrol** adımında basış veya kalkış numarasına dokun. Oklarla ilerle, **Bu kareyi kullan** ile düzelt. Düzeltilen bir olayda **Öneri** ilk kareyi açar. Eksik anlarda **+ Ekle** ekrandaki kareyi atar. Sonuçlar hemen yenilenir. Beşinci basış görünüyorsa onu da işaretle. Otomatik öneri yoksa elle işaretleme kullanılabilir.
-5. İskeletin tarafları karışırsa **Bacakları değiştir** o kareden itibaren tarafları düzeltir. Aynı karede bir daha basarak geri al. Kareleri onaylayıp kaydet.
+4. İlk basan ayağı ve modelin önerilerini kontrol et. Basış ayağın yere değdiği, kalkış yerden ayrıldığı ilk karedir. **Kontrol** adımında sırayla her an açılır. Oklarla ilerle, altın çerçeveli tek düğmeyle kareyi kabul et, sonraki an kendiliğinden açılır. Düzeltilen bir anda **Öneriyi göster** ilk kareyi açar. Sarı anların güveni düşüktür ve her biri açılıp bakılmadan deneme kaydedilmez. Sonuçlar hemen yenilenir. Beşinci basış görünüyorsa onu da işaretle. Otomatik öneri yoksa elle işaretleme kullanılabilir.
+5. İlk basan ayak, bantlar, iskelet görünümü ve sağ-sol düzeltmesi **Düzeltme araçları** içindedir. İskeletin tarafları karışırsa oradaki değiştirme o kareden itibaren geçerlidir, aynı karede bir daha basınca geri alınır. **Kontrol ettim, kaydet** hem onaylar hem kaydeder.
 
 Kalça hareketinden bulunan koşu yönü işaretlerin yönüyle eşleşmeli. Üç nokta koşu çizgisindeki piksel konumunu metreye dönüştürür. 0–6 m dışında mesafe verilmez. Adım uzunluğu iki ardışık basışın ayak uçları arasındadır. Basış mesafesi ayak ucundan kalça ortasının yatay konumunu çıkarır. Önde pozitif, geride negatiftir. İki ölçüm de bacak boyuna oranlanır. Gövde ve kaval için dikeyden öne eğim pozitiftir. Kalça ortası kütle merkezinin yaklaşık göstergesidir. Açılar iki boyutludur. 120 fps altında Heavy ile iskelet çıkarılabilir, olayları elle seçince yalnızca düşük güvenli açılar gösterilir.
 
@@ -20,7 +20,7 @@ Her ayakta topuk ve ayak ucu yüksekliği ayrı temizlenir. Tek karelik sıçram
 
 ### Takımın doğrulama ekranı
 
-240 fps'de **Bağımsız doğrulama** seçiliyken ilk ayak ve dokuz kare model önerileri gösterilmeden önce işaretlenip onaylanır. Ardından **Analiz et** çalışır. Düzeltme ve kayıt ilk referansı değiştirmez. **Doğrulama** ekranında her videonun ayrıntıları ile TD, TO ve toplam için üç ölçü bulunur.
+**⋯ → Model doğrulaması → Referans ekle** ile açılan 240 fps denemede ilk ayak ve dokuz kare model önerileri gösterilmeden önce işaretlenip onaylanır. Ardından **Analiz et** çalışır. Düzeltme ve kayıt ilk referansı değiştirmez. **Model doğrulaması** ekranında her videonun ayrıntıları ile basış (TD), kalkış (TO) ve toplam için üç ölçü bulunur.
 
 - Ortalama fark otomatik kare eksi referans karedir. Mutlak hata farkların mutlak değerlerinin ortalamasıdır. İkisi de yalnızca eşleşen olaylardan hesaplanır.
 - ±2 kare oranının paydası her videoda 9'dur. Eksik ve yanlış ayaklı olaylar başarısız sayılır. 5. basış dahildir. Eski sekiz olaylık kayıtlar korunur ve bu hesaba katılmaz.
@@ -40,9 +40,9 @@ Otomatik denemelerde sayısal dosya özeti `clip`, teknik ölçümler `geometry`
 
 ### Sporcu kartı ve eşikler
 
-Kare onayından sonra sporcu kartı görünür. Kaydetmeden önce değişikliklerin etkisini görebilirsin. Kayıttan sonra test tarihini seçerek eski kartları aç. **Denemeleri incele** seçili günün tek tek kayıtlarını gösterir. Eşikler, doğrulama ve eski arşiv **Diğer araçlar** içindedir. **PDF / Yazdır** yalnızca kartı yazdırır. İskeletli tekrar yeni ölçümde aynı dosya üzerinden çalışır. Sonradan **İskeletli tekrar → Videoyu seç** ile orijinal dosyayı seç. Sayısal özet eşleşmeden kareler gösterilmez. Eski, koordinatsız kayıtlar ölçüm olarak okunabilir.
+Kayıttan sonra sporcu kartı görünür. Test tarihini seçerek eski kartları aç. Ekranda tek ana düğme **Yeni deneme**dir. PDF, fotosel ve video arşivi, eşikler ve model doğrulaması sağ üstteki **⋯** menüsündedir. Denemeler, ek ölçümler, sağ-sol, hareket ve hazır oluş bilgileri kartın altındaki **Ayrıntılar** bölümünde kapalı gelir. **PDF / Yazdır** yalnızca kartı yazdırır. İskeletli tekrar yeni ölçümde aynı dosya üzerinden çalışır. Sonradan **İskeletli tekrar** altında orijinal dosyayı seç. Sayısal özet eşleşmeden kareler gösterilmez. Eski, koordinatsız kayıtlar ölçüm olarak okunabilir.
 
-- Her denemenin ölçülebilen adımlarının ortalaması alınır. Günlük kart, o gün var olan deneme ortalamalarına eşit ağırlık verir. Fotosellerde de mevcut denemelerin ortalaması kullanılır. Ayrıntılar için **Detay** bölümünü aç.
+- Her denemenin ölçülebilen adımlarının ortalaması alınır. Günlük kart, o gün var olan deneme ortalamalarına eşit ağırlık verir. Fotosellerde de mevcut denemelerin ortalaması kullanılır. Ayrıntılar için **Ayrıntılar** bölümünü aç.
 - Önceki tarih ile fark her zaman sayısal olarak gösterilir. Değişim kararı için iki testte de ilgili metrikte üç deneme gerekir. Fark, iki örneklem standart sapmasının büyüğünü aşmalıdır. Sürelerde ayrıca en düşük çekim hızında bir kare, frekansta aynı dönem bir kare kısaldığında oluşacak değişim aşılmalıdır. Eşitlik değişim sayılmaz.
 - Takım kıyası test günü itibarıyla her sporcunun en son testiyle, yalnızca kayıtlı yaş kategorisine göre yapılır. Altyapı ve A takımı ayrıdır. En az sekiz sporcunun ölçümü gerekir. Grubun en az üçte ikisinin gerisinde kalan değer öncelik alır. Sınırdaki eşit değerler bölünmez.
 - **Eşikler** her sporcu için sayısal olarak kaydedilir. Dorsifleksiyonda zayıf taraf için varsayılan sınır 35°’dir. Süre ve frekans kuralları ile göreli adım uzunluğu için koç eşiği yoksa takım dilimi kullanılır. Hedef aralığı olmayan açılar ve basış mesafesi nötr kalır. Erken dikleşme ilk iki basışa göre değerlendirilir.
@@ -67,9 +67,9 @@ SPRINT_HEAVY=1 node tools/sprint-acceleration-browser.cjs
 
 İlk tarayıcı testi bilinen yapay eklem koordinatlarıyla işaretleme, doğrulama ve kayıt akışını sınar. İkinci test gerçek Heavy çalışma zamanını yükler ve koşucu içermeyen videoda durduğunu denetler.
 
-## Diğer sprint analizleri ve arşiv
+## Fotosel, takım ve video arşivi
 
-Aşağıdaki bölümler **Diğer sprint analizleri ve arşiv** düğmesiyle açılan önceki araçları anlatır.
+Aşağıdaki bölümler **⋯ → Fotosel, takım ve video arşivi** ile açılan önceki araçları anlatır.
 
 Atletik Profil içinde, FMS Sonuçları kartının hemen üstünde açılır. Kaynaklar `src/app/409-sprint*.jsx`, `src/19zzzz-sprint.css` ve `sprint-worker.js` dosyalarındadır. Sporcu, takım ve seçili çalışma alanı 690 → 430 → 420 → 410 bileşenlerinden gelir. Kaynakları birleştirmek için `node assemble.js` çalıştırılır.
 
@@ -77,7 +77,7 @@ Atletik Profil içinde, FMS Sonuçları kartının hemen üstünde açılır. Ka
 
 - Yan görüntü zorunlu. Ön görüntü varsayılan olarak ayrı bir koşudur. Aynı sprintte iki oynatıcıda ortak olayı seçip eşleşmeyi doğrulayın. İki zaman ölçeği de biliniyorsa kare ve olay düğmeleri diğer açının karşılık gelen zamanına gider.
 - En fazla 15 saniye seçin. İlk kullanımda MediaPipe Tasks Vision ve Mediabunny jsDelivr üzerinden, Pose Landmarker Heavy modeli (yaklaşık 31 MB) Google Storage üzerinden alınır. Worker kareleri sunum zamanıyla sırayla çözer. İlk yüklemede internet gerekir. MediaPipe 1.x çalışma zamanı Google'a kullanım istatistiği (işletim sistemi, sürüm, kare sayısı, gecikme) göndermek ister, `sprint-worker.js` bu isteği keser. WebCodecs veya model çalışmazsa görüntü oynatılabildiği ölçüde elle işaretleme kullanılabilir.
-- "Gerçek çekim hızı" kameranın kayıt ayarındaki fps değeridir. Ağır çekim dosyası 30 fps oynasa da 240 fps çekildiyse 240 yazılır. İlk 3 adımın süreleri kare farkı / çekim fps ile hesaplanır, oynatma süresinden değil. 240 altında uyarı çıkar, 120 altında temas ve frekans hesaplanmaz. İlk 3 adımda atlanmış ya da yinelenen kare varsa, dosya hızı çekim hızından yüksekse veya süreler gerçekçi değilse sonuç verilmez. Adım tablosu, dosya hızı ile çekim hızının oranından aynı ölçeği kullanır. İlk temas ve ayrılma adayları için topuk, ön ayak, ayak bileği, kalça ve zemin kullanılır. Yatay zemin tahminini iki noktayla düzeltmek olayları yeniden bulur. Olaylar ve taraflar gözle doğrulanmalıdır.
+- "Çekim hızı (fps)" kameranın kayıt ayarındaki fps değeridir. Ağır çekim dosyası 30 fps oynasa da 240 fps çekildiyse 240 yazılır. İlk 3 adımın süreleri kare farkı / çekim fps ile hesaplanır, oynatma süresinden değil. 240 altında uyarı çıkar, 120 altında temas ve frekans hesaplanmaz. İlk 3 adımda atlanmış ya da yinelenen kare varsa, dosya hızı çekim hızından yüksekse veya süreler gerçekçi değilse sonuç verilmez. Adım tablosu, dosya hızı ile çekim hızının oranından aynı ölçeği kullanır. İlk temas ve ayrılma adayları için topuk, ön ayak, ayak bileği, kalça ve zemin kullanılır. Yatay zemin tahminini iki noktayla düzeltmek olayları yeniden bulur. Olaylar ve taraflar gözle doğrulanmalıdır.
 - Tüm sonuçlar 2B tahmindir. Klinik yorum veya teknik puan üretilmez. Karar ekranındaki öneriler kurala bağlı hipotezlerdir, karar antrenörün. Ön görüntüde adım genişliği verilmez. Yan mesafeler yalnız sabit kamera ve koşu düzlemindeki bilinen metre/piksel oranıyla anlamlıdır.
 - Düzenleme kayıttan önce yapılır. Arşivde yalnızca olaylar, düzeltmeler ve seyrek ön görünüm örnekleri için iskelet vardır. Arşiv kopyasından yeniden analiz yapılmaz.
 
@@ -106,7 +106,7 @@ Atletik Rapor'daki 5, 10 ve 20 m satırları ayrı bir sabit sınır (0,094 sn, 
 
 ### Kıyaslama ve etiketler
 
-- Süreler başlangıç mesafesi, fotosel düzeni ve zemin aynıysa; video ölçümleri başlangıç mesafesi, zemin, çekim fps ve başlangıç duruşu aynıysa kıyaslanır. "Önceki", kıyaslanabilir en yeni testtir. Yoksa "Kıyaslanamaz" ve nedeni yazılır. Protokolü olmayan eski testlere "Fotosel süreleri ve test protokolü" bölümünden protokol eklenebilir.
+- Süreler başlangıç mesafesi, fotosel düzeni ve zemin aynıysa; video ölçümleri başlangıç mesafesi, zemin, çekim fps ve başlangıç duruşu aynıysa kıyaslanır. "Önceki", kıyaslanabilir en yeni testtir. Yoksa "Kıyaslanamaz" ve nedeni yazılır. Protokolü olmayan eski testlere "Fotosel süresi gir" bölümünden protokol eklenebilir.
 - Fark eşiğe eşit veya büyükse GELİŞTİ / GERİLEDİ, küçükse NET DEĞİŞİM YOK. Eşik yoksa, deneme yetersizse ya da kamera dik değilse (açılar) BELİRSİZ. İlk test BAŞLANGIÇ DEĞERİ. Açılarda iyi–kötü yoktur: DAHA ÖNE EĞİK / DAHA DİK.
 - Test günü hazırlık 3,5 altındaysa veya ağrı bildirimi varsa gerilemenin yanına "Yorgunluk/ağrı etkisi olabilir" yazılır, etiket değişmez.
 - Durum: önce kendi en iyisi, sonra takım. Aynı protokolle son 180 günde en az 8 sporcu gerekir. En yavaş %25 Zayıf, medyandan hızlı İyi. Video ölçümlerinde iki uçtaki %25 adlandırılır.
@@ -128,7 +128,7 @@ Süre bulguları önce gelir, tek başına açı bulgusu yalnızca İZLE olur. N
 
 ### Kayıt
 
-Fotosel denemeleri ve protokol o günün test kaydında `sprintLab` alanına, en iyi süreler Test ekranının kendi alanlarına yazılır. Orada farklı bir değer varsa önce sorulur. "İlk 3 adımı onayla" altı kareyi (temas: ayağın değdiği ilk kare, kopuş: ayağın ayrıldığı ilk kare) listeler. Öneriler otomatiktir, kare kare kaydırılır ya da "Bu kare" ile değiştirilir. Altısı onaylanmadan kayıt açılmaz. Yalnız sayılar ve kare numaraları `ath.sprintRuns[]` dizisine yazılır, video cihazda kalır. Poz modeli yüklenmezse kareler yine elle işaretlenebilir, açı ölçülmez.
+Fotosel denemeleri ve protokol o günün test kaydında `sprintLab` alanına, en iyi süreler Test ekranının kendi alanlarına yazılır. Orada farklı bir değer varsa önce sorulur. "İlk 3 adımı onayla" altı kareyi (temas: ayağın değdiği ilk kare, kopuş: ayağın ayrıldığı ilk kare) listeler. Bir ana dokununca video o kareye gider, oklarla kaydırılır ve tek düğmeyle onaylanır. Sıradaki onaysız an kendiliğinden açılır. İki an aynı kareyi alamaz. Öneriler otomatiktir. Altısı onaylanmadan kayıt açılmaz. Yalnız sayılar ve kare numaraları `ath.sprintRuns[]` dizisine yazılır, video cihazda kalır. Poz modeli yüklenmezse kareler yine elle işaretlenebilir, açı ölçülmez.
 
 ### Metinler
 
@@ -154,7 +154,7 @@ Analizden sonra oynatıcının sağında, dar ekranda altında açılır (`Sprin
 - Uygulanmayan hücre "Uygulanmaz", ölçülmeyen "—" yazar. Ölçülmeyen değer `null` saklanır, sıfır yazılmaz. Süreler için çekim fps, cm ve m için kalibrasyon gerekir.
 - Mid-Stance, temas ile ayrılmanın zamanca ortasındaki karedir. "Ekrandaki kareyi ata" üç konumu da elle değiştirir. "İlk 3 adımı onayla" bölümünde kaydırılan kareler bu tabloya da işler (`SprintMath.marked`).
 - Faz: 1–3. adım ilk ivmelenme, sonrası ivmelenmenin devamı. Maksimum süratin başladığı adımı antrenör seçer (`maxFrom`), adım sayısından tahmin edilmez.
-- Araçlar: açı ve mesafe ölçümü (bulunduğu kareye bağlı), dikey ve yatay çizgi (bütün karelerde), iki noktayla kalibrasyon, kareyi kaydetme ve JPEG indirme. Poz görünmüyorsa "Sol / Sağ noktaları elle yerleştir" altı noktayı sırayla sorar.
+- Araçlar: açı ve mesafe ölçümü (bulunduğu kareye bağlı), dikey ve yatay çizgi (bütün karelerde), iki noktayla kalibrasyon, kareyi kaydetme ve JPEG indirme. Poz görünmüyorsa "Elle düzelt" içindeki "Sol / Sağ tarafı yerleştir" altı noktayı sırayla sorar.
 - Tablolar `report.steps`, çizimler `draw`, kareler `shots`, kalibrasyon `calib` ve `metresPerPixel` alanlarıyla arşive yazılır. İki arşiv kaydında da `steps` varsa karşılaştırma seçilen adımda bütün parametreleri gösterir. Bu alanı olmayan eski kayıtlar kendi özeti ve adım tablosuyla açılır.
 - Mesafe 5, 10, 20 veya 30 m olarak seçilir.
 
@@ -163,12 +163,12 @@ Analizden sonra oynatıcının sağında, dar ekranda altında açılır (`Sprin
 Oynatıcının altında kapalı gelir (`SprintKinematics`, hesap `SprintMath.kinematics`). Referans, sağ–sol hükmü ve öneri içermez. Ölçülen açıya tıklamak videoyu o kareye götürür. Değerler `report.kin` ile arşive yazılır.
 
 - İvmelenme: gövde ve kaval açısı her ayağın ilk temasında, uyluklar arası açı ayrılmada.
-- Uçan bölge: KM–ayak açısı, serbest diz açısı, en büyük uyluk fleksiyonu, her tarafın son 3 ölçümünün ortancası. 30 m altındaki denemelerde kapalı gelir, antrenör "Videoda var / yok" ile değiştirir. Seçim `phases` alanında saklanır.
+- Uçan bölge: KM–ayak açısı, serbest diz açısı, en büyük uyluk fleksiyonu, her tarafın son 3 ölçümünün ortancası. 30 m altındaki denemelerde kapalı gelir, antrenör "Videoda var" kutusuyla değiştirir. Seçim `phases` alanında saklanır.
 - Kadrajda başka kişiler olabilir. Worker karede bulduğu en çok 3 kişiyi döndürür, `SprintMath.track` her birini kareler boyunca izler ve en çok yol alanı sporcu sayar. Yanlış kişi seçildiyse "İskelet yanlış kişide, değiştir" sıradakine geçer. Yalnız başka biri sporcuyla üst üste geldiğinde ya da taraf karıştığında kare ölçülmez.
 
 ## Analiz sonrası görünüm
 
-Oynatıcı ekran yüksekliğinin %46'sını ve 380 pikseli geçmez, 2× ve 4× yakınlaştırma sporcuya ortalanır. Açık gelenler: oynatıcı, açı okuması, ölçüm araçları, sonuç tabloları, ilk 3 adımın onayı, antrenör notları. Kapalı gelenler: "Ayrıntılı açılar", "Elle düzelt" (nokta, zemin, eşik, olay listesi). Eski arşiv kayıtlarında ayrıca "Adım tablosu". Arşiv alanları yalnız `videoAllowed` açıksa, orijinal seçeneği yalnız `originalAllowed` açıksa görünür.
+Oynatıcı ekran yüksekliğinin %46'sını ve 380 pikseli geçmez, 2× ve 4× yakınlaştırma sporcuya ortalanır. Açık gelenler: oynatıcı, açı okuması, sonuç tabloları, ilk 3 adımın onayı, antrenör notları. Kapalı gelenler: "Test bilgileri", "Video ayarları", "Ölçüm ve görünüm" (açı, mesafe, çizgi, iskelet, kareyi saklama), "Ayrıntılı açılar", "Elle düzelt" (nokta, zemin, eşik, temas ve ayrılma anları). Arşivde her kayıt tek satırdır, dokununca açılır, silme "Kaydı sil" içindedir. Eski arşiv kayıtlarında ayrıca "Adım tablosu". Arşiv alanları yalnız `videoAllowed` açıksa, orijinal seçeneği yalnız `originalAllowed` açıksa görünür.
 
 ## Taslaklar
 

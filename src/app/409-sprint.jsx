@@ -134,14 +134,15 @@ function SprintKinematics({ report, seek, phases, setPhases }) {
                 <th colSpan="4" scope="colgroup">
                   <span>{g.title}</span>
                   {setPhases && (
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      aria-label={g.title + ' bu videoda var'}
-                      onClick={() => setPhases({ [g.phase]: !on })}
-                    >
-                      Videoda {on ? 'var' : 'yok'}
-                    </button>
+                    <label>
+                      <input
+                        type="checkbox"
+                        aria-label={g.title + ' bu videoda var'}
+                        checked={on}
+                        onChange={() => setPhases({ [g.phase]: !on })}
+                      />
+                      Videoda var
+                    </label>
                   )}
                 </th>
               </tr>
@@ -194,6 +195,8 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
     [fix, setFix] = useState(false),
     [metric, setMetric] = useState('trunk'),
     [step, setStep] = useState(0),
+    [picked, setPicked] = useState(null),
+    [speed, setSpeed] = useState(1),
     [pts, setPts] = useState([]),
     [span, setSpan] = useState(null),
     [foot, setFoot] = useState(0);
@@ -241,9 +244,19 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
     return () => el.cancelVideoFrameCallback(handle);
   }, [v.url, offset]);
   function mark(foot, type) {
-    if (!v.manual) return change([...v.events, { foot, type, i: idx }]);
-    const { events, i, ...rest } = here();
-    edit({ ...rest, events: [...events, { foot, type, i }].sort((a, b) => a.i - b.i) });
+    const added = { foot, type };
+    if (!v.manual) change([...v.events, Object.assign(added, { i: idx })]);
+    else {
+      const { events, i, ...rest } = here();
+      edit({ ...rest, events: [...events, Object.assign(added, { i })].sort((a, b) => a.i - b.i) });
+    }
+    setPicked(added);
+  }
+  // A landing alternates with the one before it, a toe-off belongs to the landing before it.
+  function markHere(type) {
+    const before = v.events.filter((e) => e.type !== 'off' && frames[e.i].t <= time + 1e-6).at(-1),
+      last = before?.foot ?? 1;
+    mark(type === 'on' ? 1 - last : last, type);
   }
   // The frame on screen. A clip that could not be decoded has no frames of its own, they are added when marked.
   function here(events = v.events) {
@@ -455,6 +468,8 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
   function change(events) {
     edit({ events: events.sort((a, b) => a.i - b.i) });
   }
+  // Edits rebuild the list, so the selection counts only while its event is still in it.
+  const chosen = v.events?.includes(picked) ? picked : null;
   const joint = mode === 'place' ? sprintJoints[pts.length][1] : '',
     drawn = (v.draw || []).filter((d) => d.t != null).map((d) => d.t),
     shots = [...new Set([...(v.shots || []), ...drawn])].sort((a, b) => a - b),
@@ -546,63 +561,92 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
                   : '— Gerekli noktalar bu karede yeterince görünmüyor.'}</small>}
             </div>
           )}
-          <div className="sp-line">
-            {frames.length > 0 &&
-              [-1, 1].map((d) => (
-                <button
-                  key={d}
-                  onClick={() => seek(frames[Math.max(0, Math.min(frames.length - 1, idx + d))].t)}
-                >
-                  {d < 0 ? 'Önceki' : 'Sonraki'} {archived ? 'işaret' : 'kare'}
-                </button>
-              ))}
-            {[0.25, 0.5, 1].map((x) => (
-              <button key={x} onClick={() => (video.current.playbackRate = x)}>
-                {x}×
-              </button>
-            ))}
-            <button aria-pressed={zoom > 1} onClick={() => setZoom(zoom === 4 ? 1 : zoom * 2)}>
-              Yakınlaştır {zoom === 4 ? 1 : zoom * 2}×
-            </button>
-            <button aria-pressed={bones} onClick={() => setBones(!bones)}>
-              İskelet
-            </button>
-            {side && (
-              <button aria-pressed={showAngles} onClick={() => setAngles(!showAngles)}>
-                {showAngles ? 'Açıları gizle' : 'Açıları göster'}
-              </button>
+          <div className="sp-line sp-play">
+            {frames.length > 0 && (
+              <div className="sp-arrows">
+                {[-1, 1].map((d) => (
+                  <button
+                    key={d}
+                    aria-label={(d < 0 ? 'Önceki ' : 'Sonraki ') + (archived ? 'işaret' : 'kare')}
+                    onClick={() => seek(frames[Math.max(0, Math.min(frames.length - 1, idx + d))].t)}
+                  >
+                    {d < 0 ? '←' : '→'}
+                  </button>
+                ))}
+              </div>
             )}
             <b>{sprintNum(time, 3)} sn</b>
+            <select
+              aria-label="Oynatma hızı"
+              value={speed}
+              onChange={(e) => {
+                setSpeed(+e.target.value);
+                video.current.playbackRate = +e.target.value;
+              }}
+            >
+              {[1, 0.5, 0.25].map((x) => (
+                <option key={x} value={x}>
+                  {String(x).replace('.', ',')}× hız
+                </option>
+              ))}
+            </select>
+            <select aria-label="Yakınlaştırma" value={zoom} onChange={(e) => setZoom(+e.target.value)}>
+              {[1, 2, 4].map((x) => (
+                <option key={x} value={x}>
+                  {x}× zoom
+                </option>
+              ))}
+            </select>
           </div>
           {v.frames && (
-            <div className="sp-line sp-tools">
+            <details className="sp-more sp-tools">
+              <summary>Ölçüm ve görünüm</summary>
               {!archived && (
-                <>
+                <div className="sp-line">
                   {Object.entries(sprintTools).map(
                     ([k, tool]) =>
-                      (side || k !== 'calib') && (
+                      // Until the first calibration the button sits next to the missing distances.
+                      (k !== 'calib' || (side && v.metresPerPixel > 0)) && (
                         <button key={k} aria-pressed={mode === k} onClick={() => arm(k)}>
-                          {k === 'calib' && v.metresPerPixel > 0 ? 'Yeniden kalibre et' : tool.name}
+                          {k === 'calib' ? 'Yeniden kalibre et' : tool.name}
                         </button>
                       ),
                   )}
-                  <button disabled={!v.draw?.length} onClick={() => update({ draw: v.draw.slice(0, -1) })}>
-                    Son çizimi sil
-                  </button>
-                  <button
-                    aria-pressed={!!v.shots?.includes(kept)}
-                    onClick={() =>
-                      update({
-                        shots: v.shots?.includes(kept) ? v.shots.filter((t) => t !== kept) : [...(v.shots || []), kept],
-                      })
-                    }
-                  >
-                    Kareyi kaydet
-                  </button>
-                </>
+                  {v.draw?.length > 0 && (
+                    <button onClick={() => update({ draw: v.draw.slice(0, -1) })}>Son çizimi sil</button>
+                  )}
+                </div>
               )}
-              <button onClick={grab}>Kareyi indir</button>
-            </div>
+              <div className="sp-line sp-checks">
+                <label>
+                  <input type="checkbox" checked={bones} onChange={() => setBones(!bones)} />
+                  İskelet
+                </label>
+                {side && (
+                  <label>
+                    <input type="checkbox" checked={showAngles} onChange={() => setAngles(!showAngles)} />
+                    Açılar
+                  </label>
+                )}
+                {!archived && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!!v.shots?.includes(kept)}
+                      onChange={() =>
+                        update({
+                          shots: v.shots?.includes(kept)
+                            ? v.shots.filter((t) => t !== kept)
+                            : [...(v.shots || []), kept],
+                        })
+                      }
+                    />
+                    Bu kareyi sakla
+                  </label>
+                )}
+                <button onClick={grab}>Kareyi indir</button>
+              </div>
+            </details>
           )}
           {mode && (sprintTools[mode] || mode === 'place') && (
             <p className="sp-hint" role="status">
@@ -638,7 +682,7 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
           )}
           {shared && v.frames && (
             <button disabled={!near} onClick={() => update({ anchor: f.t })}>
-              Ortak olay · {sprintNum(v.anchor, 3)} sn
+              Ortak olay bu kare{v.anchor != null && ' · şu an ' + sprintNum(v.anchor, 3) + ' sn'}
             </button>
           )}
           {!archived && v.frames && (
@@ -653,7 +697,7 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
               <summary>Elle düzelt</summary>
               <div className="sp-line">
                 <button aria-pressed={mode === 'drag'} onClick={() => arm('drag')}>
-                  Nokta sürükle
+                  Noktayı sürükle
                 </button>
                 {[0, 1].map((k) => (
                   <button
@@ -666,7 +710,7 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
                       setMode(mode === 'place' && foot === k ? '' : 'place');
                     }}
                   >
-                    {sprintFoot(k)} noktaları elle yerleştir
+                    {sprintFoot(k)} tarafı yerleştir
                   </button>
                 ))}
                 {side && (
@@ -674,23 +718,31 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
                     aria-pressed={mode === 'floor'}
                     onClick={() => arm('floor')}
                   >
-                    Zemin için iki noktaya dokun
+                    Zemini çiz
                   </button>
                 )}
-                <button
-                  disabled={!v.undo?.length}
-                  onClick={() =>
-                    update({ ...v.undo.at(-1), undo: v.undo.slice(0, -1), edits: v.edits.slice(0, -1) })
-                  }
-                >
-                  Geri al
-                </button>
-                {v.auto && (
-                  <button disabled={!v.edits?.length} onClick={() => edit(v.auto)}>
+                {v.undo?.length > 0 && (
+                  <button
+                    onClick={() => {
+                      setPicked(null);
+                      update({ ...v.undo.at(-1), undo: v.undo.slice(0, -1), edits: v.edits.slice(0, -1) });
+                    }}
+                  >
+                    Geri al
+                  </button>
+                )}
+                {v.auto && v.edits?.length > 0 && (
+                  <button
+                    onClick={() => {
+                      setPicked(null);
+                      edit(v.auto);
+                    }}
+                  >
                     Otomatik tahmine dön
                   </button>
                 )}
               </div>
+              {mode === 'floor' && <small role="status">Görüntüde zemin çizgisinin iki ucuna dokun.</small>}
               {side && (
                 <>
                   <label>
@@ -709,36 +761,52 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
                       }
                     />
                   </label>
-                  <div className="sp-line">
-                    {[0, 1].flatMap((foot) =>
-                      ['on', 'off'].map((type) => (
-                        <button key={foot + type} disabled={!near && !v.manual} onClick={() => mark(foot, type)}>
-                          {sprintFoot(foot)} · {sprintEvent[type]} ekle
-                        </button>
-                      )),
-                    )}
-                  </div>
+                  <b>Temas ve ayrılma anları</b>
                   <div className="sp-events">
                     {v.events.map((e, i) => (
-                      <div className="sp-line" key={i}>
-                        <button onClick={() => seek(frames[e.i].t)}>
-                          {sprintEvent[e.type]} · {sprintNum(frames[e.i].t, 3)} sn
-                        </button>
-                        <button
-                          title="Taraf değiştir"
-                          onClick={() => change(v.events.map((x) => (x === e ? { ...x, foot: 1 - x.foot } : x)))}
-                        >
-                          {sprintFoot(e.foot)}
-                        </button>
+                      <button
+                        key={i}
+                        aria-pressed={e === chosen}
+                        onClick={() => {
+                          setPicked(e);
+                          seek(frames[e.i].t);
+                        }}
+                      >
+                        {sprintEvent[e.type]} · {sprintFoot(e.foot)}
+                        <small>{sprintNum(frames[e.i].t, 3)} sn</small>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="sp-line">
+                    {['on', 'off'].map((type) => (
+                      <button key={type} disabled={!near && !v.manual} onClick={() => markHere(type)}>
+                        {type === 'on' ? '+ Temas' : '+ Ayrılma'}
+                      </button>
+                    ))}
+                    {chosen && (
+                      <>
                         <button
                           disabled={!near}
-                          onClick={() => change(v.events.map((x) => (x === e ? { ...x, i: idx } : x)))}
+                          onClick={() => {
+                            const moved = { ...chosen, i: idx };
+                            change(v.events.map((x) => (x === chosen ? moved : x)));
+                            setPicked(moved);
+                          }}
                         >
                           Bu kareye taşı
                         </button>
-                        <button onClick={() => change(v.events.filter((x) => x !== e))}>Sil</button>
-                      </div>
-                    ))}
+                        <button
+                          onClick={() => {
+                            const turned = { ...chosen, foot: 1 - chosen.foot };
+                            change(v.events.map((x) => (x === chosen ? turned : x)));
+                            setPicked(turned);
+                          }}
+                        >
+                          {sprintFoot(1 - chosen.foot)} ayak yap
+                        </button>
+                        <button onClick={() => change(v.events.filter((x) => x !== chosen))}>Sil</button>
+                      </>
+                    )}
                   </div>
                 </>
               )}
@@ -757,11 +825,14 @@ function SprintReview({ v, side, update, archived = false, jump, now, align, pha
           }}
           seek={v.url ? seek : null}
           maxFrom={v.maxFrom}
-          {...(!archived && {
+          {...(fix && {
             mark: assign,
             canMark: canAssign,
+            // Top speed is not reached in a short sprint.
+            ...((distance >= 20 || v.maxFrom != null) && { setMax: (n) => update({ maxFrom: n }) }),
+          })}
+          {...(!archived && {
             add: (k) => mark(k, 'on'),
-            setMax: (n) => update({ maxFrom: n }),
             calibrate: () => mode !== 'calib' && arm('calib'),
           })}
         />
@@ -1183,6 +1254,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
     }
   }
   const ready = views.side && keys.every((k) => views[k].frames);
+  const needsRun = views.side && (!ready || keys.some((k) => views[k].manual));
   const files = {};
   if (ready)
     for (const k of keys) {
@@ -1269,19 +1341,38 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
       </label>
     );
   }
+  const pickFile = (k, children, className) => (
+    <label className={className}>
+      {children}
+      <input
+        type="file"
+        aria-label={sprintSide(k) + ' video'}
+        accept="video/mp4,video/webm,video/quicktime"
+        onChange={(e) => {
+          if (e.target.files[0]) choose(k, e.target.files[0]);
+          e.target.value = '';
+        }}
+      />
+    </label>
+  );
   return (
     <div>
-      {!ready && (
+      <SprintBack title="Yeni video analizi" back={close} disabled={!!busy} />
+      {!views.side && (
         <>
-          <p>
-            Analiz cihazında yapılır, video ve ölçümler bu cihazda taslak olarak saklanır. Video yalnızca arşive
-            kaydedersen ekibine açılır.
-          </p>
-          <small>MediaPipe Heavy · İlk kullanımda yaklaşık 31 MB indirilir. İşlem süresi cihaza göre değişir.</small>
+          {pickFile(
+            'side',
+            <>
+              <b>Yandan video seç</b>
+              <span>MP4, MOV veya WebM · Video bu cihazda kalır, yalnız arşive kaydedersen ekibine açılır</span>
+            </>,
+            'sp-drop',
+          )}
+          <small>İlk analizde yaklaşık 31 MB model indirilir.</small>
           <SprintGuide />
         </>
       )}
-      <fieldset disabled={!!busy}>
+      <fieldset disabled={!!busy} hidden={!views.side}>
         <div className="sp-line sp-dist">
           Mesafe
           <div className="spd-switch" role="group" aria-label="Mesafe">
@@ -1299,46 +1390,39 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
             ))}
           </div>
         </div>
-        <div className="sp-grid">
-          {field('date', 'Tarih', 'date')}
-          {field('trial', 'Deneme', 'number')}
-          {field('protocol', 'Başlangıç duruşu')}
-          {field('start', 'Çizginin ilk kapıya uzaklığı · m')}
-          {field('surface', 'Zemin')}
-        </div>
-        {views.front && (
-          <div className="sp-line">
-            {[false, true].map((same) => (
-              <button
-                key={String(same)}
-                aria-pressed={same === meta.same}
-                onClick={() => {
-                  approve(false);
-                  setMeta({ ...meta, same, checked: false });
-                }}
-              >
-                {same ? 'Aynı sprint, iki kamera' : 'Farklı sprintler'}
-              </button>
-            ))}
+        <details className="sp-more">
+          <summary>
+            Test bilgileri
+            <small>
+              {[spdDay(meta.date), meta.trial + '. deneme', meta.protocol, meta.surface].filter(Boolean).join(' · ')}
+            </small>
+          </summary>
+          <div className="sp-grid">
+            {field('date', 'Tarih', 'date')}
+            {field('trial', 'Deneme', 'number')}
+            {field('protocol', 'Başlangıç duruşu')}
+            {field('start', 'Çizginin ilk kapıya uzaklığı · m')}
+            {field('surface', 'Zemin')}
           </div>
-        )}
-        <div className="sp-line">
-          {['side', 'front'].map((k) => (
-            <label key={k} className="sp-file">
-              {sprintSide(k)} video{' '}
-              {views[k] ? 'değiştir' : k === 'side' ? 'seç · zorunlu' : 'seç · isteğe bağlı'}
+          <div className="sp-line">
+            {pickFile('side', 'Yandan videoyu değiştir', 'sp-file')}
+            {pickFile('front', views.front ? 'Önden videoyu değiştir' : 'Önden video ekle', 'sp-file')}
+            {views.front && <button onClick={() => choose('front', null)}>Önden videoyu kaldır</button>}
+          </div>
+          {views.front && (
+            <label>
               <input
-                type="file"
-                accept="video/mp4,video/webm,video/quicktime"
+                type="checkbox"
+                checked={!!meta.same}
                 onChange={(e) => {
-                  if (e.target.files[0]) choose(k, e.target.files[0]);
-                  e.target.value = '';
+                  approve(false);
+                  setMeta({ ...meta, same: e.target.checked, checked: false });
                 }}
               />
+              İki video aynı sprintin iki kamerası
             </label>
-          ))}
-          {views.front && <button onClick={() => choose('front', null)}>Ön videoyu kaldır</button>}
-        </div>
+          )}
+        </details>
         <div className="sp-pair">
           {keys.map((k) => {
             const v = views[k],
@@ -1351,61 +1435,9 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
             return (
               <div key={k}>
                 {views.front && <h4>{sprintSide(k)}</h4>}
-                {analysed && (
-                  <div className="sp-line">
-                    <button onClick={() => redo(k)}>Yeniden analiz et</button>
-                    {v.raw && v.people > 1 && (
-                      <button onClick={() => nextPerson(k)}>
-                        İskelet yanlış kişide, değiştir ({v.pick + 1}/{v.people})
-                      </button>
-                    )}
-                  </div>
-                )}
-                {!analysed && (
-                  <>
-                    <small>
-                      {sprintSize(v.file.size)} · {v.w} × {v.h} · {sprintNum(v.duration, 2)} sn
-                    </small>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={!!v.mirrored}
-                        disabled={!!v.frames}
-                        onChange={(e) => update({ mirrored: e.target.checked })}
-                      />{' '}
-                      Aynalanmış görüntü · anatomik sağı ve solu değiştir
-                    </label>
-                  </>
-                )}
-                <div className="sp-grid">
-                  {!analysed &&
-                    ['start', 'end'].map((x, i) => (
-                      <label key={x}>
-                        {i ? 'Bitiş' : 'Başlangıç'} · sn
-                        <input
-                          type="number"
-                          min="0"
-                          step=".01"
-                          value={v[x] ?? ''}
-                          disabled={!!v.frames}
-                          onChange={(e) => update({ [x]: +e.target.value })}
-                        />
-                      </label>
-                    ))}
-                  {side && (
-                    <label>
-                      Koşu yönünü kontrol edin
-                      <select
-                        value={v.dir}
-                        onChange={(e) => update({ dir: +e.target.value, dirChosen: true })}
-                      >
-                        <option value="1">Sağa</option>
-                        <option value="-1">Sola</option>
-                      </select>
-                    </label>
-                  )}
+                <div className="sp-clip">
                   <label>
-                    Gerçek çekim hızı · fps
+                    Çekim hızı (fps)
                     <input
                       type="number"
                       min="1"
@@ -1418,6 +1450,71 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
                       }}
                     />
                   </label>
+                  <details className="sp-more">
+                    <summary>
+                      Video ayarları
+                      <small>
+                        {!analysed && v.duration > 0 && sprintNum(v.start, 1) + '–' + sprintNum(v.end, 1) + ' sn'}
+                        {analysed && side && (v.dir > 0 ? 'Sağa koşuyor' : 'Sola koşuyor')}
+                        {analysed && v.people > 1 && ' · Kadrajda ' + v.people + ' kişi'}
+                      </small>
+                    </summary>
+                    {!analysed && (
+                      <>
+                        <small>
+                          {sprintSize(v.file.size)} · {v.w} × {v.h} · {sprintNum(v.duration, 2)} sn · En fazla 15
+                          saniyelik bölüm analiz edilir.
+                        </small>
+                        <div className="sp-grid">
+                          {['start', 'end'].map((x, i) => (
+                            <label key={x}>
+                              {i ? 'Bitiş' : 'Başlangıç'} · sn
+                              <input
+                                type="number"
+                                min="0"
+                                step=".01"
+                                value={v[x] ?? ''}
+                                disabled={!!v.frames}
+                                onChange={(e) => update({ [x]: +e.target.value })}
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {side && (
+                      <label>
+                        Koşu yönü
+                        <select
+                          value={v.dir}
+                          onChange={(e) => update({ dir: +e.target.value, dirChosen: true })}
+                        >
+                          <option value="1">Sağa</option>
+                          <option value="-1">Sola</option>
+                        </select>
+                      </label>
+                    )}
+                    {!analysed ? (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={!!v.mirrored}
+                          disabled={!!v.frames}
+                          onChange={(e) => update({ mirrored: e.target.checked })}
+                        />
+                        Görüntü aynalanmış, sağ ve solu değiştir
+                      </label>
+                    ) : (
+                      <div className="sp-line">
+                        {v.raw && v.people > 1 && (
+                          <button onClick={() => nextPerson(k)}>
+                            İskelet yanlış kişide, değiştir ({v.pick + 1}/{v.people})
+                          </button>
+                        )}
+                        <button onClick={() => redo(k)}>Yeniden analiz et</button>
+                      </div>
+                    )}
+                  </details>
                 </div>
                 {!v.fps && !v.scale ? (
                   <small>
@@ -1565,10 +1662,12 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
             );
           })}
         </div>
-        {(!ready || keys.some((k) => views[k].manual)) && (
-          <button className="sp-main" onClick={analyze}>
-            Analiz Et
-          </button>
+        {needsRun && (
+          <div className="sp-end">
+            <button className="sp-main" onClick={analyze}>
+              Analiz et
+            </button>
+          </div>
         )}
         {ready && (
           <>
@@ -1603,13 +1702,15 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
             </label>
             {rights.allowed && (
               <>
-                <label>
-                  <input type="checkbox" checked={approved} onChange={(e) => approve(e.target.checked)} />{' '}
-                  İşaretleri ve ölçümleri inceledim, onaylıyorum
-                </label>
-                <button className="sp-main" onClick={save}>
-                  Videoları ve Analizi Kaydet
-                </button>
+                <div className="sp-end">
+                  <label>
+                    <input type="checkbox" checked={approved} onChange={(e) => approve(e.target.checked)} />
+                    İşaretleri ve ölçümleri inceledim, onaylıyorum
+                  </label>
+                  <button className="sp-main" onClick={save}>
+                    Arşive kaydet
+                  </button>
+                </div>
               </>
             )}
           </>
@@ -1618,10 +1719,7 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
       <div className="sp-line" aria-live="polite">
         {busy || message}
         {busy && worker.current && <button onClick={stop}>İptal</button>}
-        <button disabled={!!busy} onClick={close}>
-          Taslağı kapat
-        </button>
-        {disk === 'ok' && <small>Taslak bu cihazda kayıtlı</small>}
+        {!busy && !message && disk === 'ok' && <small>Taslak bu cihazda kayıtlı</small>}
       </div>
       {disk === 'fail' && (
         <p role="alert">
@@ -1633,7 +1731,9 @@ function SprintDraft({ api, rights, done, cancel, owner, draft, runs, addRun, pr
   );
 }
 function SprintArchive({ api, items, refresh, saved, loaded }) {
-  const [pair, setPair] = useState([]),
+  // null while reading, a list of ids while the coach picks two records to compare.
+  const [pair, setPair] = useState(null),
+    [angle, setAngle] = useState('side'),
     [open, setOpen] = useState([]),
     [error, setError] = useState(''),
     [busy, busySet] = useState(false),
@@ -1654,8 +1754,10 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
   useEffect(() => {
     if (saved) inspect([saved], 'side');
   }, [saved]);
+  // Without an angle only the measurements are read, for records whose video is gone.
   async function inspect(ids, angle) {
     const rev = ++version.current;
+    setAngle(angle || 'side');
     setError('');
     busySet(true);
     release();
@@ -1696,7 +1798,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
       await api(all ? 'remove' : 'strip', { record });
       release();
       setOpen([]);
-      setPair([]);
+      setPair(null);
       refresh();
     } catch (e) {
       setError(e.message);
@@ -1705,6 +1807,22 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
     }
   }
   const [a, b] = open;
+  const current = (r) => open.some((x) => x.record === r.id);
+  function tap(r) {
+    if (!pair) {
+      if (!current(r)) return inspect([r.id], r.files.side ? 'side' : undefined);
+      version.current++;
+      release();
+      return setOpen([]);
+    }
+    const next = pair.includes(r.id) ? pair.filter((x) => x !== r.id) : [...pair, r.id];
+    if (next.length < 2) return setPair(next);
+    setPair(null);
+    // Older record first, the list runs from new to old.
+    const at = (id) => items.findIndex((i) => i.id === id);
+    inspect(next.sort((x, y) => at(y) - at(x)), 'side');
+  }
+  const bothAngles = open.length > 0 && open.every((x) => x.summary.files.side && x.summary.files.front);
   const compatible =
     b &&
     a.data.protocol === b.data.protocol &&
@@ -1718,78 +1836,64 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
   );
   return (
     <>
-      <div className="sp-line">
-        <button disabled={busy || pair.length !== 2} onClick={() => inspect(pair, 'side')}>
-          Karşılaştır
-        </button>
-        {pair.length === 2 && (
-          <button disabled={busy} onClick={() => inspect(pair, 'front')}>
-            Önden karşılaştır
+      <div className="sp-line sp-arch-h">
+        <h4>Video arşivi</h4>
+        {items.length > 1 && (
+          <button
+            className={pair ? '' : 'sa-quiet'}
+            disabled={busy}
+            onClick={() => {
+              setError('');
+              setPair(pair ? null : []);
+            }}
+          >
+            {pair ? 'Vazgeç' : 'İki kaydı karşılaştır'}
           </button>
         )}
-        {busy ? 'Açılıyor…' : error}
       </div>
+      {(busy || error || pair) && (
+        <p role="status">{busy ? 'Açılıyor…' : error || (pair.length ? 'İkinci kaydı seç.' : 'İlk kaydı seç.')}</p>
+      )}
       {items.length === 0 ? (
         loaded && <p>Bu sporcu için henüz sprint analizi yok.</p>
       ) : (
-        <div className="sp-scroll">
-          <table>
-            <thead>
-              <tr>
-                {['Tarih', 'Mesafe', 'Deneme', 'Yandan izle', 'Önden izle', 'Durum', 'İncele'].map((x) => (
-                  <th key={x}>{x}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={pair.includes(r.id)}
-                        disabled={!pair.includes(r.id) && pair.length >= 2}
-                        onChange={(e) =>
-                          setPair(
-                            e.target.checked
-                              ? [r.id, ...pair].sort(
-                                  (x, y) =>
-                                    items.findIndex((i) => i.id === y) - items.findIndex((i) => i.id === x),
-                                )
-                              : pair.filter((x) => x !== r.id),
-                          )
-                        }
-                      />
-                      {r.date}
-                    </label>
-                  </td>
-                  <td>{r.distance} m</td>
-                  <td>{r.trial}</td>
-                  {['side', 'front'].map((k) => (
-                    <td key={k}>
-                      {r.files[k] ? (
-                        <button disabled={busy} onClick={() => inspect([r.id], k)}>
-                          İzle
-                        </button>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  ))}
-                  <td>
-                    {r.deleting ? 'Silme tamamlanmadı' : r.deleted ? 'Yalnız ölçümler' : 'Hazır'} ·{' '}
-                    {r.approvedBy ? 'Onaylı' : 'Kontrol gerekli'}
-                  </td>
-                  <td>
-                    <button disabled={busy} onClick={() => inspect([r.id])}>
-                      İncele
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="sp-arch">
+          {items.map((r) => (
+            <button
+              key={r.id}
+              disabled={busy}
+              aria-pressed={pair ? pair.includes(r.id) : current(r)}
+              onClick={() => tap(r)}
+            >
+              <b>{spdDay(r.date)}</b>
+              <span>
+                {r.distance} m · {r.trial}. deneme
+              </span>
+              <small>
+                {[
+                  r.deleting ? 'Silme tamamlanmadı' : r.deleted && 'Yalnız ölçümler',
+                  !r.deleted && r.files.front && 'İki açı',
+                  r.approvedBy ? 'Onaylı' : 'Kontrol gerekli',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            </button>
+          ))}
+        </div>
+      )}
+      {bothAngles && (
+        <div className="spd-switch sp-angle" role="group" aria-label="Kamera açısı">
+          {['side', 'front'].map((k) => (
+            <button
+              key={k}
+              disabled={busy}
+              aria-pressed={angle === k}
+              onClick={() => angle !== k && inspect(open.map((x) => x.record), k)}
+            >
+              {sprintSide(k)}
+            </button>
+          ))}
         </div>
       )}
       {b &&
@@ -1838,7 +1942,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
         {open.map(({ record, v, data, summary }) => (
           <div key={record}>
             <h4>
-              {data.date} · {data.distance} m · {data.protocol} · {v.report ? 'Yandan' : 'Önden'}
+              {spdDay(data.date)} · {data.distance} m · {data.protocol} · {v.report ? 'Yandan' : 'Önden'}
             </h4>
             <SprintReview
               archived
@@ -1858,7 +1962,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
               {data.same ? 'Aynı sprint, iki kamera' : 'Bağımsız deneme'}
             </small>
             {data.views.front && v.report && (
-              <details>
+              <details className="sp-more">
                 <summary>Önden Görünüm · bağımsız ölçümler</summary>
                 <SprintReview archived v={data.views.front} side={false} />
                 <div className="sp-scroll">
@@ -1885,18 +1989,21 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
                 </div>
               </details>
             )}
-            <p>Antrenör Notları · {data.notes || '—'}</p>
+            {data.notes && <p>Antrenör Notları · {data.notes}</p>}
             {!b && (
-              <div className="sp-line">
-                {!summary.deleted && (
-                  <button disabled={busy} onClick={() => remove(record, false)}>
-                    Videoyu sil, ölçümleri koru
+              <details className="sp-more">
+                <summary>Kaydı sil</summary>
+                <div className="sp-line">
+                  {!summary.deleted && (
+                    <button disabled={busy} onClick={() => remove(record, false)}>
+                      Videoyu sil, ölçümleri koru
+                    </button>
+                  )}
+                  <button disabled={busy} onClick={() => remove(record, true)}>
+                    Tüm analizi sil
                   </button>
-                )}
-                <button disabled={busy} onClick={() => remove(record, true)}>
-                  Tüm analizi sil
-                </button>
-              </div>
+                </div>
+              </details>
             )}
           </div>
         ))}
@@ -1904,7 +2011,7 @@ function SprintArchive({ api, items, refresh, saved, loaded }) {
     </>
   );
 }
-function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
+function SprintPanel({ ws, team, athlete, ath, athletes, updAth, back }) {
   const day = fmt(new Date()),
     roster = athletes?.some((a) => a.id === ath?.id) ? athletes : ath ? [ath] : [];
   const ctx = useMemo(() => (ath ? SprintRules.team(roster, day) : null), [ath, athletes, day]),
@@ -2023,34 +2130,34 @@ function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
   };
   return (
     <section className="sprint-panel">
-      <div className="sp-line">
-        <h3>Sprint Analizi</h3>
-        {res && !draft && roster.length > 1 && (
-          <div className="spd-switch" role="group" aria-label="Görünüm">
-            {[
-              ['ath', 'Sporcu'],
-              ['team', 'Takım'],
-            ].map(([k, x]) => (
-              <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>
-                {x}
-              </button>
-            ))}
-          </div>
-        )}
-        {!draft && view === 'ath' && (
-          <button className="sp-main" disabled={refused} onClick={begin}>
-            Yeni Analiz
-          </button>
-        )}
-      </div>
+      {!draft && (
+        <SprintBack title="Fotosel, takım ve video" back={back}>
+          {res && roster.length > 1 && (
+            <div className="spd-switch" role="group" aria-label="Görünüm">
+              {[
+                ['ath', 'Sporcu'],
+                ['team', 'Takım'],
+              ].map(([k, x]) => (
+                <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>
+                  {x}
+                </button>
+              ))}
+            </div>
+          )}
+          {view === 'ath' && (
+            <button className="sp-main" disabled={refused} onClick={begin}>
+              Yeni video
+            </button>
+          )}
+        </SprintBack>
+      )}
       {res && !draft && view === 'ath' && (
-        <SprintDecision ath={ath} res={res} updAth={updAth} onVideo={refused ? null : begin} />
+        <SprintDecision ath={ath} res={res} updAth={updAth} />
       )}
       {res && !draft && view === 'team' ? (
         <SprintTeam ctx={ctx} />
       ) : (
         <>
-          {res && !draft && <h4>Video analizleri</h4>}
           {ath && ath.videoConsent !== 'yes' && (
             <small>
               {refused
@@ -2100,7 +2207,7 @@ function SprintPanel({ ws, team, athlete, ath, athletes, updAth }) {
                     <div key={d.id}>
                       <button onClick={() => resume(d.id)}>
                         <b>
-                          {d.date} · {d.distance} m · Deneme {d.trial}
+                          {spdDay(d.date)} · {d.distance} m · {d.trial}. deneme
                         </b>
                         <small>
                           {d.ready ? 'Analiz hazır' : 'Analiz bekliyor'} · {sprintSize(d.size)}

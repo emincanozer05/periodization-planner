@@ -4,16 +4,16 @@ const sprintCardFields = {
   contact: ['Temas süresi', 'ms', 1],
   hz: ['Adım frekansı', 'Hz', 2],
   ratio: ['Adım uzunluğu', '× bacak', 2],
-  trunk: ['Gövde açısı · TD', '°', 1],
-  shin: ['Kaval açısı · TD', '°', 1],
-  landing: ['Basış mesafesi · TD', '× bacak', 2],
-  extension: ['Kalça ekstansiyonu · TO', '°', 1],
+  trunk: ['Gövde açısı, basışta', '°', 1],
+  shin: ['Kaval açısı, basışta', '°', 1],
+  landing: ['Basış mesafesi', '× bacak', 2],
+  extension: ['Kalça açısı, kalkışta', '°', 1],
   flight: ['Uçuş süresi', 'ms', 1],
   length: ['Adım uzunluğu', 'm', 2],
-  trunkTO: ['Gövde açısı · TO', '°', 1],
-  knee: ['Diz açısı · TD', '°', 1],
-  kneeTO: ['Diz açısı · TO', '°', 1],
-  spread: ['Uyluk açıklığı · TO', '°', 1],
+  trunkTO: ['Gövde açısı, kalkışta', '°', 1],
+  knee: ['Diz açısı, basışta', '°', 1],
+  kneeTO: ['Diz açısı, kalkışta', '°', 1],
+  spread: ['Uyluk açıklığı, kalkışta', '°', 1],
 };
 function SprintThresholds({ ath, updAth, back }) {
   const [draft, setDraft] = useState(() => ({ df: 35, ...ath.sprintThresholds }));
@@ -58,7 +58,7 @@ function SprintThresholds({ ath, updAth, back }) {
   }
   return (
     <section className="sprint-panel sp-accel">
-      <h3>Sprint eşikleri · {ath.name}</h3>
+      <SprintBack title="Eşikler" back={back} />
       <p>Bu sporcu için hedef aralıkları belirle. Boş bıraktığın açılar ve basış mesafesi nötr görünür.</p>
       {SprintInsights.targets.map((k) => {
         const [name, unit] = sprintCardFields[k];
@@ -92,17 +92,16 @@ function SprintThresholds({ ath, updAth, back }) {
         {field('asymDeg', 'Açı farkı (°)')}
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="sp-line">
+      <div className="sa-submit">
         <button className="sp-main" onClick={submit}>
           Eşikleri kaydet
         </button>
-        <button onClick={back}>Vazgeç</button>
       </div>
     </section>
   );
 }
 
-function SprintReplay({ run, file }) {
+function SprintReplay({ run, file, again }) {
   const canvas = useRef(null),
     worker = useRef(null),
     target = useRef(0);
@@ -168,11 +167,22 @@ function SprintReplay({ run, file }) {
     );
     return () => clearTimeout(timer);
   }, [play, shown, error]);
-  if (error) return <p role="alert">{error}</p>;
+  if (error)
+    return (
+      <p role="alert">
+        {error} <button onClick={again}>Başka video seç</button>
+      </p>
+    );
   const seek = (i) => {
     setPlay(false);
     jump(i);
   };
+  // The arrows go from one marked moment to the next, the slider covers the frames between.
+  const moments = run.marks.filter((m) => m != null),
+    at = frames[shown],
+    moment = run.marks.indexOf(at),
+    before = moments.filter((m) => m < at).at(-1),
+    after = moments.find((m) => m > at);
   return (
     <div className="sa-replay">
       {shown == null && <small role="status">Dosya doğrulanıyor…</small>}
@@ -187,8 +197,12 @@ function SprintReplay({ run, file }) {
             max={frames.length - 1}
             onChange={(e) => seek(Number(e.target.value))}
           />
-          <div className="sp-line">
+          <div className="sa-nav">
+            <button aria-label="Önceki an" disabled={before == null} onClick={() => seek(frames.indexOf(before))}>
+              ←
+            </button>
             <button
+              className="sa-play"
               onClick={() => {
                 if (!play && shown === frames.length - 1) jump(0);
                 setPlay(!play);
@@ -196,18 +210,13 @@ function SprintReplay({ run, file }) {
             >
               {play ? 'Duraklat' : 'Yavaş oynat'}
             </button>
-            <small>Kare {frames[shown] + 1} · Sol sarı, sağ mavi</small>
+            <button aria-label="Sonraki an" disabled={after == null} onClick={() => seek(frames.indexOf(after))}>
+              →
+            </button>
           </div>
-          <div className="sp-line">
-            {run.marks.map(
-              (m, i) =>
-                m != null && (
-                  <button key={i} aria-pressed={m === frames[shown]} onClick={() => seek(frames.indexOf(m))}>
-                    {Math.floor(i / 2) + 1}. {i % 2 ? 'TO' : 'TD'}
-                  </button>
-                ),
-            )}
-          </div>
+          <small role="status">
+            {moment >= 0 ? sprintMoment(moment) + ' · ' : ''}Kare {frames[shown] + 1} · Sol sarı, sağ mavi
+          </small>
         </>
       )}
     </div>
@@ -215,40 +224,49 @@ function SprintReplay({ run, file }) {
 }
 
 function SprintVideoChoice({ day, session }) {
-  const [selected, setSelected] = useState(session);
+  const [selected, setSelected] = useState(session),
+    [open, setOpen] = useState(!!session);
   const entries = Object.entries(day.sprintAccel.trials).filter(
     ([, r]) => r.samples?.length && r.clip?.length,
   );
   if (!entries.length) return null;
   const run = selected && day.sprintAccel.trials[selected.trial];
   return (
-    <details className="sa-attach" open={!!selected}>
-      <summary>İskeletli tekrar</summary>
-      <div className="sp-line">
-        {entries
-          .filter(([n]) => !selected || String(selected.trial) === n)
-          .map(([n]) => (
-            <label key={n} className="sa-select">
-              {n}. deneme · {selected ? 'Dosyayı değiştir' : 'Videoyu seç'}
-              <input
-                type="file"
-                aria-label={n + '. deneme videosunu yeniden seç'}
-                accept="video/mp4,video/quicktime,.mp4,.mov,.m4v"
-                onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (file) setSelected({ trial: n, file, id: crypto.randomUUID() });
-                  e.target.value = '';
-                }}
-              />
-            </label>
-          ))}
-        {selected && (
-          <>
-            <button onClick={() => setSelected(null)}>Tekrarı kapat</button>
-          </>
-        )}
-      </div>
-      {run?.samples && <SprintReplay key={selected.id} file={selected.file} run={run} />}
+    <details
+      className="sa-attach"
+      open={open}
+      onToggle={(e) => {
+        setOpen(e.currentTarget.open);
+        // Closing releases the video.
+        if (!e.currentTarget.open) setSelected(null);
+      }}
+    >
+      <summary>İskeletli tekrar{selected ? ' · ' + selected.trial + '. deneme' : ''}</summary>
+      {!run && (
+        <>
+          <small>Denemenin orijinal videosunu bu cihazdan seç.</small>
+          <div className="sp-line">
+            {entries.map(([n]) => (
+              <label key={n} className="sa-select">
+                {n}. deneme
+                <input
+                  type="file"
+                  aria-label={n + '. deneme videosunu seç'}
+                  accept="video/mp4,video/quicktime,.mp4,.mov,.m4v"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) setSelected({ trial: n, file, id: crypto.randomUUID() });
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        </>
+      )}
+      {run?.samples && (
+        <SprintReplay key={selected.id} file={selected.file} run={run} again={() => setSelected(null)} />
+      )}
     </details>
   );
 }
@@ -276,6 +294,7 @@ function sprintPrintCard(el) {
     table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:12px 0}
     th,td{border-bottom:1px solid #ddd;text-align:left;padding:7px 4px}
     .sa-green{color:#13643e}.sa-red{color:#a32424}.sa-yellow{color:#815100}
+    .sa-doubt{display:inline-block;width:7px;height:7px;border-radius:50%;background:#b97a00;margin-right:5px}
     *{print-color-adjust:exact}tr,.sa-focus{break-inside:avoid}
   `;
   doc.head.appendChild(style);
@@ -284,8 +303,7 @@ function sprintPrintCard(el) {
   w.print();
 }
 
-function SprintAthleteCard({ ath, athletes, day, session, preview = false }) {
-  const area = useRef(null);
+function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session }) {
   const result = useMemo(() => {
     const date = day.date;
     const wellness = wvDay(ath, date);
@@ -305,54 +323,91 @@ function SprintAthleteCard({ ath, athletes, day, session, preview = false }) {
   const { rows, screen, health } = result;
   const number = (k, v, signed = false) =>
     (signed && v > 0 ? '+' : '') + sprintNum(v, sprintCardFields[k][2]);
-  const table = (keys, title) => (
-    <table className="sa-metrics" aria-label={title}>
-      <thead>
-        <tr>
-          {['Metrik', 'Bu test', 'Önceki', 'Değişim', 'Durum', 'Güven'].map((x) => (
-            <th key={x}>{x}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {keys.map((k) => {
-          const r = rows[k],
-            [label, unit] = sprintCardFields[k];
-          return (
-            <tr key={k}>
-              <th scope="row">
-                {label} <small>{unit}</small>
-              </th>
-              <td data-name="Bu test">
-                <b>{number(k, r.x)}</b>
-              </td>
-              <td data-name="Önceki">{number(k, r.y)}</td>
-              <td data-name="Değişim">
-                {number(k, r.delta, true)}
-                {r.trend && r.trend !== r.state && <small>{r.trend}</small>}
-              </td>
-              <td className={'sa-' + r.color}>
-                <b>
-                  {r.color === 'grey' ? '—' : { green: '✓', yellow: '≈', red: '!' }[r.color] + ' ' + r.state}
-                </b>
-              </td>
-              <td className={r.confidence === 'Düşük' ? 'sa-yellow' : ''}>{r.confidence}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
+  // Columns appear once there is something to put in them. A first test is a list of values.
+  // What was not measured is named in one line instead of a row of dashes each.
+  const table = (all, title) => {
+    const keys = all.filter((k) => rows[k].x != null || rows[k].y != null),
+      none = all.filter((k) => !keys.includes(k));
+    const list = keys.map((k) => rows[k]),
+      before = list.some((r) => r.y != null),
+      state = list.some((r) => r.color !== 'grey' || r.trend);
+    return (
+      <>
+      {keys.length > 0 && (
+      <table className="sa-metrics" aria-label={title}>
+        <thead>
+          <tr>
+            {['Ölçüm', 'Bu test', before && 'Önceki', before && 'Değişim', state && 'Durum']
+              .filter(Boolean)
+              .map((x) => (
+                <th key={x}>{x}</th>
+              ))}
+          </tr>
+        </thead>
+        <tbody>
+          {keys.map((k) => {
+            const r = rows[k],
+              [label, unit] = sprintCardFields[k];
+            return (
+              <tr key={k}>
+                <th scope="row">
+                  {label} <small>{unit}</small>
+                </th>
+                <td data-name="Bu test">
+                  {r.confidence === 'Düşük' && (
+                    <i className="sa-doubt" role="img" aria-label="Düşük güven" title="Düşük güven" />
+                  )}
+                  <b>{number(k, r.x)}</b>
+                </td>
+                {before && <td data-name="Önceki">{number(k, r.y)}</td>}
+                {before && <td data-name="Değişim">{number(k, r.delta, true)}</td>}
+                {state && (
+                  <td className={'sa-state sa-' + r.color}>
+                    {r.color !== 'grey' && (
+                      <b>{{ green: '✓', yellow: '≈', red: '!' }[r.color] + ' ' + r.state}</b>
+                    )}
+                    {r.trend && r.trend !== r.state && <small>{r.trend}</small>}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      )}
+      {none.length > 0 && (
+        <small>Ölçülmedi: {none.map((k) => sprintCardFields[k][0].replace(',', '')).join(', ')}</small>
+      )}
+      </>
+    );
+  };
+  const slow = Object.values(day.sprintAccel.trials).some((r) => r.fps < 120);
   const sideKeys = Object.keys(rows).filter((k) => rows[k].side);
   return (
     <article className="sa-card">
-      <div ref={area}>
+      <div className="sa-when">
+        {dates.length > 1 ? (
+          <select aria-label="Test tarihi" value={day.date} onChange={(e) => pick(e.target.value)}>
+            {dates.map((d) => (
+              <option key={d} value={d}>
+                {spdDay(d)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <b>{spdDay(day.date)}</b>
+        )}
+        <small>
+          {result.count}/3 deneme · {result.previous ? 'Önceki test ' + spdDay(result.previous) : 'İlk test'}
+        </small>
+      </div>
+      <div ref={report}>
         <div className="sa-identity">
-          <small>ATLETRON · 0–10 M İVMELENME {preview ? '· ÖNİZLEME' : ''}</small>
+          <small>ATLETRON · 0–10 M İVMELENME</small>
           <h3>{ath.name}</h3>
           <small>
-            {day.date} · {result.count}/3 deneme{' '}
-            {result.previous ? ' · Önceki ' + result.previous : ' · İlk test'}
+            {spdDay(day.date)} · {result.count}/3 deneme
+            {result.previous ? ' · Önceki ' + spdDay(result.previous) : ' · İlk test'}
           </small>
         </div>
         <div className="sa-gates">
@@ -378,87 +433,37 @@ function SprintAthleteCard({ ath, athletes, day, session, preview = false }) {
           })}
         </div>
         {table(SprintInsights.primary, 'Sprint özeti')}
-        <small>Kalça ortası kütle merkezinin yaklaşık göstergesidir. TD basış, TO kalkış anıdır.</small>
-        {Object.values(day.sprintAccel.trials).some((r) => r.fps < 120) && (
-          <small className="sa-warning">
-            120 fps altındaki videolardan yalnız düşük güvenli açılar alınır.
+        {SprintInsights.primary.some((k) => rows[k].confidence === 'Düşük') && (
+          <small>
+            <i className="sa-doubt" aria-hidden="true" />
+            Düşük güven. {slow ? '120 fps altındaki videodan yalnız açılar alınır.' : 'Denemenin karelerini kontrol et.'}
           </small>
         )}
-        <h4>Bu hafta 2 öncelik</h4>
+        {(result.checks.length > 0 || health.pain) && <h4>Bu haftanın öncelikleri</h4>}
         {health.pain && <p className="sa-warning">Ağrı bildirimi var. Önce değerlendir.</p>}
-        <div className="sa-focus">
-          {result.checks.map((c, i) => (
-            <div key={c.title}>
-              <b>
-                {i + 1}. {c.title}
-                {c.metric ? ' · ' + sprintCardFields[c.metric][0] : ''}
-              </b>
-              <p>{c.why}</p>
-              {!health.pain && <span>{c.work}</span>}
-            </div>
-          ))}
-        </div>
+        {result.checks.length > 0 && (
+          <div className="sa-focus">
+            {result.checks.map((c, i) => (
+              <div key={c.title}>
+                <b>
+                  {i + 1}. {c.title}
+                  {c.metric ? ' · ' + sprintCardFields[c.metric][0] : ''}
+                </b>
+                <p>{c.why}</p>
+                {!health.pain && <span>{c.work}</span>}
+                {!health.pain && c.alternative && <small>Alternatif · {c.alternative}</small>}
+              </div>
+            ))}
+          </div>
+        )}
         {!result.checks.length && <small>Mevcut ölçüm ve eşiklerle öncelik belirlenmedi.</small>}
       </div>
-      <div className="sp-line">
-        <button onClick={() => sprintPrintCard(area.current)}>PDF / Yazdır</button>
-      </div>
       <details className="sa-detail">
-        <summary>Detay</summary>
+        <summary>Ayrıntılar</summary>
+        <h4>Denemeler</h4>
+        <SprintTrials day={day} />
+        <h4>Ek ölçümler</h4>
         {table(SprintInsights.extra, 'Ek ölçümler')}
-        <p>
-          Her deneme ölçülebilen adımların, test ise denemelerin ortalamasıdır. Her iki testte üç değer varsa
-          fark, iki testin standart sapmalarından büyük olanını aşmalıdır. Süre ve frekansta farkın bir
-          karelik çözünürlüğü de aşması gerekir.
-        </p>
-        <p>
-          {result.category == null
-            ? 'Yaş kategorisi yok. Takım kıyası kapalı.'
-            : (result.category === 1 ? 'A takımı' : 'Altyapı') +
-              ' · Her metrik için en az 8 sporcu gerekir. En zayıf üçte birlik dilim önceliklidir.'}
-        </p>
-        <div className="sp-scroll">
-          <table aria-label="Karşılaştırma dayanakları">
-            <thead>
-              <tr>
-                <th>Metrik</th>
-                <th>Deneme</th>
-                <th>Değişim eşiği</th>
-                <th>Takım</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.values(rows).map((r) => (
-                <tr key={r.k}>
-                  <th>{sprintCardFields[r.k][0]}</th>
-                  <td>{r.n}/3</td>
-                  <td>{number(r.k, r.noise)}</td>
-                  <td>
-                    {r.priority == null
-                      ? '—'
-                      : r.peers + ' kişi · ' + (r.priority ? 'Öncelik' : 'Dilim dışı')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {result.checks
-          .filter((c) => c.alternative)
-          .map((c) => (
-            <p key={c.title}>
-              {c.title} · Alternatif egzersiz olarak {c.alternative} seçilebilir.
-            </p>
-          ))}
-        <h4>Hareket ve hazır oluş</h4>
-        <p>
-          OHS {screen.ohs ?? '—'}/3 · ASLR {screen.aslr ?? '—'}/3 · Dorsifleksiyon {sprintDegrees(screen.df)}{' '}
-          · Hazır oluş {sprintNum(health.ready)}/5
-        </p>
-        <small>
-          Test gününe kadar en son ölçüm ve çift taraflı testlerde düşük değer kullanılır. Dorsifleksiyon
-          eşiği {sprintDegrees(result.dfLimit)}.
-        </small>
         <h4>Sağ-sol farkı</h4>
         {!sideKeys.length ? (
           <small>Üç denemede de iki tarafın ölçümleri gerekir.</small>
@@ -497,8 +502,60 @@ function SprintAthleteCard({ ath, athletes, day, session, preview = false }) {
             </small>
           </div>
         )}
+        <h4>Hareket ve hazır oluş</h4>
+        <p>
+          OHS {screen.ohs ?? '—'}/3 · ASLR {screen.aslr ?? '—'}/3 · Dorsifleksiyon {sprintDegrees(screen.df)}{' '}
+          · Hazır oluş {sprintNum(health.ready)}/5
+        </p>
+        <small>
+          Test gününe kadar en son ölçüm ve çift taraflı testlerde düşük değer kullanılır. Dorsifleksiyon
+          eşiği {sprintDegrees(result.dfLimit)}.
+        </small>
+        <details>
+          <summary>Nasıl hesaplandı?</summary>
+          <p>Kalça ortası kütle merkezinin yaklaşık göstergesidir. Basış ayağın yere değdiği, kalkış ayrıldığı andır.</p>
+          <p>
+            Her deneme ölçülebilen adımların, test ise denemelerin ortalamasıdır. Her iki testte üç değer varsa
+            fark, iki testin standart sapmalarından büyük olanını aşmalıdır. Süre ve frekansta farkın bir
+            karelik çözünürlüğü de aşması gerekir.
+          </p>
+          <p>
+            {result.category == null
+              ? 'Yaş kategorisi yok. Takım kıyası kapalı.'
+              : (result.category === 1 ? 'A takımı' : 'Altyapı') +
+                ' · Her metrik için en az 8 sporcu gerekir. En zayıf üçte birlik dilim önceliklidir.'}
+          </p>
+          <div className="sp-scroll">
+            <table aria-label="Karşılaştırma dayanakları">
+              <thead>
+                <tr>
+                  <th>Metrik</th>
+                  <th>Deneme</th>
+                  <th>Değişim eşiği</th>
+                  <th>Takım</th>
+                  <th>Güven</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.values(rows).map((r) => (
+                  <tr key={r.k}>
+                    <th>{sprintCardFields[r.k][0]}</th>
+                    <td>{r.n}/3</td>
+                    <td>{number(r.k, r.noise)}</td>
+                    <td>
+                      {r.priority == null
+                        ? '—'
+                        : r.peers + ' kişi · ' + (r.priority ? 'Öncelik' : 'Dilim dışı')}
+                    </td>
+                    <td>{r.confidence}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       </details>
-      {!preview && ath.videoConsent !== 'no' && <SprintVideoChoice day={day} session={session} />}
+      {ath.videoConsent !== 'no' && <SprintVideoChoice day={day} session={session} />}
     </article>
   );
 }

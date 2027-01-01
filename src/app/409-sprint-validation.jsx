@@ -1,12 +1,16 @@
 // Only independent, pre-marked trials count. Corrections made after viewing
 // predictions are still saved, but cannot serve as the reference.
-function SprintValidation({ stats, back }) {
+const sprintMoment = (i) => Math.floor(i / 2) + 1 + (i % 2 ? '. kalkış' : '. basış');
+function SprintValidation({ stats, back, add }) {
   return (
     <section className="sprint-panel sp-accel">
-      <div className="sp-line">
-        <h3>TD / TO doğrulaması</h3>
-        <button onClick={back}>Denemelere dön</button>
-      </div>
+      <SprintBack title="Model doğrulaması" back={back}>
+        {add && (
+          <button className="sp-main" onClick={add}>
+            Referans ekle
+          </button>
+        )}
+      </SprintBack>
       <div className="sp-stats">
         <div>
           Takım · 240 fps<strong>{stats.videos} / 15 video</strong>
@@ -74,7 +78,7 @@ function SprintValidation({ stats, back }) {
                 {diffs.map((d, i) => (
                   <tr key={i}>
                     <th>
-                      {Math.floor(i / 2) + 1}. {i % 2 ? 'TO' : 'TD'}
+                      {sprintMoment(i)}
                     </th>
                     <td>{reference.marks[i] + 1}</td>
                     <td>{auto.marks[i] == null ? '—' : auto.marks[i] + 1}</td>
@@ -87,12 +91,9 @@ function SprintValidation({ stats, back }) {
           </div>
         </details>
       ))}
-      <h4>Yeni referans ekle</h4>
-      <p>
-        Yeni denemede 240 fps çekim hızını onayla. Bağımsız doğrulamayı seç, model önerilerini görmeden beş
-        basış ve dört kalkış karesini işaretle ve kontrol et. Analizi çalıştırıp denemeyi kaydet.
-      </p>
       <small>
+        Referans eklerken 240 fps videoda beş basış ve dört kalkış karesini model önerilerini görmeden
+        işaretlersin, sonra analizi çalıştırıp denemeyi kaydedersin.
         Aynı dosya bir kez sayılır. Yalnız dokuz olaylı kör kayıtlar sayılır. Sonradan yapılan düzeltmeler
         hesaba girmez. Hedef en az 15 ayrı videoda olayların en az %90’ının ±2 kare içinde kalmasıdır.
       </small>
@@ -137,35 +138,48 @@ function sprintDrawPose(canvas, frame) {
   ctx.restore();
 }
 
+// Header of every sub-screen: back on the left, its one action on the right.
+function SprintBack({ title, back, disabled, children }) {
+  return (
+    <div className="sa-title sa-sub">
+      <button className="sa-back" aria-label="Sprint analizine dön" title="Geri" disabled={disabled} onClick={back}>
+        ←
+      </button>
+      <h3>{title}</h3>
+      <div className="sa-actions">{children}</div>
+    </div>
+  );
+}
+
 function SprintPredictions({ run }) {
-  if (!run.auto) return null;
+  const auto = run.auto;
   return (
     <details>
-      <summary>Otomatik ve onaylı kareler</summary>
-      <small>Modelin ilk ayağı · {run.auto.foot == null ? '—' : sprintFoot(run.auto.foot)}</small>
+      <summary>İşaretli kareler</summary>
+      {auto && <small>Modelin bulduğu ilk ayak · {auto.foot == null ? '—' : sprintFoot(auto.foot)}</small>}
       <div className="sp-scroll">
         <table>
           <thead>
             <tr>
               <th>Olay</th>
-              <th>Otomatik</th>
-              <th>Güven</th>
               <th>Onaylı</th>
+              {auto && <th>Otomatik</th>}
+              {auto && <th>Güven</th>}
             </tr>
           </thead>
           <tbody>
             {run.marks.map((m, i) => {
-              const a = run.auto.marks[i],
-                s = run.auto.scores[i];
+              const a = auto?.marks[i],
+                s = auto?.scores[i];
               if (m == null && a == null) return null;
               return (
                 <tr key={i}>
                   <th>
-                    {Math.floor(i / 2) + 1}. {i % 2 ? 'TO' : 'TD'}
+                    {sprintMoment(i)}
                   </th>
-                  <td>{a == null ? '—' : a + 1}</td>
-                  <td>{s == null ? '—' : s + ' / 100'}</td>
                   <td>{m == null ? '—' : m + 1}</td>
+                  {auto && <td>{a == null ? '—' : a + 1}</td>}
+                  {auto && <td>{s == null ? '—' : s + ' / 100'}</td>}
                 </tr>
               );
             })}
@@ -184,16 +198,16 @@ function SprintAngles({ run }) {
       ? [
           ['length', 'Adım (m)'],
           ['ratio', 'Adım / bacak'],
-          ['landing', 'Basış / bacak · TD'],
+          ['landing', 'Basış mesafesi / bacak'],
         ]
       : []),
-    ['trunk', 'Gövde · TD'],
-    ['trunkTO', 'Gövde · TO'],
-    ['shin', 'Kaval · TD'],
-    ['extension', 'Kalça ekst. · TO'],
-    ['knee', 'Diz · TD'],
-    ['kneeTO', 'Diz · TO'],
-    ['spread', 'Uyluk açıklığı · TO'],
+    ['trunk', 'Gövde, basışta'],
+    ['trunkTO', 'Gövde, kalkışta'],
+    ['shin', 'Kaval, basışta'],
+    ['extension', 'Kalça, kalkışta'],
+    ['knee', 'Diz, basışta'],
+    ['kneeTO', 'Diz, kalkışta'],
+    ['spread', 'Uyluk açıklığı, kalkışta'],
   ];
   return (
     <>

@@ -113,7 +113,7 @@ function SprintTableMain({ res, day }) {
   );
 }
 
-function SprintDecision({ ath, res, updAth, onVideo }) {
+function SprintDecision({ ath, res, updAth }) {
   const day = res.last?.date,
     saved = ath.sprintText,
     current = saved && saved.stamp === SprintRules.stamp(res) ? saved : null;
@@ -125,7 +125,6 @@ function SprintDecision({ ath, res, updAth, onVideo }) {
         <p className="spd-line">Henüz sprint ölçümü yok.</p>
         <p>Fotosel sürelerini aşağıdan gir. Nedeni görmek için yandan 240 fps en az 2 deneme çek.</p>
         {times}
-        <SprintGuide />
       </div>
     );
   const hasVideo = res.rows.some((r) => r.m.kind === 'video' && r.label),
@@ -187,17 +186,15 @@ function SprintDecision({ ath, res, updAth, onVideo }) {
       <SprintTableMain res={res} day={day} />
       {!hasVideo && (
         <p className="spd-note">
-          Temas süresi, frekans ve açılar "neden?" sorusunu yanıtlar, bu sporcuda henüz yok.
-          {onVideo && <button onClick={onVideo}>Yandan video ekle</button>}
+          Temas süresi, frekans ve açılar "neden?" sorusunu yanıtlar, bu sporcuda henüz yok. Yandan video ekle.
         </p>
       )}
       {times}
       <details className="sp-more" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary>Detay</summary>
+        <summary>Ayrıntılar</summary>
         {open && <SprintDetail ath={ath} res={res} updAth={updAth} />}
       </details>
       <SprintTexts key={SprintRules.stamp(res)} ath={ath} res={res} current={current} updAth={updAth} />
-      <SprintGuide />
     </div>
   );
 }
@@ -270,7 +267,7 @@ function SprintTimes({ ath, updAth, start }) {
   const lacking = ['start', 'gates', 'surface'].some((k) => String(e.protocol[k] ?? '').trim() === '');
   return (
     <details className="sp-more spd-times">
-      <summary>Fotosel süreleri ve test protokolü</summary>
+      <summary>Fotosel süresi gir</summary>
       <div className="sp-grid">
         {input('Test tarihi', e.date, (d) => d && (setNote(''), setE(spdEntry(ath, d))), { type: 'date' })}
         {proto('start', 'Çizginin ilk kapıya uzaklığı · m', { inputMode: 'decimal', placeholder: '0,5' })}
@@ -298,21 +295,34 @@ function SprintTimes({ ath, updAth, start }) {
                 <input inputMode="decimal" value={t[k] ?? ''} onChange={(ev) => trial(t.id, { [k]: ev.target.value })} />
               </label>
             ))}
-            <button aria-pressed={t.valid !== false} onClick={() => trial(t.id, { valid: t.valid === false })}>
-              {t.valid !== false ? 'Geçerli' : 'Geçersiz'}
-            </button>
-            <button aria-label={'Deneme ' + (i + 1) + ' sil'} onClick={() => set({ trials: e.trials.filter((x) => x !== t) })}>
-              Sil
-            </button>
+            <label className="spd-valid">
+              <input
+                type="checkbox"
+                checked={t.valid !== false}
+                onChange={(x) => trial(t.id, { valid: x.target.checked })}
+              />
+              Geçerli
+            </label>
+            {e.trials.length > 1 && (
+              <button
+                className="sa-quiet"
+                aria-label={'Deneme ' + (i + 1) + ' sil'}
+                onClick={() => set({ trials: e.trials.filter((x) => x !== t) })}
+              >
+                Sil
+              </button>
+            )}
           </div>
         ))}
       </div>
+      <button className="sa-quiet" onClick={() => set({ trials: [...e.trials, spdTrial()] })}>
+        + Deneme ekle
+      </button>
       <label>
         <input type="checkbox" checked={e.retest} onChange={(x) => set({ retest: x.target.checked })} /> Bu bir tekrar
         test (ölçüm hatasını bulmak için, antrenman etkisi beklenmeden)
       </label>
       <div className="sp-line">
-        <button onClick={() => set({ trials: [...e.trials, spdTrial()] })}>Deneme ekle</button>
         <button className="sp-main" disabled={!filled.length || wrong || !e.date} onClick={save}>
           Kaydet
         </button>
@@ -325,6 +335,7 @@ function SprintTimes({ ath, updAth, start }) {
                 : '')}
         </span>
       </div>
+      <SprintGuide />
     </details>
   );
 }
@@ -695,13 +706,16 @@ function SprintTeam({ ctx }) {
   return (
     <div className="spd">
       {groups.length > 1 && (
-        <div className="sp-line" role="group" aria-label="Olgunlaşma grubu">
-          {[['', 'Tümü'], ...groups].map(([id, text]) => (
-            <button key={id} aria-pressed={group === id} onClick={() => setGroup(id)}>
-              {text}
-            </button>
-          ))}
-        </div>
+        <label className="spd-group">
+          Olgunlaşma grubu
+          <select value={group} onChange={(e) => setGroup(e.target.value)}>
+            {[['', 'Tümü'], ...groups].map(([id, text]) => (
+              <option key={id} value={id}>
+                {text}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
       <table className="spd-table spd-team">
         <thead>
@@ -753,14 +767,26 @@ function SprintTeam({ ctx }) {
 // ---- Videodan kayda: ilk 3 adımın 6 karesi antrenör onayından geçmeden ölçüm eklenmez ----
 function SprintConfirm({ v, meta, setMeta, update, show, now, runs, id, add }) {
   const s = useMemo(() => SprintMath.start(v), [v]);
+  // null until the coach opens a moment, so the frame that happens to be on screen is never accepted by accident.
+  const [slot, setSlot] = useState(null),
+    [same, setSame] = useState(false);
   const set = (n, mark) => {
     const marks = s.list.map((x, k) => (k === n ? mark : v.marks?.[k] || null));
     update({ marks });
   };
-  const move = (n, i, ok = false) => {
-    if (i < 0 || i >= v.frames.length) return;
-    set(n, { i, ok });
-    show(v.frames[i].t);
+  const open = (n) => {
+    setSlot(n);
+    setSame(false);
+    if (s.list[n]) show(v.frames[s.list[n].i].t);
+  };
+  const accept = () => {
+    // Two moments cannot share a frame: a second quick press must not confirm the next moment unseen.
+    if (s.list.some((x, n) => n !== slot && x?.ok && x.i === now.current)) return setSame(true);
+    setSame(false);
+    const next = [1, 2, 3, 4, 5].map((k) => (slot + k) % 6).find((n) => !s.list[n]?.ok);
+    set(slot, { i: now.current, ok: true });
+    if (next == null) return;
+    open(next);
   };
   const left = s.list.filter((x) => !x?.ok).length,
     exists = runs.some((r) => r.id === id);
@@ -800,45 +826,55 @@ function SprintConfirm({ v, meta, setMeta, update, show, now, runs, id, add }) {
   return (
     <section className="spd-confirm" aria-label="İlk 3 adım onayı">
       <h4>İlk 3 adımı onayla</h4>
-      <p>
-        <b>Temas:</b> ayağın zemine değdiği ilk kare. <b>Kopuş:</b> ayağın zeminden ayrıldığı ilk kare. Kareye git, 
-        gerekirse kaydır, doğruysa onayla.
-      </p>
-      <div className="sp-line" role="group" aria-label="İlk basan ayak">
-        İlk basan ayak
-        {[0, 1].map((foot) => (
-          <button key={foot} aria-pressed={s.front === foot} onClick={() => update({ front: foot })}>
-            {sprintFoot(foot)}
-          </button>
-        ))}
-        {(v.marks || v.front != null) && (
-          <button onClick={() => update({ marks: null, front: null })}>Otomatik öneriye dön</button>
-        )}
-      </div>
+      <p>Bir kareyi aç, gerekirse videonun altındaki oklarla kaydır ve onayla. Sıradaki kare kendiliğinden açılır.</p>
       <div className="spd-marks">
         {SPD_SLOTS.map((text, n) => {
           const m = s.list[n];
           return (
-            <div key={text} className={m?.ok ? 'ok' : ''}>
-              <button disabled={!m} onClick={() => show(v.frames[m.i].t)}>
-                {text}
-                <small>{m ? 'kare ' + m.i + ' · ' + sprintNum(v.frames[m.i].t, 3) + ' sn' : 'işaretlenmedi'}</small>
-              </button>
-              <button disabled={!m} aria-label={text + ' bir kare geri'} onClick={() => move(n, m.i - 1)}>
-                −1
-              </button>
-              <button disabled={!m} aria-label={text + ' bir kare ileri'} onClick={() => move(n, m.i + 1)}>
-                +1
-              </button>
-              <button aria-label={text + ' için ekrandaki kareyi seç'} onClick={() => move(n, now.current)}>
-                Bu kare
-              </button>
-              <button disabled={!m} aria-pressed={!!m?.ok} aria-label={text + ' onayla'} onClick={() => set(n, { i: m.i, ok: !m.ok })}>
-                {m?.ok ? 'Onaylı' : 'Onayla'}
-              </button>
-            </div>
+            <button key={text} className={m?.ok ? 'ok' : ''} aria-pressed={slot === n} onClick={() => open(n)}>
+              {text}
+              <small>{m ? (m.ok ? '✓ ' : '') + 'kare ' + m.i : 'işaretlenmedi'}</small>
+            </button>
           );
         })}
+      </div>
+      <div className="spd-accept">
+        <small role="status">
+          {same
+            ? 'Bu kare başka bir ana ait. Oklarla doğru kareye ilerle.'
+            : slot == null
+            ? 'Başlamak için 1. adımın temasına dokun.'
+            : slot % 2
+              ? 'Kopuş: ayağın zeminden ayrıldığı ilk kare.'
+              : 'Temas: ayağın zemine değdiği ilk kare.'}
+        </small>
+        <button disabled={slot == null} onClick={accept}>
+          {slot == null ? 'Ekrandaki kareyi onayla' : SPD_SLOTS[slot] + ' bu kare'}
+        </button>
+      </div>
+      <div className="sp-line">
+        <label>
+          İlk basan ayak
+          <select value={s.front ?? ''} onChange={(e) => update({ front: +e.target.value })}>
+            {s.front == null && <option value="">Seç</option>}
+            {[0, 1].map((foot) => (
+              <option key={foot} value={foot}>
+                {sprintFoot(foot)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {(v.marks || v.front != null) && (
+          <button
+            className="sa-quiet"
+            onClick={() => {
+              setSlot(null);
+              update({ marks: null, front: null });
+            }}
+          >
+            Otomatik öneriye dön
+          </button>
+        )}
       </div>
       {s.fps != null && s.fps >= min && s.fps < good && (
         <p role="alert">
