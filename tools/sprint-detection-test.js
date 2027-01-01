@@ -96,34 +96,34 @@ test('framing, camera motion, side angle and timing failures stop automatic anal
   assert.throws(() => D.camera([a, b, b, b]), /kamera/i);
   assert.throws(() => D.camera([new Uint8Array(a.length), new Uint8Array(a.length)]), /arka plan/i);
 });
-test('only distinct blind references count, misses stay in denominator, and threshold is inclusive', () => {
+test('only distinct blind references count, misses stay in denominator, and nine events required', () => {
   const trial = (i) => ({
     fps: 240,
     foot: 0,
     marks: [...marks],
-    auto: { v: 1, foot: 0, marks: [47, 88, 108, 144, 168, 202, 228, 260, null], scores: [] },
-    reference: { clip: [1, 2, 3, i], foot: 0, marks: marks.slice(0, 8) },
+    auto: { v: 1, foot: 0, marks: [47, 88, 108, 144, 168, 202, 228, 260, 288], scores: [] },
+    reference: { clip: [1, 2, 3, i], foot: 0, marks: marks.slice() },
   });
   const all = Array.from({ length: 15 }, (_, i) => trial(i));
-  const invalid = [trial(1), { ...trial(16), fps: 120 }, { ...trial(17), reference: undefined }];
+  const invalid = [{...trial(18), reference:{...trial(18).reference,marks:marks.slice(0,8)}},trial(1), { ...trial(16), fps: 120 }, { ...trial(17), reference: undefined }];
   const early = D.validation([...all.slice(0, 14), ...invalid]);
   assert.equal(early.videos, 14);
   assert.equal(early.passed, false);
-  assert.equal(early.total.bias, 1 / 8);
-  assert.equal(early.total.mae, 3 / 8);
+  assert.equal(early.total.bias, 1 / 9);
+  assert.equal(early.total.mae, 3 / 9);
   assert.equal(early.rows.length, 14);
-  assert.deepEqual(early.rows[0].diffs, [-1, 2, 0, 0, 0, 0, 0, 0]);
-  assert.equal(early.td.bias, -1 / 4);
+  assert.deepEqual(early.rows[0].diffs, [-1, 2, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(early.td.bias, -1 / 5);
   assert.equal(early.to.mae, 2 / 4);
-  for (const r of all.slice(0, 12)) r.auto.marks[1] = null;
+  for (const r of all.slice(0, 13)) r.auto.marks[1] = null;
   const result = D.validation(all);
-  assert.equal(result.total.n, 120);
-  assert.equal(result.total.paired, 108);
-  assert.equal(result.total.rate, 90);
+  assert.equal(result.total.n, 135);
+  assert.equal(result.total.paired, 122);
+  assert.equal(result.total.rate, 12200/135);
   assert.equal(result.passed, true);
-  all[12].auto.marks[1] = 89;
+  all[13].auto.marks[1] = 89;
   assert.equal(D.validation(all).passed, false);
-  all[13].auto.foot = 1;
-  assert.equal(D.validation(all).total.paired, 100);
+  all[14].auto.foot = 1;
+  assert.equal(D.validation(all).total.paired, 113);
   assert.equal(D.validation([]).total.mae, null);
 });

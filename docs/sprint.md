@@ -6,22 +6,24 @@ Sporcunun Atletik Profil sekmesinde **Sprint analizi · 0–10 m → Yeni deneme
 
 1. Tarihi, deneme numarasını ve bacak boyunu (cm) gir. 0–10 m fotosel süresi gerekli, 0–5 m isteğe bağlıdır. Aynı gün ve denemedeki kaydı değiştirmeden önce onay istenir.
 2. Yandan çekilen MP4/MOV dosyasını seç. Dosyadan okunan oynatma hızını kameranın gerçek çekim hızıyla karşılaştırıp onayla. Ağır çekim 30 fps görünebilir. Tarayıcı HEVC çözemiyorsa tüm kareleri koruyan H.264 MP4 kopyası kullan.
-3. **Analiz et** düğmesine bas. Web Worker yalnız MediaPipe Pose Landmarker Heavy kullanır. İlk açılışta model ve web kitaplığı yüklenir. İlerleme çubuğu işlenen kareleri gösterir. **Durdur** elle girdiğin karelere dokunmadan analizi durdurur.
+3. Telefonu yatay, kalça yüksekliğinde, yaklaşık 2,5 m hizasında sabitle. −1 ile 6 m arası, tüm vücut ve ilk beş basış görünsün. İlk karede koşu hattına yapıştırdığın düz bantları **0, 3, 6 m** sırasıyla seç. Kalibrasyon yoksa mesafeleri atla. **Analiz et** düğmesine bas. Web Worker yalnız MediaPipe Pose Landmarker Heavy kullanır. İlk açılışta model ve web kitaplığı yüklenir. İlerleme çubuğu işlenen kareleri gösterir. **Durdur** elle girdiğin karelere dokunmadan analizi durdurur.
 4. İlk basan ayağı ve modelin önerilerini kontrol et. TD ayağın yere değdiği ilk kare, TO yerden ayrıldığı ilk karedir. Kare numarası seçili ana, güven puanı ilk öneriye götürür. Oklarla ilerle, **Değiştir** ile ekrandaki kareyi ata. Sonuçlar hemen yenilenir. Beşinci basış görünüyorsa onu da işaretle. Otomatik öneri yoksa elle işaretleme kullanılabilir.
-5. Kareleri onaylayıp kaydet. Kalibrasyon, açılar ve sporcu kartı daha sonraki aşamalardadır.
+5. İskeletin tarafları karışırsa **Bacakları değiştir** o kareden itibaren tarafları düzeltir. Aynı karede bir daha basarak geri al. Kareleri onaylayıp kaydet.
+
+Kalça hareketinden bulunan koşu yönü işaretlerin yönüyle eşleşmeli. Üç nokta koşu çizgisindeki piksel konumunu metreye dönüştürür. 0–6 m dışında mesafe verilmez. Adım uzunluğu iki ardışık basışın ayak uçları arasındadır. Basış mesafesi ayak ucundan kalça ortasının yatay konumunu çıkarır. Önde pozitif, geride negatiftir. İki ölçüm de bacak boyuna oranlanır. Gövde ve kaval için dikeyden öne eğim pozitiftir. Kalça ortası kütle merkezinin yaklaşık göstergesidir. Açılar iki boyutludur. 120 fps altında Heavy ile iskelet çıkarılabilir, olayları elle seçince yalnızca düşük güvenli açılar gösterilir.
 
 ### Tespit ve güven
 
-Otomatik işlem en az 120 fps ve düzenli kare aralıkları gerektirir. Sabit kamera kontrolü görüntünün kenarlarındaki ayrıntıları karşılaştırır. Kadraj kontrolü baş, omuz, kalça ve ayak görünürlüğüne bakar. Yan açı kontrolü yatay ilerlemeyi ve omuz ile kalçanın görüntüdeki genişliğini kullanır. Bunlar yaklaşık kontrollerdir. Belirsiz çekimde otomatik işlem durur ve nedeni gösterilir.
+Otomatik olay tespiti en az 120 fps ve düzenli kare aralıkları gerektirir. Sabit kamera kontrolü görüntünün kenarlarındaki ayrıntıları karşılaştırır. Kadraj kontrolü baş, omuz, kalça ve ayak görünürlüğüne bakar. Yan açı kontrolü yatay ilerlemeyi ve omuz ile kalçanın görüntüdeki genişliğini kullanır. Bunlar yaklaşık kontrollerdir. Belirsiz çekimde otomatik işlem durur ve nedeni gösterilir.
 
 Her ayakta topuk ve ayak ucu yüksekliği ayrı temizlenir. Tek karelik sıçramalar elenir, iki yanı görünen kısa boşluklar (240 fps'de en fazla 3 kare) doldurulur ve simetrik filtre uygulanır. Dikey hız ve zemine yakınlıkla basış ve kalkış adayları bulunur. Başlangıç desteği adım sayılmaz. Görünürlük kaybı, örtüşme ve kısa boşluklar puanı düşürür. 70/100 altı sarı uyarı alır. Bu eşik bir inceleme yardımıdır. Puanın doğruluk olasılığı olduğu veya eşiklerin saha çalışmasıyla doğrulandığı varsayılmamalı.
 
 ### Takımın doğrulama ekranı
 
-240 fps'de **Bağımsız doğrulama** seçiliyken ilk ayak ve sekiz kare model önerileri gösterilmeden önce işaretlenip onaylanır. Ardından **Analiz et** çalışır. Düzeltme ve kayıt ilk referansı değiştirmez. **Doğrulama** ekranında her videonun ayrıntıları ile TD, TO ve toplam için üç ölçü bulunur.
+240 fps'de **Bağımsız doğrulama** seçiliyken ilk ayak ve dokuz kare model önerileri gösterilmeden önce işaretlenip onaylanır. Ardından **Analiz et** çalışır. Düzeltme ve kayıt ilk referansı değiştirmez. **Doğrulama** ekranında her videonun ayrıntıları ile TD, TO ve toplam için üç ölçü bulunur.
 
 - Ortalama fark otomatik kare eksi referans karedir. Mutlak hata farkların mutlak değerlerinin ortalamasıdır. İkisi de yalnızca eşleşen olaylardan hesaplanır.
-- ±2 kare oranının paydası her videoda 8'dir. Eksik ve yanlış ayaklı olaylar başarısız sayılır. 5. basış hariçtir.
+- ±2 kare oranının paydası her videoda 9'dur. Eksik ve yanlış ayaklı olaylar başarısız sayılır. 5. basış dahildir. Eski sekiz olaylık kayıtlar korunur ve bu hesaba katılmaz.
 - Yalnız aynı tespit sürümüyle, 240 fps'de ve model gösterilmeden işaretlenmiş ayrı dosyalar sayılır. Aynı dosya adı değişse de bir kez sayılır. Tekrar kodlanan kopyaları aynı koşunun yerine tekrar ekleme.
 
 En az 15 videoda en az %90 sağlanana kadar kare onayı zorunludur. Hedef sağlansa da düşük güven, düzeltme, bağımsız referans, elle işaretleme veya farklı fps durumunda yine onay gerekir. Otomatik testler saha hedefine dahil edilmez.
@@ -30,9 +32,9 @@ Her adımda temas süresi `1000 × (TO − TD) / fps`, uçuş süresi `1000 × (
 
 ### Veri ve video
 
-`sprint-frames.js` yerel dosyanın dizinini mp4box.js ile okur. Sabit sürümlü okuyucu ve MediaPipe jsDelivr'dan, Heavy model dosyası Google Storage'dan alınır. WebCodecs anahtar kareden başlayarak bağımlı kareleri çözer. Analiz her kareyi sunum sırasına göre işler. Ekrandaki kare numarası 1'den, kaydedilen indis 0'dan başlar. Görüntüler, iskelet dizileri, dosya adı ve video tarayıcı dışına çıkmaz. Bu bölüm video arşivi veya dil servisi kullanmaz. Sayfadan çıkınca kaydedilmemiş işaretler kaybolur.
+`sprint-frames.js` yerel dosyanın dizinini mp4box.js ile okur. Sabit sürümlü okuyucu ve MediaPipe jsDelivr'dan, Heavy model dosyası Google Storage'dan alınır. WebCodecs anahtar kareden başlayarak bağımlı kareleri çözer. Analiz her kareyi sunum sırasına göre işler. Ekrandaki kare numarası 1'den, kaydedilen indis 0'dan başlar. Model Cache API ile önbelleğe alınır. Görüntüler, dosya adı ve video tarayıcı dışına çıkmaz. Bu bölüm video arşivi veya dil servisi kullanmaz. Sayfadan çıkınca kaydedilmemiş işaretler kaybolur.
 
-Otomatik denemelerde `auto` alanı ilk kareleri, ayak bilgisini, güven puanlarını ve eksiksizse ilk hesapları saklar. Son onaylı değerler denemenin kendi alanlarındadır. Bağımsız doğrulamada `reference`, ilk sekiz elle işaretlenmiş kareyi, ilk ayağı ve aynı dosyayı ayırt etmek için tarayıcıda üretilen dört sayılık dosya özetini saklar.
+Otomatik denemelerde sayısal dosya özeti `clip`, teknik ölçümler `geometry`, ilk ve son işaret arasındaki görüntüye ait 16 eklemin sayısal konumları `samples` içinde saklanır. En fazla 600 kare ve ek olarak tüm işaretler tutulur. Örneklerin her biri tek bir düz dizide kare indisi ve 16 adet x × 2048 + y değeridir. Görünmeyen noktalar −1 olarak işaretlenir. `auto` alanı ilk kareleri, ayak bilgisini, güven puanlarını ve eksiksizse ilk hesapları saklar. Son onaylı değerler denemenin kendi alanlarındadır. Bağımsız doğrulamada `reference`, ilk dokuz elle işaretlenmiş kareyi, ilk ayağı ve aynı dosyayı ayırt etmek için tarayıcıda üretilen dört sayılık dosya özetini saklar.
 
 Ölçüm aynı günün testine `sprintAccel: {v: 1, trials: {1: …, 2: …, 3: …}}` olarak yazılır. Deneme alanları `fps, fileFps, foot` (0 sol, 1 sağ), `legCm, t5, t10, marks` (dört TD/TO çifti ve varsa beşinci TD), `steps, mean` (contact ve flight ms, hz). Eksik değer `null` kalır. Mevcut senkronizasyon test belgesini sporcuya bağlar. Eski `sprintRuns`, `sprintLab` ve `sprintSplits` değerleri korunur ve dört adım ölçümlerine katılmaz.
 
@@ -45,7 +47,7 @@ export SPRINT_TEST_DIR="$(mktemp -d)"
 export NODE_PATH="$SPRINT_TEST_DIR/node_modules"
 export CHROMIUM=/usr/bin/chromium
 npm install --prefix "$SPRINT_TEST_DIR" react@18 react-dom@18 playwright mp4box@2.3.0 typescript@5.9.3
-node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2020 src/app/409-sprint-{timing,detection}.ts
+node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2020 src/app/409-sprint-{timing,detection,geometry}.ts
 node tools/sprint-acceleration-browser.cjs
 npm install --prefix "$SPRINT_TEST_DIR" @mediapipe/tasks-vision@1.5.0
 curl -fLsS https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task -o "$SPRINT_TEST_DIR/heavy.task"

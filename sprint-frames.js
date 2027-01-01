@@ -136,12 +136,25 @@ async function heavyPose() {
   const vision = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
   const model =
     'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task';
+  async function cachedModel() {
+    let cache;
+    try {
+      cache = await caches.open('atletron-heavy-v1');
+      const hit = await cache.match(model);
+      if (hit?.ok) return hit;
+    } catch { /* Private browsing can disable persistent storage. */ }
+    const response = await load(model);
+    if (!response.ok) throw Error('Heavy');
+    if (cache) await cache.put(model, response.clone()).catch(() => {});
+    return response;
+  }
   // Limit runtime fetches to the static model and WASM. Drop usage reporting.
   const load = self.fetch.bind(self);
   self.fetch = (resource, init) => {
     const url = new URL(resource.url || resource, location).href;
     const get = (init?.method || resource.method || 'GET') === 'GET';
-    if (get && (url === model || url.startsWith(vision + '/wasm/'))) return load(resource, init);
+    if (get && url === model) return cachedModel();
+    if (get && url.startsWith(vision + '/wasm/')) return load(resource, init);
     return Promise.resolve(new Response());
   };
   try {
@@ -152,6 +165,7 @@ async function heavyPose() {
       numPoses: 3,
     });
   } catch {
+    try { await (await caches.open('atletron-heavy-v1')).delete(model); } catch {}
     throw Error('MediaPipe Heavy yüklenemedi. Bağlantıyı kontrol et ve tekrar dene veya elle işaretle.');
   }
 }
@@ -169,7 +183,7 @@ async function clipKey(file) {
   return [0, 4, 8, 12].map((offset) => digest.getUint32(offset));
 }
 
-async function analyze(fps, reference) {
+async function analyze(fps) {
   const pose = await heavyPose();
   const count = clip.display.length,
     raw = [],
@@ -198,7 +212,7 @@ async function analyze(fps, reference) {
       if (i % 4 === 0 || i === count - 1) postMessage({ processed: i + 1, count });
     });
     if (raw.length !== count) throw Error('Tüm kareler çözülemedi. Orijinal videoyu seç.');
-    const key = reference ? await clipKey(clip.file) : null;
+    const key = await clipKey(clip.file);
     postMessage({ raw, views, w: canvas.width, h: canvas.height, key });
   } finally {
     pose.close();
@@ -209,7 +223,8 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.file) {
       clip = await openVideo(data.file);
-      if (data.analyze) await analyze(data.fps, data.reference);
+      if (data.analyze) await analyze(data.fps);
+      else if (data.verify) postMessage({ key: await clipKey(clip.file) });
       return;
     }
     pending = data.frame;
