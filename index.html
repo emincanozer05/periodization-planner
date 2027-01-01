@@ -19186,15 +19186,18 @@ function monoPlannedSes(s,own){
   const set=_mNum(s.rpeTarget)>=1;
   if(!set){
     const k=sesKind(s),fo=sesFocus(s);
-    if(k==='match'||k==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return{v:null,src:'none'};
+    if(k==='match'||k==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))
+      return{v:null,src:'none',guess:dur>0&&fo[0]!=='Recovery'?sesRpeTarget(s)*dur:null};
   }
   if(!(dur>0))return{v:null,src:'none'};
   return{v:sesRpeTarget(s)*dur,src:set?'target':'default'};
 }
-/* Bir günün planı: seans yoksa planlanan yük 0'dır; yükü bilinmeyen seans varsa gün bilinmez. */
+/* `guess` o seansın yaklaşık hesaptaki karşılığı: hedefi seçilmemiş öteki seanslardaki varsayılan RPE × süre
+   (_mApproxPlan). Toparlanma seansında varsayılan RPE yükü şişireceği için tahmin yoktur.
+   Bir günün planı: seans yoksa planlanan yük 0'dır; yükü bilinmeyen seans varsa gün bilinmez. */
 function monoPlannedDay(days,dk,a){
   const list=(((a?a.days:days)||{})[dk]||{}).sessions||[];
-  let v=0,est=false;const unk=[];
+  let v=0,est=false,guess=0;const unk=[];
   list.forEach(s=>{
     if(!s)return;
     let src=s,own=!!a;
@@ -19203,10 +19206,10 @@ function monoPlannedDay(days,dk,a){
       if(t){src=t;own=false;}
     }
     const p=monoPlannedSes(src,own);
-    if(p.v==null)unk.push(s.name||'');else v+=p.v;
+    if(p.v==null){unk.push(s.name||'');guess=guess==null||p.guess==null?null:guess+p.guess;}else v+=p.v;
     if(p.src==='default')est=true;
   });
-  return{v:unk.length?null:v,st:unk.length?'no_target':list.length?'plan':'empty',est,unk,known:v};
+  return{v:unk.length?null:v,st:unk.length?'no_target':list.length?'plan':'empty',est,unk,known:v,guess:guess==null?null:v+guess};
 }
 
 /* ---- Gerçekleşen yük: sRPE kayıtları, tarihe göre dizinli ------------------------------
@@ -19331,7 +19334,8 @@ function monoEligible(a,start,end){
   return!(a.injuries||[]).some(i=>i&&i.sidelinedDate&&i.sidelinedDate<=start&&(!i.actualReturn||i.actualReturn>end));
 }
 
-/* Tamlık eşiği tutmayan haftanın YAKLAŞIK takım değeri; yalnız Haftalık Monotoni paneli, "≈" ile gösterir.
+/* Tamlık eşiği tutmayan haftanın YAKLAŞIK değeri (takım ya da tek sporcu); yalnız takvim ve Haftalık Monotoni
+   paneli, "≈" ile gösterir.
    Grup yine sabittir: o hafta en az bir yükü kayıtlı olan ve hiçbir günü eksik olmayanlar. Kesin hesaptan tek
    farkı, ne seansı ne kaydı olan günün dinlenme varsayılmasıdır; seansı olup kaydı olmayan gün yine eksiktir.
    `monotony` alanına yazılmaz: referansa, sınıfa, uyarılara ve raporlara girmez. */
@@ -19341,6 +19345,13 @@ function _mApprox(per,dks){
   const days=dks.map((dk,i)=>({dk,v:grp.reduce((t,v)=>t+v[i],0)/grp.length,n:grp.length,st:'done'}));
   const w=weekMono(days.map(d=>d.v));
   return w.monotony==null?null:{days,total:w.total,mean:w.mean,sd:w.sd,monotony:w.monotony,strain:w.strain,included:grp.length};
+}
+/* Planın yaklaşık değeri: yükü girilmemiş müsabaka ve test, varsayılan RPE × süre sayılır. Sporcuların verdiği
+   puan plana yine karışmaz. Süresi yazılmamış ya da toparlanma seansı varsa yaklaşık değer de yoktur. */
+function _mApproxPlan(days){
+  const ds=days.map(d=>({...d,v:d.v==null?d.guess:d.v}));
+  const w=weekMono(ds.map(d=>d.v));
+  return w.monotony==null?null:{days:ds,total:w.total,mean:w.mean,sd:w.sd,monotony:w.monotony,strain:w.strain};
 }
 
 /* ---- Yedi günlük pencere ----------------------------------------------------------------
@@ -19354,12 +19365,14 @@ function monoWin(ctx,src,who,end){return _mMemo(ctx,'win',src,who,end,()=>{
     const days=dks.map(dk=>({dk,...monoPlannedDay(ctx.days,dk,who)}));
     const w=weekMono(days.map(d=>d.v));
     return{...base,days,...w,total:w.isComplete?w.total:days.reduce((t,d)=>t+d.known,0),est:days.some(d=>d.est),
-      unknown:days.filter(d=>d.unk.length).map(d=>({dk:d.dk,names:d.unk})),completeness:w.validDays/7*100};
+      unknown:days.filter(d=>d.unk.length).map(d=>({dk:d.dk,names:d.unk})),completeness:w.validDays/7*100,
+      approx:w.isComplete?null:_mApproxPlan(days)};
   }
   if(who){
     const days=dks.map(dk=>({dk,...monoActualDay(ctx.days,who,dk,ctx.tk)}));
     const w=weekMono(days.map(d=>d.v)),past=dks.filter(dk=>dk<ctx.tk).length;
     const out={...base,days,...w,completeness:past?days.filter(d=>d.dk<ctx.tk&&d.v!=null).length/past*100:null};
+    if(!phase&&!w.isComplete)out.approx=_mApprox([{w:out}],dks);
     return phase?{...out,mean:null,sd:null,monotony:null,strain:null,status:phase}:out;
   }
   /* Takım: haftanın yedi günü AYNI sporcu grubuyla — yedi günü de bilinenler. Gün gün farklı
@@ -19479,9 +19492,19 @@ function monoStatusText(st){
     :st==='no_load'?L('Yük yok','No load')
     :st==='no_variability'?L('Günlük yük değişkenliği bulunmuyor.','There is no variability in the daily loads.'):'';
 }
+/* Ekrandaki monotoni: kesin değer, yoksa "≈" ile yaklaşık olan (085 → approx). Takvim ve Haftalık Monotoni paneli. */
+const monoShown=w=>w.monotony!=null?w.monotony:w.approx?w.approx.monotony:null;
+const monoShownTxt=w=>monoShown(w)==null?'—':(w.monotony==null?'≈ ':'')+monoF2(monoShown(w));
+/* Yaklaşık değerin neye dayandığı, tek cümle. */
+function monoApproxTxt(w){
+  return w.src==='plan'?L('Planlanan yükü girilmemiş müsabaka ya da test RPE 7 × süre sayıldı.','A match or test with no planned load was taken as RPE 7 × minutes.')
+    :w.eligible==null?L('Seansı ve kaydı olmayan günler dinlenme sayıldı.','Days with no session and no record were taken as rest.')
+    :L(`${w.eligible} sporcunun ${w.approx.included} tanesinin kaydı yeterli; değer onlardan. Seansı ve kaydı olmayan günler dinlenme sayıldı.`,`${w.approx.included} of ${w.eligible} athletes have enough records; the value comes from them. Days with no session and no record were taken as rest.`);
+}
 /* Hafta kutucuğunun altındaki kısa söz: değer varsa sınıfı, yoksa neden olmadığı. */
 function monoShort(w){
   if(w.monotony!=null){const z=MONO_ZONES[w.cls.mono.key];return z?L(z.tr,z.en):'';}
+  if(w.approx&&w.src==='plan')return L('Yaklaşık','Approximate');
   if(w.approx)return L(`${w.approx.included}/${w.eligible} sporcu`,`${w.approx.included}/${w.eligible} athletes`);
   const st=w.status;
   return st==='ongoing'?L('Sürüyor','In progress'):st==='pending'?L('Başlamadı','Not started'):st==='no_load'?L('Yük yok','No load')
@@ -26466,11 +26489,12 @@ function CwsSesMix({mix}){
 }
 /* Strain as what it is made of — the week's total load times its monotony. Both are shown
    rounded; the strain above is their full-precision product. */
-function CwsStrainParts({load,mono}){
+function CwsStrainParts({load,mono,approx}){
+  const q=approx?'≈ ':'';
   return(<div className="cwf" aria-hidden="true">
-    <div className="cwf-t"><em>{L('Toplam Yük','Total Load')}</em><b>{monoF0(load)}<small>AU</small></b></div>
+    <div className="cwf-t"><em>{L('Toplam Yük','Total Load')}</em><b>{q}{monoF0(load)}<small>AU</small></b></div>
     <span className="cwf-op">×</span>
-    <div className="cwf-t"><em>{L('Monotoni','Monotony')}</em><b>{monoF2(mono)}</b></div>
+    <div className="cwf-t"><em>{L('Monotoni','Monotony')}</em><b>{q}{monoF2(mono)}</b></div>
   </div>);
 }
 function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,saveIndiv,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth,headLeft,teamDays}){
@@ -26890,6 +26914,9 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   const mAct=useMemo(()=>hasAct?monoWeek(mCtx,'act',mWho,wkKey):null,[mCtx,hasAct,athMode?ownerAth:days,wkKey]);
   const mRoll=useMemo(()=>hasAct&&mAct&&mAct.status==='ongoing'?monoRolling(mCtx,mWho):null,[mCtx,mAct]);
   const mZone=monoVerdict(mEv);
+  /* No exact value (a match without a planned load, records missing): the approximate one of 085, marked ≈.
+     It carries no class, no reference and no change against last week. */
+  const mAp=mEv.monotony==null&&mEv.approx||null;
   const setDaySt=(dk,st)=>{if(canEdit)saveDays(setDayStatus(days,dk,st));};
   /* ---- What the week ADDS UP TO, read once at the top of it -------------------
      Seven columns say what happens on each day; none of them says what the week is.
@@ -26999,13 +27026,13 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         <span className="cws-ic rose"><TIc k="wave" size={19}/></span>
         <div className="cws-tx">
           <div className="cws-k">{L('Haftalık Zorlanma','Weekly Strain')} · {monoSrcTxt(wkSrc)}</div>
-          <div className="cws-v">{monoF0(mEv.strain)}{mEv.strain!=null&&<small>AU</small>}
+          <div className="cws-v">{mAp?'≈ '+monoF0(mAp.strain):monoF0(mEv.strain)}{(mAp||mEv.strain!=null)&&<small>AU</small>}
             {mEv.chg.strain!=null&&<em className={mEv.chg.strain>=0?'up':'down'}
               title={L('Önceki haftanın zorlanma değerine göre değişim','Change against the previous week\'s strain')}>
               {monoChgTxt(mEv.chg.strain)}</em>}
           </div>
-          <CwsStrainParts load={mEv.isComplete?mEv.total:null} mono={mEv.monotony}/>
-          <div className="cws-s">{mEv.strain==null?monoStatusText(mEv.status)
+          <CwsStrainParts load={mAp?mAp.total:mEv.isComplete?mEv.total:null} mono={mAp?mAp.monotony:mEv.monotony} approx={!!mAp}/>
+          <div className="cws-s">{mAp?L('Yaklaşık değer','Approximate value'):mEv.strain==null?monoStatusText(mEv.status)
             :mEv.ref.strain.mean!=null?L(`Referans ${monoRange0(mEv.ref.strain)} · `,`Reference ${monoRange0(mEv.ref.strain)} · `)+monoVerdict(mEv,'strain').t
             :mEv.prev.strain>0?L(`Önceki hafta ${monoF0(mEv.prev.strain)} AU`,`Previous week ${monoF0(mEv.prev.strain)} AU`):monoVerdict(mEv,'strain').t}</div>
         </div>
@@ -27034,12 +27061,12 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         <span className="cws-ic amber"><TIc k="tape" size={19}/></span>
         <div className="cws-tx">
           <div className="cws-k">{athMode?L('Haftalık Monotoni','Weekly Monotony'):L('Takım Monotonisi','Team Monotony')} · {monoSrcTxt(wkSrc)}</div>
-          <div className="cws-v">{monoF2(mEv.monotony)}
+          <div className="cws-v">{monoShownTxt(mEv)}
             {mEv.monotony!=null&&<em className="band" style={{color:mZone.c,borderColor:mZone.c}}>{mZone.t}</em>}</div>
-          {mEv.monotony!=null&&<CwsMonoScale v={mEv.monotony} refr={mEv.ref.mono}/>}
-          <div className="cws-s">{mEv.monotony==null?monoStatusText(mEv.status)
+          {(mAp||mEv.monotony!=null)&&<CwsMonoScale v={monoShown(mEv)} refr={mAp?null:mEv.ref.mono}/>}
+          <div className="cws-s">{mAp?L('Yaklaşık değer. ','Approximate value. ')+monoApproxTxt(mEv):mEv.monotony==null?monoStatusText(mEv.status)
             :(mEv.ref.mono.mean!=null?L(`Referans ${monoRange(mEv.ref.mono)} · `,`Reference ${monoRange(mEv.ref.mono)} · `):'')+L(`${mEv.ref.mono.n}/${MONO_CFG.refWeeks} hafta`,`${mEv.ref.mono.n}/${MONO_CFG.refWeeks} weeks`)}
-            {mRoll&&<><br/>{L(`Gerçekleşen: hafta devam ediyor · son 7 gün ${monoF2(mRoll.monotony)}`,`Actual: week in progress · last 7 days ${monoF2(mRoll.monotony)}`)}</>}</div>
+            {mRoll&&<><br/>{L(`Gerçekleşen: hafta devam ediyor · son 7 gün ${monoShownTxt(mRoll)}`,`Actual: week in progress · last 7 days ${monoShownTxt(mRoll)}`)}</>}</div>
         </div>
       </div>
     </div>
@@ -32178,8 +32205,7 @@ function MonotonyPanel({team,refWeek,updateTeam}){
   const z=monoVerdict(ev);
   /* Ekrandaki değer: kesin hesap yoksa yaklaşık olan; karttaki her sayı aynı sporcu grubundan. */
   const ap=ev.monotony==null&&ev.approx||null,sh=ap?{...ev,...ap}:ev;
-  const valOf=w=>w.monotony!=null?w.monotony:w.approx?w.approx.monotony:null;
-  const txtOf=w=>valOf(w)==null?'—':(w.monotony==null?'≈ ':'')+monoF2(valOf(w));
+  const valOf=monoShown,txtOf=monoShownTxt;
   const maxM=Math.max(1,...weeks.map(w=>valOf(w)||0));
   const combos=monoCombos(ev,monoReadinessChange(team.athletes,ev.end));
   const fwd=k=>{const d=parseD(k);return`${d.getDate()} ${MN[d.getMonth()]}`;};
@@ -32235,12 +32261,12 @@ function MonotonyPanel({team,refWeek,updateTeam}){
         <span className="mn-card-h"><span>{L('Monotoni','Monotony')} · {monoSrcTxt(src)}</span><span>{rng(sel)}</span></span>
         <span className={'mn-big'+(sh.monotony==null?' none':'')} style={{color:ev.monotony!=null&&MONO_ZONES[ev.cls.mono.key]?z.c:'var(--text)'}}>{txtOf(ev)}</span>
         <span className="mn-zone"><i/>{ap?L('Yaklaşık değer','Approximate value'):z.t}</span>
-        <span className="mn-delta">{ap?L(`${ev.eligible} sporcunun ${ap.included} tanesinin kaydı yeterli; değer onlardan. Seansı ve kaydı olmayan günler dinlenme sayıldı.`,`${ap.included} of ${ev.eligible} athletes have enough records; the value comes from them. Days with no session and no record were taken as rest.`)
+        <span className="mn-delta">{ap?monoApproxTxt(ev)
           :src==='act'&&ev.status==='insufficient_data'?L('Seansı olan günlerde sRPE eksik. Eksik günler aşağıdaki sporcu tablosunda.','sRPE is missing on days with a session. The athlete table below shows which.')
           :src==='plan'&&ev.status==='incomplete'?L('Planlanan yükü girilmemiş seans var.','A session has no planned load.'):null}</span>
         {ac.status==='ongoing'&&<div className="mn-now">
-          <span>{L('Planlanan','Planned')}<b>{monoF2(pl.monotony)}</b></span>
-          <span>{L('Son 7 gün','Last 7 days')}<b>{monoF2(roll.monotony)}</b></span></div>}
+          <span>{L('Planlanan','Planned')}<b>{monoShownTxt(pl)}</b></span>
+          <span>{L('Son 7 gün','Last 7 days')}<b>{monoShownTxt(roll)}</b></span></div>}
         <div className="mn-stats">
           {cell(L('Önceki hafta','Previous week'),txtOf(ev.prev),L('monotoni','monotony'))}
           {cell(L('Haftalık Yük','Weekly Load'),ap||ev.validDays?monoF0(sh.total):'—',ap||ev.isComplete?'AU':L('AU · bilinen günler','AU · known days'))}

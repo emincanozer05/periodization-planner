@@ -230,11 +230,12 @@ function CwsSesMix({mix}){
 }
 /* Strain as what it is made of — the week's total load times its monotony. Both are shown
    rounded; the strain above is their full-precision product. */
-function CwsStrainParts({load,mono}){
+function CwsStrainParts({load,mono,approx}){
+  const q=approx?'≈ ':'';
   return(<div className="cwf" aria-hidden="true">
-    <div className="cwf-t"><em>{L('Toplam Yük','Total Load')}</em><b>{monoF0(load)}<small>AU</small></b></div>
+    <div className="cwf-t"><em>{L('Toplam Yük','Total Load')}</em><b>{q}{monoF0(load)}<small>AU</small></b></div>
     <span className="cwf-op">×</span>
-    <div className="cwf-t"><em>{L('Monotoni','Monotony')}</em><b>{monoF2(mono)}</b></div>
+    <div className="cwf-t"><em>{L('Monotoni','Monotony')}</em><b>{q}{monoF2(mono)}</b></div>
   </div>);
 }
 function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,athletes,staff,saveAthletes,saveIndiv,labelOwner,exercises,inline,coachAthlete,sesTip,ownerAth,headLeft,teamDays}){
@@ -654,6 +655,9 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
   const mAct=useMemo(()=>hasAct?monoWeek(mCtx,'act',mWho,wkKey):null,[mCtx,hasAct,athMode?ownerAth:days,wkKey]);
   const mRoll=useMemo(()=>hasAct&&mAct&&mAct.status==='ongoing'?monoRolling(mCtx,mWho):null,[mCtx,mAct]);
   const mZone=monoVerdict(mEv);
+  /* No exact value (a match without a planned load, records missing): the approximate one of 085, marked ≈.
+     It carries no class, no reference and no change against last week. */
+  const mAp=mEv.monotony==null&&mEv.approx||null;
   const setDaySt=(dk,st)=>{if(canEdit)saveDays(setDayStatus(days,dk,st));};
   /* ---- What the week ADDS UP TO, read once at the top of it -------------------
      Seven columns say what happens on each day; none of them says what the week is.
@@ -763,13 +767,13 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         <span className="cws-ic rose"><TIc k="wave" size={19}/></span>
         <div className="cws-tx">
           <div className="cws-k">{L('Haftalık Zorlanma','Weekly Strain')} · {monoSrcTxt(wkSrc)}</div>
-          <div className="cws-v">{monoF0(mEv.strain)}{mEv.strain!=null&&<small>AU</small>}
+          <div className="cws-v">{mAp?'≈ '+monoF0(mAp.strain):monoF0(mEv.strain)}{(mAp||mEv.strain!=null)&&<small>AU</small>}
             {mEv.chg.strain!=null&&<em className={mEv.chg.strain>=0?'up':'down'}
               title={L('Önceki haftanın zorlanma değerine göre değişim','Change against the previous week\'s strain')}>
               {monoChgTxt(mEv.chg.strain)}</em>}
           </div>
-          <CwsStrainParts load={mEv.isComplete?mEv.total:null} mono={mEv.monotony}/>
-          <div className="cws-s">{mEv.strain==null?monoStatusText(mEv.status)
+          <CwsStrainParts load={mAp?mAp.total:mEv.isComplete?mEv.total:null} mono={mAp?mAp.monotony:mEv.monotony} approx={!!mAp}/>
+          <div className="cws-s">{mAp?L('Yaklaşık değer','Approximate value'):mEv.strain==null?monoStatusText(mEv.status)
             :mEv.ref.strain.mean!=null?L(`Referans ${monoRange0(mEv.ref.strain)} · `,`Reference ${monoRange0(mEv.ref.strain)} · `)+monoVerdict(mEv,'strain').t
             :mEv.prev.strain>0?L(`Önceki hafta ${monoF0(mEv.prev.strain)} AU`,`Previous week ${monoF0(mEv.prev.strain)} AU`):monoVerdict(mEv,'strain').t}</div>
         </div>
@@ -798,12 +802,12 @@ function CalendarView({days,selected,setSelected,goDayView,weeks,saveDays,setup,
         <span className="cws-ic amber"><TIc k="tape" size={19}/></span>
         <div className="cws-tx">
           <div className="cws-k">{athMode?L('Haftalık Monotoni','Weekly Monotony'):L('Takım Monotonisi','Team Monotony')} · {monoSrcTxt(wkSrc)}</div>
-          <div className="cws-v">{monoF2(mEv.monotony)}
+          <div className="cws-v">{monoShownTxt(mEv)}
             {mEv.monotony!=null&&<em className="band" style={{color:mZone.c,borderColor:mZone.c}}>{mZone.t}</em>}</div>
-          {mEv.monotony!=null&&<CwsMonoScale v={mEv.monotony} refr={mEv.ref.mono}/>}
-          <div className="cws-s">{mEv.monotony==null?monoStatusText(mEv.status)
+          {(mAp||mEv.monotony!=null)&&<CwsMonoScale v={monoShown(mEv)} refr={mAp?null:mEv.ref.mono}/>}
+          <div className="cws-s">{mAp?L('Yaklaşık değer. ','Approximate value. ')+monoApproxTxt(mEv):mEv.monotony==null?monoStatusText(mEv.status)
             :(mEv.ref.mono.mean!=null?L(`Referans ${monoRange(mEv.ref.mono)} · `,`Reference ${monoRange(mEv.ref.mono)} · `):'')+L(`${mEv.ref.mono.n}/${MONO_CFG.refWeeks} hafta`,`${mEv.ref.mono.n}/${MONO_CFG.refWeeks} weeks`)}
-            {mRoll&&<><br/>{L(`Gerçekleşen: hafta devam ediyor · son 7 gün ${monoF2(mRoll.monotony)}`,`Actual: week in progress · last 7 days ${monoF2(mRoll.monotony)}`)}</>}</div>
+            {mRoll&&<><br/>{L(`Gerçekleşen: hafta devam ediyor · son 7 gün ${monoShownTxt(mRoll)}`,`Actual: week in progress · last 7 days ${monoShownTxt(mRoll)}`)}</>}</div>
         </div>
       </div>
     </div>

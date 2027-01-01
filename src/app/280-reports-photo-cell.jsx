@@ -367,8 +367,7 @@ function MonotonyPanel({team,refWeek,updateTeam}){
   const z=monoVerdict(ev);
   /* Ekrandaki değer: kesin hesap yoksa yaklaşık olan; karttaki her sayı aynı sporcu grubundan. */
   const ap=ev.monotony==null&&ev.approx||null,sh=ap?{...ev,...ap}:ev;
-  const valOf=w=>w.monotony!=null?w.monotony:w.approx?w.approx.monotony:null;
-  const txtOf=w=>valOf(w)==null?'—':(w.monotony==null?'≈ ':'')+monoF2(valOf(w));
+  const valOf=monoShown,txtOf=monoShownTxt;
   const maxM=Math.max(1,...weeks.map(w=>valOf(w)||0));
   const combos=monoCombos(ev,monoReadinessChange(team.athletes,ev.end));
   const fwd=k=>{const d=parseD(k);return`${d.getDate()} ${MN[d.getMonth()]}`;};
@@ -424,12 +423,12 @@ function MonotonyPanel({team,refWeek,updateTeam}){
         <span className="mn-card-h"><span>{L('Monotoni','Monotony')} · {monoSrcTxt(src)}</span><span>{rng(sel)}</span></span>
         <span className={'mn-big'+(sh.monotony==null?' none':'')} style={{color:ev.monotony!=null&&MONO_ZONES[ev.cls.mono.key]?z.c:'var(--text)'}}>{txtOf(ev)}</span>
         <span className="mn-zone"><i/>{ap?L('Yaklaşık değer','Approximate value'):z.t}</span>
-        <span className="mn-delta">{ap?L(`${ev.eligible} sporcunun ${ap.included} tanesinin kaydı yeterli; değer onlardan. Seansı ve kaydı olmayan günler dinlenme sayıldı.`,`${ap.included} of ${ev.eligible} athletes have enough records; the value comes from them. Days with no session and no record were taken as rest.`)
+        <span className="mn-delta">{ap?monoApproxTxt(ev)
           :src==='act'&&ev.status==='insufficient_data'?L('Seansı olan günlerde sRPE eksik. Eksik günler aşağıdaki sporcu tablosunda.','sRPE is missing on days with a session. The athlete table below shows which.')
           :src==='plan'&&ev.status==='incomplete'?L('Planlanan yükü girilmemiş seans var.','A session has no planned load.'):null}</span>
         {ac.status==='ongoing'&&<div className="mn-now">
-          <span>{L('Planlanan','Planned')}<b>{monoF2(pl.monotony)}</b></span>
-          <span>{L('Son 7 gün','Last 7 days')}<b>{monoF2(roll.monotony)}</b></span></div>}
+          <span>{L('Planlanan','Planned')}<b>{monoShownTxt(pl)}</b></span>
+          <span>{L('Son 7 gün','Last 7 days')}<b>{monoShownTxt(roll)}</b></span></div>}
         <div className="mn-stats">
           {cell(L('Önceki hafta','Previous week'),txtOf(ev.prev),L('monotoni','monotony'))}
           {cell(L('Haftalık Yük','Weekly Load'),ap||ev.validDays?monoF0(sh.total):'—',ap||ev.isComplete?'AU':L('AU · bilinen günler','AU · known days'))}

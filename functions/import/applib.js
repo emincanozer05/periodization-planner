@@ -242,7 +242,8 @@ function monoPlannedSes(s,own){
   const set=_mNum(s.rpeTarget)>=1;
   if(!set){
     const k=sesKind(s),fo=sesFocus(s);
-    if(k==='match'||k==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return{v:null,src:'none'};
+    if(k==='match'||k==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))
+      return{v:null,src:'none',guess:dur>0&&fo[0]!=='Recovery'?sesRpeTarget(s)*dur:null};
   }
   if(!(dur>0))return{v:null,src:'none'};
   return{v:sesRpeTarget(s)*dur,src:set?'target':'default'};
@@ -251,7 +252,7 @@ function monoPlannedSes(s,own){
 // app/085-monotony-engine.jsx
 function monoPlannedDay(days,dk,a){
   const list=(((a?a.days:days)||{})[dk]||{}).sessions||[];
-  let v=0,est=false;const unk=[];
+  let v=0,est=false,guess=0;const unk=[];
   list.forEach(s=>{
     if(!s)return;
     let src=s,own=!!a;
@@ -260,10 +261,10 @@ function monoPlannedDay(days,dk,a){
       if(t){src=t;own=false;}
     }
     const p=monoPlannedSes(src,own);
-    if(p.v==null)unk.push(s.name||'');else v+=p.v;
+    if(p.v==null){unk.push(s.name||'');guess=guess==null||p.guess==null?null:guess+p.guess;}else v+=p.v;
     if(p.src==='default')est=true;
   });
-  return{v:unk.length?null:v,st:unk.length?'no_target':list.length?'plan':'empty',est,unk,known:v};
+  return{v:unk.length?null:v,st:unk.length?'no_target':list.length?'plan':'empty',est,unk,known:v,guess:guess==null?null:v+guess};
 }
 
 // app/085-monotony-engine.jsx
@@ -416,6 +417,13 @@ function _mApprox(per,dks){
 }
 
 // app/085-monotony-engine.jsx
+function _mApproxPlan(days){
+  const ds=days.map(d=>({...d,v:d.v==null?d.guess:d.v}));
+  const w=weekMono(ds.map(d=>d.v));
+  return w.monotony==null?null:{days:ds,total:w.total,mean:w.mean,sd:w.sd,monotony:w.monotony,strain:w.strain};
+}
+
+// app/085-monotony-engine.jsx
 function monoWin(ctx,src,who,end){return _mMemo(ctx,'win',src,who,end,()=>{
   const start=_mShift(end,-6),dks=Array.from({length:7},(_,i)=>_mShift(start,i));
   const phase=start>ctx.tk?'pending':end>=ctx.tk?'ongoing':'';
@@ -424,12 +432,14 @@ function monoWin(ctx,src,who,end){return _mMemo(ctx,'win',src,who,end,()=>{
     const days=dks.map(dk=>({dk,...monoPlannedDay(ctx.days,dk,who)}));
     const w=weekMono(days.map(d=>d.v));
     return{...base,days,...w,total:w.isComplete?w.total:days.reduce((t,d)=>t+d.known,0),est:days.some(d=>d.est),
-      unknown:days.filter(d=>d.unk.length).map(d=>({dk:d.dk,names:d.unk})),completeness:w.validDays/7*100};
+      unknown:days.filter(d=>d.unk.length).map(d=>({dk:d.dk,names:d.unk})),completeness:w.validDays/7*100,
+      approx:w.isComplete?null:_mApproxPlan(days)};
   }
   if(who){
     const days=dks.map(dk=>({dk,...monoActualDay(ctx.days,who,dk,ctx.tk)}));
     const w=weekMono(days.map(d=>d.v)),past=dks.filter(dk=>dk<ctx.tk).length;
     const out={...base,days,...w,completeness:past?days.filter(d=>d.dk<ctx.tk&&d.v!=null).length/past*100:null};
+    if(!phase&&!w.isComplete)out.approx=_mApprox([{w:out}],dks);
     return phase?{...out,mean:null,sd:null,monotony:null,strain:null,status:phase}:out;
   }
   /* Takım: haftanın yedi günü AYNI sporcu grubuyla — yedi günü de bilinenler. Gün gün farklı
@@ -1027,4 +1037,4 @@ function liftMerge(team,docs){
   return touched?{athletes,touched}:null;
 }
 
-module.exports = { CHECKIN_DRAFT_MS, CONSTRAINT_TAGS, DAY_STATUS, FOCUS_BY, FOCUS_L1_FROM_LEGACY, FOCUS_TREE, LEGACY_FOCUS_MAP, MONO_CFG, NORM, SES_KINDS, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _MNOATHS, _MNODAYS, _MSLOT, _mApprox, _mChg, _mDayRec, _mKey, _mMemo, _mNum, _mRow, _mShift, _mSlot, _monoCtxs, _monoFirst, _monoIdx, _monoMinPct, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinMoved, checkinRow, checkinSrcId, checkinWins, dayStatusOf, fmt, getAthleteRisks, isBlankSes, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, monoActualDay, monoClass, monoCombos, monoCtx, monoEligible, monoEval, monoFirstSeen, monoLogIndex, monoPlannedDay, monoPlannedSes, monoReadinessChange, monoRef, monoRefStat, monoRollEnd, monoRolling, monoWin, pad, painEntries, painTagsFromMap, parseD, recNum, sesFocus, sesFocusRaw, sesKind, sesRpeTarget, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, teamSessionCovers, today, uniq, weekMono, wellFatigue, wellReadiness };
+module.exports = { CHECKIN_DRAFT_MS, CONSTRAINT_TAGS, DAY_STATUS, FOCUS_BY, FOCUS_L1_FROM_LEGACY, FOCUS_TREE, LEGACY_FOCUS_MAP, MONO_CFG, NORM, SES_KINDS, SM_ATH_LOGS, SM_ATH_SUBS, SM_GAP, SM_WS_COLS, _MNOATHS, _MNODAYS, _MSLOT, _mApprox, _mApproxPlan, _mChg, _mDayRec, _mKey, _mMemo, _mNum, _mRow, _mShift, _mSlot, _monoCtxs, _monoFirst, _monoIdx, _monoMinPct, _slotLoad, acwrFrom, acwrZoneOf, addD, athACWR, athDayLoad, athFirstLoad, athLoadSum, athLoadWindows, athTrend, athWellnessVal, checkinAt, checkinMoved, checkinRow, checkinSrcId, checkinWins, dayStatusOf, fmt, getAthleteRisks, isBlankSes, liftAtIso, liftClamp, liftEntryFromDoc, liftMerge, loadWindows, mergeCheckins, monoActualDay, monoClass, monoCombos, monoCtx, monoEligible, monoEval, monoFirstSeen, monoLogIndex, monoPlannedDay, monoPlannedSes, monoReadinessChange, monoRef, monoRefStat, monoRollEnd, monoRolling, monoWin, pad, painEntries, painTagsFromMap, parseD, recNum, sesFocus, sesFocusRaw, sesKind, sesRpeTarget, smAthBuild, smByOrder, smCanon, smDayBuild, smDaysBuild, smDaysFromDocs, smDec, smEnc, smEncArr, smFromDocs, smHash, smIsDel, smIsKl, smIsObj, smKlEntryOk, smListKeys, smLogEntryOk, smLogKeys, smMonth, smOmit, smOrder, smTeamBuild, smTeamFromDocs, smValidId, teamSessionCovers, today, uniq, weekMono, wellFatigue, wellReadiness };
