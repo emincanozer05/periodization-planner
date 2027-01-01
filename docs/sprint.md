@@ -1,8 +1,33 @@
 # Atletron · Sprint Analizi
 
+## Video analizi
+
+Sporcunun Atletik Profil sekmesindeki **Sprint analizi** yalnız kayıtlı analizleri listeler (ad, tarih, **Sil**). Karta dokununca sonuç açılır, silmeden önce onay istenir. İlk dört adım kartı, fotosel ve video arşivi, eşikler ve model doğrulaması **⋯** menüsündedir. Listede "İlk dört adım" adıyla duran eski denemeler o günün kartını açar.
+
+**Yeni analiz** üç ekrandır:
+
+1. **Video.** Yandan çekilmiş bütün bir koşu. Ad, tarih, sprint fazı ve gerekirse gerçek çekim hızı girilir. **Analiz Et** MediaPipe Pose Landmarker Heavy'yi cihazda çalıştırır.
+2. **Ölçüm kontrolü.** İskelet ve yedi açı videoyla aynı karede çizilir, ayrı ayrı kapatılabilir. Video 0,25x, 0,5x ve 1x hızda ya da kare kare izlenir. 1x gerçek hızdır: ağır çekim dosyası çekim hızına göre oynatılır, ekranın yetişemediği kareler atlanır ama gösterilen her kare kendi iskeletiyle gelir. **Nokta düzelt** ile eklem sürüklenir, görünmeyen eklem kaldırılır, bulunamayan eklem yerine dokunularak eklenir. Basış ve kalkışlar taşınır, eklenir, silinir, ayağı değiştirilir. Görünürlüğü 0,7'nin altındaki noktalar sarı kesik halkalı, onlara dayanan açılar soru işaretlidir. Bulunamayan nokta ve açı boş kalır.
+3. **Sonuç.** **Sonuçları Getir** ile açılır: video, **Vücut açıları** ve **Spatiotemporal sprint parametreleri** tabloları. Bir değere dokununca video o kareye gider. **Kaydet** ile saklanır, **Düzenle** ile kontrole dönülür.
+
+| Ölçüm | Tanım |
+|---|---|
+| Ayak bileği, diz, kalça, omuz, dirsek | Üç eklemin iç açısı (kaval–ayak ucu, kalça–diz–bilek, omuz–kalça–diz, kalça–omuz–dirsek, omuz–dirsek–bilek) |
+| Gövde, tibia eğimi | Dikeyden, koşu yönüne pozitif. Gövde omuz ortası ile kalça ortası arasında |
+| Zemin teması, uçuş | Basıştan kalkışa, kalkıştan karşı ayağın basışına. 120 fps ve üzerinde |
+| Adım süresi, frekans | Basıştan karşı ayağın basışına, frekans 1000 / ortalama süre. 49 fps ve üzerinde |
+| Adım uzunluğu | Ardışık iki basışın ayak uçları arası. Yalnız sabit kamerada, üç işaretli mesafe kalibrasyonuyla ve işaretlerin arasında |
+| Sağ-sol asimetri | İki taraf ortalamasının farkı / iki tarafın ortalaması, % |
+
+Süreler dosyanın kendi zaman damgalarından hesaplanır, kareler eşit aralıklı varsayılmaz. Atlanan karenin üstünden geçen süre boş kalır.
+
+Kayıt o günün testinde `sprintVideo: {v: 1, list: [...]}` içindedir: olaylar, düzeltmeler, kalibrasyon, kare zamanları ve 16 eklemin sıkıştırılmış konumları. Ölçüm değerleri saklanmaz, her açılışta bunlardan hesaplanır, böylece düzeltme ile tablo ayrışamaz. Video yalnız bu cihazın tarayıcısında kalır (`SprintDrafts`, kapsam `analysis`). Başka cihazda tablolar açılır, videoyu görmek ve düzenlemek için aynı dosya seçilir, başka dosya reddedilir.
+
+Kod: `409-sprint-analysis.ts` (hesap ve kayıt), `409-sprint-stage.jsx` (oynatıcı ve çizim), `409-sprint-video.jsx` (ekranlar), `sprint-frames.js` (kare okuyucu). Testler: `tools/sprint-analysis-test.js`, `tools/sprint-video-browser.cjs` (`SPRINT_WIDTH=390|820|1360`).
+
 ## İvmelenme · İlk dört adım
 
-Sporcunun Atletik Profil sekmesinde **Sprint analizi → Yeni deneme** yolunu kullan. Çekim rehberi kamera yerini, çıkışı ve dinlenmeyi açıklar. Her gün için üç ayrı deneme girilebilir.
+Sporcunun Atletik Profil sekmesinde **Sprint analizi → ⋯ → İlk dört adım kartı → Yeni deneme** yolunu kullan. Çekim rehberi kamera yerini, çıkışı ve dinlenmeyi açıklar. Her gün için üç ayrı deneme girilebilir.
 
 Video okununca **Otomatik | Elle** seçimi görünür, Otomatik seçili gelir. İkisi de aynı dokuz kareyi, aynı hesabı ve aynı sporcu kartını kullanır. **Elle** seçilince kareleri sen işaretlersin ve temas, uçuş ve frekansla kaydedebilirsin. İlk dört adım tamamlanınca **Açıları da hesapla** modeli çalıştırır, istersen öncesinde bantları da işaretlersin. Model yalnız iskeleti bulur, işaretlediğin kareler ve ayak değişmez, `auto` alanı yazılmaz. Analiz durursa **Açısız devam et** ile kaydedebilirsin.
 
@@ -43,7 +68,7 @@ Otomatik denemelerde sayısal dosya özeti `clip`, teknik ölçümler `geometry`
 
 ### Sporcu kartı ve eşikler
 
-Kayıttan sonra sporcu kartı görünür. Test tarihini seçerek eski kartları aç. Ekranda tek ana düğme **Yeni deneme**dir. PDF, fotosel ve video arşivi, eşikler ve model doğrulaması sağ üstteki **⋯** menüsündedir. Denemeler, ek ölçümler, sağ-sol, hareket ve hazır oluş bilgileri kartın altındaki **Ayrıntılar** bölümünde kapalı gelir. **PDF / Yazdır** yalnızca kartı yazdırır. İskeletli tekrar yeni ölçümde aynı dosya üzerinden çalışır. Sonradan **İskeletli tekrar** altında orijinal dosyayı seç. Sayısal özet eşleşmeden kareler gösterilmez. Eski, koordinatsız kayıtlar ölçüm olarak okunabilir.
+Kayıttan sonra sporcu kartı görünür. Test tarihini seçerek eski kartları aç. Ekranda tek ana düğme **Yeni deneme**dir. PDF, eşikler ve model doğrulaması sağ üstteki **⋯** menüsündedir. Denemeler, ek ölçümler, sağ-sol, hareket ve hazır oluş bilgileri kartın altındaki **Ayrıntılar** bölümünde kapalı gelir. **PDF / Yazdır** yalnızca kartı yazdırır. İskeletli tekrar yeni ölçümde aynı dosya üzerinden çalışır. Sonradan **İskeletli tekrar** altında orijinal dosyayı seç. Sayısal özet eşleşmeden kareler gösterilmez. Eski, koordinatsız kayıtlar ölçüm olarak okunabilir.
 
 - Her denemenin ölçülebilen adımlarının ortalaması alınır. Günlük kart, o gün var olan deneme ortalamalarına eşit ağırlık verir. Fotosellerde de mevcut denemelerin ortalaması kullanılır. Kartta yalnız o gün seçilen mesafeler görünür ve her mesafe yalnız kendisiyle karşılaştırılır. Ayrıntılar için **Ayrıntılar** bölümünü aç.
 - Önceki tarih ile fark her zaman sayısal olarak gösterilir. Değişim kararı için iki testte de ilgili metrikte üç deneme gerekir. Fark, iki örneklem standart sapmasının büyüğünü aşmalıdır. Sürelerde ayrıca en düşük çekim hızında bir kare, frekansta aynı dönem bir kare kısaldığında oluşacak değişim aşılmalıdır. Eşitlik değişim sayılmaz.
@@ -62,8 +87,9 @@ export SPRINT_TEST_DIR="$(mktemp -d)"
 export NODE_PATH="$SPRINT_TEST_DIR/node_modules"
 export CHROMIUM=/usr/bin/chromium
 npm install --prefix "$SPRINT_TEST_DIR" react@18 react-dom@18 playwright mp4box@2.3.0 typescript@5.9.3
-node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2020 src/app/409-sprint-{timing,detection,geometry,insights}.ts
+node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2021 tools/sprint-globals.d.ts src/app/409-sprint-{timing,detection,geometry,insights,analysis}.ts src/app/041-fms-measure.ts
 node tools/sprint-acceleration-browser.cjs
+node tools/sprint-video-browser.cjs
 npm install --prefix "$SPRINT_TEST_DIR" @mediapipe/tasks-vision@1.5.0
 curl -fLsS https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task -o "$SPRINT_TEST_DIR/heavy.task"
 SPRINT_HEAVY=1 node tools/sprint-acceleration-browser.cjs

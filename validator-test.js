@@ -100,7 +100,7 @@ function loadApp() {
     'liftParseLoad', 'liftResolveKg', 'liftE1rm', 'liftMult', 'liftExStats', 'liftKgRange', 'liftBestMap', 'wrLifted', 'wrLiftDetail', 'liftMultFor', 'liftEditEntry', 'liftMerge', 'liftEntryFromDoc', 'liftEntryStats', 'liftPlanForDay', 'liftPRsOf', 'liftSuggestRm', 'liftBuildDocs', 'liftWeekly',
     'guardSessions', 'restoreSessionsFrom', 'sesCount', 'liftLocalMedia', 'swapStrings', 'indivSig', 'indivSigRaw', 'indivSigCompact', 'indivHandEdited', 'syncSessionsToAthletes', 'moveSessionCopies', 'moveIndivStore', 'moveOwnSession', 'agCommitAll',  'hasPendingMedia', 'syncSizeReport', 'fmsReadPdf',
     'MV_CATS', 'mvGuessType', 'mvGuessDir', 'mvNormType', 'mvNormDir', 'mvMigrateLibCard', 'mvLibCat', 'aggSessions', 'ldPeriod', 'exTagsFromLib', 'EX_TYPES', 'SUB_TYPES', 'EX_EXTRA_FILTERS', 'ptLibFiling', 'ptAlignToLib', 'setExerciseTags', 'registerLibTags', 'getLibItems', 'tdItems', 'TEST_CATALOG', 'CMP_METRICS', 'CMP_METRIC_TEST',
-    'tryoutTestRecord', 'tryoutPicked', 'tryoutHas', 'tryoutReadout', 'tryoutValText', 'tryoutTestCatalog', 'tryoutTestDef', 'testTook', 'tryoutFmsObj', 'fmsCalc', 'fmsRecords'];
+    'tryoutTestRecord', 'tryoutPicked', 'tryoutHas', 'tryoutReadout', 'tryoutValText', 'tryoutTestCatalog', 'tryoutTestDef', 'testTook', 'tryoutFmsObj', 'fmsCalc', 'fmsRecords', 'FmsMeasure'];
   /* Arayüz dilini sınama süresince Türkçeye çevirmek için: JSON'un arayüz dilinden
      bağımsız İngilizce olduğunu ancak Türkçe açıkken bakarak görebiliriz. */
   const tail = '\n;' + expose.map(n => `try{bag.${n}=${n};}catch(e){}`).join('') +
@@ -1524,9 +1524,10 @@ group('16 — Seçilen model gerçekten tele gidiyor');
       { id: 'yok', date: back(50), cmj: '40' },
       { id: 'yeni', date: back(5), battery: ['fms_deepSquat', 'fms_hurdleStep'], fms: { deepSquat: '2', hurdleStep: { right: '3', left: '2' }, trunkPushup: '3',
         photos: { deepSquat: { front: img('f'), side: 'local:kayip' } } } }] });
+    const own = i => A.FmsMeasure.shots(fr[i].f).map(s => [s.move, s.view, s.src].join(':')).join();
     check('FMS sonuçları: kayıtlar yeniden eskiye, görseller kendi testinde kalıyor, çıkarılan hareket toplama girmiyor',
-      fr.map(r => r.id).join() === 'yeni,eski' && fr[0].total === 4 && fr[0].n === 2 && fr[0].shots.map(s => s.src).join() === img('f') && fr[0].lost === 1 &&
-      fr[1].total === 1 && fr[1].shots.map(s => s.src).join() === [img('p1'), img('p2')].join(), JSON.stringify(fr.map(r => [r.id, r.total, r.n, r.shots.length, r.lost])));
+      fr.map(r => r.id).join() === 'yeni,eski' && fr[0].total === 4 && fr[0].n === 2 && own(0) === ['deepSquat:front:' + img('f'), 'deepSquat:side:local:kayip'].join() && fr[0].shots.length === 0 &&
+      fr[1].total === 1 && own(1) === '' && fr[1].shots.map(s => s.src).join() === [img('p1'), img('p2')].join(), JSON.stringify(fr.map((r, i) => [r.id, r.total, r.n, own(i), r.shots.length, r.lost])));
     const rd = A.scRead(A.SC_TECH, { handling: { s: 4 }, shooting: { s: 2 }, passing: { s: 3 }, defOn: { s: '' } });
     check('Teknik-Taktik: ortalama, güçlü yönler (3–4) ve gelişim alanları (1–2)',
       rd.avg === 3 && rd.strong.map(r => r.it.k).join() === 'handling,passing' && rd.develop.map(r => r.it.k).join() === 'shooting');

@@ -43,6 +43,9 @@ const rt = (name, d) => { const back = roundTrip(d); check(name, same(back, stri
 
 /* ── gerçekçi bir hesap ───────────────────────────────────────────────────── */
 const D = n => { const t = new Date(Date.UTC(2026, 10, 12) + n * 864e5); return t.toISOString().slice(0, 10); };
+/* FMS görsel ölçümleri ve sprint video analizi: ikisi de testin içinde kimlikli liste. */
+const FM = (id, o) => Object.assign({ id, shot: 's1', tool: 'angle', region: 'knee', name: 'flex', side: 'right', pts: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6], value: 90, unit: '°', note: '', hidden: false }, o);
+const SA = (id, o) => Object.assign({ id, v: 1, name: id, date: D(-60), phase: 'max', fps: 240, clip: { count: 240, gaps: [1, 2], known: true }, events: [30, 0, 1, 0.9, 62, 0, 0, -1], flips: [4], fixes: [], tape: null, poses: 'QUJD' }, o);
 function realistic() {
   const exercises = ['Back Squat', 'RDL', 'Bench Press', 'Pull Up', 'Nordic Curl'].map((n, i) => ({ id: 'e' + i, name: n, type: 'Lower Body', muscle: ['quads', 'glutes'], contra: [], videoUrl: '', purpose: 'Kuvvet' }));
   const mkSession = (id, extra) => Object.assign({ id, name: 'Kuvvet', time: '10:00', duration: 60, purpose: 'Strength', focus: ['Strength'], sRPE: '', au: '', athletes: ['a0', 'a1'], sourceId: null,
@@ -54,7 +57,8 @@ function realistic() {
   for (let k = 0; k < 6; k++) {
     const ath = { id: 'a' + k, name: 'Sporcu ' + k + ' Ğüşiöç', dateOfBirth: '2008-03-1' + k, position: 'PG', photo: '', sex: 'M', levelTag: '', trainingProfile: { goal: 'güç' },
       phaseBank: { prep: { rows: [['Squat', 3], ['RDL', 2]] } }, programs: [{ id: 'pg' + k, name: 'Program', weeks: [[1, 2], [3]] }],
-      tests: [-60, -30].map((o, i) => ({ id: 't' + k + i, date: D(o), cmj: 40 + k, height: 190, ohs: { score: 2, problems: ['', '', '', '', ''] }, circ: { thighRight: 55 } })),
+      tests: [-60, -30].map((o, i) => ({ id: 't' + k + i, date: D(o), cmj: 40 + k, height: 190, ohs: { score: 2, problems: ['', '', '', '', ''] }, circ: { thighRight: 55 },
+        ...(k || i ? {} : { fms: { deepSquat: '2', shots: [{ id: 's1', move: 'deepSquat', view: 'side', side: '', pos: 'end', src: 'https://x/o.jpg', sm: '', w: 1200, h: 1600, cal: { pts: [0, 0, 1, 1], cm: 20 } }], measures: [FM('m0')] }, sprintVideo: { v: 1, list: [SA('v0')] } }) })),
       injuries: k % 2 ? [{ id: 'i' + k, location: 'diz', status: 'Active', date: D(-10) }] : [],
       measurements: [{ id: 'm' + k, srcTest: 't' + k + '0', date: D(-60), height: 190, weight: 85 }],
       wellness: [-2, -1, 0].map(o => ({ date: D(o), sleep: 4, fatigue: 3, soreness: 2, painMap: { 'Sağ diz önü': 2 } })),   // kimliksiz (eski kayıtlar)
@@ -288,6 +292,15 @@ both('ikisi de ayrı sporcu ekler → ikisi de var',
 both('biri test girer, öbürü aynı sporcuya sakatlık ekler',
   d => { T(d).athletes[0].tests[0].cmj = 77; }, d => { T(d).athletes[0].injuries.push({ id: 'iNew', location: 'ayak' }); },
   d => T(d).athletes[0].tests[0].cmj === 77 && T(d).athletes[0].injuries.some(i => i.id === 'iNew'));
+both('iki cihaz aynı teste FMS ölçümü ekler, biri eski ölçümü düzeltir',
+  d => { const m = T(d).athletes[0].tests[0].fms.measures; m.push(FM('a')); m[0].pts = [0, 0, 1, 1, 0, 1]; m[0].value = 45; }, d => { T(d).athletes[0].tests[0].fms.measures.push(FM('b')); },
+  d => { const m = T(d).athletes[0].tests[0].fms.measures; return m.length === 3 && m[0].value === 45 && ['a', 'b'].every(id => m.some(x => same(x, FM(id)))); });
+both('biri FMS ölçümünü siler, öbürü puan girer',
+  d => { T(d).athletes[0].tests[0].fms.measures = []; }, d => { T(d).athletes[0].tests[0].fms.deepSquat = '3'; },
+  d => { const f = T(d).athletes[0].tests[0].fms; return !f.measures.length && f.deepSquat === '3' && f.shots.length === 1; });
+both('iki cihaz aynı güne sprint analizi kaydeder',
+  d => { T(d).athletes[0].tests[0].sprintVideo.list.push(SA('a')); }, d => { T(d).athletes[0].tests[0].sprintVideo.list.push(SA('b')); },
+  d => ['a', 'b', 'v0'].every(id => T(d).athletes[0].tests[0].sprintVideo.list.some(m => same(m, SA(id)))));
 both('aynı seansın farklı alanları (ad / süre)',
   d => { T(d).days[D(1)].sessions[0].name = 'A adı'; }, d => { T(d).days[D(1)].sessions[0].duration = 90; },
   d => T(d).days[D(1)].sessions[0].name === 'A adı' && T(d).days[D(1)].sessions[0].duration === 90);

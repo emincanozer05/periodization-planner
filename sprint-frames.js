@@ -1,7 +1,7 @@
 // One worker per local acceleration trial. mp4box indexes the track. Compressed
 // bytes are read from File only as needed, decoded frames never leave this tab.
 const fallback = 'Videoyu aynı kare hızını ve tüm kareleri koruyarak H.264 MP4 olarak dışa aktar.';
-let clip, pending = null, busy = false;
+let clip, pending = null, busy = false, stream = null;
 const cache = new Map();
 
 async function openVideo(file) {
@@ -90,7 +90,8 @@ async function decode(target) {
   if (pending === null && !cache.has(target)) throw Error(clip.codecError);
 }
 
-async function decodeRange(first, last, consume) {
+// `room` may hold the decoder back, and stops it when it answers false.
+async function decodeRange(first, last, consume, room) {
   const { file, samples, display, index, stamp, config, codecError } = clip;
   let start = samples.length,
     end = -1;
@@ -121,6 +122,7 @@ async function decodeRange(first, last, consume) {
     decoder.configure(config);
     for (let n = start; n <= end; n++) {
       if (pending !== null && (pending < first || pending > last)) return;
+      if (room && !(await room())) return;
       const s = samples[n];
       const data = await file.slice(s.offset, s.offset + s.size).arrayBuffer();
       if (failed) throw Error();
@@ -140,6 +142,24 @@ async function decodeRange(first, last, consume) {
   } finally {
     if (decoder.state !== 'closed') decoder.close();
   }
+}
+
+// Plays from one frame on without decoding anything twice. Every picture carries its frame number, so
+// what is drawn over it always belongs to it. The page acknowledges each picture it has shown.
+async function playStream(run) {
+  const last = clip.display.length - 1;
+  await decodeRange(run.from, last, (i, frame) => {
+    if (stream !== run || ((i - run.from) % run.step && i !== last)) return;
+    const bitmap = render(frame, clip.matrix).transferToImageBitmap();
+    run.ahead++;
+    postMessage({ play: run.id, frame: i, bitmap }, [bitmap]);
+  }, async () => {
+    while (stream === run && run.ahead > 6) await new Promise((r) => setTimeout(r, 4));
+    return stream === run;
+  });
+  if (stream !== run) return;
+  stream = null;
+  postMessage({ ended: run.id });
 }
 
 // An analysis runs in a separate instance so that termination releases the
@@ -239,10 +259,19 @@ self.onmessage = async ({ data }) => {
       else if (data.verify) postMessage({ key: await clipKey(clip.file) });
       return;
     }
-    pending = data.frame;
+    if (data.ack) {
+      if (stream?.id === data.ack) stream.ahead--;
+      return;
+    }
+    stream = data.play ? { id: data.play, from: data.from, step: data.step, ahead: 0 } : null;
+    pending = data.frame ?? null;
     if (busy) return;
     busy = true;
-    while (pending !== null) {
+    while (pending !== null || stream) {
+      if (pending === null) {
+        await playStream(stream);
+        continue;
+      }
       const frame = pending;
       pending = null;
       await decode(frame);

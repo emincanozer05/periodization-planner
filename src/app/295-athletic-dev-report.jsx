@@ -37,8 +37,8 @@ function devPhotoSets(){
       views:[['frontPhoto','Önden','Front'],['sidePhoto','Yandan (R)','Side (R)'],['sideLPhoto','Yandan (L)','Side (L)'],['backPhoto','Arkadan','Back']]},
     {id:'ohs',tr:'Overhead Squat',en:'Overhead Squat',get:t=>t.ohs||{},note:t=>(t.ohs||{}).observations,
       views:[['frontPhoto','Önden','Front'],['sidePhoto','Yandan','Side'],['backPhoto','Arkadan','Back']]},
-    ...FMS_ITEMS.map(it=>({id:'fms_'+it.id,tr:'FMS '+it.en,en:'FMS '+it.en,get:t=>((t.fms||{}).photos||{})[it.id]||{},
-      views:[['front','Önden','Front'],['side','Yandan','Side']]})),
+    ...FMS_ITEMS.map(it=>({id:'fms_'+it.id,tr:'FMS '+it.en,en:'FMS '+it.en,get:t=>FmsMeasure.photos(t.fms,it.id),
+      views:[['front','Önden','Front'],['side','Yandan','Side'],['back','Arkadan','Back']]})),
     {id:'sprint',tr:'20 m Sprint',en:'20 m Sprint',get:t=>t.sprint20m||{},
       views:[['sideStep1','1. adım','Step 1'],['sideStep2','2. adım','Step 2'],['sideStep3','3. adım','Step 3'],['frontRightFoot','Sağ ayak','Right foot'],['frontLeftFoot','Sol ayak','Left foot']]},
   ];

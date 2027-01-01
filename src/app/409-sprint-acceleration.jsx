@@ -44,7 +44,8 @@ function SprintMenu({ items }) {
 // only when the coach explicitly opens the other sprint tools.
 function SprintWorkspace(props) {
   const { ath, updAth } = props;
-  // '' is the athlete card. The others replace it: trial, blind, limits, validation, legacy.
+  // '' is the list of analyses. The others replace it: video (a new or an opened analysis), card (first
+  // four steps of a day), trial, blind, limits, validation, legacy.
   const [view, setView] = useState('');
   const stats = useMemo(() => {
     const roster = [ath, ...(props.athletes || []).filter((a) => a.id !== ath.id)];
@@ -68,23 +69,97 @@ function SprintWorkspace(props) {
     .filter((t) => t.sprintAccel?.v === 1)
     .sort((a, b) => b.date.localeCompare(a.date));
   const active = days.find((t) => t.date === selected) || days[0];
+  const items = useMemo(() => SprintAnalysis.list(ath.tests), [ath.tests]);
+  const [item, setItem] = useState(null);
+  const owner = { uid: FB()?.auth()?.currentUser?.uid || '' };
+  // Thresholds and validation can be opened from the list and from the card, and go back there.
+  const [from, setFrom] = useState('');
   const home = () => setView('');
+  const visit = (next) => {
+    setFrom(view);
+    setView(next);
+  };
+  const open = (x) => {
+    setSaved('');
+    if (x.trial) {
+      setSelected(x.date);
+      return setView('card');
+    }
+    setItem(x);
+    setView('video');
+  };
+  const remove = (x) => {
+    if (!confirm(x.name + ' (' + spdDay(x.date) + ') silinsin mi? Bu işlem geri alınamaz.')) return;
+    const blank = sprintVideoBlank(x.date);
+    updAth(ath.id, (a) => ({
+      tests: x.trial ? SprintAnalysis.removeTrial(a.tests, x.date, x.trial, blank) : SprintAnalysis.remove(a.tests, x.id, blank),
+    }));
+    if (!x.trial) SprintDrafts.remove(sprintVideoStore(x.id)).catch(() => {});
+    setSaved('Analiz silindi.');
+  };
   const begin = (kind) => {
     setSession(null);
     setSaved('');
     setView(kind);
   };
-  if (view === 'limits') return <SprintThresholds ath={ath} updAth={updAth} back={home} />;
+  if (view === 'limits') return <SprintThresholds ath={ath} updAth={updAth} back={() => setView(from)} />;
   if (view === 'validation')
-    return <SprintValidation stats={stats} back={home} add={denied ? null : () => begin('blind')} />;
+    return <SprintValidation stats={stats} back={() => setView(from)} add={denied ? null : () => begin('blind')} />;
   if (view === 'legacy') return <SprintPanel {...props} back={home} />;
+  const consent = denied ? (
+    <p role="alert">Bu sporcu için video analizi izni verilmemiş.</p>
+  ) : (
+    ath.videoConsent !== 'yes' && <p>Çekimden önce video analiz iznini al ve sporcu profiline işle.</p>
+  );
+  if (view === 'video')
+    return <SprintVideoFlow key={item?.id || 'new'} ath={ath} item={item} names={items.map((x) => x.name)} owner={owner} updAth={updAth} close={home} />;
+  if (view === '')
+    return (
+      <section className="sprint-panel sp-accel sv">
+        <div className="sa-title">
+          <div>
+            <h3>Sprint analizi</h3>
+          </div>
+          <div className="sa-actions">
+            {!denied && (
+              <button className="sp-main" onClick={() => { setItem(null); setSaved(''); setView('video'); }}>
+                Yeni analiz
+              </button>
+            )}
+            <SprintMenu
+              items={[
+                ['İlk dört adım kartı', () => { setSaved(''); setView('card'); }],
+                ['Fotosel, takım ve video arşivi', () => setView('legacy')],
+                ['Eşikler', () => visit('limits')],
+                ['Model doğrulaması', () => visit('validation')],
+              ]}
+            />
+          </div>
+        </div>
+        {consent}
+        {saved && <p role="status">{saved}</p>}
+        {items.length ? (
+          <SprintVideoList items={items} open={open} remove={remove} />
+        ) : (
+          <div className="sa-empty">
+            <b>Henüz analiz yok</b>
+            {!denied && <p>Yeni analiz ile yandan çekilmiş bir sprint videosu yükle.</p>}
+          </div>
+        )}
+      </section>
+    );
   const editing = !denied && (view === 'trial' || view === 'blind');
   return (
     <section className="sprint-panel sp-accel">
       <div className="sa-title">
+        {!editing && (
+          <button className="sa-back" aria-label="Sprint analizine dön" title="Geri" onClick={home}>
+            ←
+          </button>
+        )}
         <div>
-          <h3>Sprint analizi</h3>
-          <small>İlk dört adım{view === 'blind' && ' · Bağımsız doğrulama'}</small>
+          <h3>İlk dört adım</h3>
+          {view === 'blind' && <small>Bağımsız doğrulama</small>}
         </div>
         {!editing && (
           <div className="sa-actions">
@@ -96,19 +171,14 @@ function SprintWorkspace(props) {
             <SprintMenu
               items={[
                 active && ['PDF / Yazdır', () => sprintPrintCard(report.current)],
-                ['Fotosel, takım ve video arşivi', () => setView('legacy')],
-                ['Eşikler', () => setView('limits')],
-                ['Model doğrulaması', () => setView('validation')],
+                ['Eşikler', () => visit('limits')],
+                ['Model doğrulaması', () => visit('validation')],
               ]}
             />
           </div>
         )}
       </div>
-      {denied ? (
-        <p role="alert">Bu sporcu için video analizi izni verilmemiş.</p>
-      ) : (
-        ath.videoConsent !== 'yes' && <p>Çekimden önce video analiz iznini al ve sporcu profiline işle.</p>
-      )}
+      {consent}
       {editing ? (
         <SprintTrial
           ath={ath}
@@ -121,7 +191,7 @@ function SprintWorkspace(props) {
               setSession(shown);
               setSelected(shown.date);
             }
-            setView('');
+            setView('card');
             setSaved(note);
           }}
         />
@@ -547,7 +617,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
       setError(message);
     };
     try {
-      w = new Worker('sprint-frames.js?v=4');
+      w = new Worker('sprint-frames.js?v=5');
       worker.current = w;
       w.onerror = () =>
         fail('Video okuyucu başlatılamadı. Sayfayı yenile ve güncel bir tarayıcıda tekrar dene.');
@@ -761,7 +831,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
       setFailure(message);
     };
     try {
-      const w = new Worker('sprint-frames.js?v=4');
+      const w = new Worker('sprint-frames.js?v=5');
       analysis.current = w;
       setBusy(0);
       w.onerror = () => fail('Analiz başlatılamadı. Tarayıcıyı güncelle veya kareleri elle işaretle.');

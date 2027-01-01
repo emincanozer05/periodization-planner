@@ -272,7 +272,8 @@ const fmsCell=(f,r)=>{const v=(f||{})[r.f];return r.side?((v&&v[r.side])||''):(v
    only its own lines of the sheet — the movement, and the clearing / mobility lines filed under
    it — in the shared `fms` record. */
 const FMS_PART_IDS=FMS_ITEMS.map(i=>'fms_'+i.id);
-/* The movements that take front / side photos (card and report); the others are scored only. */
+/* The movements whose own front / side photos take the place of the stock picture in the report.
+   Every movement can hold photos (FmsMeasure, 041). */
 const FMS_PHOTO_MOVES=['deepSquat'];
 const fmsPartItem=id=>FMS_ITEMS.find(i=>'fms_'+i.id===id)||null;
 const FMS_ROW_OF={anklePain:'inlineLunge',ankleMob:'inlineLunge',shoulderClear:'shoulderMobility',pushupClear:'trunkPushup',rotaryClear:'rotary'};
@@ -795,8 +796,7 @@ const TI_HAS={
   ohs:t=>!!(t.ohs&&(tiNum(t.ohs.score)||t.ohs.observations||t.ohs.frontPhoto||t.ohs.sidePhoto||t.ohs.backPhoto)),
   fms:t=>FMS_HAS(t),
   ...Object.fromEntries(FMS_ITEMS.map(it=>['fms_'+it.id,t=>{const f=t.fms||{};const c=fmsCalc(f).items.find(i=>i.id===it.id);
-    const ph=(f.photos||{})[it.id]||{};
-    return!!(c&&(c.filled||c.cleared))||!!(ph.front||ph.side)||fmsCommentsOf(it.id).some(k=>(f.comments||{})[k]||((f.problems||{})[k]||[]).length);}])),
+    return!!(c&&(c.filled||c.cleared))||FmsMeasure.shots(f,it.id).length>0||fmsCommentsOf(it.id).some(k=>(f.comments||{})[k]||((f.problems||{})[k]||[]).length);}])),
   hipRot:t=>{const h=hipRotCalc(t);return[h.irR,h.irL,h.erR,h.erL].some(v=>v!=null);},
   thomas:t=>thomasCalc(t).any,
   tSpine:t=>{const x=tSpineCalc(t);return x.r!=null||x.l!=null;},

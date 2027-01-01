@@ -17,38 +17,14 @@ const noted = path.join(dir, 'noted.mp4');
 const phone = path.join(dir, 'phone.mp4');
 const heavy = !!process.env.SPRINT_HEAVY;
 const blank = path.join(dir, 'empty.mp4');
-const fixture = `
-  export const FilesetResolver={forVisionTasks:async()=>({})};
-  export class PoseLandmarker {
-    static async createFromOptions(_,options) {
-      if (!options.baseOptions.modelAssetPath.includes('pose_landmarker_heavy')) throw Error();
-      return new PoseLandmarker();
-    }
-    detectForVideo(canvas,ms) {
-      // Frames come in order, whatever rate the file claims.
-      const i=this.i=(this.i??-1)+(canvas.width===320 && this.i!=null ? 4 : 1), x=60+i*2;
-      const pt=(x,y,v=.98)=>({x:x/640,y:y/360,visibility:v});
-      const p=Array.from({length:33},()=>pt(x,90));
-      for(let k=0;k<2;k++) {
-        const ground=k?[[0,15],[80,112],[180,212]]:[[0,5],[30,62],[130,162],[230,262]];
-        const dy=Math.min(...ground.map(([a,b])=>Math.max(a-i,i-b+1,0)));
-        const y=330-Math.min(65,dy*4), dx=x+(k?18:-18);
-        p[11+k]=pt(x+k*6,125); p[23+k]=pt(x+k*6,205);
-        // The right knee is lost at the fourth toe-off.
-        p[25+k]=pt(dx,245,k && i===212 ? .1 : .98); p[27+k]=pt(dx,y-15);
-        p[29+k]=pt(dx-12,y-2); p[31+k]=pt(dx+14,y,i===80 ? .45 : .98);
-      }
-      return {landmarks:[p]};
-    }
-    close(){}
-  }`;
+const fixture = require('./sprint-pose-fixture.cjs');
 const pose30 = `()=>{
   const p=Array.from({length:33},()=>[120,90,.98]);
   for(let k=0;k<2;k++){
     const ground=k?[[0,15],[80,112],[180,212]]:[[0,5],[30,62],[130,162],[230,262]];
     const dy=Math.min(...ground.map(([a,b])=>Math.max(a-30,30-b+1,0)));
     const y=330-Math.min(65,dy*4), dx=120+(k?18:-18);
-    Object.assign(p,{[11+k]:[120+k*6,125,1],[23+k]:[120+k*6,205,1],[25+k]:[dx,245,1],[27+k]:[dx,y-15,1],
+    Object.assign(p,{[11+k]:[120+k*6,125,1],[13+k]:[132+k*6,150,1],[15+k]:[154+k*6,146,1],[23+k]:[120+k*6,205,1],[25+k]:[dx,245,1],[27+k]:[dx,y-15,1],
       [29+k]:[dx-12,y-2,1],[31+k]:[dx+14,y,1]});
   }
   return p;
@@ -135,7 +111,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     const code = [
       'const {useState,useRef,useEffect,useMemo,useCallback,useLayoutEffect}=React;',
       'const fmt=()=>"2026-01-01",fd=x=>x.split("-").reverse().join("."),makeTest=()=>({id:"d"}),parseD=x=>new Date(x);',
-      'const wvDay=()=>null,athPainReports=()=>[],athPainNote=()=>null;',
+      'const FB=()=>null,uid=()=>crypto.randomUUID(),wvDay=()=>null,athPainReports=()=>[],athPainNote=()=>null;',
       ...parts.map(readPart),
       `function Root(){
          const [a,set]=useState({id:"a",name:"Test Sporcusu",videoConsent:"yes"});
@@ -151,6 +127,10 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     ].join('\n');
     await page.addScriptTag({ content: babel.transform(code, { presets:['react'] }).code });
     const button = name => page.getByRole('button', { name, exact:true });
+    // The first screen only lists analyses. The card of the first four steps is one of the other tools.
+    assert.equal(await button('Yeni analiz').count(), 1);
+    await page.getByLabel('Diğer araçlar').click();
+    await button('İlk dört adım kartı').click();
     assert.equal(await button('Yeni deneme').count(), 1, 'the acceleration entry must be available');
     const screenshot=async name=>{
       if(process.env.SPRINT_SCREENSHOTS)await page.screenshot({path:path.join(dir,name+'.png'),fullPage:true});

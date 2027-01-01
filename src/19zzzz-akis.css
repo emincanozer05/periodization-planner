@@ -2217,3 +2217,128 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 @media(max-width:820px){.ac-lay{grid-template-columns:minmax(0,1fr)}.ac-lay>.ac-card{width:min(100%,300px);margin:0 auto}
   .ac-row{grid-template-columns:minmax(0,1fr) 64px 34px;gap:10px;padding:9px 12px}.ac-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.ac-row>i>i,.ac-grid .ac-card{animation:none}}
+
+/* ═════════════ FMS GÖRSEL ANALİZİ (`fma`, 411-fms-analysis) ═════════════
+   Görsel alanları, tam ekran ölçüm alanı ve karşılaştırma tablosu. Çizgi renkleri: seçili altın, diğerleri beyaz. */
+.fma,.fma-slots,.fma-cmp{font-size:13px;line-height:1.45;color:var(--text)}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) :is(button,select,input,textarea){margin:0;border:0;border-radius:3px;background:var(--seg);color:inherit;font:inherit;letter-spacing:0;text-transform:none;box-shadow:none}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) button{min-height:40px;padding:8px 12px;cursor:pointer;transition:background var(--mo-dur) var(--mo-ease)}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) button:hover:not(:disabled){background:var(--srf-line)}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) button:disabled{opacity:.4;cursor:default}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) :is(button,select,input,textarea):focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) select{width:100%;min-width:0;min-height:40px;padding:8px 26px 8px 10px;text-overflow:ellipsis}
+.fma-images{margin-top:18px}
+:is(:root,:root[data-theme]) .fma-images h4{margin:0 0 8px;font-size:14px}
+.fma-moves{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+:is(:root,:root[data-theme]) .fma-moves button{min-height:40px;margin:0;padding:8px 12px;border:0;border-radius:3px;background:var(--seg);color:var(--text);font:inherit;font-size:13px;letter-spacing:0;text-transform:none;box-shadow:none;cursor:pointer;transition:background var(--mo-dur) var(--mo-ease)}
+:is(:root,:root[data-theme]) .fma-moves button:hover{background:var(--srf-line)}
+:is(:root,:root[data-theme]) .fma-moves button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);font-weight:600}
+:is(:root,:root[data-theme]) :is(.fma-moves,.fmr-new) :is(button,input):focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.fma-moves small{margin-left:7px;font-size:12px;opacity:.7}
+.fma-slots{display:grid;grid-template-columns:repeat(3,minmax(0,260px));gap:12px}
+.fma-slot{display:grid;align-content:start;gap:6px;min-width:0;margin:0}
+.fma-slot figcaption{display:grid;gap:6px}
+:is(:root,:root[data-theme]) .fma-slots select{appearance:none;-webkit-appearance:none;padding:8px 14px 8px 7px;font-size:12px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--lbl) 50%),linear-gradient(-45deg,transparent 50%,var(--lbl) 50%);background-size:4px 4px;background-position:right 8px center,right 4px center;background-repeat:no-repeat}
+.fma-box{position:relative}
+.fma-alt{position:absolute;inset:auto 5px 5px;display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+:is(:root,:root[data-theme]) .fma-slots :is(.fma-alt button,button.fma-del){min-height:32px;padding:5px 8px;font-size:12px;background:var(--srf-h)}
+:is(:root,:root[data-theme]) .fma-slots button.fma-del{position:absolute;top:5px;right:5px;background:rgba(0,0,0,.72);color:#fff}
+.fma-slot p{margin:0;font-size:12px;color:var(--lbl);overflow-wrap:anywhere}
+.fma-slot p[role=alert]{color:var(--text)}
+:is(:root,:root[data-theme]) .fma-slots button.fma-pic{position:relative;display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1/1.15;padding:0;overflow:hidden}
+.fma-pic img{width:100%;height:100%;min-height:0;object-fit:contain}
+.fma-pic b{position:absolute;inset:auto 0 0;padding:6px 8px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:600}
+.fma-pic>span{padding:0 8px;color:var(--lbl);text-align:center}
+:is(:root,:root[data-theme]) .fma-slots button.fma-pic.empty{border:1px dashed var(--srf-line);place-items:start center;padding-top:14px}
+
+.fma{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;background:var(--bg);animation:mkLbIn .2s var(--mo-ease) backwards}
+.fma:focus{outline:0}
+.fma header{display:flex;align-items:center;gap:8px;padding:10px clamp(10px,2vw,20px);background:var(--srf)}
+.fma header>div:first-child{flex:1;min-width:0}
+:is(:root,:root[data-theme]) .fma h3{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+:is(:root,:root[data-theme]) :is(.fma,.fma-cmp) h4{margin:0;font-size:14px}
+.fma small{color:var(--lbl);font-size:12px}
+.fma-nav{display:flex;gap:6px}
+:is(:root,:root[data-theme]) .fma button.fma-main,:is(:root,:root[data-theme]) .fma button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);font-weight:600}
+.fma-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:12px clamp(10px,2vw,20px)}
+.fma-work{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.fma-tools{display:flex;flex-wrap:wrap;gap:6px}
+.fma-stage{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:5px;background:var(--seg);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.fma-stage.placing{cursor:crosshair}
+.fma-canvas{position:absolute;top:0;left:0;width:100%;height:100%;transform-origin:0 0}
+.fma-canvas :is(img,svg){position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;pointer-events:none}
+.fma-canvas p{margin:20px;color:var(--lbl)}
+.fma-m{color:#fff}
+.fma-m.on{color:var(--sel)}
+.fma-m :is(line,path,circle){fill:none;stroke:currentColor;stroke-linecap:round}
+.fma-m line.halo{stroke:rgba(0,0,0,.55)}
+.fma-m line:is(.axis,.ref){stroke-linecap:butt}
+.fma-m line.axis{opacity:.75}
+.fma-m .dot circle:last-child{fill:currentColor;stroke:#000}
+.fma-m .dot circle.grip{fill:rgba(0,0,0,.18)}
+.fma-m text{fill:currentColor;stroke:#000;paint-order:stroke;stroke-linejoin:round;font-weight:700;font-variant-numeric:tabular-nums}
+.fma-m :is(line,path,text){pointer-events:visiblePainted}
+.fma-bar{display:flex;align-items:center;gap:8px;min-height:40px}
+.fma-bar p{flex:1;margin:0;color:var(--text2)}
+.fma-zoom{display:flex;gap:2px;margin-left:auto}
+:is(:root,:root[data-theme]) .fma-zoom button{min-width:42px;padding-inline:8px;font-variant-numeric:tabular-nums}
+.fma aside{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.fma aside>section{padding:12px;border-radius:5px;background:var(--srf)}
+.fma aside p{margin:8px 0 0;font-size:12px;color:var(--lbl)}
+.fma-form{display:grid;gap:10px}
+.fma-form.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fma-form>:is(h4,.wide){grid-column:1/-1}
+:is(:root,:root[data-theme]) .fma-form label{display:grid;align-content:end;gap:4px;min-width:0;margin:0;color:var(--lbl);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none}
+:is(:root,:root[data-theme]) .fma-form :is(input,select,textarea){width:100%;color:var(--text);font-size:14px}
+:is(:root,:root[data-theme]) .fma-form :is(input,textarea){min-height:40px;padding:8px 10px}
+.fma-form textarea{resize:vertical}
+.fma-form p:is(p){margin:0}
+.fma-acts{display:flex;gap:6px}
+.fma-acts button{flex:1}
+.fma-lh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fma-list{display:grid;gap:5px;margin:10px 0 0;padding:0;list-style:none}
+:is(:root,:root[data-theme]) .fma-list button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}
+.fma-list button span{min-width:0;overflow-wrap:anywhere}
+.fma-list small{display:block}
+.fma-list button[aria-pressed=true] small{color:inherit}
+.fma-list b{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fma-list .off{opacity:.55}
+@media(max-width:1000px){
+  .fma-body{display:block;overflow:auto;overscroll-behavior:contain}
+  .fma-stage{flex:none;height:min(58vh,760px)}
+  .fma aside{margin-top:12px;overflow:visible}
+}
+@media(max-width:560px){
+  .fma-slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .fmr-new{width:100%;margin:4px 0}
+  .fmr-new button{flex:1}
+  .fma-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  :is(:root,:root[data-theme]) .fma-tools button{padding:6px 3px;font-size:12px;line-height:1.25}
+  :is(:root,:root[data-theme]) .fma-form :is(input,select,textarea){font-size:16px}
+  .fma-stage{height:50vh}
+  .fma header{flex-wrap:wrap}
+}
+
+.fma-cmp{container:fmac / inline-size;margin-top:16px}
+.fma-cmp>p{margin:8px 0 0;font-size:12px;color:var(--lbl)}
+.fma-cmp table{width:100%;margin-top:8px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .fma-cmp :is(th,td){padding:9px 8px;border:0;border-bottom:1px solid var(--srf-line);background:none;color:inherit;font-size:13px;letter-spacing:0;text-align:center;text-transform:none;vertical-align:middle}
+:is(:root,:root[data-theme]) .fma-cmp thead th{color:var(--lbl);font-size:12px;font-weight:500}
+:is(:root,:root[data-theme]) .fma-cmp tr>th:first-child{padding-left:0;text-align:left;font-weight:600}
+:is(:root,:root[data-theme]) .fma-cmp .g th{padding-top:14px;color:var(--sel)}
+.fma-cmp small{display:block;font-size:11.5px;font-weight:400;color:var(--lbl)}
+@container fmac (max-width:640px){
+  .fma-cmp :is(table,tbody,tr){display:block}
+  .fma-cmp thead{display:none}
+  .fma-cmp tr:not(.g){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--srf-line)}
+  :is(:root,:root[data-theme]) .fma-cmp tr:not(.g)>:is(th,td){padding:0;border:0;text-align:left}
+  .fma-cmp tr:not(.g)>th{grid-column:1/-1}
+  :is(:root,:root[data-theme]) .fma-cmp .g th{display:block;border:0;padding-bottom:0}
+  .fma-cmp td::before{content:attr(data-l);display:block;color:var(--lbl);font-size:11.5px}
+}
+.fmr-new{display:flex;gap:6px;margin-left:auto}
+:is(:root,:root[data-theme]) .fmr-new :is(input,button){width:auto;min-height:40px;margin:0;padding:8px 12px;border:0;border-radius:3px;background:var(--seg);color:var(--text);font:inherit;box-shadow:none}
+:is(:root,:root[data-theme]) .fmr-new button{cursor:pointer}
+:is(:root,:root[data-theme]) .fmr-new button:hover:not(:disabled){background:var(--srf-line)}
+@media(prefers-reduced-motion:reduce){.fma{animation:none}}

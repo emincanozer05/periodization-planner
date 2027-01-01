@@ -122,7 +122,7 @@ function SprintReplay({ run, file, again }) {
       setError(message);
     };
     try {
-      w = new Worker('sprint-frames.js?v=4');
+      w = new Worker('sprint-frames.js?v=5');
       worker.current = w;
       w.onerror = () => fail('Video okuyucu açılamadı.');
       w.onmessage = ({ data }) => {

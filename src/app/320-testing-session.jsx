@@ -637,9 +637,13 @@ function FmsPartCard({item,test,ath,onUpdate,onRemove}){
   });
   const setComment=(id,v)=>onUpdate(t=>({fms:{...(t.fms||{}),comments:{...((t.fms||{}).comments||{}),[id]:v}}}));
   const setProblems=(id,v)=>onUpdate(t=>({fms:{...(t.fms||{}),problems:{...((t.fms||{}).problems||{}),[id]:v}}}));
-  /* Front and side photos of the movement, kept per movement in `fms.photos`; the report prints them. */
-  const ph=(f.photos||{})[item.id]||{};
-  const setPhoto=(k,v)=>onUpdate(t=>{const o=t.fms||{},all=o.photos||{};return{fms:{...o,photos:{...all,[item.id]:{...(all[item.id]||{}),[k]:v}}}};});
+  /* Front and side photos of the movement; the report prints them. The profile's FMS section measures on
+     the same pictures (411-fms-analysis), so one with measurements on it is not replaced without asking. */
+  const ph=FmsMeasure.photos(f,item.id);
+  const setPhoto=(k,v)=>{
+    if(FmsMeasure.photoMarks(f,item.id,k)&&!confirm(L('Bu görselin üzerindeki ölçümler de silinecek. Devam edilsin mi?','The measurements on this image will be deleted too. Continue?')))return;
+    onUpdate(t=>({fms:FmsMeasure.setPhoto(t.fms,item.id,k,v)}));
+  };
   const tone=v=>v==null||v===''?'':'t'+Math.max(1,Math.min(3,Number(v)));
   let lab='';
   const lines=rows.map(r=>{if(r.lab)lab=r.lab[1];return{r,lab:r.kind==='score'?L('Ham skor','Raw score'):lab};});
