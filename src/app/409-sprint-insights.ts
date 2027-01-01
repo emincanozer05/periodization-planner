@@ -11,7 +11,7 @@ const SprintInsights = (() => {
     marks: Value[];
     mean: Values;
     steps: Values[];
-    geometry?: { mean: Values; steps: Values[]; scores: Value[]; flips: number[] };
+    geometry?: { mean: Values; steps: Values[]; scores: Value[]; flips: number[]; fixes?: number[] };
     auto?: { marks: Value[]; scores: Value[]; foot: Value };
   };
   type Side = { right?: unknown; left?: unknown };
@@ -79,6 +79,8 @@ const SprintInsights = (() => {
       if (r.fps < 120) return 'Düşük';
       const time = ['contact', 'flight', 'hz'].includes(k);
       if (!r.auto || r.auto.foot !== r.foot || r.geometry?.flips?.length) manual = true;
+      // Frames with a joint the coach moved. Stored flat, the frame is every fourth number.
+      const moved = (r.geometry?.fixes || []).filter((_, n) => n % 4 === 0);
       const phases =
         k === 'contact'
           ? [0, 1]
@@ -95,6 +97,7 @@ const SprintInsights = (() => {
           const j = i * 2 + phase;
           if (!r.auto || r.marks[j] !== r.auto.marks[j]) manual = true;
           else if (finite(r.auto.scores[j])) scores.push(r.auto.scores[j] as number);
+          if (!time && moved.includes(r.marks[j]!)) manual = true;
           const q = r.geometry?.scores[j];
           if (!time && finite(q)) scores.push(q);
         }

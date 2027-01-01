@@ -101,11 +101,12 @@ function SprintValidation({ stats, back, add }) {
   );
 }
 
-function sprintDrawPose(canvas, frame) {
+// `zoom` is the scale already set on the canvas, lines keep their thickness on screen.
+function sprintDrawPose(canvas, frame, zoom = 1) {
   if (!frame?.p?.length || frame.multi || frame.swap) return;
   const ctx = canvas.getContext('2d');
   ctx.save();
-  ctx.lineWidth = Math.max(2, canvas.width / 350);
+  ctx.lineWidth = Math.max(2, canvas.width / 350) / zoom;
   ctx.lineCap = 'round';
   ctx.shadowBlur = 3;
   ctx.shadowColor = '#000';
@@ -136,6 +137,45 @@ function sprintDrawPose(canvas, frame) {
     }
   }
   ctx.restore();
+}
+
+// Open rings around the joints that can be moved, so the body under them stays visible.
+function sprintDrawHandles(ctx, frame, joints, held, size) {
+  ctx.save();
+  for (const k of joints) {
+    const p = frame?.p?.[k];
+    if (!SprintGeometry.valid(p)) continue;
+    for (const [width, color] of [
+      [0.5, '#000b'],
+      [k === held ? 0.3 : 0.2, k % 2 ? '#ffce77' : '#65e4fc'],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], k === held ? size * 1.3 : size, 0, 2 * Math.PI);
+      ctx.lineWidth = size * width;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+const sprintJoint = (k) => sprintFoot(1 - (k % 2)) + ' ' + sprintJoints.find(([n]) => n === k - 1 + (k % 2))[1];
+
+// What one marked moment contributes to the card: [name, value as text].
+function sprintReadings(g, n) {
+  const step = g?.steps[Math.min(3, Math.floor(n / 2))];
+  if (!step) return [];
+  const list =
+    n === 8
+      ? [['length', '4. adım']]
+      : n % 2
+        ? [['trunkTO', 'Gövde'], ['extension', 'Kalça'], ['kneeTO', 'Diz'], ['spread', 'Uyluk açıklığı']]
+        : [['trunk', 'Gövde'], ['shin', 'Kaval'], ['knee', 'Diz'], g.points.length > 0 && ['landing', 'Basış / bacak']];
+  return list
+    .filter(Boolean)
+    .map(([k, name]) => [
+      name,
+      k === 'length' ? sprintNum(step[k], 2) + ' m' : k === 'landing' ? sprintNum(step[k], 2) : sprintDegrees(step[k]),
+    ]);
 }
 
 // Header of every sub-screen: back on the left, its one action on the right.
@@ -193,6 +233,7 @@ function SprintPredictions({ run }) {
 function SprintAngles({ run }) {
   const g = run.geometry;
   if (!g) return null;
+  const moved = run.marks.map((m, n) => g.fixes?.some((x, i) => i % 4 === 0 && x === m) && sprintMoment(n)).filter(Boolean);
   const rows = [
     ...(run.fps >= 120
       ? [
@@ -248,6 +289,7 @@ function SprintAngles({ run }) {
         Öne eğim ve kalçanın önüne basış pozitiftir. Kalça ortası, kütle merkezinin yaklaşık göstergesidir.
         Görünmeyen noktalar boş kalır.
       </small>
+      {moved.length > 0 && <small>Noktaları elle düzeltilen anlar: {moved.join(', ')}.</small>}
     </>
   );
 }

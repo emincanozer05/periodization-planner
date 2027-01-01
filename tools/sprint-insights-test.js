@@ -106,6 +106,20 @@ test('rules use actual screens, health, and thresholds. At most two checks, no j
   assert.match(card(a, short).checks[0].work, /atlama/);
   assert.equal(card(a, short, [], true).checks[0].work, 'Önce değerlendir');
 });
+test('a joint moved by hand marks the angles of that moment, not the times or other moments', () => {
+  const auto = { foot: 0, marks: trial().marks, scores: Array(9).fill(95) };
+  const rows = (fixes) => {
+    const t = trial({ auto });
+    return card(athlete('x', () => ({ ...t, geometry: { ...t.geometry, ...(fixes && { fixes }) } }))).rows;
+  };
+  assert.equal(rows().trunk.confidence, '92/100');
+  // Frame 45 is the second touchdown. The joint number 30 must not be read as the frame of the first toe-off.
+  const r = rows([45, 30, 30, 125]);
+  assert.equal(r.trunk.confidence, 'Elle');
+  assert.equal(r.shin.confidence, 'Elle');
+  assert.equal(r.extension.confidence, '92/100');
+  assert.equal(r.contact.confidence, '95/100');
+});
 test('two out of three same-direction asymmetries count, low fps only yields low-confidence angles', () => {
   const a = athlete('x', (i) =>
     trial({ steps: [100, i === 2 ? 80 : 120, 100, i === 2 ? 80 : 120].map((contact) => ({ contact })) }),

@@ -64,6 +64,66 @@ test('no calibration, missing/obscured joints, low capture rates and corrected f
   assert.equal(result.steps[2].trunk, null);
   assert.ok(result.scores[2] < 70);
 });
+test('joints moved by hand change their own frame, follow their leg and never touch the model', () => {
+  const f = race(),
+    raw = JSON.stringify(f);
+  const sample = (fixes, flips = []) => G.measure(run, f, 1, markers, flips, fixes);
+  const plain = sample([]);
+  assert.equal(plain.fixes, undefined);
+  // Left knee of the first touchdown straight above the ankle: upright shin, other moments as before.
+  const moved = sample([{ i: 0, k: 25, x: 55, y: 150 }, { i: 0, k: 25, x: 60, y: 140 }, { i: 99, k: 25, x: 1, y: 1 }]);
+  assert.equal(moved.steps[0].shin, 0);
+  assert.notEqual(moved.steps[0].knee, plain.steps[0].knee);
+  assert.deepEqual(moved.steps.slice(1), plain.steps.slice(1));
+  assert.deepEqual(moved.fixes, [0, 25, 60, 140], 'the last position of a marked frame, stored flat');
+  assert.equal(JSON.stringify(f), raw);
+  // Once the sides are swapped the shown left knee is the model's right one.
+  assert.equal(G.source(25, 0, [0]), 26);
+  assert.equal(G.source(26, 1, [0, 1]), 26);
+  assert.equal(G.source(11, 0, [0]), 11);
+  assert.deepEqual(G.corrected(f[0], 0, [0], [{ i: 0, k: 26, x: 7, y: 8 }]).p[25], [7, 8, 1]);
+  // A joint the model lost can be placed, a doubtful frame is measured with a low score.
+  f[0].p[25][2] = 0;
+  f[1].multi = true;
+  assert.equal(sample([]).steps[0].shin, null);
+  assert.equal(sample([]).steps[0].extension, null);
+  const placed = sample([{ i: 0, k: 25, x: 60, y: 140 }, { i: 1, k: 25, x: 130, y: 140 }]);
+  assert.equal(placed.steps[0].shin, 0);
+  assert.equal(placed.scores[0], 100);
+  assert.equal(placed.steps[0].extension, 90);
+  assert.ok(placed.scores[1] < 70);
+  // A frame without any body, and the replay shows what was measured.
+  f[3].p = [];
+  const two = [{ i: 3, k: 23, x: 10, y: 10 }, { i: 3, k: 24, x: 10, y: 10 }];
+  assert.equal(sample(two).steps[1].trunkTO, null);
+  const data = G.pack(run, f, [], two);
+  assert.deepEqual(G.unpack(data, 3 * G.width).p[24], [10, 10, 1]);
+});
+test('every joint offered for a moment is one its numbers depend on', () => {
+  const f = race();
+  const base = JSON.stringify(G.measure(run, f, 1, markers, []).steps);
+  for (let n = 0; n < 9; n++) {
+    const list = G.used(n, 0, true);
+    for (let k = 11; k < 33; k++) {
+      const p = f[n].p[k];
+      const next = G.measure(run, f, 1, markers, [], [{ i: n, k, x: p[0] + 9, y: p[1] + 7 }]);
+      assert.equal(JSON.stringify(next.steps) !== base, list.includes(k), n + ' · ' + k);
+    }
+  }
+  assert.deepEqual(G.used(8, 0, false), []);
+  assert.ok(!G.used(0, 0, false).includes(31));
+});
+test('the close-up keeps the whole body inside the picture', () => {
+  const f = race();
+  for (const body of [f[0], f[8], { p: [] }, null]) {
+    const box = G.around(body, 640, 360);
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.w <= 640 && box.y + box.h <= 360 && box.w > 0 && box.h > 0);
+    for (const p of body?.p.slice(11) || [])
+      if (p[0] > 0 && p[0] < 640)
+        assert.ok(p[0] >= box.x && p[0] <= box.x + box.w && p[1] >= box.y && p[1] <= box.y + box.h);
+  }
+  assert.ok(G.around(f[3], 640, 360).w < 400);
+});
 test('replay uses numeric flat storage and retains events on very long clips', () => {
   const f = race(),
     frames = Array.from({ length: 3000 }, (_, i) => f[i % 9]);
