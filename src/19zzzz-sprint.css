@@ -349,3 +349,90 @@
   .sp-accel .sa-fields :is(label, .sa-dist) { font-size: 11px; }
   .sp-accel .sa-change .sa-accept, .sp-accel .sa-submit button.sp-main { width: 100%; }
 }
+
+/* ── Video analizi (sv-*): kayıtlı analizler, ölçüm kontrolü, sonuç tabloları ── */
+.sprint-panel .sv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.sprint-panel .sv-list li { display: flex; align-items: center; gap: 4px; min-width: 0; padding-right: 10px; border-radius: 5px; background: var(--seg); }
+.sprint-panel .sv-list button.sv-open { flex: 1; min-width: 0; display: grid; gap: 3px; padding: 15px 8px 15px 16px; border-radius: 5px; background: transparent; text-align: left; }
+.sprint-panel .sv-list button.sv-open:hover { outline: 0; }
+.sprint-panel .sv-list li:has(.sv-open:hover) { background: var(--srf-h); }
+.sprint-panel .sv-open b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.sprint-panel .sv-open span { color: var(--num); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sprint-panel .sv-list button.sv-del { min-height: 40px; padding: 8px 12px; background: transparent; color: var(--num); font-size: 12px; }
+.sprint-panel .sv-list button.sv-del:hover { color: #ff8f83; outline: 1px solid currentColor; }
+.sprint-panel .sv-sub { margin: -4px 0 10px; color: var(--num); }
+.sprint-panel .sv-meta { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); margin: 0 0 12px; }
+.sprint-panel .sv-meta :is(input, select) { min-height: 42px; background: var(--seg); color: inherit; font-size: 16px; }
+.sprint-panel .sv-rate { display: flex; align-items: center; gap: 8px; }
+.sprint-panel .sv-rate input { width: 84px; min-height: 42px; background: var(--seg); color: inherit; font-size: 16px; text-align: center; }
+
+/* Video: dar ekranda tam genişlik. Oynatma çubuğu hep altında. */
+.sprint-panel .sv-stage { min-width: 0; }
+.sv .sv-stage canvas { width: min(100%, calc(52vh * var(--video-ratio, 1.77778))); max-height: 52vh; margin-inline: auto; }
+.sv .sv-preview canvas { width: min(100%, calc(34vh * var(--video-ratio, 1.77778))); max-height: 34vh; }
+.sv .sa-fixing .sv-stage canvas { width: min(100%, calc(60vh * var(--video-ratio, 1))); max-height: 60vh; }
+.sv .sv-pick canvas { cursor: crosshair; touch-action: none; }
+.sprint-panel .sv-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sprint-panel .sv-bar .spd-switch button { min-width: 52px; min-height: 36px; padding: 6px 8px; }
+.sprint-panel .sv-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.sprint-panel .sv-tools > * { min-height: 40px; width: auto; margin: 0; font-size: 12.5px; }
+.sprint-panel .sv-tools button.sp-main { min-height: 40px; padding: 8px 12px; }
+.sprint-panel .sv-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.sprint-panel .sv-chips button { min-height: 38px; padding: 7px 11px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+.sprint-panel .sv-tools select { width: auto; min-width: 130px; margin: 0; }
+
+/* Kontrol: bu karenin açıları ve adım listesi. */
+.sprint-panel .sv-side h4 { margin: 0 0 6px; font-size: 14px; }
+.sprint-panel .sv-side h4:not(:first-child) { margin-top: 16px; }
+.sprint-panel .sv-now { border-collapse: collapse; }
+.sprint-panel .sv-now :is(td, th) { padding: 6px 8px; letter-spacing: normal; text-transform: none; }
+.sprint-panel .sv-now :is(td, thead th:not(:first-child)) { width: 27%; text-align: right; }
+.sprint-panel .sv-now td { font-size: 14px; font-weight: 700; }
+.sprint-panel .sv-now td[colspan="2"] { padding-right: calc(13.5% + 2px); text-align: right; }
+.sprint-panel :is(.sv-now, .sv-table) tr:last-child > :is(td, th) { border-bottom: 0; }
+.sprint-panel .sv-table thead tr > * { border-bottom: 1px solid var(--srf-line); }
+.sprint-panel .sv-now :is(th, thead th) { background: transparent; color: var(--num); font-size: 12px; font-weight: 500; }
+.sprint-panel .sv-steps { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); align-items: center; gap: 5px 8px; max-height: 300px; overflow: auto; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.sprint-panel .sv-steps button { min-height: 40px; padding: 6px 0; }
+.sprint-panel .sv-steps small { text-align: center; }
+.sprint-panel .sv-steps small:first-child { text-align: left; }
+.sprint-panel .sv-steps i { display: block; color: #e6b133; font-size: 11px; font-style: normal; }
+.sprint-panel .sv-steps button.sa-low { background: #46391c; color: #ffda69; font-weight: 700; }
+.sprint-panel .sv-steps button.sa-low[aria-pressed=true] { outline: 2px solid #ffda69; outline-offset: -2px; }
+.sprint-panel .sv-add { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.sprint-panel .sv-add button { min-height: 40px; padding: 7px 4px; font-size: 12.5px; }
+.sprint-panel .sv-side .sa-change { margin: 8px 0 0; }
+.sprint-panel .sv-side .sa-change .sa-accept { margin-left: 0; flex: 1 1 100%; }
+.sprint-panel .sa-tools > .sv-meta { margin-top: 2px; }
+
+/* Sonuç: iki tablo, değerler videodaki kareye götürür. */
+.sprint-panel .sv-table { margin-top: 20px; }
+.sprint-panel .sv-table h4 { margin: 0 0 8px; font-size: 15px; }
+.sprint-panel .sv-table table { border-collapse: collapse; white-space: normal; }
+.sprint-panel .sv-table :is(td, th) { padding: 3px 4px; letter-spacing: normal; text-align: center; text-transform: none; }
+.sprint-panel .sv-table tr > th:is([scope=row], :not([scope])):first-child { padding-right: 8px; text-align: left; }
+.sprint-panel .sv-table :is(thead, tbody, tfoot) th { background: transparent; color: inherit; font-size: 12.5px; font-weight: 600; }
+.sprint-panel .sv-table thead th { padding-block: 6px; color: var(--num); font-size: 11.5px; vertical-align: bottom; }
+.sprint-panel .sv-table thead th small { font-size: 11px; font-weight: 500; }
+.sprint-panel .sv-table thead tr:first-child th[colspan] { border-left: 1px solid var(--srf-line); }
+.sprint-panel .sv-table td button, .sprint-panel .sv-table tbody th button { width: 100%; min-width: 42px; min-height: 36px; padding: 4px; background: transparent; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sprint-panel .sv-table tbody th button { padding-left: 0; text-align: left; font-size: 12.5px; }
+.sprint-panel .sv-table :is(td, th) button:hover { background: var(--srf-h); outline: 0; }
+.sprint-panel .sv-table :is(td, tbody th) button[aria-pressed=true] { background: var(--seg); color: var(--sel); }
+.sprint-panel .sv-low, .sprint-panel .sv-table td button.sv-low { color: #e6b133; }
+.sprint-panel .sv-table tfoot { color: inherit; font-weight: 600; }
+.sprint-panel .sv-table tfoot tr:first-child > * { border-top: 1px solid var(--sel); }
+.sprint-panel .sv-table tfoot :is(td, th) { padding-block: 9px; }
+.sprint-panel .sv-table tfoot small { display: inline-block; margin-left: 5px; font-size: 11px; font-weight: 400; }
+.sprint-panel .sv-table > small { margin-top: 8px; }
+:root[data-theme="light"] .sprint-panel :is(.sv-low, .sv-steps i, .sv-table td button.sv-low) { color: #7d5600; }
+@container (max-width: 560px) {
+  .sprint-panel .sv-table :is(td, th) { padding-inline: 1px; }
+  .sprint-panel .sv-table tr > th:is([scope=row], :not([scope])):first-child { padding-right: 4px; }
+  .sprint-panel .sv-table :is(tbody, tfoot) th { font-size: 11.5px; }
+  .sprint-panel .sv-table thead th { font-size: 10.5px; line-height: 1.25; }
+  .sprint-panel .sv-table td button, .sprint-panel .sv-table tbody th button { min-width: 34px; font-size: 12px; }
+  .sprint-panel .sv-table tfoot td { font-size: 12px; }
+  .sprint-panel .sv-table tfoot td small { display: block; margin: 0; font-size: 10px; }
+}

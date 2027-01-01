@@ -14501,6 +14501,131 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 @media(max-width:820px){.ac-lay{grid-template-columns:minmax(0,1fr)}.ac-lay>.ac-card{width:min(100%,300px);margin:0 auto}
   .ac-row{grid-template-columns:minmax(0,1fr) 64px 34px;gap:10px;padding:9px 12px}.ac-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.ac-row>i>i,.ac-grid .ac-card{animation:none}}
+
+/* ═════════════ FMS GÖRSEL ANALİZİ (`fma`, 411-fms-analysis) ═════════════
+   Görsel alanları, tam ekran ölçüm alanı ve karşılaştırma tablosu. Çizgi renkleri: seçili altın, diğerleri beyaz. */
+.fma,.fma-slots,.fma-cmp{font-size:13px;line-height:1.45;color:var(--text)}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) :is(button,select,input,textarea){margin:0;border:0;border-radius:3px;background:var(--seg);color:inherit;font:inherit;letter-spacing:0;text-transform:none;box-shadow:none}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) button{min-height:40px;padding:8px 12px;cursor:pointer;transition:background var(--mo-dur) var(--mo-ease)}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) button:hover:not(:disabled){background:var(--srf-line)}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) button:disabled{opacity:.4;cursor:default}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) :is(button,select,input,textarea):focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+:is(:root,:root[data-theme]) :is(.fma,.fma-slots) select{width:100%;min-width:0;min-height:40px;padding:8px 26px 8px 10px;text-overflow:ellipsis}
+.fma-images{margin-top:18px}
+:is(:root,:root[data-theme]) .fma-images h4{margin:0 0 8px;font-size:14px}
+.fma-moves{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+:is(:root,:root[data-theme]) .fma-moves button{min-height:40px;margin:0;padding:8px 12px;border:0;border-radius:3px;background:var(--seg);color:var(--text);font:inherit;font-size:13px;letter-spacing:0;text-transform:none;box-shadow:none;cursor:pointer;transition:background var(--mo-dur) var(--mo-ease)}
+:is(:root,:root[data-theme]) .fma-moves button:hover{background:var(--srf-line)}
+:is(:root,:root[data-theme]) .fma-moves button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);font-weight:600}
+:is(:root,:root[data-theme]) :is(.fma-moves,.fmr-new) :is(button,input):focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.fma-moves small{margin-left:7px;font-size:12px;opacity:.7}
+.fma-slots{display:grid;grid-template-columns:repeat(3,minmax(0,260px));gap:12px}
+.fma-slot{display:grid;align-content:start;gap:6px;min-width:0;margin:0}
+.fma-slot figcaption{display:grid;gap:6px}
+:is(:root,:root[data-theme]) .fma-slots select{appearance:none;-webkit-appearance:none;padding:8px 14px 8px 7px;font-size:12px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--lbl) 50%),linear-gradient(-45deg,transparent 50%,var(--lbl) 50%);background-size:4px 4px;background-position:right 8px center,right 4px center;background-repeat:no-repeat}
+.fma-box{position:relative}
+.fma-alt{position:absolute;inset:auto 5px 5px;display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+:is(:root,:root[data-theme]) .fma-slots :is(.fma-alt button,button.fma-del){min-height:32px;padding:5px 8px;font-size:12px;background:var(--srf-h)}
+:is(:root,:root[data-theme]) .fma-slots button.fma-del{position:absolute;top:5px;right:5px;background:rgba(0,0,0,.72);color:#fff}
+.fma-slot p{margin:0;font-size:12px;color:var(--lbl);overflow-wrap:anywhere}
+.fma-slot p[role=alert]{color:var(--text)}
+:is(:root,:root[data-theme]) .fma-slots button.fma-pic{position:relative;display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1/1.15;padding:0;overflow:hidden}
+.fma-pic img{width:100%;height:100%;min-height:0;object-fit:contain}
+.fma-pic b{position:absolute;inset:auto 0 0;padding:6px 8px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:600}
+.fma-pic>span{padding:0 8px;color:var(--lbl);text-align:center}
+:is(:root,:root[data-theme]) .fma-slots button.fma-pic.empty{border:1px dashed var(--srf-line);place-items:start center;padding-top:14px}
+
+.fma{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;background:var(--bg);animation:mkLbIn .2s var(--mo-ease) backwards}
+.fma:focus{outline:0}
+.fma header{display:flex;align-items:center;gap:8px;padding:10px clamp(10px,2vw,20px);background:var(--srf)}
+.fma header>div:first-child{flex:1;min-width:0}
+:is(:root,:root[data-theme]) .fma h3{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+:is(:root,:root[data-theme]) :is(.fma,.fma-cmp) h4{margin:0;font-size:14px}
+.fma small{color:var(--lbl);font-size:12px}
+.fma-nav{display:flex;gap:6px}
+:is(:root,:root[data-theme]) .fma button.fma-main,:is(:root,:root[data-theme]) .fma button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);font-weight:600}
+.fma-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:12px clamp(10px,2vw,20px)}
+.fma-work{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.fma-tools{display:flex;flex-wrap:wrap;gap:6px}
+.fma-stage{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:5px;background:var(--seg);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.fma-stage.placing{cursor:crosshair}
+.fma-canvas{position:absolute;top:0;left:0;width:100%;height:100%;transform-origin:0 0}
+.fma-canvas :is(img,svg){position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;pointer-events:none}
+.fma-canvas p{margin:20px;color:var(--lbl)}
+.fma-m{color:#fff}
+.fma-m.on{color:var(--sel)}
+.fma-m :is(line,path,circle){fill:none;stroke:currentColor;stroke-linecap:round}
+.fma-m line.halo{stroke:rgba(0,0,0,.55)}
+.fma-m line:is(.axis,.ref){stroke-linecap:butt}
+.fma-m line.axis{opacity:.75}
+.fma-m .dot circle:last-child{fill:currentColor;stroke:#000}
+.fma-m .dot circle.grip{fill:rgba(0,0,0,.18)}
+.fma-m text{fill:currentColor;stroke:#000;paint-order:stroke;stroke-linejoin:round;font-weight:700;font-variant-numeric:tabular-nums}
+.fma-m :is(line,path,text){pointer-events:visiblePainted}
+.fma-bar{display:flex;align-items:center;gap:8px;min-height:40px}
+.fma-bar p{flex:1;margin:0;color:var(--text2)}
+.fma-zoom{display:flex;gap:2px;margin-left:auto}
+:is(:root,:root[data-theme]) .fma-zoom button{min-width:42px;padding-inline:8px;font-variant-numeric:tabular-nums}
+.fma aside{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.fma aside>section{padding:12px;border-radius:5px;background:var(--srf)}
+.fma aside p{margin:8px 0 0;font-size:12px;color:var(--lbl)}
+.fma-form{display:grid;gap:10px}
+.fma-form.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fma-form>:is(h4,.wide){grid-column:1/-1}
+:is(:root,:root[data-theme]) .fma-form label{display:grid;align-content:end;gap:4px;min-width:0;margin:0;color:var(--lbl);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none}
+:is(:root,:root[data-theme]) .fma-form :is(input,select,textarea){width:100%;color:var(--text);font-size:14px}
+:is(:root,:root[data-theme]) .fma-form :is(input,textarea){min-height:40px;padding:8px 10px}
+.fma-form textarea{resize:vertical}
+.fma-form p:is(p){margin:0}
+.fma-acts{display:flex;gap:6px}
+.fma-acts button{flex:1}
+.fma-lh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fma-list{display:grid;gap:5px;margin:10px 0 0;padding:0;list-style:none}
+:is(:root,:root[data-theme]) .fma-list button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}
+.fma-list button span{min-width:0;overflow-wrap:anywhere}
+.fma-list small{display:block}
+.fma-list button[aria-pressed=true] small{color:inherit}
+.fma-list b{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fma-list .off{opacity:.55}
+@media(max-width:1000px){
+  .fma-body{display:block;overflow:auto;overscroll-behavior:contain}
+  .fma-stage{flex:none;height:min(58vh,760px)}
+  .fma aside{margin-top:12px;overflow:visible}
+}
+@media(max-width:560px){
+  .fma-slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .fmr-new{width:100%;margin:4px 0}
+  .fmr-new button{flex:1}
+  .fma-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  :is(:root,:root[data-theme]) .fma-tools button{padding:6px 3px;font-size:12px;line-height:1.25}
+  :is(:root,:root[data-theme]) .fma-form :is(input,select,textarea){font-size:16px}
+  .fma-stage{height:50vh}
+  .fma header{flex-wrap:wrap}
+}
+
+.fma-cmp{container:fmac / inline-size;margin-top:16px}
+.fma-cmp>p{margin:8px 0 0;font-size:12px;color:var(--lbl)}
+.fma-cmp table{width:100%;margin-top:8px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+:is(:root,:root[data-theme]) .fma-cmp :is(th,td){padding:9px 8px;border:0;border-bottom:1px solid var(--srf-line);background:none;color:inherit;font-size:13px;letter-spacing:0;text-align:center;text-transform:none;vertical-align:middle}
+:is(:root,:root[data-theme]) .fma-cmp thead th{color:var(--lbl);font-size:12px;font-weight:500}
+:is(:root,:root[data-theme]) .fma-cmp tr>th:first-child{padding-left:0;text-align:left;font-weight:600}
+:is(:root,:root[data-theme]) .fma-cmp .g th{padding-top:14px;color:var(--sel)}
+.fma-cmp small{display:block;font-size:11.5px;font-weight:400;color:var(--lbl)}
+@container fmac (max-width:640px){
+  .fma-cmp :is(table,tbody,tr){display:block}
+  .fma-cmp thead{display:none}
+  .fma-cmp tr:not(.g){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--srf-line)}
+  :is(:root,:root[data-theme]) .fma-cmp tr:not(.g)>:is(th,td){padding:0;border:0;text-align:left}
+  .fma-cmp tr:not(.g)>th{grid-column:1/-1}
+  :is(:root,:root[data-theme]) .fma-cmp .g th{display:block;border:0;padding-bottom:0}
+  .fma-cmp td::before{content:attr(data-l);display:block;color:var(--lbl);font-size:11.5px}
+}
+.fmr-new{display:flex;gap:6px;margin-left:auto}
+:is(:root,:root[data-theme]) .fmr-new :is(input,button){width:auto;min-height:40px;margin:0;padding:8px 12px;border:0;border-radius:3px;background:var(--seg);color:var(--text);font:inherit;box-shadow:none}
+:is(:root,:root[data-theme]) .fmr-new button{cursor:pointer}
+:is(:root,:root[data-theme]) .fmr-new button:hover:not(:disabled){background:var(--srf-line)}
+@media(prefers-reduced-motion:reduce){.fma{animation:none}}
 .sprint-panel {
   font-size: 13px;
   line-height: 1.5;
@@ -14851,6 +14976,93 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
   .sp-accel .sa-fields { gap: 6px; }
   .sp-accel .sa-fields :is(label, .sa-dist) { font-size: 11px; }
   .sp-accel .sa-change .sa-accept, .sp-accel .sa-submit button.sp-main { width: 100%; }
+}
+
+/* ── Video analizi (sv-*): kayıtlı analizler, ölçüm kontrolü, sonuç tabloları ── */
+.sprint-panel .sv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.sprint-panel .sv-list li { display: flex; align-items: center; gap: 4px; min-width: 0; padding-right: 10px; border-radius: 5px; background: var(--seg); }
+.sprint-panel .sv-list button.sv-open { flex: 1; min-width: 0; display: grid; gap: 3px; padding: 15px 8px 15px 16px; border-radius: 5px; background: transparent; text-align: left; }
+.sprint-panel .sv-list button.sv-open:hover { outline: 0; }
+.sprint-panel .sv-list li:has(.sv-open:hover) { background: var(--srf-h); }
+.sprint-panel .sv-open b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.sprint-panel .sv-open span { color: var(--num); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sprint-panel .sv-list button.sv-del { min-height: 40px; padding: 8px 12px; background: transparent; color: var(--num); font-size: 12px; }
+.sprint-panel .sv-list button.sv-del:hover { color: #ff8f83; outline: 1px solid currentColor; }
+.sprint-panel .sv-sub { margin: -4px 0 10px; color: var(--num); }
+.sprint-panel .sv-meta { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); margin: 0 0 12px; }
+.sprint-panel .sv-meta :is(input, select) { min-height: 42px; background: var(--seg); color: inherit; font-size: 16px; }
+.sprint-panel .sv-rate { display: flex; align-items: center; gap: 8px; }
+.sprint-panel .sv-rate input { width: 84px; min-height: 42px; background: var(--seg); color: inherit; font-size: 16px; text-align: center; }
+
+/* Video: dar ekranda tam genişlik. Oynatma çubuğu hep altında. */
+.sprint-panel .sv-stage { min-width: 0; }
+.sv .sv-stage canvas { width: min(100%, calc(52vh * var(--video-ratio, 1.77778))); max-height: 52vh; margin-inline: auto; }
+.sv .sv-preview canvas { width: min(100%, calc(34vh * var(--video-ratio, 1.77778))); max-height: 34vh; }
+.sv .sa-fixing .sv-stage canvas { width: min(100%, calc(60vh * var(--video-ratio, 1))); max-height: 60vh; }
+.sv .sv-pick canvas { cursor: crosshair; touch-action: none; }
+.sprint-panel .sv-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sprint-panel .sv-bar .spd-switch button { min-width: 52px; min-height: 36px; padding: 6px 8px; }
+.sprint-panel .sv-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.sprint-panel .sv-tools > * { min-height: 40px; width: auto; margin: 0; font-size: 12.5px; }
+.sprint-panel .sv-tools button.sp-main { min-height: 40px; padding: 8px 12px; }
+.sprint-panel .sv-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.sprint-panel .sv-chips button { min-height: 38px; padding: 7px 11px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+.sprint-panel .sv-tools select { width: auto; min-width: 130px; margin: 0; }
+
+/* Kontrol: bu karenin açıları ve adım listesi. */
+.sprint-panel .sv-side h4 { margin: 0 0 6px; font-size: 14px; }
+.sprint-panel .sv-side h4:not(:first-child) { margin-top: 16px; }
+.sprint-panel .sv-now { border-collapse: collapse; }
+.sprint-panel .sv-now :is(td, th) { padding: 6px 8px; letter-spacing: normal; text-transform: none; }
+.sprint-panel .sv-now :is(td, thead th:not(:first-child)) { width: 27%; text-align: right; }
+.sprint-panel .sv-now td { font-size: 14px; font-weight: 700; }
+.sprint-panel .sv-now td[colspan="2"] { padding-right: calc(13.5% + 2px); text-align: right; }
+.sprint-panel :is(.sv-now, .sv-table) tr:last-child > :is(td, th) { border-bottom: 0; }
+.sprint-panel .sv-table thead tr > * { border-bottom: 1px solid var(--srf-line); }
+.sprint-panel .sv-now :is(th, thead th) { background: transparent; color: var(--num); font-size: 12px; font-weight: 500; }
+.sprint-panel .sv-steps { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); align-items: center; gap: 5px 8px; max-height: 300px; overflow: auto; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.sprint-panel .sv-steps button { min-height: 40px; padding: 6px 0; }
+.sprint-panel .sv-steps small { text-align: center; }
+.sprint-panel .sv-steps small:first-child { text-align: left; }
+.sprint-panel .sv-steps i { display: block; color: #e6b133; font-size: 11px; font-style: normal; }
+.sprint-panel .sv-steps button.sa-low { background: #46391c; color: #ffda69; font-weight: 700; }
+.sprint-panel .sv-steps button.sa-low[aria-pressed=true] { outline: 2px solid #ffda69; outline-offset: -2px; }
+.sprint-panel .sv-add { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.sprint-panel .sv-add button { min-height: 40px; padding: 7px 4px; font-size: 12.5px; }
+.sprint-panel .sv-side .sa-change { margin: 8px 0 0; }
+.sprint-panel .sv-side .sa-change .sa-accept { margin-left: 0; flex: 1 1 100%; }
+.sprint-panel .sa-tools > .sv-meta { margin-top: 2px; }
+
+/* Sonuç: iki tablo, değerler videodaki kareye götürür. */
+.sprint-panel .sv-table { margin-top: 20px; }
+.sprint-panel .sv-table h4 { margin: 0 0 8px; font-size: 15px; }
+.sprint-panel .sv-table table { border-collapse: collapse; white-space: normal; }
+.sprint-panel .sv-table :is(td, th) { padding: 3px 4px; letter-spacing: normal; text-align: center; text-transform: none; }
+.sprint-panel .sv-table tr > th:is([scope=row], :not([scope])):first-child { padding-right: 8px; text-align: left; }
+.sprint-panel .sv-table :is(thead, tbody, tfoot) th { background: transparent; color: inherit; font-size: 12.5px; font-weight: 600; }
+.sprint-panel .sv-table thead th { padding-block: 6px; color: var(--num); font-size: 11.5px; vertical-align: bottom; }
+.sprint-panel .sv-table thead th small { font-size: 11px; font-weight: 500; }
+.sprint-panel .sv-table thead tr:first-child th[colspan] { border-left: 1px solid var(--srf-line); }
+.sprint-panel .sv-table td button, .sprint-panel .sv-table tbody th button { width: 100%; min-width: 42px; min-height: 36px; padding: 4px; background: transparent; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sprint-panel .sv-table tbody th button { padding-left: 0; text-align: left; font-size: 12.5px; }
+.sprint-panel .sv-table :is(td, th) button:hover { background: var(--srf-h); outline: 0; }
+.sprint-panel .sv-table :is(td, tbody th) button[aria-pressed=true] { background: var(--seg); color: var(--sel); }
+.sprint-panel .sv-low, .sprint-panel .sv-table td button.sv-low { color: #e6b133; }
+.sprint-panel .sv-table tfoot { color: inherit; font-weight: 600; }
+.sprint-panel .sv-table tfoot tr:first-child > * { border-top: 1px solid var(--sel); }
+.sprint-panel .sv-table tfoot :is(td, th) { padding-block: 9px; }
+.sprint-panel .sv-table tfoot small { display: inline-block; margin-left: 5px; font-size: 11px; font-weight: 400; }
+.sprint-panel .sv-table > small { margin-top: 8px; }
+:root[data-theme="light"] .sprint-panel :is(.sv-low, .sv-steps i, .sv-table td button.sv-low) { color: #7d5600; }
+@container (max-width: 560px) {
+  .sprint-panel .sv-table :is(td, th) { padding-inline: 1px; }
+  .sprint-panel .sv-table tr > th:is([scope=row], :not([scope])):first-child { padding-right: 4px; }
+  .sprint-panel .sv-table :is(tbody, tfoot) th { font-size: 11.5px; }
+  .sprint-panel .sv-table thead th { font-size: 10.5px; line-height: 1.25; }
+  .sprint-panel .sv-table td button, .sprint-panel .sv-table tbody th button { min-width: 34px; font-size: 12px; }
+  .sprint-panel .sv-table tfoot td { font-size: 12px; }
+  .sprint-panel .sv-table tfoot td small { display: block; margin: 0; font-size: 10px; }
 }
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA ÖLÇEĞİ — masaüstünde her şey %90 (tarayıcıda %90 yakınlaştırma gibi)
@@ -16287,7 +16499,8 @@ const fmsCell=(f,r)=>{const v=(f||{})[r.f];return r.side?((v&&v[r.side])||''):(v
    only its own lines of the sheet — the movement, and the clearing / mobility lines filed under
    it — in the shared `fms` record. */
 const FMS_PART_IDS=FMS_ITEMS.map(i=>'fms_'+i.id);
-/* The movements that take front / side photos (card and report); the others are scored only. */
+/* The movements whose own front / side photos take the place of the stock picture in the report.
+   Every movement can hold photos (FmsMeasure, 041). */
 const FMS_PHOTO_MOVES=['deepSquat'];
 const fmsPartItem=id=>FMS_ITEMS.find(i=>'fms_'+i.id===id)||null;
 const FMS_ROW_OF={anklePain:'inlineLunge',ankleMob:'inlineLunge',shoulderClear:'shoulderMobility',pushupClear:'trunkPushup',rotaryClear:'rotary'};
@@ -16810,8 +17023,7 @@ const TI_HAS={
   ohs:t=>!!(t.ohs&&(tiNum(t.ohs.score)||t.ohs.observations||t.ohs.frontPhoto||t.ohs.sidePhoto||t.ohs.backPhoto)),
   fms:t=>FMS_HAS(t),
   ...Object.fromEntries(FMS_ITEMS.map(it=>['fms_'+it.id,t=>{const f=t.fms||{};const c=fmsCalc(f).items.find(i=>i.id===it.id);
-    const ph=(f.photos||{})[it.id]||{};
-    return!!(c&&(c.filled||c.cleared))||!!(ph.front||ph.side)||fmsCommentsOf(it.id).some(k=>(f.comments||{})[k]||((f.problems||{})[k]||[]).length);}])),
+    return!!(c&&(c.filled||c.cleared))||FmsMeasure.shots(f,it.id).length>0||fmsCommentsOf(it.id).some(k=>(f.comments||{})[k]||((f.problems||{})[k]||[]).length);}])),
   hipRot:t=>{const h=hipRotCalc(t);return[h.irR,h.irL,h.erR,h.erL].some(v=>v!=null);},
   thomas:t=>thomasCalc(t).any,
   tSpine:t=>{const x=tSpineCalc(t);return x.r!=null||x.l!=null;},
@@ -17069,6 +17281,310 @@ function teamAvgDelta(v,avg,dir){
 }
 const teamAvgFmt=(v,id)=>Number(v).toFixed((TEAM_AVG_TESTS[id]||{}).dec||1);
 
+// FMS pictures and the manual measurements on them. Kept apart from the official scores: nothing here
+// reads or writes a score. The picture is never changed, the lines are a layer of their own.
+//   fms.shots    [{ id, move, view, side, pos, src, sm, w, h, cal: { pts, cm } | null }]
+//   fms.measures [{ id, shot, tool, region, name, side, pts, value, unit, note, hidden }]
+// Points are fractions of the picture (0–1, x then y), so screen size and zoom cannot change a value.
+// Every function returns a new `fms`, the record is only replaced by the caller.
+const FmsMeasure = (() => {
+  const views = ['front', 'side', 'back'];
+  // Points each tool needs and the unit it gives. The reference line and the landmark have no value.
+  const tools = {
+    angle: {
+      n: 3,
+      unit: '°'
+    },
+    horizontal: {
+      n: 2,
+      unit: '°'
+    },
+    vertical: {
+      n: 2,
+      unit: '°'
+    },
+    lines: {
+      n: 4,
+      unit: '°'
+    },
+    ref: {
+      n: 2,
+      unit: ''
+    },
+    distance: {
+      n: 2,
+      unit: 'cm'
+    },
+    point: {
+      n: 1,
+      unit: ''
+    }
+  };
+  const sloped = tool => tool === 'horizontal' || tool === 'vertical';
+  const list = x => Array.isArray(x) ? x.filter(Boolean) : [];
+  const deg = 180 / Math.PI;
+  const round = v => Math.round(v * 10) / 10 || 0;
+
+  // Fractions back to picture pixels. Without this a picture that is not square would bend every angle.
+  const pixels = (pts, s) => Array.from({
+    length: pts.length / 2
+  }, (_, i) => [pts[i * 2] * s.w, pts[i * 2 + 1] * s.h]);
+  const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const between = (a, b) => Math.atan2(Math.abs(a[0] * b[1] - a[1] * b[0]), a[0] * b[0] + a[1] * b[1]) * deg;
+
+  // angle      inside angle at the second point, 0–180
+  // horizontal slope of the line, positive when its right end in the picture is higher, up to ±90
+  // vertical   lean of the line, positive when its upper end goes to the right of the picture, up to ±90
+  // lines      smaller angle between the two lines, 0–90
+  // distance   centimetres, only on a calibrated picture
+  function value(m, s) {
+    const t = tools[m.tool];
+    if (!t?.unit || !s || !(s.w > 0 && s.h > 0) || m.pts?.length !== t.n * 2 || !m.pts.every(Number.isFinite)) return null;
+    const p = pixels(m.pts, s);
+    if (m.tool === 'angle') {
+      if (!apart(p[0], p[1]) || !apart(p[2], p[1])) return null;
+      return {
+        v: round(between([p[0][0] - p[1][0], p[0][1] - p[1][1]], [p[2][0] - p[1][0], p[2][1] - p[1][1]])),
+        unit: t.unit
+      };
+    }
+    if (!apart(p[0], p[1])) return null;
+    if (m.tool === 'lines') {
+      if (!apart(p[2], p[3])) return null;
+      const d = between([p[1][0] - p[0][0], p[1][1] - p[0][1]], [p[3][0] - p[2][0], p[3][1] - p[2][1]]);
+      return {
+        v: round(Math.min(d, 180 - d)),
+        unit: t.unit
+      };
+    }
+    if (m.tool === 'distance') {
+      const c = s.cal;
+      if (!c?.cm || c.pts?.length !== 4) return null;
+      const [a, b] = pixels(c.pts, s);
+      return apart(a, b) ? {
+        v: round(apart(p[0], p[1]) / apart(a, b) * c.cm),
+        unit: t.unit
+      } : null;
+    }
+    const flat = m.tool === 'horizontal';
+    // The order in which the two ends were marked does not matter.
+    const [a, b] = flat ? p[0][0] <= p[1][0] ? p : [p[1], p[0]] : p[0][1] >= p[1][1] ? p : [p[1], p[0]];
+    const across = b[0] - a[0],
+      up = a[1] - b[1];
+    return {
+      v: round((flat ? Math.atan2(up, across) : Math.atan2(across, up)) * deg),
+      unit: t.unit
+    };
+  }
+
+  // Which way a slope goes: 'right' is the right end up (horizontal) or the upper end to the right (vertical).
+  const way = (tool, v) => !sloped(tool) || !v || Math.abs(v) === 90 ? '' : v > 0 ? 'right' : 'left';
+
+  // Photos saved before this layer existed (`photos[move].front|side`) are shown as pictures of the movement.
+  // They move into `shots` the first time something on them is changed.
+  function shots(f, move) {
+    const moves = move ? [move] : Object.keys(f?.photos || {});
+    const old = moves.flatMap(m => ['front', 'side'].flatMap(k => {
+      const src = f?.photos?.[m]?.[k];
+      return src ? [{
+        id: 'old_' + m + '_' + k,
+        move: m,
+        view: k,
+        side: '',
+        pos: 'end',
+        src,
+        sm: '',
+        w: 0,
+        h: 0,
+        cal: null,
+        old: k
+      }] : [];
+    }));
+    const own = list(f?.shots).filter(s => s.id && s.src && (!move || s.move === move));
+    return [...own, ...old.filter(o => !own.some(s => s.id === o.id))].sort((a, b) => views.indexOf(a.view) - views.indexOf(b.view) || a.side.localeCompare(b.side));
+  }
+  // One picture per view for the printed reports, the light copy where there is one.
+  function photos(f, move) {
+    const out = {};
+    shots(f, move).forEach(s => out[s.view] ||= s.sm || s.src);
+    return out;
+  }
+  const marks = (f, shot) => list(f?.measures).filter(m => m.id && tools[m.tool] && (!shot || m.shot === shot));
+  const find = (f, id) => shots(f).find(s => s.id === id);
+  const upsert = (all, x) => all.some(y => y.id === x.id) ? all.map(y => y.id === x.id ? x : y) : [...all, x];
+
+  // The value is stored with its points for other readers of the record. Screens work it out again.
+  const filled = (m, s) => {
+    const v = value(m, s);
+    return {
+      ...m,
+      value: v ? v.v : null,
+      unit: tools[m.tool].unit
+    };
+  };
+  const addShot = (f, s) => ({
+    ...f,
+    shots: upsert(list(f?.shots), s)
+  });
+  function setShot(f, id, patch) {
+    const found = find(f, id);
+    if (!found) return f || {};
+    const {
+      old,
+      ...rest
+    } = found;
+    const s = {
+      ...rest,
+      ...patch
+    };
+    const next = {
+      ...f,
+      shots: upsert(list(f?.shots), s)
+    };
+    if (old) next.photos = {
+      ...f?.photos,
+      [s.move]: {
+        ...f?.photos?.[s.move],
+        [old]: null
+      }
+    };
+    if (f?.measures) next.measures = list(f.measures).map(m => m.shot === id && tools[m.tool] ? filled(m, s) : m);
+    return next;
+  }
+  // A picture takes its measurements with it.
+  function dropShot(f, id) {
+    const s = find(f, id);
+    if (!s) return f || {};
+    const next = {
+      ...f
+    };
+    if (f?.shots) next.shots = list(f.shots).filter(x => x.id !== id);
+    if (f?.measures) next.measures = list(f.measures).filter(m => m.shot !== id);
+    if (s.old) next.photos = {
+      ...f?.photos,
+      [s.move]: {
+        ...f?.photos?.[s.move],
+        [s.old]: null
+      }
+    };
+    return next;
+  }
+  // The test screen keeps one plain photo per view. It replaces the picture `photos` shows for that view.
+  const shownIn = (f, move, view) => shots(f, move).find(s => s.view === view);
+  const photoMarks = (f, move, view) => {
+    const s = shownIn(f, move, view);
+    return s ? marks(f, s.id).length : 0;
+  };
+  function setPhoto(f, move, view, src) {
+    const s = shownIn(f, move, view);
+    const rest = s ? dropShot(f, s.id) : f || {};
+    return {
+      ...rest,
+      photos: {
+        ...rest.photos,
+        [move]: {
+          ...rest.photos?.[move],
+          [view]: src
+        }
+      }
+    };
+  }
+  const putMark = (f, m) => ({
+    ...f,
+    measures: upsert(list(f?.measures), filled(m, find(f, m.shot)))
+  });
+  const dropMark = (f, id) => ({
+    ...f,
+    measures: list(f?.measures).filter(m => m.id !== id)
+  });
+
+  // Two readings are the same measurement only when everything about them agrees: movement, view, position,
+  // side of the picture, region, tool, name and side. Without a region it is not known what was measured.
+  const key = (m, s, mirror = false) => {
+    const side = x => (mirror ? {
+      right: 'left',
+      left: 'right'
+    }[x] || x : x) || '';
+    return [s.move, s.view, s.pos || 'end', side(s.side), m.region, m.tool, (m.name || '').trim().toLocaleLowerCase('tr'), side(m.side)].join('|');
+  };
+  function readings(t, keep) {
+    const by = new Map();
+    marks(t.fms).forEach(m => {
+      const s = find(t.fms, m.shot),
+        v = value(m, s);
+      if (s && v && m.region && keep(t, s.move)) by.set(key(m, s), {
+        m,
+        s,
+        v: v.v,
+        unit: v.unit,
+        key: key(m, s)
+      });
+    });
+    return [...by.values()];
+  }
+  // Change since the previous reading. A slope that now goes the other way has crossed zero, so its two
+  // sizes add up, `turned` says so. Whether a change is good or bad is not decided here.
+  function change(tool, before, now) {
+    const turned = sloped(tool) && before * now < 0;
+    return {
+      v: round(turned || !sloped(tool) ? now - before : Math.abs(now) - Math.abs(before)),
+      turned
+    };
+  }
+  // Every labelled value of one test beside the latest earlier one of the same measurement.
+  function compare(tests, current, keep = () => true) {
+    const earlier = list(tests).filter(t => t.fms && t.date && t !== current && t.id !== current.id && t.date < current.date).sort((a, b) => b.date.localeCompare(a.date)).map(t => ({
+      date: t.date,
+      all: readings(t, keep)
+    }));
+    const now = readings(current, keep);
+    return now.map(r => {
+      const found = earlier.map(t => ({
+        date: t.date,
+        r: t.all.find(x => x.key === r.key)
+      })).find(x => x.r);
+      const both = ['right', 'left'].includes(r.m.side) || ['right', 'left'].includes(r.s.side);
+      const other = both && now.find(x => x.key === key(r.m, r.s, true));
+      const right = (r.m.side || r.s.side) === 'right';
+      // Slopes lean in mirrored directions on the two sides, so their sizes are compared.
+      const size = x => sloped(r.m.tool) ? Math.abs(x) : x;
+      return {
+        key: r.key,
+        move: r.s.move,
+        mark: r.m,
+        shot: r.s,
+        unit: r.unit,
+        v: r.v,
+        prev: found ? {
+          date: found.date,
+          v: found.r.v
+        } : null,
+        change: found ? change(r.m.tool, found.r.v, r.v) : null,
+        gap: other ? round(right ? size(r.v) - size(other.v) : size(other.v) - size(r.v)) : null
+      };
+    });
+  }
+  return {
+    views,
+    tools,
+    value,
+    way,
+    sloped,
+    shots,
+    photos,
+    marks,
+    find,
+    addShot,
+    setShot,
+    dropShot,
+    photoMarks,
+    setPhoto,
+    putMark,
+    dropMark,
+    compare,
+    change
+  };
+})();
 /* TEST THUMBNAILS — generated by tools/gen-test-thumbs.js, do not edit by hand.
    The grey-scale copies of the test pictures (tests/sm/, fms/sm/) as data URLs, keyed by the
    full-size path TEST_IMG names. The Athlete Information sheet prints from these, so its
@@ -22513,7 +23029,8 @@ function handleImageUpload(file,folder,done,onProgress){
 // through the same resize/upload path as a picked file. Falls back with a
 // friendly note if the browser blocks clipboard reads or nothing image-like
 // was copied.
-async function pasteImageFromClipboard(folder,done){
+const pasteImageFromClipboard=(folder,done)=>pasteImageFile(f=>handleImageUpload(f,folder,done));
+async function pasteImageFile(done){
   try{
     if(!navigator.clipboard||!navigator.clipboard.read){
       alert('Clipboard reading is not available in this browser. Copy an image, click the photo, then press Ctrl/Cmd+V instead.');return;
@@ -22523,7 +23040,7 @@ async function pasteImageFromClipboard(folder,done){
       const type=it.types.find(t=>t.startsWith('image/'));
       if(type){
         const blob=await it.getType(type);
-        handleImageUpload(new File([blob],'pasted.png',{type:blob.type}),folder,done);
+        done(new File([blob],'pasted.png',{type:blob.type}));
         return;
       }
     }
@@ -33079,7 +33596,7 @@ function generateTestPDF(test,ath,setup,customTests,athletes){
     const id='fms_'+mid;
     let has=false;try{has=TI_HAS[id](test);}catch(e){}
     if(!has)return{empty:true,name:it.en};
-    const pp=(fmsF.photos||{})[mid]||{};
+    const pp=FmsMeasure.photos(fmsF,mid);
     const probs=fmsFindings(fmsF,it);
     const own=FMS_PHOTO_MOVES.includes(mid)&&(hasMedia(pp.front)||hasMedia(pp.side));
     const img=own?`<div class="tc-im ph">${[['front',L('Önden','Front')],['side',L('Yandan','Side')]].map(([k,l])=>
@@ -33226,8 +33743,8 @@ function devPhotoSets(){
       views:[['frontPhoto','Önden','Front'],['sidePhoto','Yandan (R)','Side (R)'],['sideLPhoto','Yandan (L)','Side (L)'],['backPhoto','Arkadan','Back']]},
     {id:'ohs',tr:'Overhead Squat',en:'Overhead Squat',get:t=>t.ohs||{},note:t=>(t.ohs||{}).observations,
       views:[['frontPhoto','Önden','Front'],['sidePhoto','Yandan','Side'],['backPhoto','Arkadan','Back']]},
-    ...FMS_ITEMS.map(it=>({id:'fms_'+it.id,tr:'FMS '+it.en,en:'FMS '+it.en,get:t=>((t.fms||{}).photos||{})[it.id]||{},
-      views:[['front','Önden','Front'],['side','Yandan','Side']]})),
+    ...FMS_ITEMS.map(it=>({id:'fms_'+it.id,tr:'FMS '+it.en,en:'FMS '+it.en,get:t=>FmsMeasure.photos(t.fms,it.id),
+      views:[['front','Önden','Front'],['side','Yandan','Side'],['back','Arkadan','Back']]})),
     {id:'sprint',tr:'20 m Sprint',en:'20 m Sprint',get:t=>t.sprint20m||{},
       views:[['sideStep1','1. adım','Step 1'],['sideStep2','2. adım','Step 2'],['sideStep3','3. adım','Step 3'],['frontRightFoot','Sağ ayak','Right foot'],['frontLeftFoot','Sol ayak','Left foot']]},
   ];
@@ -35316,9 +35833,13 @@ function FmsPartCard({item,test,ath,onUpdate,onRemove}){
   });
   const setComment=(id,v)=>onUpdate(t=>({fms:{...(t.fms||{}),comments:{...((t.fms||{}).comments||{}),[id]:v}}}));
   const setProblems=(id,v)=>onUpdate(t=>({fms:{...(t.fms||{}),problems:{...((t.fms||{}).problems||{}),[id]:v}}}));
-  /* Front and side photos of the movement, kept per movement in `fms.photos`; the report prints them. */
-  const ph=(f.photos||{})[item.id]||{};
-  const setPhoto=(k,v)=>onUpdate(t=>{const o=t.fms||{},all=o.photos||{};return{fms:{...o,photos:{...all,[item.id]:{...(all[item.id]||{}),[k]:v}}}};});
+  /* Front and side photos of the movement; the report prints them. The profile's FMS section measures on
+     the same pictures (411-fms-analysis), so one with measurements on it is not replaced without asking. */
+  const ph=FmsMeasure.photos(f,item.id);
+  const setPhoto=(k,v)=>{
+    if(FmsMeasure.photoMarks(f,item.id,k)&&!confirm(L('Bu görselin üzerindeki ölçümler de silinecek. Devam edilsin mi?','The measurements on this image will be deleted too. Continue?')))return;
+    onUpdate(t=>({fms:FmsMeasure.setPhoto(t.fms,item.id,k,v)}));
+  };
   const tone=v=>v==null||v===''?'':'t'+Math.max(1,Math.min(3,Number(v)));
   let lab='';
   const lines=rows.map(r=>{if(r.lab)lab=r.lab[1];return{r,lab:r.kind==='score'?L('Ham skor','Raw score'):lab};});
@@ -43104,12 +43625,13 @@ const SprintDetection = (() => {
 
   // Smooth each coordinate around the same centre frame. Missing joints stay
   // unmeasurable, even when short gaps help filter neighbouring observations.
-  function smooth(frames, size, fps) {
+  // `more` adds joints that only the full video analysis measures.
+  function smooth(frames, size, fps, more = []) {
     const output = frames.map(f => ({
       ...f,
       p: f.p.map(p => p.slice())
     }));
-    for (const k of [11, 12, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]) {
+    for (const k of [11, 12, ...more, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]) {
       const weak = frames.map(() => false);
       for (const axis of [0, 1]) {
         const values = clean(frames.map(f => !f.multi && usable(f.p[k]) ? f.p[k][axis] : null), size, fps, weak);
@@ -43194,10 +43716,13 @@ const SprintDetection = (() => {
     }
     return events;
   }
+
+  // Every touchdown and toe-off of both feet, in order.
+  const all = (frames, size, fps) => [...footEvents(frames, 0, size, fps), ...footEvents(frames, 1, size, fps)].sort((a, b) => a.i - b.i);
   function detect(frames, w, h, fps) {
     if (!(fps >= least)) throw Error('Otomatik tespit için en az 50 fps gerekli.');
     const size = quality(frames, w, h, fps);
-    const events = [...footEvents(frames, 0, size, fps), ...footEvents(frames, 1, size, fps)].sort((a, b) => a.i - b.i);
+    const events = all(frames, size, fps);
     const ons = events.filter(e => e.landing);
     const foot = ons[0]?.foot ?? null;
     const marks = Array(9).fill(null),
@@ -43270,6 +43795,7 @@ const SprintDetection = (() => {
   }
   return {
     detect,
+    all,
     camera,
     validation,
     low,
@@ -43760,6 +44286,543 @@ const SprintInsights = (() => {
     angles,
     number,
     times
+  };
+})();
+// Full video analysis: every contact of a sprint, seven body angles and the step parameters.
+// Everything shown is worked out from the stored joints, events and corrections, nothing is stored twice.
+// A joint or a moment that was not found stays empty. All positions are display pixels.
+const SprintAnalysis = (() => {
+  // `score` is the quality of an automatic event, null for one the coach placed.
+
+  // Below this a joint is measured but marked, below SprintGeometry's own limit it is not measured.
+  const sure = 0.7;
+  // Contact and flight last about 0.1 s, one frame below 120 fps is already too long for them.
+  const fast = 120;
+  const joints = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
+  const arms = [13, 14, 15, 16];
+  const angleKeys = ['ankle', 'knee', 'hip', 'trunk', 'shin', 'shoulder', 'elbow'];
+  const middle = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+
+  // A frame as the coach sees it. A joint taken off the picture is stored at a negative position.
+  function body(a, i) {
+    const f = SprintGeometry.corrected(a.frames[i] || {
+      p: []
+    }, i, a.flips, a.fixes);
+    return f.p.some(p => p && p[0] < 0) ? {
+      ...f,
+      p: f.p.map(p => p && p[0] < 0 ? [0, 0, 0] : p)
+    } : f;
+  }
+
+  // Seen, but not surely. Where the feet pass each other the model can mix them up.
+  const weak = (f, k) => f.p[k][2] < sure || !!f.overlap && k >= 27 && f.p[k][2] < 1;
+
+  // What the coach should look at in one frame.
+  function doubts(f) {
+    const open = !f.multi && !f.swap;
+    const missing = joints.filter(k => !open || !SprintGeometry.valid(f.p[k]));
+    return {
+      missing,
+      low: joints.filter(k => !missing.includes(k) && weak(f, k))
+    };
+  }
+
+  // Joint angles are the inner angle at the joint. Trunk and shin are read from the vertical,
+  // forward in the running direction is positive. [left, right], the trunk has one value.
+  function angles(f, dir) {
+    const at = k => !f.multi && !f.swap && SprintGeometry.valid(f.p[k]) ? f.p[k] : null;
+    const reading = (v, used) => v == null || !Number.isFinite(v) ? null : {
+      v,
+      low: used.some(k => weak(f, k))
+    };
+    const inner = (a, b, c) => {
+      const used = [at(a), at(b), at(c)];
+      const apart = (p, q) => !!p && !!q && Math.hypot(p[0] - q[0], p[1] - q[1]) >= 1;
+      return reading(apart(used[0], used[1]) && apart(used[2], used[1]) ? SprintMath.inner(used[0], used[1], used[2]) : null, [a, b, c]);
+    };
+    const lean = (low, high, used) => reading(!dir || !low || !high || Math.hypot(high[0] - low[0], high[1] - low[1]) < 1 ? null : Math.atan2(dir * (high[0] - low[0]), low[1] - high[1]) * 180 / Math.PI, used);
+    const mid = a => {
+      const [p, q] = [at(a), at(a + 1)];
+      return p && q ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : null;
+    };
+    const both = fn => [fn(0), fn(1)];
+    return {
+      ankle: both(s => inner(25 + s, 27 + s, 31 + s)),
+      knee: both(s => inner(23 + s, 25 + s, 27 + s)),
+      hip: both(s => inner(11 + s, 23 + s, 25 + s)),
+      trunk: [lean(mid(23), mid(11), [11, 12, 23, 24])],
+      shin: both(s => lean(at(27 + s), at(25 + s), [27 + s, 25 + s])),
+      shoulder: both(s => inner(23 + s, 11 + s, 13 + s)),
+      elbow: both(s => inner(11 + s, 13 + s, 15 + s))
+    };
+  }
+
+  // Touchdowns with the toe-off that belongs to them. A toe-off without one keeps its own row.
+  function contacts(events) {
+    const rows = [];
+    for (const e of events.slice().sort((a, b) => a.i - b.i || Number(a.on) - Number(b.on))) {
+      const last = rows[rows.length - 1];
+      if (e.on) rows.push({
+        on: e,
+        off: null,
+        foot: e.foot
+      });else if (last?.on && !last.off && last.foot === e.foot && e.i > last.on.i) last.off = e;else rows.push({
+        on: null,
+        off: e,
+        foot: e.foot
+      });
+    }
+    return rows;
+  }
+
+  // Many uneven frame steps in a row are an edited speed, the timestamps are not those of the run then.
+  const steady = (gaps, from, to) => !gaps.some((g, n) => g >= from && g + 3 < to && gaps[n + 3] === g + 3);
+  const average = a => {
+    const list = a.filter(x => x != null);
+    return list.length ? list.reduce((x, y) => x + y, 0) / list.length : null;
+  };
+  function measure(a) {
+    const line = a.tape && a.still && a.tape.points.length === 6 ? SprintGeometry.calibration(a.tape.points, a.tape.at) : null;
+    if (line && a.dir && line.dir !== a.dir) throw Error('Bant sırası koşu yönüyle uyuşmuyor. 0 m bandından başlayarak yeniden işaretle.');
+    const rows = contacts(a.events).filter(r => r.on),
+      time = i => 1000 * a.clip.clock[i] / a.fps;
+    const toe = e => {
+      const f = e && body(a, e.i);
+      const p = f && !f.multi && !f.swap ? f.p[31 + e.foot] : null;
+      return line && p && SprintGeometry.valid(p) ? line.metres(p[0]) : null;
+    };
+    const first = rows[0]?.on.i ?? 0,
+      end = rows[rows.length - 1],
+      last = end ? (end.off || end.on).i : 0,
+      even = steady(a.clip.gaps, first, last);
+    const timed = even && a.fps >= SprintDetection.least,
+      short = even && a.fps >= fast;
+    const steps = rows.map(({
+      on,
+      off,
+      foot
+    }, n) => {
+      const next = rows[n + 1]?.on || null,
+        // The same foot twice in a row means that a contact in between is not marked.
+        chain = !!next && next.foot !== foot;
+      const middle = off ? Math.round((on.i + off.i) / 2) : null;
+      const span = (x, y) => time(y) - time(x);
+      const step = timed && chain ? span(on.i, next.i) : null;
+      const [here, there] = chain ? [toe(on), toe(next)] : [null, null];
+      return {
+        n,
+        foot,
+        frames: [on.i, middle, off ? off.i : null],
+        next: next ? next.i : null,
+        broken: !!next && !chain,
+        angles: [on.i, middle, off ? off.i : null].map(i => i == null ? null : angles(body(a, i), a.dir)),
+        contact: short && off ? span(on.i, off.i) : null,
+        flight: short && off && chain && next.i >= off.i ? span(off.i, next.i) : null,
+        time: step,
+        hz: step ? 1000 / step : null,
+        length: here != null && there != null && there > here ? there - here : null
+      };
+    });
+    const sum = list => {
+      const step = average(list.map(s => s.time));
+      return {
+        count: list.length,
+        contact: average(list.map(s => s.contact)),
+        flight: average(list.map(s => s.flight)),
+        time: step,
+        // Steps over the time they took, so it always agrees with the step time next to it.
+        hz: step ? 1000 / step : null,
+        length: average(list.map(s => s.length))
+      };
+    };
+    const all = sum(steps),
+      sides = [0, 1].map(k => sum(steps.filter(s => s.foot === k)));
+    // Difference of the two sides in percent of their mean, with the side that is larger.
+    const gap = k => {
+      const [l, r] = sides.map(s => s[k]);
+      if (l == null || r == null || !(l + r > 0)) return null;
+      return {
+        v: 200 * Math.abs(r - l) / (r + l),
+        foot: r === l ? null : r > l ? 1 : 0
+      };
+    };
+    return {
+      steps,
+      all,
+      sides,
+      asym: {
+        contact: gap('contact'),
+        flight: gap('flight'),
+        time: gap('time'),
+        hz: gap('hz'),
+        length: gap('length')
+      },
+      frame: 1000 / a.fps,
+      even,
+      calibrated: !!line
+    };
+  }
+
+  // Detected joints on a quarter pixel grid, so a saved analysis opens with exactly the same numbers.
+  // Full visibility is kept for the joints the coach placed.
+  const grid = x => Math.max(0, Math.min(8191, Math.round(4 * x))) / 4;
+  const settle = f => ({
+    p: f.p.map(p => [grid(p[0]), grid(p[1]), p[0] < 0 || p[1] < 0 ? 0 : Math.min(62, Math.round(63 * Math.max(0, p[2]))) / 63]),
+    multi: !!f.multi,
+    swap: !!f.swap,
+    overlap: !!f.overlap
+  });
+  // From the model's output to an editable analysis. What fails only costs its own part: without steps
+  // the coach marks them, without a fixed camera there are no distances. `notes` say so.
+  function start({
+    raw,
+    views,
+    w,
+    h,
+    key
+  }, clip, fps, pick = 0) {
+    if (raw.length !== clip.count) throw Error('Video kareleri eksik.');
+    if (raw.length > 65535) throw Error('Video çok uzun. Yalnız koşuyu içeren bölümü seç.');
+    const {
+      frames,
+      people
+    } = SprintMath.track(raw, w, h, pick);
+    if (!frames.some(f => f.p.length)) throw Error('Videoda sporcu bulunamadı. Tüm vücudun göründüğü, yandan çekilmiş bir video seç.');
+    const notes = [];
+    let still = true,
+      events = [];
+    try {
+      SprintDetection.camera(views);
+    } catch (e) {
+      still = false;
+      notes.push(e.message + ' Mesafe ölçülmez.');
+    }
+    const trunks = frames.filter(f => SprintGeometry.valid(f.p[11]) && SprintGeometry.valid(f.p[23])).map(({
+      p
+    }) => Math.hypot(p[11][0] - p[23][0], p[11][1] - p[23][1]));
+    let size = trunks.length ? Math.max(1, middle(trunks)) : h / 5;
+    if (fps >= SprintDetection.least) try {
+      size = SprintDetection.quality(frames, w, h, fps);
+      const found = SprintDetection.all(frames, size, fps),
+        from = found.findIndex(e => e.landing);
+      // Next to a hole in the recording the event can be anywhere inside it.
+      const hole = i => clip.gaps.includes(i - 1) || clip.gaps.includes(i);
+      events = (from < 0 ? [] : found.slice(from)).map(e => ({
+        i: e.i,
+        foot: e.foot,
+        on: e.landing,
+        score: hole(e.i) ? Math.min(e.score, 55) : e.score
+      }));
+      if (!events.length) notes.push('Zemin teması bulunamadı. Basış ve kalkışları elle işaretle.');
+    } catch (e) {
+      notes.push(e.message + ' Basış ve kalkışları elle işaretle.');
+    } else notes.push('Kare hızı 50 fps altında. Basış ve kalkışları elle işaretle, yalnız açılar ölçülür.');
+    const dir = SprintGeometry.direction(frames, w);
+    if (!dir) notes.push('Koşu yönü belirlenemedi. Gövde ve tibia eğimi için yönü seç.');
+    return {
+      analysis: {
+        clip,
+        fps,
+        w,
+        h,
+        key,
+        dir,
+        still,
+        events,
+        frames: SprintDetection.smooth(frames, size, fps, arms).map(f => f.p.length ? settle(f) : undefined),
+        flips: [],
+        fixes: [],
+        tape: null
+      },
+      people,
+      notes
+    };
+  }
+
+  // Legs of the wrong side from one frame on. The marked contacts follow their legs.
+  function flip(a, i) {
+    const flips = a.flips.includes(i) ? a.flips.filter(n => n !== i) : [...a.flips, i].sort((x, y) => x - y);
+    return {
+      ...a,
+      flips,
+      events: a.events.map(e => e.i >= i ? {
+        ...e,
+        foot: 1 - e.foot
+      } : e)
+    };
+  }
+
+  // Puts or moves one event. Throws when the order on that foot would be impossible.
+  function place(events, e, old = null) {
+    const rest = events.filter(x => x !== old);
+    if (rest.some(x => x.i === e.i && x.foot === e.foot)) throw Error('Bu karede aynı ayağın başka bir işareti var.');
+    const row = old && contacts(events).find(r => r.on === old || r.off === old);
+    if (row?.on && row.off && (old === row.on ? e.i >= row.off.i : e.i <= row.on.i)) throw Error('Kalkış, aynı basıştan sonra gelmeli.');
+    return [...rest, {
+      ...e,
+      score: null
+    }].sort((a, b) => a.i - b.i);
+  }
+
+  // The rate the file seems to have been filmed at when the steps come impossibly slow or fast, as in slow motion.
+  function rate(a) {
+    const steps = contacts(a.events).filter(r => r.on);
+    if (steps.length < 3) return null;
+    const hz = a.fps * (steps.length - 1) / (a.clip.clock[steps[steps.length - 1].on.i] - a.clip.clock[steps[0].on.i]);
+    if (SprintTiming.human(hz)) return null;
+    const off = r => Math.abs(Math.log(hz * r / a.fps / 4.2));
+    const [best] = SprintTiming.rates(a.clip).sort((x, y) => off(x) - off(y));
+    return best && best !== a.fps && SprintTiming.human(hz * best / a.fps) ? best : null;
+  }
+
+  /* ── Record ──
+     test.sprintVideo = { v: 1, list: [{ id, name, date, … }] }. Every analysis has its own id, so two
+     devices can add one on the same day. Joints are packed: 2 bytes frame, 1 byte flags, 4 bytes a joint. */
+  const size = 3 + 4 * joints.length;
+  function pack(a, most = 600) {
+    const seen = a.frames.map((f, i) => f ? i : -1).filter(i => i >= 0);
+    const must = new Set(measure({
+      ...a,
+      tape: null
+    }).steps.flatMap(s => s.frames).concat(a.events.map(e => e.i)));
+    const stride = Math.max(1, Math.ceil(seen.length / most));
+    const keep = seen.filter(i => i % stride === 0 || must.has(i));
+    const bytes = new Uint8Array(keep.length * size),
+      view = new DataView(bytes.buffer);
+    keep.forEach((i, n) => {
+      const f = a.frames[i],
+        at = n * size;
+      view.setUint16(at, i);
+      view.setUint8(at + 2, (f.multi ? 1 : 0) | (f.swap ? 2 : 0) | (f.overlap ? 4 : 0));
+      joints.forEach((k, j) => {
+        const [x, y, v] = f.p[k] || [0, 0, 0];
+        view.setUint32(at + 3 + 4 * j, 4 * x * 2 ** 19 + 4 * y * 2 ** 6 + Math.round(63 * v) >>> 0);
+      });
+    });
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 4096) text += String.fromCharCode(...bytes.subarray(i, i + 4096));
+    return btoa(text);
+  }
+  function unpack(data, count) {
+    const text = atob(data),
+      view = new DataView(Uint8Array.from(text, c => c.charCodeAt(0)).buffer);
+    const frames = Array(count).fill(undefined);
+    for (let at = 0; at + size <= text.length; at += size) {
+      const flags = view.getUint8(at + 2),
+        p = Array(33).fill(null).map(() => [0, 0, 0]);
+      joints.forEach((k, j) => {
+        const code = view.getUint32(at + 3 + 4 * j);
+        p[k] = [Math.floor(code / 2 ** 19) / 4, Math.floor(code / 64) % 8192 / 4, code % 64 / 63];
+      });
+      frames[view.getUint16(at)] = {
+        p,
+        multi: !!(flags & 1),
+        swap: !!(flags & 2),
+        overlap: !!(flags & 4)
+      };
+    }
+    return frames;
+  }
+  function record(meta, a, updated, most = 600) {
+    const {
+      clip
+    } = a;
+    // Only the last position of a joint on a frame counts.
+    const fixes = a.fixes.filter((x, n) => !a.fixes.some((y, m) => m > n && y.i === x.i && y.k === x.k));
+    return {
+      id: meta.id,
+      v: 1,
+      name: meta.name,
+      date: meta.date,
+      phase: meta.phase,
+      updated,
+      fps: a.fps,
+      fileFps: clip.fileFps,
+      count: clip.count,
+      w: a.w,
+      h: a.h,
+      dir: a.dir,
+      still: a.still,
+      // Flat: frame before the hole, frames missing in it.
+      gaps: clip.gaps.flatMap(g => [g, +(clip.clock[g + 1] - clip.clock[g] - 1).toFixed(4)]),
+      clip: a.key,
+      events: a.events.flatMap(e => [e.i, e.foot, e.on ? 1 : 0, e.score ?? -1]),
+      flips: a.flips,
+      fixes: fixes.flatMap(({
+        i,
+        k,
+        x,
+        y
+      }) => [i, k, x, y]),
+      tape: a.tape && a.tape.points.length === 6 ? {
+        points: a.tape.points,
+        at: a.tape.at
+      } : null,
+      poses: pack(a, most)
+    };
+  }
+  const groups = (list = [], n) => Array.from({
+    length: Math.floor(list.length / n)
+  }, (_, i) => list.slice(n * i, n * i + n));
+  function open(r) {
+    const holes = new Map(groups(r.gaps, 2)),
+      clock = [0];
+    for (let i = 1; i < r.count; i++) clock.push(clock[i - 1] + 1 + (holes.get(i - 1) || 0));
+    return {
+      clip: {
+        fileFps: r.fileFps,
+        gaps: [...holes.keys()],
+        count: r.count,
+        clock,
+        known: true,
+        rate: r.fps
+      },
+      fps: r.fps,
+      w: r.w,
+      h: r.h,
+      key: r.clip || [],
+      dir: r.dir ?? null,
+      still: r.still !== false,
+      frames: unpack(r.poses || '', r.count),
+      events: groups(r.events, 4).map(([i, foot, on, s]) => ({
+        i,
+        foot,
+        on: !!on,
+        score: s < 0 ? null : s
+      })),
+      flips: (r.flips || []).slice(),
+      fixes: groups(r.fixes, 4).map(([i, k, x, y]) => ({
+        i,
+        k,
+        x,
+        y
+      })),
+      tape: r.tape ? {
+        points: r.tape.points.slice(),
+        at: r.tape.at.slice()
+      } : null
+    };
+  }
+  const held = t => t.sprintVideo?.list || [];
+  // A day that was only made to hold the sprint goes when its last analysis goes.
+  function bare(t, blank) {
+    const own = ['id', 'date', 'year', 'period'];
+    return Array.isArray(t.battery) && !t.battery.length && Object.keys(t).every(k => own.includes(k) || JSON.stringify(t[k]) === JSON.stringify(blank[k]));
+  }
+  function remove(tests = [], id, blank) {
+    return tests.flatMap(t => {
+      if (!held(t).some(r => r.id === id)) return [t];
+      const {
+          sprintVideo,
+          ...rest
+        } = t,
+        list = sprintVideo.list.filter(r => r.id !== id);
+      return list.length ? [{
+        ...t,
+        sprintVideo: {
+          ...sprintVideo,
+          list
+        }
+      }] : bare(rest, blank) ? [] : [rest];
+    });
+  }
+  // The four-step trials of earlier versions are in the same list and can go the same way.
+  function removeTrial(tests = [], date, trial, blank) {
+    return tests.flatMap(t => {
+      if (t.date !== date || !t.sprintAccel?.trials?.[trial]) return [t];
+      const {
+          sprintAccel,
+          ...rest
+        } = t,
+        trials = Object.fromEntries(Object.entries(sprintAccel.trials).filter(([n]) => n !== trial));
+      return Object.keys(trials).length ? [{
+        ...t,
+        sprintAccel: {
+          ...sprintAccel,
+          trials
+        }
+      }] : bare(rest, blank) ? [] : [rest];
+    });
+  }
+  function save(tests = [], blank, r) {
+    const same = tests.find(t => t.date === r.date && held(t).some(x => x.id === r.id));
+    if (same) return tests.map(t => t === same ? {
+      ...t,
+      sprintVideo: {
+        v: 1,
+        list: held(t).map(x => x.id === r.id ? r : x)
+      }
+    } : t);
+    const rest = remove(tests, r.id, blank),
+      day = rest.find(t => t.date === r.date && t.sprintVideo) || rest.find(t => t.date === r.date);
+    return day ? rest.map(t => t === day ? {
+      ...t,
+      sprintVideo: {
+        v: 1,
+        list: [...held(t), r]
+      }
+    } : t) : [...rest, {
+      ...blank,
+      date: r.date,
+      sprintVideo: {
+        v: 1,
+        list: [r]
+      }
+    }];
+  }
+  // One test is one synced document with a size limit. What is already in the day decides how many
+  // joint frames of a long video are kept, the marked ones always are.
+  function room(tests = [], date, id) {
+    const used = Math.max(0, ...tests.filter(t => t.date === date).map(t => JSON.stringify({
+      ...t,
+      sprintVideo: {
+        list: held(t).filter(r => r.id !== id)
+      }
+    }).length));
+    const frames = Math.floor((760000 - used) / (size * 4 / 3));
+    if (frames < 60) throw Error('Bu tarihe daha fazla analiz sığmıyor. Başka bir tarih seç veya eski bir analizi sil.');
+    return Math.min(600, frames);
+  }
+
+  // Everything that can be opened from the first screen, newest first.
+  function list(tests = []) {
+    return tests.flatMap(t => [...held(t).map(r => ({
+      id: r.id,
+      name: r.name,
+      date: t.date,
+      at: r.updated || 0,
+      record: r,
+      trial: ''
+    })), ...(t.sprintAccel?.v === 1 ? Object.keys(t.sprintAccel.trials || {}).map(n => ({
+      id: 'accel-' + t.date + '-' + n,
+      name: 'İlk dört adım · ' + n + '. deneme',
+      date: t.date,
+      at: -Number(n),
+      record: null,
+      trial: n
+    })) : [])]).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+  }
+  return {
+    start,
+    body,
+    doubts,
+    angles,
+    contacts,
+    measure,
+    flip,
+    place,
+    rate,
+    record,
+    open,
+    save,
+    remove,
+    removeTrial,
+    room,
+    list,
+    joints,
+    angleKeys,
+    sure,
+    fast
   };
 })();
 // Unfinished sprint analyses stay in this browser. Clips are far too big for the synced state, and
@@ -47786,7 +48849,7 @@ function SprintReplay({ run, file, again }) {
       setError(message);
     };
     try {
-      w = new Worker('sprint-frames.js?v=4');
+      w = new Worker('sprint-frames.js?v=5');
       worker.current = w;
       w.onerror = () => fail('Video okuyucu açılamadı.');
       w.onmessage = ({ data }) => {
@@ -48243,6 +49306,1189 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
     </article>
   );
 }
+// The video of the full analysis: one decoder, a canvas with the joints and angles drawn over the
+// frame they belong to, single frames and slow playback. The drawing uses the frame number that
+// comes with each picture, so picture and measurement can not drift apart.
+const sprintVideoJoints = {
+  11: 'omuz', 13: 'dirsek', 15: 'el bileği', 23: 'kalça', 25: 'diz', 27: 'ayak bileği', 29: 'topuk', 31: 'ayak ucu',
+};
+const sprintVideoJoint = (k) => sprintFoot(1 - (k % 2)) + ' ' + sprintVideoJoints[k - 1 + (k % 2)];
+const sprintAngleNames = {
+  ankle: 'Ayak bileği', knee: 'Diz', hip: 'Kalça', trunk: 'Gövde eğimi', shin: 'Tibia eğimi', shoulder: 'Omuz', elbow: 'Dirsek',
+};
+const sprintSpeeds = [0.25, 0.5, 1];
+
+// `check` is the key of the video the analysis was made from, `fps` the capture rate: 1x is real time.
+function useSprintStage(file, { check, fps, draw }) {
+  const canvas = useRef(null), worker = useRef(null), picture = useRef(null), want = useRef(0), run = useRef(null), serial = useRef(0);
+  const painter = useRef(draw), expected = useRef(check);
+  painter.current = draw;
+  const [clip, setClip] = useState(null), [progress, setProgress] = useState(0), [error, setError] = useState('');
+  const [shown, setShown] = useState(null), [target, setTarget] = useState(0);
+  const [playing, setPlaying] = useState(false), [speed, setSpeed] = useState(0.25);
+  const paint = () => {
+    if (canvas.current && picture.current) painter.current(canvas.current, picture.current.bitmap, picture.current.frame);
+  };
+  const show = (data) => {
+    picture.current?.bitmap.close();
+    picture.current = data;
+    want.current = data.frame;
+    setTarget(data.frame);
+    setShown(data.frame);
+  };
+  const halt = () => {
+    const r = run.current;
+    run.current = null;
+    setPlaying(false);
+    if (!r) return;
+    cancelAnimationFrame(r.timer);
+    r.queue.forEach((x) => x.bitmap.close());
+  };
+  // Corrections, toggles and screen changes redraw the picture that is already there.
+  useLayoutEffect(paint);
+  useEffect(() => {
+    const again = () => paint();
+    window.addEventListener('resize', again);
+    return () => window.removeEventListener('resize', again);
+  }, []);
+  useEffect(() => {
+    if (!file) return;
+    setClip(null);
+    setError('');
+    setProgress(0);
+    setShown(null);
+    let w, waiting = expected.current?.length ? null : true, found = null;
+    const fail = (message) => {
+      w?.terminate();
+      worker.current = null;
+      halt();
+      setError(message);
+    };
+    const ready = () => {
+      if (!waiting || !found) return;
+      setClip(found);
+      want.current = 0;
+      w.postMessage({ frame: 0 });
+    };
+    try {
+      w = new Worker('sprint-frames.js?v=5');
+      worker.current = w;
+      w.onerror = () => fail('Video okuyucu başlatılamadı. Sayfayı yenile ve güncel bir tarayıcıda tekrar dene.');
+      w.onmessage = ({ data }) => {
+        if (data.error) return fail(data.error);
+        if (data.progress != null) return setProgress(data.progress);
+        if (data.pts) {
+          try {
+            found = SprintTiming.timeline(data.pts, data.timescale, data.camera);
+          } catch (e) {
+            return fail(e.message);
+          }
+          return ready();
+        }
+        if (data.key) {
+          if (expected.current.some((n, i) => n !== data.key[i]))
+            return fail('Bu video kayıtla eşleşmiyor. Analizin yapıldığı orijinal dosyayı seç.');
+          waiting = true;
+          return ready();
+        }
+        const r = run.current;
+        if (data.ended) {
+          if (r?.id === data.ended) r.ended = true;
+          return;
+        }
+        if (data.play) {
+          if (r?.id === data.play) r.queue.push(data);
+          else data.bitmap.close();
+          return;
+        }
+        if (data.frame !== want.current || r) return data.bitmap.close();
+        show(data);
+      };
+      w.postMessage({ file, verify: !waiting });
+    } catch {
+      fail('Video okuyucu başlatılamadı. Siteyi güncel bir tarayıcıda HTTPS üzerinden aç.');
+    }
+    return () => {
+      halt();
+      w?.terminate();
+      worker.current = null;
+      picture.current?.bitmap.close();
+      picture.current = null;
+    };
+  }, [file]);
+  const jump = (i) => {
+    if (!clip) return;
+    halt();
+    const frame = Math.min(clip.count - 1, Math.max(0, i));
+    want.current = frame;
+    setTarget(frame);
+    worker.current?.postMessage({ frame });
+  };
+  const play = (rate = speed) => {
+    if (!clip || !worker.current || shown == null) return;
+    halt();
+    // Not more pictures than a screen shows. Every one that is shown is an exact frame.
+    const from = shown >= clip.count - 1 ? 0 : shown,
+      step = Math.max(1, Math.ceil((fps * rate) / 60 - 0.01));
+    const r = { id: ++serial.current, queue: [], ended: false, began: null };
+    run.current = r;
+    setPlaying(true);
+    worker.current.postMessage({ play: r.id, from, step });
+    const tick = (now) => {
+      if (run.current !== r) return;
+      const head = r.queue[0];
+      if (head) {
+        const at = (1000 * (clip.clock[head.frame] - clip.clock[from])) / fps / rate;
+        r.began ??= now - at;
+        if (now - r.began >= at) {
+          // A slow device plays slower, it does not leave frames out.
+          if (now - r.began - at > 120) r.began = now - at;
+          r.queue.shift();
+          show(head);
+          worker.current?.postMessage({ ack: r.id });
+        }
+      } else if (r.ended) return halt();
+      r.timer = requestAnimationFrame(tick);
+    };
+    r.timer = requestAnimationFrame(tick);
+  };
+  const stop = () => {
+    if (!run.current) return;
+    halt();
+    worker.current?.postMessage({ stop: true });
+  };
+  return {
+    canvas, clip, error, progress, shown, target, playing, speed, paint, jump, play, stop,
+    ready: !!clip && !playing && shown != null && shown === target,
+    size: () => picture.current && { w: picture.current.bitmap.width, h: picture.current.bitmap.height },
+    pace: (s) => {
+      setSpeed(s);
+      if (playing) play(s);
+    },
+  };
+}
+
+// Canvas pixel under the pointer and the size of one on screen. The picture is centred in its box.
+function sprintSpot(e, c) {
+  const r = c.getBoundingClientRect(),
+    k = Math.min(r.width / c.width, r.height / c.height);
+  return [(e.clientX - r.left - r.width / 2) / k + c.width / 2, (e.clientY - r.top - r.height / 2) / k + c.height / 2, k];
+}
+
+// Values next to their joints. Sizes are in screen pixels, `u` is one of them on the canvas.
+// `gap` keeps the values clear of the rings while joints are moved.
+function sprintDrawAngles(ctx, f, angles, sides, u, full, gap = 9 * u) {
+  const at = (k) => (SprintGeometry.valid(f.p[k]) ? f.p[k] : null);
+  const mid = (k) => (at(k) && at(k + 1) ? [(f.p[k][0] + f.p[k + 1][0]) / 2, (f.p[k][1] + f.p[k + 1][1]) / 2] : null);
+  const boxes = [];
+  const label = (p, text, color, low) => {
+    ctx.font = '600 ' + 11 * u + 'px Inter, system-ui, sans-serif';
+    const w = ctx.measureText(text).width + 6 * u, h = 15 * u;
+    // First free place around the joint, so the values stay readable when the legs cross.
+    const free = [[1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1.6], [0, 1.6], [1, 2], [-1, 2], [1, -2], [-1, -2], [1, 3], [-1, 3], [1, -3], [-1, -3]]
+      .map(([x, y]) => [p[0] + (x > 0 ? gap : x < 0 ? -gap - w : -w / 2), p[1] - h / 2 + y * h])
+      .map(([x, y]) => [Math.min(full.x + full.w - w, Math.max(full.x, x)), Math.min(full.y + full.h - h, Math.max(full.y, y))]);
+    const [x, y] = free.find(([x, y]) => !boxes.some((b) => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1])) || free[0];
+    boxes.push([x, y, w, h]);
+    ctx.fillStyle = '#000000cc';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = low ? '#ffda69' : color;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + 3 * u, y + h / 2 + 0.5 * u);
+  };
+  const arc = (p, a, b, color) => {
+    const from = Math.atan2(a[1] - p[1], a[0] - p[0]), to = Math.atan2(b[1] - p[1], b[0] - p[0]);
+    const turn = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], 13 * u, from, from + turn, turn < 0);
+    ctx.lineWidth = 1.5 * u;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  };
+  const deg = (r) => Math.round(r.v) + '°' + (r.low ? ' ?' : '');
+  ctx.save();
+  const [hips, chest] = [mid(23), mid(11)];
+  if (angles.trunk[0] && hips && chest) {
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5 * u;
+    ctx.setLineDash([4 * u, 4 * u]);
+    ctx.beginPath();
+    ctx.moveTo(hips[0], hips[1]);
+    ctx.lineTo(hips[0], hips[1] - Math.hypot(chest[0] - hips[0], chest[1] - hips[1]));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    arc(hips, [hips[0], hips[1] - 1], chest, '#ffffff');
+    label([(hips[0] + chest[0]) / 2, (hips[1] + chest[1]) / 2], 'Gövde ' + deg(angles.trunk[0]), '#ffffff', angles.trunk[0].low);
+  }
+  for (const s of sides) {
+    const color = s ? '#65e4fc' : '#ffce77';
+    for (const [key, a, p, b] of [['knee', 23, 25, 27], ['hip', 11, 23, 25], ['ankle', 25, 27, 31], ['elbow', 11, 13, 15], ['shoulder', 23, 11, 13]]) {
+      const r = angles[key][s];
+      if (!r) continue;
+      arc(at(p + s), at(a + s), at(b + s), color);
+      label(at(p + s), deg(r), color, r.low);
+    }
+    const shin = angles.shin[s];
+    if (shin) label([0, 1].map((c) => (at(25 + s)[c] + at(27 + s)[c]) / 2), 'Tibia ' + deg(shin), color, shin.low);
+  }
+  ctx.restore();
+}
+
+// Picture, skeleton, angles and tapes of one frame. `view` is the part that fills the canvas while joints are moved.
+function sprintDrawStage(c, bitmap, frame, { a, points, showAngles, sides = [0, 1], view, held, tape }) {
+  const box = view || { x: 0, y: 0, w: bitmap.width, h: bitmap.height, z: 1 },
+    w = Math.round(box.w * box.z), h = Math.round(box.h * box.z);
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
+  c.style.setProperty('--video-ratio', String(w / h));
+  const ctx = c.getContext('2d');
+  ctx.setTransform(box.z, 0, 0, box.z, -box.x * box.z, -box.y * box.z);
+  ctx.drawImage(bitmap, 0, 0);
+  const u = c.width / (c.getBoundingClientRect().width || c.width) / box.z;
+  const f = a && SprintAnalysis.body(a, frame);
+  if (f?.p.length && points) {
+    const bones = { ...f, p: sides.length === 2 ? f.p : f.p.map((p, k) => (k >= 11 && sides[0] !== 1 - (k % 2) ? null : p)) };
+    sprintDrawPose(c, { ...bones, multi: false, swap: false }, box.z);
+    const { low } = SprintAnalysis.doubts(f);
+    for (const k of f.multi || f.swap ? SprintAnalysis.joints.filter((n) => SprintGeometry.valid(bones.p[n])) : low) {
+      if (!bones.p[k]) continue;
+      ctx.beginPath();
+      ctx.arc(f.p[k][0], f.p[k][1], 6.5 * u, 0, 2 * Math.PI);
+      ctx.lineWidth = 2 * u;
+      ctx.setLineDash([3 * u, 2.5 * u]);
+      ctx.strokeStyle = '#ffda69';
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  if (f?.p.length && showAngles) sprintDrawAngles(ctx, f, SprintAnalysis.angles(f, a.dir), sides, u, box, view ? 16 * u : undefined);
+  if (view) sprintDrawHandles(ctx, f, SprintAnalysis.joints, held, 11 * u);
+  if (tape)
+    for (let i = 0; i < tape.points.length; i += 2) {
+      const [x, y] = tape.points.slice(i, i + 2), text = ['0', ...tape.at][i / 2] + ' m';
+      ctx.beginPath();
+      ctx.arc(x, y, 5 * u, 0, 2 * Math.PI);
+      ctx.fillStyle = '#ffda69';
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2 * u;
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '600 ' + 12 * u + 'px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000000cc';
+      ctx.fillRect(x - 20 * u, y - 28 * u, 40 * u, 17 * u);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(String(text).replace('.', ','), x, y - 15 * u);
+      ctx.textAlign = 'start';
+    }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+function SprintStage({ stage, fps, label, pointer, className, children }) {
+  const { clip, shown, target, playing } = stage;
+  const key = (e) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    stage.jump(target + by);
+  };
+  const seconds = clip && shown != null ? clip.clock[shown] / fps : 0;
+  return (
+    <div className={'sv-stage' + (className ? ' ' + className : '')}>
+      <canvas ref={stage.canvas} tabIndex="0" aria-label={label} data-frame={shown ?? undefined} onKeyDown={key} {...pointer} />
+      {stage.error && <p role="alert">{stage.error}</p>}
+      {!clip && !stage.error && (
+        <p role="status">
+          Video okunuyor… <progress value={stage.progress} max="1" />
+        </p>
+      )}
+      {clip && (
+        <>
+          <input
+            type="range" aria-label="Kare seç" min="0" max={clip.count - 1} value={target}
+            onChange={(e) => stage.jump(Number(e.target.value))}
+          />
+          <div className="sa-nav">
+            <button aria-label="Önceki kare" disabled={target <= 0} onClick={() => stage.jump(target - 1)}>‹</button>
+            <button className="sa-play" onClick={() => (playing ? stage.stop() : stage.play())}>{playing ? 'Duraklat' : 'Oynat'}</button>
+            <button aria-label="Sonraki kare" disabled={target >= clip.count - 1} onClick={() => stage.jump(target + 1)}>›</button>
+          </div>
+          <div className="sv-bar">
+            <span>
+              Kare <b>{(shown ?? target) + 1}</b> / {clip.count} · {sprintNum(seconds, 3)} s
+            </span>
+            <div className="spd-switch" role="group" aria-label="Oynatma hızı">
+              {sprintSpeeds.map((s) => (
+                <button key={s} aria-pressed={stage.speed === s} onClick={() => stage.pace(s)}>
+                  {s}x
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+      {children}
+    </div>
+  );
+}
+// Sprint analysis from a video: list of saved analyses, a new one, the coach's check, the result.
+// Records live in test.sprintVideo, the numbers come from SprintAnalysis. The video itself stays on
+// this device (SprintDrafts), the record only knows its key.
+const sprintVideoStore = (id) => 'analysis-' + id;
+const sprintVideoBlank = (date) => ({ ...makeTest(), date, year: parseD(date).getFullYear(), battery: [] });
+
+function SprintVideoList({ items, open, remove }) {
+  return (
+    <ul className="sv-list">
+      {items.map((x) => (
+        <li key={x.id}>
+          <button className="sv-open" onClick={() => open(x)}>
+            <b>{x.name}</b>
+            <span>{spdDay(x.date)}</span>
+          </button>
+          <button className="sv-del" aria-label={x.name + ', ' + spdDay(x.date) + ' analizini sil'} onClick={() => remove(x)}>
+            Sil
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// `item` is a saved analysis, null starts a new one.
+function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
+  const saved = useRef(item?.record || null);
+  const [meta, setMeta] = useState(() => {
+    if (item) return { id: item.id, name: item.name, date: item.date, phase: item.record.phase || '' };
+    let n = names.length + 1;
+    while (names.includes('Sprint analizi ' + n)) n++;
+    return { id: uid(), name: 'Sprint analizi ' + n, date: fmt(new Date()), phase: '' };
+  });
+  const [file, setFile] = useState(null);
+  const [searching, setSearching] = useState(!!item);
+  const [a, setA] = useState(() => (item ? SprintAnalysis.open(item.record) : null));
+  const [step, setStep] = useState(item ? 'result' : 'setup');
+  const [dirty, setDirty] = useState(false);
+  const [note, setNote] = useState('');
+  const [failure, setFailure] = useState('');
+  const [fps, setFps] = useState('');
+  const [busy, setBusy] = useState(null);
+  const [notes, setNotes] = useState([]);
+  // The model's output of this visit, kept for another runner in the picture or another capture rate.
+  const raw = useRef(null), job = useRef(null), view = useRef({});
+  const [people, setPeople] = useState(1);
+  const pick = useRef(0), touched = useRef(false);
+  // The result has been on screen, so leaving the check goes back to it.
+  const checked = useRef(!!item);
+  const show = (next) => {
+    view.current = {};
+    if (next === 'result') checked.current = true;
+    setStep(next);
+  };
+  const stage = useSprintStage(file, {
+    check: item?.record.clip,
+    fps: a?.fps || SprintRules.num(fps) || 30,
+    draw: (c, bitmap, frame) => sprintDrawStage(c, bitmap, frame, { a, points: true, showAngles: true, ...view.current }),
+  });
+  useEffect(() => {
+    if (item)
+      SprintDrafts.load(sprintVideoStore(item.id)).then(
+        (d) => {
+          setFile(d.clips['video.file']);
+          setSearching(false);
+        },
+        () => setSearching(false),
+      );
+    return () => job.current?.terminate();
+  }, []);
+  const edit = (next, real = true) => {
+    setA(next);
+    setDirty(true);
+    setNote('');
+    if (real) touched.current = true;
+  };
+  const describe = (patch) => {
+    setMeta({ ...meta, ...patch });
+    setDirty(true);
+    setNote('');
+  };
+  const { clip } = stage,
+    capture = fps.trim() ? SprintRules.num(fps) : clip?.rate;
+  const use = (rate, person = 0) => {
+    const r = SprintAnalysis.start(raw.current, clip, rate, person);
+    pick.current = person;
+    touched.current = false;
+    setPeople(r.people);
+    setNotes(r.notes);
+    edit(r.analysis, false);
+    return r.analysis;
+  };
+  // Where a screen opens: the first touchdown, or the first frame with the athlete in it.
+  const first = (x) => SprintAnalysis.contacts(x.events).find((r) => r.on)?.on.i ?? Math.max(0, x.frames.findIndex(Boolean));
+  const analyse = () => {
+    setFailure('');
+    if (!(capture > 0) || capture < clip.fileFps * 0.99)
+      return setFailure('Çekim hızı dosya hızından düşük. Gerçek çekim hızını kontrol et.');
+    const fail = (message) => {
+      job.current?.terminate();
+      job.current = null;
+      setBusy(null);
+      setFailure(message);
+    };
+    try {
+      const w = new Worker('sprint-frames.js?v=5');
+      job.current = w;
+      setBusy(0);
+      w.onerror = () => fail('Analiz başlatılamadı. Tarayıcıyı güncelle ve tekrar dene.');
+      w.onmessage = ({ data }) => {
+        if (job.current !== w) return;
+        if (data.error) return fail(data.error);
+        if (data.processed) return setBusy(data.processed);
+        if (!data.raw) return;
+        try {
+          raw.current = data;
+          const next = use(capture);
+          fail('');
+          show('review');
+          stage.jump(first(next));
+        } catch (e) {
+          fail(e.message);
+        }
+      };
+      w.postMessage({ file, analyze: true, fps: capture });
+    } catch {
+      fail('Analiz başlatılamadı. Tarayıcıyı güncelle ve tekrar dene.');
+    }
+  };
+  // Another capture rate: the steps are looked for again, unless the coach already corrected something.
+  const retime = (rate) => {
+    if (!(rate > 0) || rate < a.clip.fileFps * 0.99) return 'Çekim hızı dosya hızından düşük.';
+    if (raw.current && !touched.current) use(rate, pick.current);
+    else edit({ ...a, fps: rate });
+    return '';
+  };
+  const other = () => {
+    if (touched.current && !confirm('Düzeltmeler silinsin ve görüntüdeki diğer kişi ölçülsün mü?')) return;
+    const next = use(a.fps, pick.current + 1);
+    stage.jump(first(next));
+  };
+  const save = async () => {
+    setFailure('');
+    let r;
+    try {
+      r = SprintAnalysis.record({ ...meta, name: meta.name.trim() || 'Sprint analizi' }, a, Date.now(),
+        SprintAnalysis.room(ath.tests, meta.date, meta.id));
+      updAth(ath.id, (x) => ({ tests: SprintAnalysis.save(x.tests, sprintVideoBlank(meta.date), r) }));
+    } catch (e) {
+      return setFailure(e.message);
+    }
+    saved.current = r;
+    setDirty(false);
+    setNote('Analiz kaydedildi.');
+    if (!file) return;
+    try {
+      const id = sprintVideoStore(meta.id);
+      await SprintDrafts.save({ id, uid: owner.uid, scope: 'analysis', updated: Date.now() }, { views: { video: {} } }, { 'video.file': file });
+    } catch {
+      setNote('Analiz kaydedildi. Video bu cihazda saklanamadı, yeniden açarken dosyayı seçmen gerekir.');
+    }
+  };
+  const back = () => {
+    stage.stop();
+    if (step === 'review' && (saved.current || checked.current)) return show('result');
+    if (!a || !dirty || confirm('Kaydedilmemiş analiz silinsin mi?')) close();
+  };
+  const info = (
+    <div className="sp-grid sv-meta">
+      <label>
+        Analiz adı
+        <input value={meta.name} maxLength="80" disabled={busy != null} onChange={(e) => describe({ name: e.target.value })} />
+      </label>
+      <label>
+        Analiz tarihi
+        <input type="date" value={meta.date} disabled={busy != null} onChange={(e) => e.target.value && describe({ date: e.target.value })} />
+      </label>
+      <label>
+        Sprint fazı
+        <select value={meta.phase} disabled={busy != null} onChange={(e) => describe({ phase: e.target.value })}>
+          <option value="">Belirtilmedi</option>
+          {Object.entries(sprintPhaseNames).map(([k, name]) => (
+            <option key={k} value={k}>{name}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+  const choose = (title, hint) => (
+    <label className={'sa-upload' + (file ? ' sa-chosen' : '')}>
+      <b>{file ? file.name || 'Video' : title}</b>
+      <span>{file ? 'Değiştir' : hint}</span>
+      <input
+        type="file" aria-label="Sprint videosu" accept="video/mp4,video/quicktime,.mov,.mp4,.m4v" disabled={busy != null}
+        onChange={(e) => {
+          if (!e.target.files[0]) return;
+          setFailure('');
+          setFps('');
+          setFile(e.target.files[0]);
+        }}
+      />
+    </label>
+  );
+  const title = step === 'setup' ? 'Yeni analiz' : step === 'review' ? 'Ölçüm kontrolü' : meta.name;
+  return (
+    <section className="sprint-panel sp-accel sv">
+      <SprintBack title={title} back={back} disabled={busy != null}>
+        {step === 'result' && (
+          <>
+            <button disabled={!file || !clip} title={file ? undefined : 'Düzenlemek için videoyu seç'} onClick={() => { stage.stop(); show('review'); }}>
+              Düzenle
+            </button>
+            <button className="sp-main" disabled={!dirty && !!saved.current} onClick={save}>
+              {!dirty && saved.current ? 'Kaydedildi' : 'Kaydet'}
+            </button>
+          </>
+        )}
+      </SprintBack>
+      {step === 'result' && (
+        <p className="sv-sub">
+          {spdDay(meta.date)}
+          {meta.phase && ' · ' + sprintPhaseNames[meta.phase]}
+        </p>
+      )}
+      {note && <p role="status">{note}</p>}
+      {failure && <p role="alert">{failure}</p>}
+      {step === 'setup' && (
+        <>
+          {info}
+          {choose('Video yükle', 'MP4 veya MOV · Video cihazda kalır')}
+          {file && (
+            <SprintStage stage={stage} fps={capture || 30} label="Yüklenen video" className="sv-preview" />
+          )}
+          {busy != null && (
+            <div className="sa-analysis">
+              <p role="status">
+                MediaPipe analizi sürüyor · {busy} / {clip.count} kare
+              </p>
+              <progress value={busy} max={clip.count} />
+              <button
+                onClick={() => {
+                  job.current?.terminate();
+                  job.current = null;
+                  setBusy(null);
+                }}
+              >
+                Analizi durdur
+              </button>
+            </div>
+          )}
+          {clip && busy == null && (
+            <div className="sa-submit">
+              <label className="sv-rate">
+                Çekim hızı (fps)
+                <input inputMode="decimal" placeholder={String(clip.rate).replace('.', ',')} value={fps} onChange={(e) => setFps(e.target.value)} />
+              </label>
+              <small>
+                {clip.known ? 'Kameranın yazdığı hız kullanılır.' : 'Boşsa dosyanın hızı kullanılır. Ağır çekim videosunda gerçek çekim hızını yaz.'}
+                {capture < SprintAnalysis.fast && ' 120 fps altında temas ve uçuş süresi ölçülmez.'}
+              </small>
+              <button className="sp-main" disabled={!stage.ready} onClick={analyse}>
+                Analiz Et
+              </button>
+            </div>
+          )}
+          {!file && <small>Koşuyu yandan, sabit kamerayla çek. Tercihen 240 fps, en az 120 fps. Bütün vücut kadrajda kalsın.</small>}
+        </>
+      )}
+      {step === 'review' && a && (
+        <SprintVideoReview
+          stage={stage} a={a} edit={edit} view={view} notes={notes} info={info} retime={retime}
+          other={raw.current && people > 1 ? other : null}
+          done={() => {
+            stage.stop();
+            stage.jump(first(a));
+            show('result');
+          }}
+        />
+      )}
+      {step === 'result' && (
+        <SprintVideoResult
+          stage={stage} a={a} view={view}
+          video={file && (!stage.error || clip) ? null : searching ? <p role="status">Video aranıyor…</p> : (
+            <>
+              {stage.error && <p role="alert">{stage.error}</p>}
+              {choose('Analizin videosunu seç', 'Video bu cihazda yok. Tablolar videosuz da kullanılabilir.')}
+            </>
+          )}
+        />
+      )}
+    </section>
+  );
+}
+
+const sprintMomentNames = ['Basış', 'Temas ortası', 'Kalkış'];
+function SprintVideoReview({ stage, a, edit, view, notes, info, retime, other, done }) {
+  const [points, setPoints] = useState(true), [showAngles, setShowAngles] = useState(true), [side, setSide] = useState('both');
+  // '' watch, 'fix' move joints, 'tape' mark the calibration.
+  const [mode, setMode] = useState('');
+  const [held, setHeld] = useState(null), [placing, setPlacing] = useState(null);
+  const [slot, setSlot] = useState(null);
+  const [problem, setProblem] = useState('');
+  const [tape, setTape] = useState(() => a.tape || { points: [], at: [3, 6] });
+  const [metres, setMetres] = useState(() => (a.tape?.at || [3, 6]).map((m) => String(m).replace('.', ',')));
+  const [rate, setRate] = useState('');
+  const past = useRef([]), lens = useRef(null), hold = useRef(null);
+  const { shown, ready } = stage;
+  const body = useMemo(() => (shown == null ? { p: [] } : SprintAnalysis.body(a, shown)), [a, shown]);
+  const angles = useMemo(() => SprintAnalysis.angles(body, a.dir), [body, a.dir]);
+  const doubts = useMemo(() => SprintAnalysis.doubts(body), [body]);
+  const rows = useMemo(() => SprintAnalysis.contacts(a.events), [a.events]);
+  // Marked moments the coach should look at: an unsure event, or a joint of its angles that is unsure or missing.
+  const unsure = useMemo(() => {
+    const list = new Set();
+    a.events.forEach((e) => {
+      const d = SprintAnalysis.doubts(SprintAnalysis.body(a, e.i));
+      if ((e.score != null && e.score < SprintDetection.low) || d.low.length + d.missing.length) list.add(e.i);
+    });
+    return [...list].sort((x, y) => x - y);
+  }, [a]);
+  view.current = {
+    points, showAngles: showAngles && mode !== 'tape', sides: side === 'both' ? [0, 1] : [Number(side)],
+    view: mode === 'fix' ? lens.current : null, held, tape: mode === 'tape' || tape.points.length === 6 ? tape : null,
+  };
+  // Toggles live in this screen only, so it repaints itself.
+  useLayoutEffect(stage.paint);
+  const change = (next) => {
+    past.current = [...past.current.slice(-49), a];
+    setProblem('');
+    edit(next);
+  };
+  const leave = () => {
+    lens.current = null;
+    setMode('');
+    setHeld(null);
+    setPlacing(null);
+  };
+  const go = (i) => {
+    leave();
+    stage.jump(i);
+  };
+  const openJoints = () => {
+    stage.stop();
+    const { w, h } = stage.size(),
+      box = SprintGeometry.around(body, w, h);
+    lens.current = { ...box, z: 1000 / Math.max(box.w, box.h) };
+    setHeld(null);
+    setPlacing(null);
+    setMode('fix');
+  };
+  const spot = (e) => {
+    const [x, y, k] = sprintSpot(e, stage.canvas.current),
+      v = mode === 'fix' ? lens.current : null;
+    return v ? [v.x + x / v.z, v.y + y / v.z, k * v.z] : [x, y, k];
+  };
+  const put = (k, x, y, base) => {
+    const inside = (v, full) => Math.round(4 * Math.min(full - 1, Math.max(0, v))) / 4;
+    edit({
+      ...base,
+      fixes: [
+        ...base.fixes.filter((f) => f.i !== shown || f.k !== SprintGeometry.source(k, shown, base.flips)),
+        { i: shown, k: SprintGeometry.source(k, shown, base.flips), x: x < 0 ? -1 : inside(x, a.w), y: x < 0 ? -1 : inside(y, a.h) },
+      ],
+    });
+  };
+  const down = (e) => {
+    if (!ready || !e.isPrimary || !mode) return;
+    const [x, y, k] = spot(e);
+    if (mode === 'tape') {
+      if (tape.points.length >= 6) return;
+      const next = { ...tape, points: [...tape.points, Math.round(10 * x) / 10, Math.round(10 * y) / 10] };
+      try {
+        if (next.points.length === 6) {
+          const c = SprintGeometry.calibration(next.points, next.at);
+          if (a.dir && c.dir !== a.dir) throw Error('Bant sırası koşu yönüyle uyuşmuyor. 0 m bandından başla.');
+          change({ ...a, tape: next });
+        }
+        setProblem('');
+        setTape(next);
+      } catch (error) {
+        setProblem(error.message);
+      }
+      return;
+    }
+    let joint = placing, at = [x, y];
+    past.current = [...past.current.slice(-49), a];
+    if (placing != null) {
+      put(placing, x, y, a);
+      setPlacing(null);
+    } else {
+      const near = SprintAnalysis.joints
+        .filter((n) => SprintGeometry.valid(body.p[n]))
+        .map((n) => [n, k * Math.hypot(body.p[n][0] - x, body.p[n][1] - y)])
+        .sort((p, q) => p[1] - q[1])[0];
+      if (!near || near[1] > 32) {
+        past.current.pop();
+        return setHeld(null);
+      }
+      joint = near[0];
+      at = body.p[joint];
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    hold.current = { joint, x, y, dx: at[0] - x, dy: at[1] - y, base: a, live: placing != null };
+    setHeld(joint);
+  };
+  // The joint moves by as much as the finger does, so the finger does not have to cover it.
+  const drag = (e) => {
+    const h = hold.current;
+    if (!h) return;
+    const [x, y, k] = spot(e);
+    if (!h.live && k * Math.hypot(x - h.x, y - h.y) < 3) return;
+    h.live = true;
+    put(h.joint, x + h.dx, y + h.dy, h.base);
+  };
+  const drop = (e) => {
+    const h = hold.current;
+    hold.current = null;
+    if (!h) return;
+    if (e.type === 'pointercancel') edit(h.base);
+    // A tap that only selects is not a correction.
+    if (!h.live || e.type === 'pointercancel') past.current.pop();
+  };
+  // Tapes are marked from 0 m in the running direction, so another direction needs them again.
+  const turn = (dir) => {
+    if (a.dir === dir) return;
+    change({ ...a, dir, tape: null });
+    setTape({ ...tape, points: [] });
+  };
+  const own = a.fixes.filter((f) => f.i === shown);
+  const event = slot && a.events.includes(slot.event) ? slot.event : null;
+  const open = (row, on, e) => {
+    setProblem('');
+    setSlot({ row: rows.indexOf(row), on, foot: row.foot, event: e });
+    if (e) go(e.i);
+  };
+  const place = (e, old) => {
+    try {
+      const events = SprintAnalysis.place(a.events, e, old);
+      change({ ...a, events });
+      setSlot({ on: e.on, foot: e.foot, event: events.find((x) => x.i === e.i && x.foot === e.foot) });
+    } catch (error) {
+      setProblem(error.message);
+    }
+  };
+  const cell = (row, on) => {
+    const e = on ? row.on : row.off;
+    const chosen = slot && (e ? slot.event === e : !slot.event && slot.row === rows.indexOf(row) && slot.on === on);
+    return (
+      <button
+        aria-pressed={!!chosen}
+        className={e && unsure.includes(e.i) ? 'sa-low' : ''}
+        title={e && unsure.includes(e.i) ? 'Düşük güvenilirlik, kareyi kontrol et' : undefined}
+        aria-label={sprintFoot(row.foot) + (on ? ' basış' : ' kalkış') + (e ? ' · kare ' + (e.i + 1) : ' · işaretlenmedi')}
+        onClick={() => open(row, on, e)}
+      >
+        {e ? e.i + 1 : '—'}
+      </button>
+    );
+  };
+  const names = (list) => list.map(sprintVideoJoint).join(', ');
+  const next = unsure.find((i) => i > (shown ?? -1)) ?? unsure[0];
+  const suggestion = useMemo(() => SprintAnalysis.rate(a), [a]);
+  const clock = (value) => {
+    setProblem(retime(value));
+    setRate('');
+  };
+  return (
+    <>
+      {notes.map((n) => (
+        <p key={n} className="sa-warning">{n}</p>
+      ))}
+      {suggestion && (
+        <div className="sa-odd">
+          <span>Adım frekansı {a.fps} fps ile olağan dışı. Video ağır çekim olabilir, gerçek çekim hızı {suggestion} fps mi?</span>
+          <button onClick={() => clock(suggestion)}>{suggestion} fps kullan</button>
+        </div>
+      )}
+      <div className={'sa-review sv-review' + (mode === 'fix' ? ' sa-fixing' : '')}>
+        <div>
+          <div className="sv-tools" role="group" aria-label="Görünüm">
+            <button aria-pressed={points} onClick={() => setPoints(!points)}>Anatomik noktalar</button>
+            <button aria-pressed={showAngles} onClick={() => setShowAngles(!showAngles)}>Açılar</button>
+            <select aria-label="Gösterilen taraf" value={side} onChange={(e) => setSide(e.target.value)}>
+              <option value="both">Sağ ve sol</option>
+              <option value="0">Yalnız sol</option>
+              <option value="1">Yalnız sağ</option>
+            </select>
+          </div>
+          <SprintStage
+            stage={mode === 'fix' ? { ...stage, jump: go, play: () => { leave(); stage.play(); } } : stage}
+            fps={a.fps} label="Analiz videosu"
+            className={mode === 'tape' ? 'sv-pick' : ''}
+            pointer={{ onPointerDown: down, onPointerMove: drag, onPointerUp: drop, onPointerCancel: drop }}
+          />
+          <div className="sv-tools">
+            {mode === 'fix' ? (
+              <>
+                <button className="sp-main" onClick={leave}>Nokta düzeltmeyi bitir</button>
+                {held != null && SprintGeometry.valid(body.p[held]) && (
+                  <button onClick={() => { past.current.push(a); put(held, -1, -1, a); setHeld(null); }}>
+                    {sprintVideoJoint(held)} görünmüyor, kaldır
+                  </button>
+                )}
+                {own.length > 0 && (
+                  <button onClick={() => { change({ ...a, fixes: a.fixes.filter((f) => f.i !== shown) }); setHeld(null); }}>Bu kareyi ilk hâline döndür</button>
+                )}
+              </>
+            ) : (
+              <>
+                <button disabled={!ready} onClick={openJoints}>Nokta düzelt</button>
+                <button disabled={!ready} title="Bu kareden itibaren sağ ve sol bacağı değiştirir" onClick={() => change(SprintAnalysis.flip(a, shown))}>
+                  {a.flips.includes(shown) ? 'Bacak değişimini geri al' : 'Sağ-sol bacağı değiştir'}
+                </button>
+              </>
+            )}
+            <button disabled={!past.current.length} onClick={() => { setSlot(null); setHeld(null); const last = past.current.pop(); setTape(last.tape || { points: [], at: tape.at }); edit(last); }}>Geri al</button>
+          </div>
+          {mode === 'fix' && (
+            <>
+              <small>
+                {placing != null ? sprintVideoJoint(placing) + ' için doğru yere dokun.' : held != null ? sprintVideoJoint(held) + ' seçili. Sürükleyerek taşı.' : 'Yanlış duran noktayı sürükle.'}
+              </small>
+              {doubts.missing.length > 0 && (
+                <div className="sv-chips" role="group" aria-label="Tespit edilemeyen noktalar">
+                  {doubts.missing.map((k) => (
+                    <button key={k} aria-pressed={placing === k} onClick={() => { setHeld(null); setPlacing(placing === k ? null : k); }}>
+                      {sprintVideoJoint(k)} ekle
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          {problem && <p role="alert">{problem}</p>}
+        </div>
+        <div className="sv-side">
+          <h4>Bu karedeki açılar</h4>
+          <table className="sv-now" aria-label="Bu karedeki açılar">
+            <thead>
+              <tr><th>Açı</th><th>Sol</th><th>Sağ</th></tr>
+            </thead>
+            <tbody>
+              {SprintAnalysis.angleKeys.map((k) => (
+                <tr key={k}>
+                  <th scope="row">{sprintAngleNames[k]}</th>
+                  {angles[k].map((r, i) => (
+                    <td key={i} colSpan={angles[k].length === 1 ? 2 : 1} className={r?.low ? 'sv-low' : ''}>
+                      {sprintDegrees(r?.v)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {doubts.low.length > 0 && <small className="sa-warning">Düşük güvenilirlik: {names(doubts.low)}</small>}
+          {doubts.missing.length > 0 && (
+            <small>{doubts.missing.length === SprintAnalysis.joints.length ? 'Bu karede ölçülebilen nokta yok.' : 'Tespit edilemedi: ' + names(doubts.missing)}</small>
+          )}
+          <h4>Adım ve zemin temasları</h4>
+          {rows.length === 0 && <small>Henüz işaret yok. Videoda basış karesine gel ve aşağıdan ekle.</small>}
+          {rows.length > 0 && (
+            <div className="sv-steps">
+              <small>Adım</small><small>Basış</small><small>Kalkış</small>
+              {rows.map((row, n) => (
+                <React.Fragment key={(row.on || row.off).i + '-' + row.foot}>
+                  <span>
+                    {n + 1} · {sprintFoot(row.foot)}
+                    {rows[n + 1]?.foot === row.foot && <i title="Arada karşı ayağın basışı işaretlenmemiş">eksik adım</i>}
+                  </span>
+                  {cell(row, true)}
+                  {cell(row, false)}
+                </React.Fragment>
+              ))}
+            </div>
+          )}
+          {slot && (event || !slot.event) && (
+            <div className="sa-change">
+              <b>{sprintFoot(slot.foot)} {slot.on ? 'basış' : 'kalkış'}</b>
+              <span>{event ? 'Kare ' + (event.i + 1) : 'işaretlenmedi'}</span>
+              <button className="sa-accept" disabled={!ready || event?.i === shown} onClick={() => place({ i: shown, foot: slot.foot, on: slot.on }, event)}>
+                {event ? 'Ekrandaki kareye taşı' : 'Ekrandaki kareyi işaretle'}
+              </button>
+              {event && (
+                <>
+                  <button onClick={() => place({ i: event.i, foot: 1 - event.foot, on: event.on }, event)}>{sprintFoot(1 - event.foot)} ayağa çevir</button>
+                  <button onClick={() => { setSlot(null); change({ ...a, events: a.events.filter((x) => x !== event) }); }}>Sil</button>
+                </>
+              )}
+            </div>
+          )}
+          <div className="sv-add" role="group" aria-label="Ekrandaki kareye olay ekle">
+            {[[0, true], [1, true], [0, false], [1, false]].map(([foot, on]) => (
+              <button key={foot + '' + on} disabled={!ready} onClick={() => place({ i: shown, foot, on })}>
+                + {sprintFoot(foot)} {on ? 'basış' : 'kalkış'}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <details className="sa-tools">
+        <summary>Mesafe kalibrasyonu{a.tape && a.still ? ' · yapıldı' : ''}</summary>
+        {!a.still ? (
+          <p>Kamera sabit bulunmadığı için mesafe ölçülemez.</p>
+        ) : (
+          <div className="sa-tape">
+            <small>Koşu çizgisinde mesafesi bilinen üç işaret gerekir. Adım uzunluğu yalnız bu işaretlerin arasında ölçülür.</small>
+            {['Orta işaret (m)', 'Son işaret (m)'].map((name, n) => (
+              <label key={name}>
+                {name}
+                <input
+                  inputMode="decimal" value={metres[n]}
+                  onChange={(e) => {
+                    const text = metres.map((m, i) => (i === n ? e.target.value : m)),
+                      at = text.map(SprintRules.num);
+                    setMetres(text);
+                    setProblem('');
+                    if (!(at[0] > 0 && at[1] > at[0])) return;
+                    setTape({ ...tape, at });
+                    if (tape.points.length === 6)
+                      try {
+                        SprintGeometry.calibration(tape.points, at);
+                        change({ ...a, tape: { ...tape, at } });
+                      } catch (error) {
+                        change({ ...a, tape: null });
+                        setProblem(error.message);
+                      }
+                  }}
+                />
+              </label>
+            ))}
+            {mode === 'tape' ? (
+              <>
+                <span>
+                  {tape.points.length === 6 ? 'Üç işaret tamam.' : ['0 m', ...tape.at.map((m) => String(m).replace('.', ',') + ' m')][tape.points.length / 2] + ' işaretine dokun'}
+                </span>
+                <button onClick={() => { if (tape.points.length < 6) setTape({ ...tape, points: [] }); leave(); }}>{tape.points.length === 6 ? 'Bitir' : 'Vazgeç'}</button>
+              </>
+            ) : (
+              <button onClick={() => { stage.stop(); leave(); if (a.tape) change({ ...a, tape: null }); setTape({ ...tape, points: [] }); setMode('tape'); }}>
+                {a.tape ? 'Yeniden işaretle' : 'İşaretleri göster'}
+              </button>
+            )}
+            {a.tape && <button onClick={() => { leave(); change({ ...a, tape: null }); setTape({ ...tape, points: [] }); }}>Kalibrasyonu kaldır</button>}
+          </div>
+        )}
+      </details>
+      <details className="sa-tools">
+        <summary>Analiz bilgileri</summary>
+        {info}
+        <div className="sa-tape">
+          <span>Koşu yönü</span>
+          {[[1, 'Soldan sağa'], [-1, 'Sağdan sola']].map(([d, name]) => (
+            <button key={d} aria-pressed={a.dir === d} onClick={() => turn(d)}>{name}</button>
+          ))}
+        </div>
+        <div className="sa-tape">
+          <label>
+            Çekim hızı (fps)
+            <input inputMode="decimal" placeholder={String(a.fps).replace('.', ',')} value={rate} onChange={(e) => setRate(e.target.value)} />
+          </label>
+          <button disabled={!(SprintRules.num(rate) > 0)} onClick={() => clock(SprintRules.num(rate))}>Uygula</button>
+          {other && <button onClick={other}>Görüntüdeki diğer kişiyi ölç</button>}
+        </div>
+      </details>
+      <div className="sa-submit">
+        <small>
+          {unsure.length > 0 ? unsure.length + ' işaretli karede düşük güvenilirlikli veya eksik nokta var.' : 'İşaretli karelerde düşük güvenilirlikli nokta yok.'}
+        </small>
+        {unsure.length > 0 && <button onClick={() => go(next)}>Sıradakine bak</button>}
+        <button className="sp-main" onClick={() => { leave(); done(); }}>Sonuçları Getir</button>
+      </div>
+    </>
+  );
+}
+
+function SprintVideoResult({ stage, a, view, video }) {
+  const [step, setStep] = useState(0);
+  const [m, problem] = useMemo(() => {
+    try {
+      return [SprintAnalysis.measure(a), ''];
+    } catch (e) {
+      return [SprintAnalysis.measure({ ...a, tape: null }), e.message];
+    }
+  }, [a]);
+  view.current = {};
+  useLayoutEffect(stage.paint);
+  const seek = (i) => {
+    if (i == null || !stage.clip) return;
+    stage.stop();
+    stage.jump(i);
+    stage.canvas.current?.scrollIntoView({ block: 'nearest' });
+  };
+  const at = stage.clip ? stage.target : null;
+  return (
+    <>
+      {video || <SprintStage stage={stage} fps={a.fps} label="Analiz videosu" className="sv-result" />}
+      {problem && <p role="alert">{problem}</p>}
+      <SprintAngleTable m={m} step={Math.min(step, Math.max(0, m.steps.length - 1))} pick={setStep} seek={seek} at={at} />
+      <SprintStepTable m={m} a={a} seek={seek} at={at} />
+    </>
+  );
+}
+
+function SprintAngleTable({ m, step, pick, seek, at }) {
+  const s = m.steps[step];
+  return (
+    <div className="sv-table">
+      <h4>Vücut açıları</h4>
+      {!s ? (
+        <p>İşaretli basış yok. Düzenle ekranında basış ve kalkış ekle.</p>
+      ) : (
+        <>
+          <div className="sv-chips" role="group" aria-label="Adım seç">
+            {m.steps.map((x) => (
+              <button key={x.n} aria-pressed={x.n === step} onClick={() => { pick(x.n); seek(x.frames[0]); }}>
+                {x.n + 1} · {sprintFoot(x.foot)}
+              </button>
+            ))}
+          </div>
+          <div className="sp-scroll">
+            <table aria-label="Vücut açıları">
+              <thead>
+                <tr>
+                  <th rowSpan="2">Açı</th>
+                  {sprintMomentNames.map((name, n) => (
+                    <th key={name} colSpan="2" scope="colgroup">
+                      {name}
+                      <small>{s.frames[n] == null ? 'işaretlenmedi' : 'Kare ' + (s.frames[n] + 1)}</small>
+                    </th>
+                  ))}
+                </tr>
+                <tr>
+                  {[0, 1, 2].flatMap((n) => [0, 1].map((k) => (
+                    <th key={n + '' + k} scope="col">{sprintFoot(k)}</th>
+                  )))}
+                </tr>
+              </thead>
+              <tbody>
+                {SprintAnalysis.angleKeys.map((key) => (
+                  <tr key={key}>
+                    <th scope="row">{sprintAngleNames[key]}</th>
+                    {s.angles.flatMap((set, n) => (set ? set[key] : key === 'trunk' ? [null] : [null, null]).map((r, k, all) => (
+                      <td key={n + '' + k} colSpan={all.length === 1 ? 2 : 1}>
+                        {r ? (
+                          <button
+                            className={r.low ? 'sv-low' : ''}
+                            aria-pressed={at === s.frames[n]}
+                            title={r.low ? 'Düşük güvenilirlik' : undefined}
+                            aria-label={(all.length === 1 ? '' : sprintFoot(k) + ' ') + sprintAngleNames[key] + ', ' + sprintMomentNames[n] + ', kare ' + (s.frames[n] + 1) + ': ' + sprintDegrees(r.v)}
+                            onClick={() => seek(s.frames[n])}
+                          >
+                            {sprintDegrees(r.v)}
+                          </button>
+                        ) : '—'}
+                      </td>
+                    )))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <small>
+            Ayak bileği, diz, kalça, omuz ve dirsek eklem iç açısıdır. Gövde ve tibia dikeyden ölçülür, koşu yönüne eğim pozitiftir.
+            Sarı değerlerde en az bir nokta düşük güvenilirliklidir, görünmeyen noktalar boş kalır.
+          </small>
+        </>
+      )}
+    </div>
+  );
+}
+
+const sprintStepFields = [
+  ['contact', 'Zemin temas süresi', 'ms', 0],
+  ['flight', 'Uçuş süresi', 'ms', 0],
+  ['time', 'Adım süresi', 'ms', 0],
+  ['hz', 'Adım frekansı', 'adım/s', 2],
+  ['length', 'Adım uzunluğu', 'm', 2],
+];
+function SprintStepTable({ m, a, seek, at }) {
+  const row = (name, data) => (
+    <tr key={name}>
+      <th scope="row">{name}</th>
+      {sprintStepFields.map(([k, , , digits]) => <td key={k}>{sprintNum(data[k], digits)}</td>)}
+    </tr>
+  );
+  const why = [
+    a.fps < SprintDetection.least ? 'Kare hızı 50 fps altında olduğu için süre ve frekans ölçülmedi.'
+      : a.fps < SprintAnalysis.fast && 'Kare hızı 120 fps altında olduğu için temas ve uçuş süresi ölçülmedi.',
+    !m.even && 'Videonun hızı koşu sırasında değiştiği için süre ve frekans ölçülmedi.',
+    !m.calibrated && 'Geçerli kalibrasyon olmadığı için adım uzunluğu ölçülmedi.',
+    m.steps.some((s) => s.broken) && 'Arada işaretlenmemiş basış olan adımların süresi boş bırakıldı.',
+  ].filter(Boolean);
+  return (
+    <div className="sv-table">
+      <h4>Spatiotemporal sprint parametreleri</h4>
+      <div className="sp-scroll">
+        <table className="sv-par" aria-label="Spatiotemporal sprint parametreleri">
+          <thead>
+            <tr>
+              <th>Adım</th>
+              {sprintStepFields.map(([k, name, unit]) => (
+                <th key={k} scope="col">
+                  {name} <small>{unit}</small>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {m.steps.map((s) => (
+              <tr key={s.n}>
+                <th scope="row">
+                  <button aria-pressed={at === s.frames[0]} aria-label={s.n + 1 + '. adım, ' + sprintFoot(s.foot) + ', basış karesi ' + (s.frames[0] + 1)} onClick={() => seek(s.frames[0])}>
+                    {s.n + 1} · {sprintFoot(s.foot)}
+                  </button>
+                </th>
+                {sprintStepFields.map(([k, , , digits]) => {
+                  const frame = k === 'flight' ? s.frames[2] : k === 'contact' ? s.frames[0] : s.next;
+                  return (
+                    <td key={k}>
+                      {s[k] == null ? '—' : <button aria-pressed={at === frame} onClick={() => seek(frame)}>{sprintNum(s[k], digits)}</button>}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            {row('Ortalama', m.all)}
+            {row('Sol', m.sides[0])}
+            {row('Sağ', m.sides[1])}
+            <tr>
+              <th scope="row">Sağ-sol asimetri</th>
+              {sprintStepFields.map(([k]) => (
+                <td key={k}>
+                  {m.asym[k] ? '%' + sprintNum(m.asym[k].v, 1) : '—'}
+                  {m.asym[k]?.foot != null && <small>{sprintFoot(m.asym[k].foot).toLowerCase()} yüksek</small>}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Adım sayısı</th>
+              <td colSpan="5">
+                {m.all.count} <small>{m.sides[0].count} sol, {m.sides[1].count} sağ</small>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <small>
+        Adım süresi bir basıştan karşı ayağın basışına kadardır. Süreler videonun kare zamanlarından hesaplanır, {String(a.fps).replace('.', ',')} fps ile bir kare {sprintNum(m.frame, 1)} ms sürer.
+        Asimetri, iki taraf farkının ortalamaya oranıdır.
+      </small>
+      {why.map((t) => <small key={t}>{t}</small>)}
+    </div>
+  );
+}
 // One menu for everything that is not needed on every visit. Native details, closes on choice, outside tap and Escape.
 function SprintMenu({ items }) {
   const box = useRef(null);
@@ -48289,7 +50535,8 @@ function SprintMenu({ items }) {
 // only when the coach explicitly opens the other sprint tools.
 function SprintWorkspace(props) {
   const { ath, updAth } = props;
-  // '' is the athlete card. The others replace it: trial, blind, limits, validation, legacy.
+  // '' is the list of analyses. The others replace it: video (a new or an opened analysis), card (first
+  // four steps of a day), trial, blind, limits, validation, legacy.
   const [view, setView] = useState('');
   const stats = useMemo(() => {
     const roster = [ath, ...(props.athletes || []).filter((a) => a.id !== ath.id)];
@@ -48313,23 +50560,97 @@ function SprintWorkspace(props) {
     .filter((t) => t.sprintAccel?.v === 1)
     .sort((a, b) => b.date.localeCompare(a.date));
   const active = days.find((t) => t.date === selected) || days[0];
+  const items = useMemo(() => SprintAnalysis.list(ath.tests), [ath.tests]);
+  const [item, setItem] = useState(null);
+  const owner = { uid: FB()?.auth()?.currentUser?.uid || '' };
+  // Thresholds and validation can be opened from the list and from the card, and go back there.
+  const [from, setFrom] = useState('');
   const home = () => setView('');
+  const visit = (next) => {
+    setFrom(view);
+    setView(next);
+  };
+  const open = (x) => {
+    setSaved('');
+    if (x.trial) {
+      setSelected(x.date);
+      return setView('card');
+    }
+    setItem(x);
+    setView('video');
+  };
+  const remove = (x) => {
+    if (!confirm(x.name + ' (' + spdDay(x.date) + ') silinsin mi? Bu işlem geri alınamaz.')) return;
+    const blank = sprintVideoBlank(x.date);
+    updAth(ath.id, (a) => ({
+      tests: x.trial ? SprintAnalysis.removeTrial(a.tests, x.date, x.trial, blank) : SprintAnalysis.remove(a.tests, x.id, blank),
+    }));
+    if (!x.trial) SprintDrafts.remove(sprintVideoStore(x.id)).catch(() => {});
+    setSaved('Analiz silindi.');
+  };
   const begin = (kind) => {
     setSession(null);
     setSaved('');
     setView(kind);
   };
-  if (view === 'limits') return <SprintThresholds ath={ath} updAth={updAth} back={home} />;
+  if (view === 'limits') return <SprintThresholds ath={ath} updAth={updAth} back={() => setView(from)} />;
   if (view === 'validation')
-    return <SprintValidation stats={stats} back={home} add={denied ? null : () => begin('blind')} />;
+    return <SprintValidation stats={stats} back={() => setView(from)} add={denied ? null : () => begin('blind')} />;
   if (view === 'legacy') return <SprintPanel {...props} back={home} />;
+  const consent = denied ? (
+    <p role="alert">Bu sporcu için video analizi izni verilmemiş.</p>
+  ) : (
+    ath.videoConsent !== 'yes' && <p>Çekimden önce video analiz iznini al ve sporcu profiline işle.</p>
+  );
+  if (view === 'video')
+    return <SprintVideoFlow key={item?.id || 'new'} ath={ath} item={item} names={items.map((x) => x.name)} owner={owner} updAth={updAth} close={home} />;
+  if (view === '')
+    return (
+      <section className="sprint-panel sp-accel sv">
+        <div className="sa-title">
+          <div>
+            <h3>Sprint analizi</h3>
+          </div>
+          <div className="sa-actions">
+            {!denied && (
+              <button className="sp-main" onClick={() => { setItem(null); setSaved(''); setView('video'); }}>
+                Yeni analiz
+              </button>
+            )}
+            <SprintMenu
+              items={[
+                ['İlk dört adım kartı', () => { setSaved(''); setView('card'); }],
+                ['Fotosel, takım ve video arşivi', () => setView('legacy')],
+                ['Eşikler', () => visit('limits')],
+                ['Model doğrulaması', () => visit('validation')],
+              ]}
+            />
+          </div>
+        </div>
+        {consent}
+        {saved && <p role="status">{saved}</p>}
+        {items.length ? (
+          <SprintVideoList items={items} open={open} remove={remove} />
+        ) : (
+          <div className="sa-empty">
+            <b>Henüz analiz yok</b>
+            {!denied && <p>Yeni analiz ile yandan çekilmiş bir sprint videosu yükle.</p>}
+          </div>
+        )}
+      </section>
+    );
   const editing = !denied && (view === 'trial' || view === 'blind');
   return (
     <section className="sprint-panel sp-accel">
       <div className="sa-title">
+        {!editing && (
+          <button className="sa-back" aria-label="Sprint analizine dön" title="Geri" onClick={home}>
+            ←
+          </button>
+        )}
         <div>
-          <h3>Sprint analizi</h3>
-          <small>İlk dört adım{view === 'blind' && ' · Bağımsız doğrulama'}</small>
+          <h3>İlk dört adım</h3>
+          {view === 'blind' && <small>Bağımsız doğrulama</small>}
         </div>
         {!editing && (
           <div className="sa-actions">
@@ -48341,19 +50662,14 @@ function SprintWorkspace(props) {
             <SprintMenu
               items={[
                 active && ['PDF / Yazdır', () => sprintPrintCard(report.current)],
-                ['Fotosel, takım ve video arşivi', () => setView('legacy')],
-                ['Eşikler', () => setView('limits')],
-                ['Model doğrulaması', () => setView('validation')],
+                ['Eşikler', () => visit('limits')],
+                ['Model doğrulaması', () => visit('validation')],
               ]}
             />
           </div>
         )}
       </div>
-      {denied ? (
-        <p role="alert">Bu sporcu için video analizi izni verilmemiş.</p>
-      ) : (
-        ath.videoConsent !== 'yes' && <p>Çekimden önce video analiz iznini al ve sporcu profiline işle.</p>
-      )}
+      {consent}
       {editing ? (
         <SprintTrial
           ath={ath}
@@ -48366,7 +50682,7 @@ function SprintWorkspace(props) {
               setSession(shown);
               setSelected(shown.date);
             }
-            setView('');
+            setView('card');
             setSaved(note);
           }}
         />
@@ -48792,7 +51108,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
       setError(message);
     };
     try {
-      w = new Worker('sprint-frames.js?v=4');
+      w = new Worker('sprint-frames.js?v=5');
       worker.current = w;
       w.onerror = () =>
         fail('Video okuyucu başlatılamadı. Sayfayı yenile ve güncel bir tarayıcıda tekrar dene.');
@@ -49006,7 +51322,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
       setFailure(message);
     };
     try {
-      const w = new Worker('sprint-frames.js?v=4');
+      const w = new Worker('sprint-frames.js?v=5');
       analysis.current = w;
       setBusy(0);
       w.onerror = () => fail('Analiz başlatılamadı. Tarayıcıyı güncelle veya kareleri elle işaretle.');
@@ -49747,31 +52063,625 @@ function TrainingProfileTab({sprintWs,teamId,ath,athletes,updAth}){
   return(<div className="atp-wrap">
     <AthleticReport ath={ath} athletes={athletes}/>
     <SprintWorkspace key={JSON.stringify([sprintWs,teamId,ath.id])} ws={sprintWs} team={teamId} athlete={ath.id} ath={ath} athletes={athletes} updAth={updAth}/>
-    <FmsResults key={ath.id} ath={ath}/>
+    <FmsResults key={ath.id} ath={ath} updAth={updAth}/>
     <details className="arp-more"><summary>{L("Tüm test sonuçları","All test results")}</summary><AtpTestStrip ath={ath}/></details>
     <FvSummaryCard ath={ath}/>
   </div>);
 }
-/* ═══ FMS SONUÇLARI — Atletik Profil sekmesinde, Sprint Analizi'nin altında ═══
-   Sporcunun her FMS kaydı bir düğme; ekranda yalnız seçilen kaydın puanları ve görselleri
-   durur (açılışta en yenisi). Görseller: hareketlerin fotoğrafları (`fms.photos`) ve eski
-   kayıtlara yüklenmiş sonuç PDF'inin sayfaları (`fms.pdf.pages`). Yalnızca okur; giriş
-   Test ve Değerlendirme ekranında. */
+/* ═══ FMS GÖRSEL ANALİZİ — hareketlerin fotoğrafları ve üzerlerindeki elle ölçümler ═══
+   Hesap ve kayıt `FmsMeasure`'da (041); burada yalnız ekran var. Ölçümler resmî FMS puanını
+   değiştirmez ve fotoğrafın dosyasına yazılmaz. Stili 19zzzz-akis.css, `fma-*`. */
+const FMA_VIEWS = { front: ['Ön görünüm', 'Front view'], side: ['Yan görünüm', 'Side view'], back: ['Arka görünüm', 'Back view'] };
+const FMA_SIDES = { right: ['Sağ', 'Right'], left: ['Sol', 'Left'], both: ['Bilateral', 'Bilateral'] };
+const FMA_POS = { start: ['Başlangıç', 'Start'], mid: ['Ara pozisyon', 'Mid position'], end: ['Son pozisyon', 'End position'] };
+// Etiket, kısa tarif.
+const FMA_TOOLS = {
+  angle: ['Açı', 'Angle', 'Üç nokta koy. İkincisi eklemin merkezi. Düz eklem 180° okunur.', 'Place three points. The second is the joint centre. A straight joint reads 180°.'],
+  horizontal: ['Yatay eğim', 'Slope to horizontal', 'Çizginin iki ucunu koy.', 'Place both ends of the line.'],
+  vertical: ['Dikey eğim', 'Slope to vertical', 'Çizginin iki ucunu koy.', 'Place both ends of the line.'],
+  lines: ['İki çizgi arası', 'Between two lines', 'Önce ilk çizginin, sonra ikincinin iki ucunu koy.', 'Place both ends of the first line, then of the second.'],
+  ref: ['Referans çizgisi', 'Reference line', 'Hizalanmayı görmek için iki nokta koy.', 'Place two points to check the alignment.'],
+  distance: ['Mesafe', 'Distance', 'İki nokta koy.', 'Place two points.'],
+  point: ['Anatomik nokta', 'Landmark', 'Noktayı koy.', 'Place the point.'],
+  cal: ['Kalibrasyon', 'Calibration', 'Uzunluğu bilinen bir cismin iki ucunu koy.', 'Place both ends of an object of known length.'],
+};
+const FMA_NAMES = {
+  flex: ['Fleksiyon', 'Flexion'], ext: ['Ekstansiyon', 'Extension'], df: ['Dorsifleksiyon', 'Dorsiflexion'], pf: ['Plantar fleksiyon', 'Plantar flexion'],
+  abd: ['Abduksiyon', 'Abduction'], add: ['Adduksiyon', 'Adduction'], frontal: ['Frontal düzlem açısı', 'Frontal plane angle'], tibia: ['Tibia eğimi', 'Tibial lean'],
+  lateral: ['Lateral tilt', 'Lateral tilt'], anterior: ['Anterior tilt', 'Anterior tilt'], forward: ['Öne eğim', 'Forward lean'], side: ['Lateral eğim', 'Lateral lean'],
+  up: ['Yukarı rotasyon', 'Upward rotation'], align: ['Hizalanma', 'Alignment'],
+};
+const FMA_REGIONS = {
+  ankle: ['Ayak bileği', 'Ankle', ['df', 'pf', 'tibia', 'align']],
+  knee: ['Diz', 'Knee', ['flex', 'ext', 'frontal', 'align']],
+  hip: ['Kalça', 'Hip', ['flex', 'ext', 'abd', 'add']],
+  pelvis: ['Pelvis', 'Pelvis', ['lateral', 'anterior']],
+  trunk: ['Gövde', 'Trunk', ['forward', 'side']],
+  shoulder: ['Omuz', 'Shoulder', ['flex', 'ext', 'abd', 'align']],
+  scapula: ['Skapula', 'Scapula', ['up', 'align']],
+  elbow: ['Dirsek', 'Elbow', ['flex', 'ext']],
+};
+const fmaL = (x) => (x ? L(x[0], x[1]) : '');
+const fmaNum = (v) => (REPORT_LANG === 'en' ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
+const fmaVal = (v, unit) => fmaNum(v) + (unit === '°' ? '°' : ' ' + unit);
+/* "Sol diz — Fleksiyon". Bölgesi olmayan ölçüm aracının adıyla anılır. */
+function fmaTitle(m) {
+  const name = m.name ? fmaL(FMA_NAMES[m.name]) || m.name : '';
+  const r = fmaL(FMA_REGIONS[m.region]), s = fmaL(FMA_SIDES[m.side]);
+  const part = r && s ? s + ' ' + r.toLocaleLowerCase(REPORT_LANG === 'en' ? 'en' : 'tr') : r || s;
+  return [part, name || fmaL(FMA_TOOLS[m.tool])].filter(Boolean).join(' — ');
+}
+/* Eğimin yönü görüntüye göredir: kameranın sağı sporcunun sağı olmayabilir. */
+const fmaWay = (tool, v) => {
+  const w = FmsMeasure.way(tool, v);
+  if (!w) return '';
+  return tool === 'horizontal'
+    ? w === 'right' ? L('görselde sağ uç yüksek', 'right end of the image higher') : L('görselde sol uç yüksek', 'left end of the image higher')
+    : w === 'right' ? L('görselde sağa eğik', 'leans right in the image') : L('görselde sola eğik', 'leans left in the image');
+};
+const fmaShow = (tool, v, unit) => fmaVal(FmsMeasure.sloped(tool) ? Math.abs(v) : v, unit);
+const fmaShotName = (s) => [fmaL(FMA_VIEWS[s.view]), fmaL(FMA_SIDES[s.side])].filter(Boolean).join(' · ');
 
-/* FMS'i olan kayıtlar, yeniden eskiye. Kayıttan çıkarılmış hareket sayılmaz (testTook), bu
-   yüzden toplam da yalnız kayıttaki hareketlerden kurulur. */
+/* Dosyayı hiç değiştirmeden yükler, yanına ekranlar ve çıktılar için küçük bir kopya koyar. */
+async function fmaUpload(file, progress) {
+  const url = URL.createObjectURL(file);
+  let size;
+  try {
+    size = await new Promise((ok, no) => {
+      const img = new Image();
+      img.onload = () => ok({ w: img.naturalWidth, h: img.naturalHeight });
+      img.onerror = () => no(new Error(L('Görsel açılamadı. JPEG veya PNG dosyası seç.', 'The image could not be opened. Choose a JPEG or PNG file.')));
+      img.src = url;
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  const sm = await new Promise((ok) => handleImageUpload(file, 'tests', ok));
+  try {
+    return { ...size, sm, src: await uploadMedia(file, 'fms', progress, file.name), full: true };
+  } catch (e) {
+    warnStorageFailure(e);
+    return { ...size, sm: '', src: sm, full: false };
+  }
+}
+
+/* ── Yükleme: hareket başına üç alan, hiçbiri zorunlu değil ─────────────────────────────── */
+/* Yedi hareketten biri açık durur: açılışta görseli olan ilk hareket. */
+function FmsImages({ fms, date, save }) {
+  const count = (id) => FmsMeasure.shots(fms, id).length;
+  const [pick, setPick] = useState(null);
+  const it = FMS_ITEMS.find((x) => x.id === pick) || FMS_ITEMS.find((x) => count(x.id)) || FMS_ITEMS[0];
+  return (
+    <div className="fma-images">
+      <h4>{L('Görsel analizi', 'Image analysis')}</h4>
+      <div className="fma-moves" role="group" aria-label={L('FMS hareketi seç', 'Pick an FMS movement')} lang="en">
+        {FMS_ITEMS.map((x) => (
+          <button key={x.id} type="button" aria-pressed={x === it} onClick={() => setPick(x.id)}>{x.en}{count(x.id) > 0 && <small>{count(x.id)}</small>}</button>
+        ))}
+      </div>
+      <FmsShotSlots key={it.id} fms={fms} move={it.id} title={it.en} date={date} save={save} />
+    </div>
+  );
+}
+function FmsShotSlots({ fms, move, title, date, save }) {
+  const shots = FmsMeasure.shots(fms, move);
+  const [open, setOpen] = useState(null);
+  const spare = FmsMeasure.views.filter((v) => !shots.some((s) => s.view === v)).slice(0, Math.max(0, 3 - shots.length));
+  while (shots.length + spare.length < 3) spare.push('front');
+  return (
+    <div className="fma-slots">
+      {shots.map((s) => (
+        <FmsSlot key={s.id} shot={s} fms={fms} move={move} save={save} open={() => setOpen(s.id)} />
+      ))}
+      {spare.map((v, i) => (
+        <FmsSlot key={v + i} view={v} fms={fms} move={move} save={save} />
+      ))}
+      {open && <FmsStudio fms={fms} shots={shots} start={open} title={title} date={date} save={save} close={() => setOpen(null)} />}
+    </div>
+  );
+}
+function FmsSlot({ shot, view, fms, move, save, open }) {
+  const input = useRef(null);
+  const [tag, setTag] = useState({ view: view || 'front', side: '' });
+  const [busy, setBusy] = useState(null), [note, setNote] = useState('');
+  const now = shot || tag;
+  const set = (patch) => (shot ? save((f) => FmsMeasure.setShot(f, shot.id, patch)) : setTag({ ...tag, ...patch }));
+  const put = (x) => save((f) => FmsMeasure.addShot(f, { id: uid(), move, view: tag.view, side: tag.side, pos: 'end', sm: '', w: 0, h: 0, cal: null, ...x }));
+  const take = async (file) => {
+    if (!file || busy != null) return;
+    setNote('');
+    setBusy(0);
+    try {
+      const { full, ...x } = await fmaUpload(file, setBusy);
+      put(full ? x : { ...x, lite: true });
+    } catch (e) {
+      setNote(e.message);
+    }
+    setBusy(null);
+  };
+  const drive = () => {
+    const link = prompt(L('Google Drive paylaşım bağlantısını yapıştır:', 'Paste a Google Drive share link:'));
+    if (link == null) return;
+    const id = driveId(link);
+    if (id) put({ src: 'drive:' + id });
+    else if (link.trim()) setNote(L('Bağlantıda Drive dosyası bulunamadı.', 'No Drive file found in that link.'));
+  };
+  const count = shot ? FmsMeasure.marks(fms, shot.id).length : 0;
+  const name = fmaShotName(now);
+  return (
+    <figure className="fma-slot" onPaste={(e) => { const f = !shot && imageFileFromPaste(e); if (f) { e.preventDefault(); take(f); } }}>
+      <div className="fma-box">
+        {shot ? (
+          <>
+            <button type="button" className="fma-pic" onClick={open} aria-label={name + ' — ' + L('Ölçüm yap', 'Measure')}>
+              {hasMedia(shot.src) ? <img src={mediaSrc(shot.sm || shot.src)} alt="" loading="lazy" /> : <span>{L('Görsel bu cihazda yok', 'Image is not on this device')}</span>}
+              <b>{count ? L(count + ' ölçüm', count + (count === 1 ? ' measurement' : ' measurements')) : L('Ölçüm yap', 'Measure')}</b>
+            </button>
+            <button type="button" className="fma-del" onClick={() => confirm(L('Görsel ve üzerindeki ölçümler silinsin mi?', 'Delete the image and its measurements?')) && save((f) => FmsMeasure.dropShot(f, shot.id))}>{L('Sil', 'Delete')}</button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="fma-pic empty" disabled={busy != null} onClick={() => input.current.click()} aria-label={name + ' — ' + L('Görsel ekle', 'Add image')}>
+              <span>{busy != null ? L('Yükleniyor', 'Uploading') + (busy ? ' %' + busy : '') : L('Görsel ekle', 'Add image')}</span>
+            </button>
+            {busy == null && (
+              <div className="fma-alt">
+                <button type="button" onClick={() => pasteImageFile(take)}>{L('Yapıştır', 'Paste')}</button>
+                <button type="button" onClick={drive}>Drive</button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <figcaption>
+        <select aria-label={L('Çekim yönü', 'View')} value={now.view} onChange={(e) => set({ view: e.target.value })}>
+          {FmsMeasure.views.map((v) => <option key={v} value={v}>{fmaL(FMA_VIEWS[v])}</option>)}
+        </select>
+        <select aria-label={L('Taraf', 'Side')} value={now.side} onChange={(e) => set({ side: e.target.value })}>
+          <option value="">{L('Taraf yok', 'No side')}</option>
+          {['right', 'left'].map((v) => <option key={v} value={v}>{fmaL(FMA_SIDES[v])}</option>)}
+        </select>
+      </figcaption>
+      {note && <p role="alert">{note}</p>}
+      {shot?.lite && <p>{L('Orijinal dosya buluta yüklenemedi, küçük kopyası kayıtlı.', 'The original could not be uploaded, a smaller copy is stored.')}</p>}
+      {!shot && <input ref={input} type="file" accept="image/*" hidden aria-label={name + ' — ' + L('dosya', 'file')} onChange={(e) => { take(e.target.files[0]); e.target.value = ''; }} />}
+    </figure>
+  );
+}
+
+/* ── Çizim ──────────────────────────────────────────────────────────────────────────────── */
+/* Bir ölçümün çizgileri, görselin kendi piksel koordinatlarında. `k`: ekrandaki bir pikselin karşılığı. */
+function FmsMarkShape({ m, shot, k, on }) {
+  const p = Array.from({ length: Math.floor(m.pts.length / 2) }, (_, i) => [m.pts[i * 2] * shot.w, m.pts[i * 2 + 1] * shot.h]);
+  const full = p.length === (m.tool === 'cal' ? 2 : FmsMeasure.tools[m.tool].n);
+  const line = (a, b, cls = '') => (
+    <g key={a + '|' + b + cls}>
+      <line className="halo" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={4 * k} />
+      <line className={cls} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={2 * k} strokeDasharray={cls ? 6 * k + ' ' + 5 * k : undefined} />
+    </g>
+  );
+  const parts = [], mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  let at = p[0];
+  if (m.tool === 'angle') {
+    if (p[1]) parts.push(line(p[0], p[1]));
+    if (p[2]) {
+      parts.push(line(p[1], p[2]));
+      // Yay, kolların kısasının üçte biri kadar; iç açının tarafında.
+      const a = p[0], v = p[1], b = p[2], la = Math.hypot(a[0] - v[0], a[1] - v[1]), lb = Math.hypot(b[0] - v[0], b[1] - v[1]);
+      const r = Math.min(34 * k, la / 2, lb / 2);
+      if (r > 0) {
+        const s = [v[0] + ((a[0] - v[0]) / la) * r, v[1] + ((a[1] - v[1]) / la) * r], e = [v[0] + ((b[0] - v[0]) / lb) * r, v[1] + ((b[1] - v[1]) / lb) * r];
+        const turn = (a[0] - v[0]) * (b[1] - v[1]) - (a[1] - v[1]) * (b[0] - v[0]) > 0 ? 1 : 0;
+        parts.push(<path key="arc" className="arc" d={`M${s} A${r} ${r} 0 0 ${turn} ${e}`} strokeWidth={2 * k} />);
+      }
+      at = v;
+    }
+  } else if (m.tool === 'lines') {
+    if (p[1]) parts.push(line(p[0], p[1]));
+    if (p[3]) parts.push(line(p[2], p[3]));
+    at = p[3] ? mid(mid(p[0], p[1]), mid(p[2], p[3])) : p[0];
+  } else if (p[1]) {
+    const [a, b] = p;
+    if (FmsMeasure.sloped(m.tool)) {
+      const flat = m.tool === 'horizontal', low = flat ? (a[0] <= b[0] ? a : b) : a[1] >= b[1] ? a : b, len = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      parts.push(line(low, flat ? [low[0] + len, low[1]] : [low[0], low[1] - len], 'axis'));
+    }
+    parts.push(line(a, b, m.tool === 'ref' ? 'ref' : m.tool === 'cal' ? 'cal' : ''));
+    at = mid(a, b);
+  }
+  const v = m.tool === 'cal' ? null : FmsMeasure.value(m, shot);
+  const text = v ? fmaShow(m.tool, v.v, v.unit) : m.tool === 'cal' ? (shot.cal?.cm ? shot.cal.cm + ' cm' : '') : m.tool === 'point' ? fmaTitle(m) : '';
+  const size = 13 * k, tx = Math.min(shot.w - 60 * k, at[0] + 12 * k), ty = Math.max(size * 1.4, at[1] - 12 * k);
+  return (
+    <g className={'fma-m' + (on ? ' on' : '')} data-mark={m.id}>
+      {parts}
+      {p.map((q, i) => (
+        <g key={i} className="dot">
+          {on && <circle className="grip" cx={q[0]} cy={q[1]} r={11 * k} strokeWidth={1.5 * k} />}
+          <circle cx={q[0]} cy={q[1]} r={(on ? 3 : 4) * k} strokeWidth={1.5 * k} />
+        </g>
+      ))}
+      {full && text && <text x={tx} y={ty} fontSize={size} strokeWidth={4 * k}>{text}</text>}
+    </g>
+  );
+}
+
+/* ── Çalışma alanı ──────────────────────────────────────────────────────────────────────── */
+function FmsStudio({ fms, shots, start, title, date, save, close }) {
+  const [id, setId] = useState(start);
+  const stored = FmsMeasure.find(fms, id);
+  const [size, setSize] = useState({ w: 0, h: 0 }), [lost, setLost] = useState(false);
+  const shot = stored && { ...stored, w: stored.w || size.w, h: stored.h || size.h };
+  const all = FmsMeasure.marks(fms, id);
+  const [tool, setTool] = useState(''), [draft, setDraft] = useState([]), [sel, setSel] = useState(null);
+  const [drag, setDrag] = useState(null), [layer, setLayer] = useState(true);
+  const box = useRef(null), inner = useRef(null), touch = useRef({ points: new Map() });
+  const [room, setRoom] = useState({ w: 0, h: 0 }), [cam, setCam] = useState({ z: 1, x: 0, y: 0 });
+  const ready = shot && shot.w > 0 && shot.h > 0 && room.w > 0;
+  const fit = ready ? Math.min(room.w / shot.w, room.h / shot.h) : 0;
+  const k = fit ? 1 / (fit * cam.z) : 1;
+  // Görsel kutudan küçükse ortada durur, büyükse kenarı kutunun içine giremez.
+  const clamp = (c, r = room) => {
+    const edge = (span, pic, at) => (pic <= span ? (span - pic) / 2 : Math.min(0, Math.max(span - pic, at)));
+    const f = Math.min(r.w / shot.w, r.h / shot.h);
+    return { z: c.z, x: edge(r.w, shot.w * f * c.z, c.x), y: edge(r.h, shot.h * f * c.z, c.y) };
+  };
+  const view = ready ? clamp(cam) : cam;
+  const zoom = (z, px = room.w / 2, py = room.h / 2) => setCam((c0) => {
+    const c = clamp(c0), to = Math.min(10, Math.max(1, z));
+    return clamp({ z: to, x: px - ((px - c.x) * to) / c.z, y: py - ((py - c.y) * to) / c.z });
+  });
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const read = () => setRoom({ w: el.clientWidth, h: el.clientHeight });
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  // Tekerlek sayfayı değil görseli oynatır; React'in dinleyicisi bunu engelleyemiyor.
+  const wheel = useRef(null);
+  wheel.current = (e) => {
+    e.preventDefault();
+    const [x, y] = spot(e);
+    zoom(cam.z * Math.exp(-e.deltaY / 400), x, y);
+  };
+  useEffect(() => {
+    const el = box.current, on = (e) => wheel.current(e);
+    el.addEventListener('wheel', on, { passive: false });
+    return () => el.removeEventListener('wheel', on);
+  }, []);
+  const back = useRef(null);
+  back.current = () => (tool ? pick('') : close());
+  useEffect(() => {
+    const before = document.activeElement, key = (e) => e.key === 'Escape' && back.current();
+    window.addEventListener('keydown', key);
+    box.current?.closest('.fma').focus();
+    return () => {
+      window.removeEventListener('keydown', key);
+      before?.focus?.();
+    };
+  }, []);
+  const pick = (t) => {
+    setTool(t === tool ? '' : t);
+    setDraft([]);
+    setSel(null);
+    setLayer(true);
+  };
+  const go = (to) => {
+    pick('');
+    setId(to);
+    setLost(false);
+    setSize({ w: 0, h: 0 });
+    setCam({ z: 1, x: 0, y: 0 });
+  };
+  // Ekran pikselinden kutunun kendi pikseline (sayfa ölçeği) ve görselin kesrine.
+  const spot = (e) => {
+    const r = box.current.getBoundingClientRect(), s = box.current.clientWidth / r.width;
+    return [(e.clientX - r.left) * s, (e.clientY - r.top) * s, s];
+  };
+  const norm = (e) => {
+    const r = inner.current.getBoundingClientRect(), in1 = (v) => Math.min(1, Math.max(0, v));
+    return [in1((e.clientX - r.left) / r.width), in1((e.clientY - r.top) / r.height)];
+  };
+  const cal = shot?.cal?.pts ? { id: 'cal', tool: 'cal', shot: id, pts: shot.cal.pts } : null;
+  const shown = [...(layer ? all.filter((m) => !m.hidden || m.id === sel) : []), ...(cal && (sel === 'cal' || tool === 'distance') ? [cal] : [])]
+    .map((m) => (drag?.id === m.id ? { ...m, pts: drag.pts } : m))
+    .sort((a, b) => (a.id === sel) - (b.id === sel));
+  // Eski fotoğrafın ölçüsü kayıtta yok; ilk yazımda o da girer.
+  const write = (change) => save((f) => change(stored.w ? f : FmsMeasure.setShot(f, id, size)));
+  const points = (m, pts) => write((f) => {
+    if (m.id === 'cal') return FmsMeasure.setShot(f, id, { cal: { cm: FmsMeasure.find(f, id)?.cal?.cm || null, pts } });
+    const live = FmsMeasure.marks(f, id).find((x) => x.id === m.id);
+    return live ? FmsMeasure.putMark(f, { ...live, pts }) : f;
+  });
+  const edit = (patch) => write((f) => {
+    const live = FmsMeasure.marks(f, id).find((x) => x.id === sel);
+    return live ? FmsMeasure.putMark(f, { ...live, ...patch }) : f;
+  });
+  const need = tool ? (tool === 'cal' ? 2 : FmsMeasure.tools[tool].n) : 0;
+  const place = (p) => {
+    const pts = [...draft, ...p];
+    if (pts.length < need * 2) return setDraft(pts);
+    if (tool === 'cal') {
+      points({ id: 'cal' }, pts);
+      setSel('cal');
+    } else {
+      const m = { id: uid(), shot: id, tool, region: '', name: '', side: shot.side || '', pts, note: '', hidden: false };
+      write((f) => FmsMeasure.putMark(f, m));
+      setSel(m.id);
+    }
+    setTool('');
+    setDraft([]);
+  };
+  // Dokunulan yere en yakın nokta; seçili ölçümünki öncelikli.
+  const nearest = (e) => {
+    const r = inner.current.getBoundingClientRect(), reach = e.pointerType === 'mouse' ? 13 : 24;
+    let best = null;
+    shown.forEach((m) => {
+      for (let i = 0; i < m.pts.length; i += 2) {
+        const d = Math.hypot(r.left + m.pts[i] * r.width - e.clientX, r.top + m.pts[i + 1] * r.height - e.clientY) - (m.id === sel ? 8 : 0);
+        if (d <= reach && (!best || d < best.d)) best = { d, m, i };
+      }
+    });
+    return best;
+  };
+  const down = (e) => {
+    if (!ready || (e.pointerType === 'mouse' && e.button > 0)) return;
+    const t = touch.current;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    t.points.set(e.pointerId, [e.clientX, e.clientY]);
+    if (t.points.size === 2) {
+      const [a, b] = [...t.points.values()];
+      Object.assign(t, { mode: 'pinch', gap: Math.hypot(a[0] - b[0], a[1] - b[1]), z: cam.z });
+      return setDrag(null);
+    }
+    if (t.points.size > 2) return;
+    const hit = tool ? null : nearest(e);
+    Object.assign(t, { mode: 'tap', from: [e.clientX, e.clientY], cam: view, hit, grab: hit && norm(e), last: null });
+    if (hit) setSel(hit.m.id);
+  };
+  const move = (e) => {
+    const t = touch.current;
+    if (!t.points.has(e.pointerId)) return;
+    t.points.set(e.pointerId, [e.clientX, e.clientY]);
+    if (t.mode === 'pinch') {
+      if (t.points.size < 2) return;
+      const [a, b] = [...t.points.values()];
+      const [x, y] = spot({ clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 });
+      return zoom((t.z * Math.hypot(a[0] - b[0], a[1] - b[1])) / t.gap, x, y);
+    }
+    const dx = e.clientX - t.from[0], dy = e.clientY - t.from[1];
+    if (t.mode === 'tap' && Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 3 : 7)) return;
+    t.mode = 'drag';
+    if (t.hit) {
+      // Parmak noktanın tam üstünde değilse aradaki pay korunur.
+      const { m, i } = t.hit, p = norm(e), pts = m.pts.slice();
+      [0, 1].forEach((n) => (pts[i + n] = Math.min(1, Math.max(0, m.pts[i + n] + p[n] - t.grab[n]))));
+      t.last = pts;
+      return setDrag({ id: m.id, pts });
+    }
+    const s = spot(e)[2];
+    setCam(clamp({ z: t.cam.z, x: t.cam.x + dx * s, y: t.cam.y + dy * s }));
+  };
+  const up = (e) => {
+    const t = touch.current, had = t.points.delete(e.pointerId);
+    if (!had) return;
+    if (t.mode === 'pinch') {
+      if (!t.points.size) t.mode = '';
+      return;
+    }
+    if (e.type === 'pointercancel') return setDrag(null);
+    if (t.mode === 'drag' && t.hit && t.last) {
+      points(t.hit.m, t.last);
+      return setDrag(null);
+    }
+    if (t.mode !== 'tap') return;
+    if (tool) return place(norm(e));
+    if (!t.hit) setSel(document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-mark]')?.dataset.mark || null);
+  };
+  if (!shot) return null;
+  const mark = all.find((m) => m.id === sel);
+  const custom = mark && mark.name && !FMA_NAMES[mark.name];
+  const at = shots.findIndex((s) => s.id === id);
+  const select = (label, value, options, on, empty) => (
+    <label>
+      <span>{label}</span>
+      <select value={value} onChange={(e) => on(e.target.value)}>
+        {empty && <option value="">{empty}</option>}
+        {options.map(([v, x]) => <option key={v} value={v}>{fmaL(x)}</option>)}
+      </select>
+    </label>
+  );
+  return ReactDOM.createPortal(
+    <div className="fma" role="dialog" aria-modal="true" aria-label={L('Görsel analizi', 'Image analysis')} tabIndex={-1}>
+      <header>
+        <div>
+          <h3>{title}</h3>
+          <small>{fmaShotName(shot)} · {fd(date)}</small>
+        </div>
+        {shots.length > 1 && (
+          <div className="fma-nav">
+            <button type="button" disabled={at <= 0} onClick={() => go(shots[at - 1].id)}>{L('Önceki', 'Previous')}</button>
+            <button type="button" disabled={at >= shots.length - 1} onClick={() => go(shots[at + 1].id)}>{L('Sonraki', 'Next')}</button>
+          </div>
+        )}
+        <button type="button" className="fma-main" onClick={close}>{L('Bitti', 'Done')}</button>
+      </header>
+      <div className="fma-body">
+        <div className="fma-work">
+          <div className="fma-tools" role="group" aria-label={L('Ölçüm aracı', 'Measuring tool')}>
+            {Object.entries(FMA_TOOLS).map(([t, x]) => (
+              <button key={t} type="button" aria-pressed={tool === t} disabled={!ready} onClick={() => pick(t)}>{fmaL(x)}</button>
+            ))}
+          </div>
+          <div ref={box} className={'fma-stage' + (tool ? ' placing' : '')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+            <div ref={inner} className="fma-canvas" style={ready ? { width: shot.w * fit * view.z, height: shot.h * fit * view.z, transform: `translate(${view.x}px,${view.y}px)` } : undefined}>
+              {hasMedia(shot.src) && !lost ? (
+                <img key={id} src={mediaSrc(shot.src)} alt={fmaShotName(shot)} draggable={false} onError={() => setLost(true)}
+                  onLoad={(e) => setSize({ w: e.target.naturalWidth, h: e.target.naturalHeight })} />
+              ) : (
+                <p role="alert">{L('Görsel açılamadı.', 'The image could not be opened.')}</p>
+              )}
+              {ready && (
+                <svg viewBox={`0 0 ${shot.w} ${shot.h}`} preserveAspectRatio="none" aria-hidden="true">
+                  {shown.map((m) => <FmsMarkShape key={m.id} m={m} shot={shot} k={k} on={m.id === sel} />)}
+                  {draft.length > 0 && <FmsMarkShape m={{ id: 'draft', tool, pts: draft }} shot={shot} k={k} on />}
+                </svg>
+              )}
+            </div>
+          </div>
+          <div className="fma-bar">
+            <p role="status">{tool ? L(FMA_TOOLS[tool][2], FMA_TOOLS[tool][3]) + (need > 1 ? ` ${draft.length / 2}/${need}` : '') : ''}</p>
+            {draft.length > 0 && <button type="button" onClick={() => setDraft(draft.slice(0, -2))}>{L('Son noktayı geri al', 'Undo last point')}</button>}
+            <div className="fma-zoom">
+              <button type="button" aria-label={L('Uzaklaştır', 'Zoom out')} disabled={cam.z <= 1} onClick={() => zoom(cam.z / 1.5)}>−</button>
+              <button type="button" aria-label={L('Görseli sığdır', 'Fit image')} onClick={() => zoom(1)}>%{Math.round(cam.z * 100)}</button>
+              <button type="button" aria-label={L('Yakınlaştır', 'Zoom in')} disabled={cam.z >= 10} onClick={() => zoom(cam.z * 1.5)}>+</button>
+            </div>
+          </div>
+        </div>
+        <aside>
+          <section className="fma-form two">
+            {select(L('Çekim yönü', 'View'), shot.view, Object.entries(FMA_VIEWS), (v) => write((f) => FmsMeasure.setShot(f, id, { view: v })))}
+            {select(L('Hareket pozisyonu', 'Position in the movement'), shot.pos || 'end', Object.entries(FMA_POS), (v) => write((f) => FmsMeasure.setShot(f, id, { pos: v })))}
+          </section>
+          {sel === 'cal' && cal && (
+            <section className="fma-form" aria-label={L('Kalibrasyon', 'Calibration')}>
+              <h4>{L('Kalibrasyon', 'Calibration')}</h4>
+              <label>
+                <span>{L('Çizginin gerçek uzunluğu (cm)', 'True length of the line (cm)')}</span>
+                <LiveInput type="number" inputMode="decimal" min="0" step="0.1" value={shot.cal.cm ?? ''} onChange={(v) => { const n = parseFloat(String(v).replace(',', '.')); write((f) => FmsMeasure.setShot(f, id, { cal: { pts: FmsMeasure.find(f, id)?.cal?.pts || cal.pts, cm: n > 0 ? n : null } })); }} />
+              </label>
+              <p>{L('Mesafe yalnız bu cisimle aynı düzlemde ve kameraya aynı uzaklıkta doğrudur.', 'Distances hold only in the same plane as this object, at the same distance from the camera.')}</p>
+              <button type="button" onClick={() => { write((f) => FmsMeasure.setShot(f, id, { cal: null })); setSel(null); }}>{L('Kalibrasyonu sil', 'Delete calibration')}</button>
+            </section>
+          )}
+          {mark && (
+            <section key={mark.id} className="fma-form two" aria-label={L('Seçili ölçüm', 'Selected measurement')}>
+              <h4>{fmaTitle(mark)}</h4>
+              {select(L('Anatomik bölge', 'Region'), mark.region, Object.entries(FMA_REGIONS), (v) => edit({ region: v, name: custom || FMA_REGIONS[v]?.[2].includes(mark.name) ? mark.name : '' }), L('Seç', 'Choose'))}
+              {select(L('Taraf', 'Side'), mark.side, Object.entries(FMA_SIDES), (v) => edit({ side: v }), L('Yok', 'None'))}
+              {select(L('Ölçüm adı', 'Name'), custom ? '' : mark.name, (FMA_REGIONS[mark.region]?.[2] || Object.keys(FMA_NAMES)).map((n) => [n, FMA_NAMES[n]]), (v) => edit({ name: v }), L('Seç', 'Choose'))}
+              <label>
+                <span>{L('Özel ad', 'Custom name')}</span>
+                <LiveInput type="text" maxLength={60} value={custom ? mark.name : ''} onChange={(v) => (v.trim() || custom) && edit({ name: v })} />
+              </label>
+              <label className="wide">
+                <span>{L('Not', 'Note')}</span>
+                <LiveTextarea rows={2} maxLength={500} value={mark.note || ''} onChange={(v) => edit({ note: v })} />
+              </label>
+              {mark.tool === 'distance' && !shot.cal?.cm && <p className="wide">{L('Mesafe için önce Kalibrasyon aracıyla uzunluğu bilinen bir cismi işaretle.', 'Mark an object of known length with the Calibration tool first.')}</p>}
+              <div className="wide fma-acts">
+                <button type="button" onClick={() => edit({ hidden: !mark.hidden })}>{mark.hidden ? L('Göster', 'Show') : L('Gizle', 'Hide')}</button>
+                <button type="button" onClick={() => { write((f) => FmsMeasure.dropMark(f, mark.id)); setSel(null); }}>{L('Ölçümü sil', 'Delete measurement')}</button>
+              </div>
+            </section>
+          )}
+          <section>
+            <div className="fma-lh">
+              <h4>{L('Ölçümler', 'Measurements')}</h4>
+              {all.length > 0 && <button type="button" aria-pressed={layer} onClick={() => { setLayer(!layer); setSel(null); }}>{L('Görselde göster', 'Show on image')}</button>}
+            </div>
+            {all.length || cal ? (
+              <ul className="fma-list">
+                {all.map((m) => {
+                  const v = FmsMeasure.value(m, shot);
+                  return (
+                    <li key={m.id} className={m.hidden ? 'off' : ''}>
+                      <button type="button" aria-pressed={sel === m.id} onClick={() => { pick(''); setSel(sel === m.id ? null : m.id); }}>
+                        <span>{fmaTitle(m)}{v && fmaWay(m.tool, v.v) && <small>{fmaWay(m.tool, v.v)}</small>}{m.hidden && <small>{L('gizli', 'hidden')}</small>}</span>
+                        <b>{v ? fmaShow(m.tool, v.v, v.unit) : ''}</b>
+                      </button>
+                    </li>
+                  );
+                })}
+                {cal && (
+                  <li>
+                    <button type="button" aria-pressed={sel === 'cal'} onClick={() => { pick(''); setSel(sel === 'cal' ? null : 'cal'); }}>
+                      <span>{L('Kalibrasyon', 'Calibration')}</span>
+                      <b>{shot.cal.cm ? shot.cal.cm + ' cm' : '—'}</b>
+                    </button>
+                  </li>
+                )}
+              </ul>
+            ) : (
+              <p>{L('Bir araç seç ve noktaları görselin üzerine koy. Noktalar sonra sürüklenebilir.', 'Choose a tool and place the points on the image. They can be dragged afterwards.')}</p>
+            )}
+          </section>
+        </aside>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/* ── Karşılaştırma ──────────────────────────────────────────────────────────────────────── */
+/* Seçilen testin etiketli ölçümleri, her biri aynı ölçümün bir önceki testteki değeriyle. */
+function FmsCompare({ tests, test }) {
+  const rows = useMemo(() => FmsMeasure.compare(tests, test), [tests, test]);
+  const loose = FmsMeasure.shots(test.fms)
+    .flatMap((s) => FmsMeasure.marks(test.fms, s.id).filter((m) => !m.region && FmsMeasure.value(m, s))).length;
+  if (!rows.length && !loose) return null;
+  const order = Object.keys(FMA_REGIONS);
+  const groups = FMS_ITEMS.map((it) => ({
+    it,
+    rows: rows.filter((r) => r.move === it.id).sort((a, b) => order.indexOf(a.mark.region) - order.indexOf(b.mark.region) || b.mark.side.localeCompare(a.mark.side)),
+  })).filter((g) => g.rows.length);
+  const cell = (r, v) => <>{fmaShow(r.mark.tool, v, r.unit)}{fmaWay(r.mark.tool, v) && <small>{fmaWay(r.mark.tool, v)}</small>}</>;
+  const signed = (r, v) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmaVal(Math.abs(v), r.unit);
+  return (
+    <div className="fma-cmp">
+      <h4>{L('Görsel ölçümlerin karşılaştırması', 'Comparison of image measurements')}</h4>
+      {groups.length > 0 && (
+        <table aria-label={L('Görsel ölçümlerin karşılaştırması', 'Comparison of image measurements')}>
+          <thead>
+            <tr>
+              {[L('Ölçüm', 'Measurement'), L('Önceki tarih', 'Previous date'), L('Önceki değer', 'Previous value'), L('Güncel tarih', 'Current date'), L('Güncel değer', 'Current value'), L('Mutlak değişim', 'Absolute change'), L('Sağ-sol farkı', 'Right-left difference')]
+                .map((h) => <th key={h} scope="col">{h}</th>)}
+            </tr>
+          </thead>
+          {groups.map((g) => (
+            <tbody key={g.it.id}>
+              <tr className="g"><th scope="rowgroup" colSpan={7} lang="en">{g.it.en}</th></tr>
+              {g.rows.map((r) => (
+                <tr key={r.key}>
+                  <th scope="row">{fmaTitle(r.mark)}<small>{[fmaL(FMA_TOOLS[r.mark.tool]), fmaShotName(r.shot), fmaL(FMA_POS[r.shot.pos || 'end'])].join(' · ')}</small></th>
+                  <td data-l={L('Önceki tarih', 'Previous date')}>{r.prev ? fd(r.prev.date) : '—'}</td>
+                  <td data-l={L('Önceki değer', 'Previous value')}>{r.prev ? cell(r, r.prev.v) : '—'}</td>
+                  <td data-l={L('Güncel tarih', 'Current date')}>{fd(test.date)}</td>
+                  <td data-l={L('Güncel değer', 'Current value')}><b>{cell(r, r.v)}</b></td>
+                  <td data-l={L('Mutlak değişim', 'Absolute change')}>{r.change ? <>{r.change.turned ? fmaVal(Math.abs(r.change.v), r.unit) : signed(r, r.change.v)}{r.change.turned && <small>{L('yön değişti', 'direction changed')}</small>}</> : '—'}</td>
+                  <td data-l={L('Sağ-sol farkı', 'Right-left difference')}>{r.gap != null ? signed(r, r.gap) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      )}
+      {loose > 0 && <p>{L(`${loose} ölçümde bölge etiketi yok, bu yüzden karşılaştırılmadı.`, `${loose} measurement(s) have no region and were not compared.`)}</p>}
+      {groups.length > 0 && <p>{L('Yalnız hareketi, çekim yönü, pozisyonu, bölgesi, aracı, adı ve tarafı aynı ölçümler karşılaştırılır. Açının değişmesi tek başına gelişme ya da gerileme göstermez. Sağ-sol farkı sağ eksi soldur.', 'Only measurements with the same movement, view, position, region, tool, name and side are compared. A change in an angle is not by itself progress or decline. The right-left difference is right minus left.')}</p>}
+    </div>
+  );
+}
+/* ═══ FMS SONUÇLARI — Atletik Profil sekmesinde, Sprint Analizi'nin altında ═══
+   Sporcunun her FMS kaydı bir düğme; ekranda yalnız seçilen kaydın puanları, hareket başına üç görsel
+   alanı ve ölçümlerin önceki testle karşılaştırması durur (açılışta en yenisi). Eski kayıtlara
+   yüklenmiş sonuç PDF'inin sayfaları (`fms.pdf.pages`) da burada görünür. Resmî puan buradan
+   değişmez, Test ve Değerlendirme ekranından girilir. */
+
+/* FMS'i olan kayıtlar, yeniden eskiye. Kayıttan çıkarılmış hareketin puanı sayılmaz (testTook), bu
+   yüzden toplam da yalnız kayıttaki hareketlerden kurulur. Görseller puandan bağımsızdır. */
 function fmsRecords(ath){
   return(ath.tests||[]).filter(t=>t&&t.date&&t.fms).map((t,i)=>{
     const f=t.fms,took=FMS_ITEMS.filter(it=>testTook(t,'fms_'+it.id)).map(it=>it.id);
     const items=fmsCalc(f).items.filter(it=>took.includes(it.id)&&TI_HAS['fms_'+it.id](t));
     const scored=items.filter(it=>it.filled);
-    const shots=[
-      ...items.flatMap(it=>{const p=(f.photos||{})[it.id]||{};
-        return[['front',L('Önden','Front')],['side',L('Yandan','Side')]].filter(([k])=>p[k]).map(([k,l])=>({src:p[k],label:`${it.en} · ${l}`}));}),
-      ...(took.length&&f.pdf&&Array.isArray(f.pdf.pages)?f.pdf.pages:[]).map((src,n)=>({src,label:`${L('Sonuç kâğıdı','Result sheet')} · ${L('Sayfa','Page')} ${n+1}`}))];
-    return{id:t.id||t.date+'_'+i,date:t.date,f,items,n:scored.length,total:scored.length?scored.reduce((a,it)=>a+it.score,0):null,
-      shots:shots.filter(s=>hasMedia(s.src)),lost:shots.filter(s=>!hasMedia(s.src)).length};
-  }).filter(r=>r.items.length||r.shots.length||r.lost).sort((a,b)=>b.date.localeCompare(a.date));
+    const pages=(took.length&&f.pdf&&Array.isArray(f.pdf.pages)?f.pdf.pages:[]).map((src,n)=>({src,label:`${L('Sonuç kâğıdı','Result sheet')} · ${L('Sayfa','Page')} ${n+1}`}));
+    return{id:t.id||t.date+'_'+i,date:t.date,test:t,f,items,n:scored.length,total:scored.length?scored.reduce((a,it)=>a+it.score,0):null,
+      images:FmsMeasure.shots(f).length,shots:pages.filter(s=>hasMedia(s.src)),lost:pages.filter(s=>!hasMedia(s.src)).length};
+  }).filter(r=>r.items.length||r.images||r.shots.length||r.lost).sort((a,b)=>b.date.localeCompare(a.date));
 }
 /* Tek görsel: tıklayınca büyür. Drive bağlantısı video da olabilir; çizilemezse adı yazar,
    büyütünce Drive'ın kendi görüntüleyicisi açılır. */
@@ -49793,18 +52703,32 @@ function FmsShot({s}){
     </div>,document.body)}
   </figure>);
 }
-function FmsResults({ath}){
+function FmsResults({ath,updAth}){
   const recs=useMemo(()=>fmsRecords(ath),[ath.tests,REPORT_LANG]);
-  const[pick,setPick]=useState(null);
-  const r=recs.find(x=>x.id===pick)||recs[0];
-  const score=x=>x.total==null?'—':x.n===FMS_ITEMS.length?`${x.total}/21`:`${x.n}/7 ${L('hareket','movements')}`;
+  const[pick,setPick]=useState(null),[day,setDay]=useState(()=>fmt(new Date()));
+  /* Yeni tarih, ilk görsel yüklenene kadar kayda geçmez: `{date}` seçilidir ama test yoktur. */
+  const fresh=pick&&pick.date;
+  const r=recs.find(x=>fresh?x.date===fresh:x.id===pick)
+    ||(fresh?{id:fresh,date:fresh,test:{date:fresh},f:{},items:[],n:0,total:null,images:0,shots:[],lost:0,empty:true}:recs[0]);
+  const save=fn=>updAth(ath.id,a=>{
+    const all=a.tests||[],id=!r.empty&&r.test.id;
+    let i=all.findIndex(t=>id?t.id===id:t.date===r.date&&(r.empty||t.fms));
+    const tests=all.slice();
+    if(i<0&&!r.empty)return{};   // kayıt bu arada silinmiş
+    if(i<0){i=tests.length;tests.push({...makeTest(),date:r.date,year:parseD(r.date).getFullYear(),battery:FMS_PART_IDS});}
+    tests[i]={...tests[i],fms:fn(tests[i].fms||{})};
+    return{tests};
+  });
+  const score=x=>x.total==null?(x.images?L(`${x.images} görsel`,`${x.images} image${x.images===1?'':'s'}`):'—'):x.n===FMS_ITEMS.length?`${x.total}/21`:`${x.n}/7 ${L('hareket','movements')}`;
   const tone=v=>v==null?'':v<=1?' low':v===2?' mid':' good';
   return(<section className="fmr">
     <div className="fmr-top"><h3>{L('FMS Sonuçları','FMS Results')}</h3>
-      {recs.length>0&&<small>{L(`${recs.length} test · görmek istediğin testi seç`,`${recs.length} test${recs.length===1?'':'s'} · pick the one to view`)}</small>}</div>
-    {!r?<p className="fmr-none">{L('Kayıtlı FMS testi yok. Testler Test ve Değerlendirme ekranından girilir.','No FMS test on record. Tests are entered on the Testing & Assessment screen.')}</p>:<>
-      <div className="fmr-pick" role="group" aria-label={L('FMS testi seç','Pick an FMS test')}>{recs.map(x=>
-        <button key={x.id} type="button" aria-pressed={x===r} onClick={()=>setPick(x.id)}><b>{fd(x.date)}</b><span>{score(x)}</span></button>)}</div>
+      {recs.length>0&&<small>{L(`${recs.length} test · görmek istediğin testi seç`,`${recs.length} test${recs.length===1?'':'s'} · pick the one to view`)}</small>}
+      <div className="fmr-new"><input type="date" aria-label={L('Test tarihi','Test date')} value={day} onChange={e=>setDay(e.target.value)}/>
+        <button type="button" disabled={!day} onClick={()=>setPick({date:day})}>{L('Bu tarihe görsel ekle','Add images for this date')}</button></div></div>
+    {!r?<p className="fmr-none">{L('Kayıtlı FMS testi yok. Görsel analizi için tarih seç, puanlar Test ve Değerlendirme ekranından girilir.','No FMS test on record. Pick a date for the image analysis; scores are entered on the Testing & Assessment screen.')}</p>:<>
+      <div className="fmr-pick" role="group" aria-label={L('FMS testi seç','Pick an FMS test')}>{(r.empty?[r,...recs]:recs).map(x=>
+        <button key={x.id} type="button" aria-pressed={x===r} onClick={()=>!x.empty&&setPick(x.id)}><b>{fd(x.date)}</b><span>{score(x)}</span></button>)}</div>
       {r.items.length>0&&<div className="fmr-rows">
         {r.items.map(it=>{const found=fmsFindings(r.f,it);return(<div key={it.id} className="fmr-row">
           <span className="n" lang="en">{it.en}</span>
@@ -49816,9 +52740,10 @@ function FmsResults({ath}){
         <div className="fmr-row tot"><span className="n">{L('Toplam','Total')}</span><span className="v">{r.total!=null?r.total:'—'}<small>/21</small></span>
           <span className="s">{r.n<FMS_ITEMS.length?L(`${r.n}/7 hareket puanlandı`,`${r.n}/7 movements scored`):''}</span></div>
       </div>}
+      <FmsImages key={'i'+r.date} fms={r.f} date={r.date} save={save}/>
+      <FmsCompare tests={ath.tests} test={r.test}/>
       {r.shots.length>0&&<div className="fmr-shots" key={r.id}>{r.shots.map((s,i)=><FmsShot key={i} s={s}/>)}</div>}
       {r.lost>0&&<p className="fmr-none">{L(`${r.lost} görsel bu cihazda açılamıyor; yüklendiği cihazdan henüz buluta geçmemiş olabilir.`,`${r.lost} image(s) cannot be opened on this device; they may not have reached the cloud from the device they were added on.`)}</p>}
-      {!r.shots.length&&!r.lost&&<p className="fmr-none">{L('Bu testte görsel yok.','This test has no images.')}</p>}
     </>}
   </section>);
 }
@@ -51849,7 +54774,7 @@ function printAthleteInfo(ath,setup,exercises,teamDays,teamId){
   const airSeries=d=>{const pts=datedTests.filter(t=>testTook(t,d.id)).map(t=>({date:t.date,t,vs:d.rows.map(r=>safe(r[1],t))})).filter(p=>p.vs.some(v=>v!=null));
     return pts.length?{...d,pts}:null;};
   /* The athlete's own Deep Squat photos (front and side), off the newest test that has them. */
-  const dsPh=(()=>{for(let i=datedTests.length-1;i>=0;i--){if(!testTook(datedTests[i],'fms_deepSquat'))continue;const ph=(((datedTests[i].fms||{}).photos||{}).deepSquat)||{};
+  const dsPh=(()=>{for(let i=datedTests.length-1;i>=0;i--){if(!testTook(datedTests[i],'fms_deepSquat'))continue;const ph=FmsMeasure.photos(datedTests[i].fms,'deepSquat');
     if(hasMedia(ph.front)||hasMedia(ph.side))return ph;}return null;})();
   /* The stock pictures print from their small grey-scale copies, carried in the page itself
      (TEST_THUMB, 045): fetched from the site they came up as broken boxes wherever the fetch

@@ -55,6 +55,8 @@ jobs:
       # Sprint Analizi: video ölçümleri (ilk 3 adım) ve karar kuralları (eşik, etiket, öncelik, metin denetimi).
       - run: node tools/sprint-test.js
       - run: node sprint-rules-test.js
+      # FMS görsel ölçümleri: açı ve eğim hesabı, ölçek, düzenleme, geçmişle karşılaştırma.
+      - run: node tools/fms-measure-test.js
       # Anket tarihini elle düzeltme: taşınan form geri gelmez, iki günün kaydı birbirine karışmaz.
       - run: node checkin-date-test.js
       - run: node store-map-test.js

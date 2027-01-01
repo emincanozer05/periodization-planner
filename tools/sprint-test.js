@@ -306,3 +306,4 @@ require('./sprint-timing-test');
 require('./sprint-detection-test');
 require('./sprint-geometry-test');
 require('./sprint-insights-test');
+require('./sprint-analysis-test');

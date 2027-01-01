@@ -109,9 +109,10 @@ const SprintDetection = (() => {
 
   // Smooth each coordinate around the same centre frame. Missing joints stay
   // unmeasurable, even when short gaps help filter neighbouring observations.
-  function smooth(frames: Frame[], size: number, fps: number) {
+  // `more` adds joints that only the full video analysis measures.
+  function smooth(frames: Frame[], size: number, fps: number, more: number[] = []) {
     const output = frames.map((f) => ({ ...f, p: f.p.map((p) => p.slice()) }));
-    for (const k of [11, 12, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]) {
+    for (const k of [11, 12, ...more, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]) {
       const weak = frames.map(() => false);
       for (const axis of [0, 1]) {
         const values = clean(
@@ -208,12 +209,14 @@ const SprintDetection = (() => {
     return events;
   }
 
+  // Every touchdown and toe-off of both feet, in order.
+  const all = (frames: Frame[], size: number, fps: number) =>
+    [...footEvents(frames, 0, size, fps), ...footEvents(frames, 1, size, fps)].sort((a, b) => a.i - b.i);
+
   function detect(frames: Frame[], w: number, h: number, fps: number) {
     if (!(fps >= least)) throw Error('Otomatik tespit için en az 50 fps gerekli.');
     const size = quality(frames, w, h, fps);
-    const events = [...footEvents(frames, 0, size, fps), ...footEvents(frames, 1, size, fps)].sort(
-      (a, b) => a.i - b.i,
-    );
+    const events = all(frames, size, fps);
     const ons = events.filter((e) => e.landing);
     const foot = ons[0]?.foot ?? null;
     const marks: Mark[] = Array(9).fill(null),
@@ -291,5 +294,5 @@ const SprintDetection = (() => {
       passed: seen.size >= 15 && total.rate != null && total.rate >= 90,
     };
   }
-  return { detect, camera, validation, low, least, quality, smooth };
+  return { detect, all, camera, validation, low, least, quality, smooth };
 })();

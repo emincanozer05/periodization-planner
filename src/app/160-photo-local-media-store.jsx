@@ -238,7 +238,8 @@ function handleImageUpload(file,folder,done,onProgress){
 // through the same resize/upload path as a picked file. Falls back with a
 // friendly note if the browser blocks clipboard reads or nothing image-like
 // was copied.
-async function pasteImageFromClipboard(folder,done){
+const pasteImageFromClipboard=(folder,done)=>pasteImageFile(f=>handleImageUpload(f,folder,done));
+async function pasteImageFile(done){
   try{
     if(!navigator.clipboard||!navigator.clipboard.read){
       alert('Clipboard reading is not available in this browser. Copy an image, click the photo, then press Ctrl/Cmd+V instead.');return;
@@ -248,7 +249,7 @@ async function pasteImageFromClipboard(folder,done){
       const type=it.types.find(t=>t.startsWith('image/'));
       if(type){
         const blob=await it.getType(type);
-        handleImageUpload(new File([blob],'pasted.png',{type:blob.type}),folder,done);
+        done(new File([blob],'pasted.png',{type:blob.type}));
         return;
       }
     }

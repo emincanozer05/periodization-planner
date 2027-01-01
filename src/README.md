@@ -87,6 +87,7 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/020-constants-session-focus.jsx` | CONSTANTS · SESSION FOCUS — two stages, asked in the order a coach actually decides. Fikstür ↔ takvim (`syncCompetitions`); her müsabaka satırı `id` taşır (`compIds`: takvim satırı `m_<seans>`, elle yazılan satır içeriğin özeti — iki cihaz aynı satıra aynı kimliği verir). |
 | `app/030-dates-language-factories.jsx` | DATE HELPERS · output). Persisted to localStorage and reactive: any component that calls · FACTORIES |
 | `app/040-test-metadata-fms.jsx` | Test metadata for the picker: which drawer a test lives in, · FMS — Functional Movement Screen · TEST INFO — what each test is, and why it is taken · COMPARE ATHLETES — the metric model behind the comparison table. · CURRENT TEAM AVERAGE — for the plain single-score tests |
+| `app/041-fms-measure.ts` | FMS görsel ölçümleri: açı, eğim, mesafe, kayıt ve karşılaştırma (`FmsMeasure`, `tools/fms-measure-test.js`) |
 | `app/045-test-thumbs.jsx` | TEST THUMBNAILS — test görsellerinin küçük siyah-beyaz kopyaları data URL olarak (`TEST_THUMB`); `node tools/gen-test-thumbs.js` üretir, elle düzenlenmez |
 | `app/050-athlete-boxes.jsx` | ATHLETES BOXES — main / secondary need classification |
 | `app/060-session-load-clipboard.jsx` | LOAD CALC — AU is the source of truth |
@@ -141,7 +142,9 @@ Bağımlılık haritası (hangi parça hangisine bağlı, çekirdek parçalar, d
 | `app/409-sprint-math.jsx`, `app/409-sprint-draft.jsx`, `app/409-sprint-results.jsx`, `app/409-sprint.jsx` | SPRİNT ANALİZİ — cihazda video analizi, videonun yanındaki sonuç tabloları ve ölçüm araçları (`sp-res`, `sp-tools`), ayrıntılı açılar (`sp-kin*`, stili 19zzzz), adım tablosu, cihazdaki taslaklar (`SprintDrafts`), video arşivi (`docs/sprint.md`, `tools/sprint-test.js`) |
 | `app/409-sprint-timing.ts`, `app/409-sprint-acceleration.jsx` | 0–10 m ivmelenme, ilk 4 adımın elle işaretlenmesi ve süreler. Video okuyucu kökte `sprint-frames.js`, testler `tools/sprint-timing-test.js` ve `tools/sprint-acceleration-browser.cjs`. |
 | `app/409-sprint-detection.ts`, `app/409-sprint-validation.jsx` | Heavy ile ilk dört adımın tespiti, kalite kontrolleri, güven puanları ve takımın 240 fps doğrulama ekranı. `tools/sprint-detection-test.js` ve `docs/sprint.md`. |
+| `app/409-sprint-analysis.ts`, `app/409-sprint-stage.jsx`, `app/409-sprint-video.jsx` | SPRİNT VİDEO ANALİZİ — analiz listesi, ölçüm kontrolü, sonuç tabloları (`sv-*`). Hesap ve kayıt `SprintAnalysis`, testler `tools/sprint-analysis-test.js` ve `tools/sprint-video-browser.cjs` |
 | `app/410-atp-profile-ui.jsx` | — |
+| `app/411-fms-analysis.jsx`, `app/411-fms-results.jsx` | FMS görselleri, elle ölçüm alanı, karşılaştırma tablosu (`fma-*`) ve profildeki FMS sonuçları (`docs/fms-gorsel-analiz.md`, `tools/fms-browser.cjs`) |
 | `app/420-athlete-detail.jsx` | Sporcu detayı: başlık, beş sekme, Profili Düzenle penceresi (`AthEditProfile`), Sakatlıklar, Antropometri |
 | `app/421-athlete-phv.jsx` | PHV — Mirwald 2002 maturity offset (Antropometri sekmesindeki kart) |
 | `app/422-injury-surveillance.jsx` | SAKATLIK SÜRVEYANSI — maruziyet, insidans/1000 sa, burden, şiddet, nüks; Yük Takibi altında ve sporcunun Sakatlıklar sekmesinde |

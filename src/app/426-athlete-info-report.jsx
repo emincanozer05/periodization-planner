@@ -112,7 +112,7 @@ function printAthleteInfo(ath,setup,exercises,teamDays,teamId){
   const airSeries=d=>{const pts=datedTests.filter(t=>testTook(t,d.id)).map(t=>({date:t.date,t,vs:d.rows.map(r=>safe(r[1],t))})).filter(p=>p.vs.some(v=>v!=null));
     return pts.length?{...d,pts}:null;};
   /* The athlete's own Deep Squat photos (front and side), off the newest test that has them. */
-  const dsPh=(()=>{for(let i=datedTests.length-1;i>=0;i--){if(!testTook(datedTests[i],'fms_deepSquat'))continue;const ph=(((datedTests[i].fms||{}).photos||{}).deepSquat)||{};
+  const dsPh=(()=>{for(let i=datedTests.length-1;i>=0;i--){if(!testTook(datedTests[i],'fms_deepSquat'))continue;const ph=FmsMeasure.photos(datedTests[i].fms,'deepSquat');
     if(hasMedia(ph.front)||hasMedia(ph.side))return ph;}return null;})();
   /* The stock pictures print from their small grey-scale copies, carried in the page itself
      (TEST_THUMB, 045): fetched from the site they came up as broken boxes wherever the fetch

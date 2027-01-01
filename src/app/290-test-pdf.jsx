@@ -523,7 +523,7 @@ function generateTestPDF(test,ath,setup,customTests,athletes){
     const id='fms_'+mid;
     let has=false;try{has=TI_HAS[id](test);}catch(e){}
     if(!has)return{empty:true,name:it.en};
-    const pp=(fmsF.photos||{})[mid]||{};
+    const pp=FmsMeasure.photos(fmsF,mid);
     const probs=fmsFindings(fmsF,it);
     const own=FMS_PHOTO_MOVES.includes(mid)&&(hasMedia(pp.front)||hasMedia(pp.side));
     const img=own?`<div class="tc-im ph">${[['front',L('Önden','Front')],['side',L('Yandan','Side')]].map(([k,l])=>
