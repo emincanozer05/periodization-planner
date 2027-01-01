@@ -1262,13 +1262,21 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
                     {slot % 2 ? 'Ayağın yerden ayrıldığı ilk kare' : 'Ayağın yere değdiği ilk kare'}
                     {slot === 8 && !blind && ' · İsteğe bağlı'}
                   </small>
-                  {marks[slot] != null && readings.length > 0 && (
-                    <small>
-                      {readings.map((x) => x.join(' ')).join(' · ')}
-                      {fixes.some((x) => x.i === marks[slot]) && ' · Elle düzeltildi'}
-                    </small>
-                  )}
+                  {fixes.some((x) => x.i === marks[slot]) && <small>Elle düzeltildi</small>}
                 </div>
+                {marks[slot] != null && readings.length > 0 && (
+                  <div className="sa-readings">
+                    {readings.map(([name, value]) => (
+                      <div key={name}>
+                        <span>{name}</span>
+                        <b>{value}</b>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {marks[slot] != null && joints.length > 0 && readings.some((x) => x[1].startsWith('—')) && (
+                  <small className="sa-lost">— olan yerde model eklemi bulamadı. Noktaları düzelt ile yerleştir.</small>
+                )}
                 {joints.length > 0 && marks[slot] != null && !showTape && (
                   <button className="sa-quiet" disabled={!ready || shown !== marks[slot]} onClick={openJoints}>
                     Noktaları düzelt
@@ -1298,13 +1306,24 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
                         : 'Doğru, sonraki'}
                 </button>
               </div>
+              {(analyzed || !blind) && (
+                <details className="sa-tools" open>
+                  <summary>Vücut açıları</summary>
+                  {form ? (
+                    <SprintAngles run={{ fps: capture, foot, marks, geometry: form }} bare />
+                  ) : (
+                    <small>
+                      {analyzed
+                        ? 'İlk basan ayağı seçip basış ve kalkış karelerini işaretleyince açılar burada çıkar.'
+                        : 'İlk dört adımı işaretle, sonra Açıları da hesapla düğmesine bas.'}
+                    </small>
+                  )}
+                </details>
+              )}
               <details className="sa-tools">
-                <summary>Adım ölçümleri</summary>
+                <summary>Adım süreleri</summary>
                 {run ? (
-                  <>
-                    <SprintIntervals run={run} />
-                    <SprintAngles run={run} />
-                  </>
+                  <SprintIntervals run={run} />
                 ) : (
                   <small>İlk dört adım işaretlenince görünür.</small>
                 )}

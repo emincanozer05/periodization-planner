@@ -382,6 +382,7 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
       </>
     );
   };
+  const { angles } = SprintInsights;
   const slow = Object.values(day.sprintAccel.trials).some((r) => r.fps < 120);
   const sideKeys = Object.keys(rows).filter((k) => rows[k].side);
   return (
@@ -443,8 +444,16 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
             Küçük değişimler yöntemden gelebilir.
           </p>
         )}
-        {table(SprintInsights.primary, 'Sprint özeti')}
-        {SprintInsights.primary.some((k) => rows[k].confidence === 'Düşük') && (
+        {table(SprintInsights.primary.filter((k) => !angles.includes(k)), 'Sprint özeti')}
+        <h4>Vücut açıları</h4>
+        {angles.some((k) => rows[k].x != null || rows[k].y != null) ? (
+          table(angles, 'Vücut açıları')
+        ) : (
+          <small>
+            Bu testte açı ölçülmedi. Yeni denemede Otomatik’i seç ya da Elle’de Açıları da hesapla düğmesine bas.
+          </small>
+        )}
+        {[...SprintInsights.primary, ...angles].some((k) => rows[k].confidence === 'Düşük') && (
           <small>
             <i className="sa-doubt" aria-hidden="true" />
             Düşük güven. {slow ? '120 fps altındaki videodan yalnız açılar alınır.' : 'Denemenin karelerini kontrol et.'}
@@ -474,7 +483,7 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
         <h4>Denemeler</h4>
         <SprintTrials day={day} />
         <h4>Ek ölçümler</h4>
-        {table(SprintInsights.extra, 'Ek ölçümler')}
+        {table(SprintInsights.extra.filter((k) => !angles.includes(k)), 'Ek ölçümler')}
         <h4>Sağ-sol farkı</h4>
         {!sideKeys.length ? (
           <small>Üç denemede de iki tarafın ölçümleri gerekir.</small>

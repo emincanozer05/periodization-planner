@@ -31,7 +31,8 @@ const SprintInsights = (() => {
   const gate = (k: string) => /^t\d/.test(k);
   const primary = ['contact', 'hz', 'ratio', 'trunk', 'shin', 'landing', 'extension'];
   const extra = ['flight', 'length', 'trunkTO', 'knee', 'kneeTO', 'spread'];
-  const angles = ['trunk', 'shin', 'extension', 'trunkTO', 'knee', 'kneeTO', 'spread'];
+  // In the order they are shown.
+  const angles = ['trunk', 'trunkTO', 'shin', 'knee', 'kneeTO', 'extension', 'spread'];
   const targets = ['trunk', 'shin', 'landing', 'extension'];
   const high = ['hz', 'ratio'];
   const low = ['contact', 'flight'];
