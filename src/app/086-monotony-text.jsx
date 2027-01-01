@@ -34,9 +34,19 @@ function monoStatusText(st){
     :st==='no_load'?L('Yük yok','No load')
     :st==='no_variability'?L('Günlük yük değişkenliği bulunmuyor.','There is no variability in the daily loads.'):'';
 }
+/* Ekrandaki monotoni: kesin değer, yoksa "≈" ile yaklaşık olan (085 → approx). Takvim ve Haftalık Monotoni paneli. */
+const monoShown=w=>w.monotony!=null?w.monotony:w.approx?w.approx.monotony:null;
+const monoShownTxt=w=>monoShown(w)==null?'—':(w.monotony==null?'≈ ':'')+monoF2(monoShown(w));
+/* Yaklaşık değerin neye dayandığı, tek cümle. */
+function monoApproxTxt(w){
+  return w.src==='plan'?L('Planlanan yükü girilmemiş müsabaka ya da test RPE 7 × süre sayıldı.','A match or test with no planned load was taken as RPE 7 × minutes.')
+    :w.eligible==null?L('Seansı ve kaydı olmayan günler dinlenme sayıldı.','Days with no session and no record were taken as rest.')
+    :L(`${w.eligible} sporcunun ${w.approx.included} tanesinin kaydı yeterli; değer onlardan. Seansı ve kaydı olmayan günler dinlenme sayıldı.`,`${w.approx.included} of ${w.eligible} athletes have enough records; the value comes from them. Days with no session and no record were taken as rest.`);
+}
 /* Hafta kutucuğunun altındaki kısa söz: değer varsa sınıfı, yoksa neden olmadığı. */
 function monoShort(w){
   if(w.monotony!=null){const z=MONO_ZONES[w.cls.mono.key];return z?L(z.tr,z.en):'';}
+  if(w.approx&&w.src==='plan')return L('Yaklaşık','Approximate');
   if(w.approx)return L(`${w.approx.included}/${w.eligible} sporcu`,`${w.approx.included}/${w.eligible} athletes`);
   const st=w.status;
   return st==='ongoing'?L('Sürüyor','In progress'):st==='pending'?L('Başlamadı','Not started'):st==='no_load'?L('Yük yok','No load')

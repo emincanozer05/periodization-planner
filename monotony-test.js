@@ -10,7 +10,7 @@
 const { loadApp } = require('./tools/load-app.js');
 const A = loadApp(['weekMono', 'monoCtx', 'monoWin', 'monoWeek', 'monoEval', 'monoRef', 'monoRefStat', 'monoClass', 'monoRolling', 'monoCombos',
   'monoPlannedSes', 'monoPlannedDay', 'monoActualDay', 'monoLogIndex', 'setDayStatus', 'monoReadinessChange', 'monoDefaultSrc', 'monoScale',
-  'monoZoneOf', 'monoVerdict', 'monoStatusText', 'monoF2', 'monoMinPctOf', 'MONO_CFG', 'MonoBar', 'getAthleteRisks', 'athACWR', 'athDayLoad', 'fmt', 'addD',
+  'monoZoneOf', 'monoVerdict', 'monoStatusText', 'monoShown', 'monoShownTxt', 'monoApproxTxt', 'monoF2', 'monoMinPctOf', 'MONO_CFG', 'MonoBar', 'getAthleteRisks', 'athACWR', 'athDayLoad', 'fmt', 'addD',
   'parseD', 'sow', 'today', 'setLang', 'syncSessionsToAthletes', 'migrateTeamAthlete', 'mergeCheckins', 'plannedDayLoadMap', 'teamDailyLoadMap',
   'wltRows', 'spActualMap', 'buildLoadReport', 'buildWeekHTMLDoc', 'weekShareText', 'smEnc', 'smDec', 'SESS', 'SP_BLANK', 'spData', 'sesKind', 'sesConvert', 'sesTypeOf', 'athTrainingDays', 'tibPlanSes']);
 A.setLang('tr');
@@ -234,6 +234,25 @@ module.exports = { A, ath, fill, ses, add, pat, check, group };
 
 /* Ekran ↔ rapor tutarlılığı ve başarım: monotony-test'in ikinci yarısı. */
 require('./tools/monotony-consistency.js')({ A, ath, fill, ses, add, pat, check, group, near });
+
+group('Takvimin yaklaşık değeri: planlanan yükü olmayan müsabaka, kaydı eksik hafta');
+{
+  const wk = (...list) => Object.fromEntries(list.map((l, i) => [add(MON, i), { date: add(MON, i), sessions: l }]));
+  const bb = { kind: 'tp', duration: 90, rpeTarget: 6 }, sc = { duration: 50, rpeTarget: 6 }, mt = { kind: 'match', duration: 90, sRPE: 6.4, au: 578, srpeFromManual: true };
+  const plan = (...list) => A.monoWeek(ctx(wk(...list), []), 'plan', null, MON);
+  const p = plan([ses(bb)], [ses(mt)], [ses(sc)], [ses(bb)], [], [], [ses(bb), ses(sc)]);
+  const exp = A.weekMono([540, 630, 300, 540, 0, 0, 840]);
+  check('plan: müsabaka RPE 7 × süre sayılır, kesin alanlar boş kalır', p.monotony === null && p.strain === null && p.status === 'incomplete' && p.cls.mono.key === 'none' &&
+    near(p.approx.monotony, exp.monotony) && near(p.approx.strain, exp.strain) && p.approx.total === 2850 && p.days[1].v === null, p.approx);
+  check('ekranda ≈ ile yazılır, kesin değer işaretsizdir', A.monoShownTxt(p) === '≈ ' + A.monoF2(exp.monotony) && !A.monoShownTxt(plan([ses(bb)], [ses(sc)], [], [], [], [], [])).includes('≈') && A.monoApproxTxt(p).includes('RPE 7'));
+  check('sporcuların maça verdiği puan plana karışmaz', near(plan([ses(bb)], [ses({ ...mt, au: 99, sRPE: 1.1 })], [ses(sc)], [ses(bb)], [], [], [ses(bb), ses(sc)]).approx.monotony, exp.monotony));
+  check('süresi olmayan müsabaka ve hedefsiz toparlanma: tahmin yok', plan([ses(bb)], [ses({ ...mt, duration: '' })]).approx === null && plan([ses(bb)], [ses({ focus: ['Recovery'] })]).approx === null && A.monoShownTxt(plan([ses({ ...mt, duration: '' })])) === '—');
+  check('planlanan yükü yazılan müsabaka kesin hesaplanır', plan([ses(bb)], [ses({ ...mt, planAU: 500 })], [], [], [], [], []).monotony !== null);
+  const a = fill(ath('A'), MON, [600, null, 500, null, 700, 300, null]), one = d => A.monoWeek(ctx(d, [a]), 'act', a, MON);
+  check('tek sporcu: seanssız kayıtsız gün dinlenme sayılır, seansı olup kaydı olmayan gün hesaplatmaz', one({}).monotony === null && near(one({}).approx.monotony, A.weekMono([600, 0, 500, 0, 700, 300, 0]).monotony) &&
+    one({ [add(MON, 1)]: { sessions: [ses({})] } }).approx === null);
+  check('yaklaşık haftalar referansa girmez', A.monoRef(ctx({}, [a]), 'act', a, add(MON, 13)).mono.n === 0);
+}
 
 group('Haftalık plan kartı (180): gerçekleşen yük, eksik kayıt, uyarılar');
 {

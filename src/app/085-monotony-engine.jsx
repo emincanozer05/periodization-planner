@@ -68,15 +68,18 @@ function monoPlannedSes(s,own){
   const set=_mNum(s.rpeTarget)>=1;
   if(!set){
     const k=sesKind(s),fo=sesFocus(s);
-    if(k==='match'||k==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))return{v:null,src:'none'};
+    if(k==='match'||k==='test'||(fo.length===1&&(fo[0]==='Testing'||fo[0]==='Recovery')))
+      return{v:null,src:'none',guess:dur>0&&fo[0]!=='Recovery'?sesRpeTarget(s)*dur:null};
   }
   if(!(dur>0))return{v:null,src:'none'};
   return{v:sesRpeTarget(s)*dur,src:set?'target':'default'};
 }
-/* Bir günün planı: seans yoksa planlanan yük 0'dır; yükü bilinmeyen seans varsa gün bilinmez. */
+/* `guess` o seansın yaklaşık hesaptaki karşılığı: hedefi seçilmemiş öteki seanslardaki varsayılan RPE × süre
+   (_mApproxPlan). Toparlanma seansında varsayılan RPE yükü şişireceği için tahmin yoktur.
+   Bir günün planı: seans yoksa planlanan yük 0'dır; yükü bilinmeyen seans varsa gün bilinmez. */
 function monoPlannedDay(days,dk,a){
   const list=(((a?a.days:days)||{})[dk]||{}).sessions||[];
-  let v=0,est=false;const unk=[];
+  let v=0,est=false,guess=0;const unk=[];
   list.forEach(s=>{
     if(!s)return;
     let src=s,own=!!a;
@@ -85,10 +88,10 @@ function monoPlannedDay(days,dk,a){
       if(t){src=t;own=false;}
     }
     const p=monoPlannedSes(src,own);
-    if(p.v==null)unk.push(s.name||'');else v+=p.v;
+    if(p.v==null){unk.push(s.name||'');guess=guess==null||p.guess==null?null:guess+p.guess;}else v+=p.v;
     if(p.src==='default')est=true;
   });
-  return{v:unk.length?null:v,st:unk.length?'no_target':list.length?'plan':'empty',est,unk,known:v};
+  return{v:unk.length?null:v,st:unk.length?'no_target':list.length?'plan':'empty',est,unk,known:v,guess:guess==null?null:v+guess};
 }
 
 /* ---- Gerçekleşen yük: sRPE kayıtları, tarihe göre dizinli ------------------------------
@@ -213,7 +216,8 @@ function monoEligible(a,start,end){
   return!(a.injuries||[]).some(i=>i&&i.sidelinedDate&&i.sidelinedDate<=start&&(!i.actualReturn||i.actualReturn>end));
 }
 
-/* Tamlık eşiği tutmayan haftanın YAKLAŞIK takım değeri; yalnız Haftalık Monotoni paneli, "≈" ile gösterir.
+/* Tamlık eşiği tutmayan haftanın YAKLAŞIK değeri (takım ya da tek sporcu); yalnız takvim ve Haftalık Monotoni
+   paneli, "≈" ile gösterir.
    Grup yine sabittir: o hafta en az bir yükü kayıtlı olan ve hiçbir günü eksik olmayanlar. Kesin hesaptan tek
    farkı, ne seansı ne kaydı olan günün dinlenme varsayılmasıdır; seansı olup kaydı olmayan gün yine eksiktir.
    `monotony` alanına yazılmaz: referansa, sınıfa, uyarılara ve raporlara girmez. */
@@ -223,6 +227,13 @@ function _mApprox(per,dks){
   const days=dks.map((dk,i)=>({dk,v:grp.reduce((t,v)=>t+v[i],0)/grp.length,n:grp.length,st:'done'}));
   const w=weekMono(days.map(d=>d.v));
   return w.monotony==null?null:{days,total:w.total,mean:w.mean,sd:w.sd,monotony:w.monotony,strain:w.strain,included:grp.length};
+}
+/* Planın yaklaşık değeri: yükü girilmemiş müsabaka ve test, varsayılan RPE × süre sayılır. Sporcuların verdiği
+   puan plana yine karışmaz. Süresi yazılmamış ya da toparlanma seansı varsa yaklaşık değer de yoktur. */
+function _mApproxPlan(days){
+  const ds=days.map(d=>({...d,v:d.v==null?d.guess:d.v}));
+  const w=weekMono(ds.map(d=>d.v));
+  return w.monotony==null?null:{days:ds,total:w.total,mean:w.mean,sd:w.sd,monotony:w.monotony,strain:w.strain};
 }
 
 /* ---- Yedi günlük pencere ----------------------------------------------------------------
@@ -236,12 +247,14 @@ function monoWin(ctx,src,who,end){return _mMemo(ctx,'win',src,who,end,()=>{
     const days=dks.map(dk=>({dk,...monoPlannedDay(ctx.days,dk,who)}));
     const w=weekMono(days.map(d=>d.v));
     return{...base,days,...w,total:w.isComplete?w.total:days.reduce((t,d)=>t+d.known,0),est:days.some(d=>d.est),
-      unknown:days.filter(d=>d.unk.length).map(d=>({dk:d.dk,names:d.unk})),completeness:w.validDays/7*100};
+      unknown:days.filter(d=>d.unk.length).map(d=>({dk:d.dk,names:d.unk})),completeness:w.validDays/7*100,
+      approx:w.isComplete?null:_mApproxPlan(days)};
   }
   if(who){
     const days=dks.map(dk=>({dk,...monoActualDay(ctx.days,who,dk,ctx.tk)}));
     const w=weekMono(days.map(d=>d.v)),past=dks.filter(dk=>dk<ctx.tk).length;
     const out={...base,days,...w,completeness:past?days.filter(d=>d.dk<ctx.tk&&d.v!=null).length/past*100:null};
+    if(!phase&&!w.isComplete)out.approx=_mApprox([{w:out}],dks);
     return phase?{...out,mean:null,sd:null,monotony:null,strain:null,status:phase}:out;
   }
   /* Takım: haftanın yedi günü AYNI sporcu grubuyla — yedi günü de bilinenler. Gün gün farklı
