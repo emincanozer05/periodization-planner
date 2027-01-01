@@ -55,14 +55,59 @@ test('the four-step calculator is available without React or a video element', (
     for (const row of [...r.steps, r.mean]) assert.deepEqual(row, { contact: null, flight: null, hz: null });
     assert.equal(r.gates[0].s, 1.13);
   });
-  test('missing or repeated presentation times inside the measured range block timing', () => {
+  test('frames the camera skipped are counted from the timestamps of the file', () => {
     assert.throws(() => T.timeline([0, 0, 1], 30));
     assert.throws(() => T.timeline([], 0));
-    const clip = T.timeline(pts.filter((_, i) => i !== 100), 15360);
-    assert.throws(() => run({}, clip));
+    const same = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' vs ' + b);
+    // One frame, then three in a row are missing. Later frames move up, the times must not.
+    for (const gone of [[100], [70, 71, 72], [100, 130, 190, 191]]) {
+      const clip = T.timeline(pts.filter((_, i) => !gone.includes(i)), 15360);
+      const shifted = input.marks.map((m) => m === null ? null : m - gone.filter((g) => g < m).length);
+      assert.ok(clip.gaps.length);
+      run({ marks: shifted }, clip).steps.forEach((s, i) => {
+        for (const k of ['contact', 'flight', 'hz']) if (run().steps[i][k] !== null) same(s[k], run().steps[i][k]);
+      });
+    }
+    assert.deepEqual(movie.clock, pts.map((_, i) => i), 'regular video counts plain frames');
+    // A phone that films 60 fps with every fifth frame 1.5 times as long.
+    const phone = [0];
+    for (let i = 0; i < 99; i++) phone.push(phone[i] + (i % 5 === 4 ? 1500 : 1000));
+    const clip = T.timeline(phone, 60000);
+    same((clip.clock[90] - clip.clock[10]) / 60, (phone[90] - phone[10]) / 60000);
     assert.equal(run({}, T.timeline(pts.filter((_, i) => i !== 300), 15360)).mean.hz, 4);
     const quantized = T.timeline(pts.map((_, i) => Math.round(i * 1000 / 240)), 1000);
     assert.equal(run({}, quantized).mean.hz, 4);
+  });
+  test('a speed that changes inside the marked range gives no times', () => {
+    // Phone effect: real speed at both ends, slow motion in the middle, or the other way round.
+    for (const slow of [(i) => i > 60 && i < 150, (i) => i > 140, (i) => i < 60 || i > 120]) {
+      const ramp = [0];
+      for (let i = 1; i < pts.length; i++) ramp.push(ramp[i - 1] + (slow(i) ? 512 : 64));
+      const clip = T.timeline(ramp, 15360);
+      assert.throws(() => run({ fps: Math.max(240, clip.rate) }, clip), /hızı işaretli aralıkta/);
+    }
+    // Angles need no times.
+    const clip = T.timeline(pts.map((p, i) => p + (i > 60 && i < 150 ? i * 400 : i >= 150 ? 60000 : 0)), 15360);
+    assert.ok(clip.gaps.length > 4);
+    assert.equal(run({ fps: 60 }, clip).mean.hz, null);
+  });
+  test('the capture rate comes from the file, the camera note wins, and wrong rates are noticed', () => {
+    assert.equal(movie.rate, 30);
+    assert.equal(movie.known, false);
+    const noted = T.timeline(pts, 15360, 240);
+    assert.equal(noted.rate, 240);
+    assert.equal(noted.known, true);
+    assert.equal(T.timeline(pts, 15360, 10).rate, 30, 'a time-lapse note is no capture rate');
+    assert.equal(T.timeline(pts.map((_, i) => i * 1001), 60000).rate, 60);
+    // Landings 60 frames apart: 4 per second at 240 fps.
+    assert.equal(T.rate(movie, input.marks, 240), null);
+    assert.deepEqual(T.rate(movie, input.marks, 30), { hz: 0.5, fps: 240 });
+    assert.deepEqual(T.rate(movie, input.marks, 960), { hz: 16, fps: 240 });
+    const real = T.timeline(pts.map((_, i) => i * 1000), 60000);
+    const steps = [0, 9, 14, 23, 28, 38, 43, 52, null];
+    assert.equal(T.rate(real, steps, 60), null);
+    assert.equal(T.rate(real, steps, 120).fps, 60, '120 typed for a real 60 fps video');
+    assert.equal(T.rate(movie, [0, 9, 14, null, null, null, null, null, null], 30), null, 'two landings say too little');
   });
   test('only numeric data is merged into the athlete test, without changing legacy times or other trials', () => {
     const old = { id: 'day', date: '2026-09-15', sprintSplits: { t10:'2.1' }, sprintLab:{ v:1 }, cmj:42 };

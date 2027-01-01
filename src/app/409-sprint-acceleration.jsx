@@ -430,7 +430,11 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
   const [clip, setClip] = useState(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
+  // Empty means the rate of the file. Only a slow-motion file without it needs the coach.
   const [fps, setFps] = useState('');
+  const [editRate, setEditRate] = useState(false);
+  // Rate at which the steps of a file that looks like slow motion make sense.
+  const [slow, setSlow] = useState(null);
   const [manual, setManual] = useState(false);
   // Manual marks can get angles too: the model then only finds the body, the marks stay.
   const [adding, setAdding] = useState(false);
@@ -446,6 +450,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
   // Uncertain frames must have been on screen once before the trial can be saved.
   const [seen, setSeen] = useState([0]);
   const analysis = useRef(null),
+    bodies = useRef(null),
     poses = useRef(null);
   const [auto, setAuto] = useState(null);
   const [reference, setReference] = useState(null);
@@ -542,7 +547,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
       setError(message);
     };
     try {
-      w = new Worker('sprint-frames.js?v=3');
+      w = new Worker('sprint-frames.js?v=4');
       worker.current = w;
       w.onerror = () =>
         fail('Video okuyucu başlatılamadı. Sayfayı yenile ve güncel bir tarayıcıda tekrar dene.');
@@ -551,10 +556,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
         if (data.progress != null) return setProgress(data.progress);
         if (data.pts) {
           try {
-            const movie = SprintTiming.timeline(data.pts, data.timescale);
-            setClip(movie);
-            // A slow-motion file plays slower than it was filmed, so a low file rate says nothing about the camera.
-            setFps(movie.fileFps >= 119 ? String(+movie.fileFps.toFixed(3)) : '');
+            setClip(SprintTiming.timeline(data.pts, data.timescale, data.camera));
           } catch (e) {
             fail(e.message);
           }
@@ -669,7 +671,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
       </button>
     );
   };
-  const capture = SprintRules.num(fps);
+  const capture = String(fps).trim() ? SprintRules.num(fps) : clip.rate;
   const fast = capture >= 120;
   let run, why;
   // The angles of one moment are there before all nine frames are marked.
@@ -704,19 +706,50 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
     analysis.current = null;
     setBusy(null);
   };
+  // The steps in the bodies the model found, looked for at one capture rate.
+  const detect = (rate) => {
+    const { frames, w, h } = bodies.current,
+      found = SprintDetection.detect(frames, w, h, rate);
+    // Next to a hole in the recording the event can be anywhere inside it.
+    const hole = (m) => clip.gaps.includes(m - 1) || clip.gaps.includes(m);
+    return { ...found, scores: found.scores.map((s, n) => (s != null && hole(found.marks[n]) ? Math.min(s, 55) : s)) };
+  };
+  const conclude = (rate) => {
+    const { frames, w, h, key } = bodies.current;
+    const size = SprintDetection.quality(frames, w, h, rate);
+    const dir = SprintGeometry.direction(frames, w);
+    if (!dir) throw Error('Koşu yönü belirlenemedi. Yandan, sabit kamera ile çek.');
+    if (rate >= 120 && line.length && SprintGeometry.calibration(line, at)?.dir !== dir)
+      throw Error('Bant sırası koşu yönüyle uyuşmuyor. Kalibrasyonu sıfırla ve 0 m bandından başla.');
+    const result = rate >= SprintDetection.least && !manual ? detect(rate) : null;
+    // A 30 fps file is too slow to look for steps in, unless it is slow motion: then they fit a faster rate.
+    setSlow(
+      (!result && !manual && SprintTiming.rates(clip).find(
+        (r) => r >= 120 && SprintTiming.human(SprintTiming.cadence(clip, detect(r).marks, r)),
+      )) || null,
+    );
+    poses.current = SprintDetection.smooth(frames, size, rate);
+    source.current = { dir, key, initial: line, at };
+    setAuto(result);
+    setAdding(false);
+    setTaping(false);
+    setSlot(0);
+    setSeen([0]);
+    onReview(true);
+    if (blind) setReference({ clip: key, foot, marks: marks.slice() });
+    else if (result) {
+      setFoot(result.foot);
+      setMarks(result.marks.slice());
+    }
+    jump((blind || !result ? marks[0] : result.marks[0]) ?? 0);
+  };
   const start = () => {
     if (analysis.current || !ready) return;
     setFailure('');
-    if (!(capture > 0) || capture < clip.fileFps * 0.99 || clip.gaps.length) {
-      setFailure(
-        clip.gaps.length
-          ? 'Düzensiz kare aralıkları var. Orijinal, sabit hızlı videoyu seç.'
-          : 'Çekim hızı dosya hızından düşük. Gerçek çekim hızını kontrol et.',
-      );
-      return;
-    }
+    if (!(capture > 0) || capture < clip.fileFps * 0.99)
+      return setFailure('Çekim hızı dosya hızından düşük. Gerçek çekim hızını kontrol et.');
     if (
-      capture >= 120 &&
+      capture >= SprintDetection.least &&
       !blind &&
       !manual &&
       marks.some((m) => m != null) &&
@@ -728,7 +761,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
       setFailure(message);
     };
     try {
-      const w = new Worker('sprint-frames.js?v=3');
+      const w = new Worker('sprint-frames.js?v=4');
       analysis.current = w;
       setBusy(0);
       w.onerror = () => fail('Analiz başlatılamadı. Tarayıcıyı güncelle veya kareleri elle işaretle.');
@@ -741,26 +774,8 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
           if (data.raw.length !== clip.count) throw Error('Video kareleri eksik.');
           const { frames } = SprintMath.track(data.raw, data.w, data.h);
           SprintDetection.camera(data.views);
-          const size = SprintDetection.quality(frames, data.w, data.h, capture);
-          const dir = SprintGeometry.direction(frames, data.w);
-          if (!dir) throw Error('Koşu yönü belirlenemedi. Yandan, sabit kamera ile çek.');
-          if (capture >= 120 && line.length && SprintGeometry.calibration(line, at)?.dir !== dir)
-            throw Error('Bant sırası koşu yönüyle uyuşmuyor. Kalibrasyonu sıfırla ve 0 m bandından başla.');
-          const result = capture >= 120 && !manual ? SprintDetection.detect(frames, data.w, data.h, capture) : null;
-          poses.current = SprintDetection.smooth(frames, size, capture);
-          source.current = { dir, key: data.key, initial: line, at };
-          setAuto(result);
-          setAdding(false);
-          setTaping(false);
-          setSlot(0);
-          setSeen([0]);
-          onReview(true);
-          if (blind) setReference({ clip: data.key, foot, marks: marks.slice() });
-          else if (result) {
-            setFoot(result.foot);
-            setMarks(result.marks.slice());
-          }
-          jump((blind || !result ? marks[0] : result.marks[0]) ?? 0);
+          bodies.current = { frames, w: data.w, h: data.h, key: data.key };
+          conclude(capture);
           stop();
         } catch (e) {
           fail(e.message);
@@ -784,6 +799,19 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
     auto.scores.every((s) => s >= SprintDetection.low) &&
     run?.geometry?.scores.every((s) => s >= SprintDetection.low);
   const requireReview = !validated || capture !== 240 || !confident || adjusted || blind;
+  const odd = blind ? null : SprintTiming.rate(clip, marks, capture) || (slow && !marks.some((m) => m != null) ? { fps: slow } : null);
+  const useRate = (rate) => {
+    setFps(String(rate));
+    setFailure('');
+    setSlow(null);
+    // Frames the coach already corrected stay, only the times follow the new rate.
+    if (!bodies.current || manual || adjusted || (!auto && marks.some((m) => m != null))) return;
+    try {
+      conclude(rate);
+    } catch (e) {
+      setFailure(e.message);
+    }
+  };
   const saveResult = () => {
     const final = poses.current
       ? {
@@ -841,7 +869,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
       : fault
         ? fault
         : !(capture > 0)
-          ? 'Kameranın çekim hızını gir.'
+          ? 'Çekim hızını kontrol et ya da boş bırak.'
           : blind && capture !== 240
             ? 'Bağımsız doğrulama için 240 fps video gerekir.'
             : fast && line.length % 6
@@ -964,33 +992,59 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
         </div>
       )}
       {!analyzed && (
-        <div className="sa-input">
-          <label>
-            Çekim hızı (fps)
-            <input
-              type="number"
-              min="1"
-              step="any"
-              placeholder="240"
-              value={fps}
-              disabled={busy != null}
-              onChange={(e) => {
-                setFps(e.target.value);
-                setFailure('');
-              }}
-            />
-          </label>
+        <div className={'sa-input' + (editRate ? '' : ' sa-rate')}>
+          {editRate ? (
+            <label>
+              Çekim hızı (fps)
+              <input
+                type="number"
+                min="1"
+                step="any"
+                placeholder={String(clip.rate)}
+                value={fps}
+                disabled={busy != null}
+                onChange={(e) => {
+                  setFps(e.target.value);
+                  setFailure('');
+                }}
+              />
+            </label>
+          ) : (
+            <span>
+              Çekim hızı <b>{String(capture).replace('.', ',')} fps</b>
+              <button
+                className="sa-quiet"
+                aria-label="Çekim hızını değiştir"
+                disabled={busy != null}
+                onClick={() => setEditRate(true)}
+              >
+                Değiştir
+              </button>
+            </span>
+          )}
           <small>
-            {clip.fileFps >= 119
-              ? 'Dosyadan okundu. Kamera ayarın farklıysa düzelt.'
-              : 'Dosya ' +
-                sprintNum(clip.fileFps, 0) +
-                ' fps oynuyor. Ağır çekimse kameradaki hızı, değilse bu değeri yaz.'}
+            {editRate
+              ? 'Kamera ayarındaki hızı yaz. Boş bırakırsan dosyadaki kullanılır.'
+              : 'Dosyadan okundu.' + (clip.known || clip.fileFps >= 119 ? '' : ' Yalnız ağır çekim videosuysa değiştir.')}
+            {fast && clip.gaps.length > 0 && ' Kare aralıkları düzensiz, süreler karelerin kendi zamanından hesaplanır.'}
           </small>
         </div>
       )}
-      {capture >= 24 && !fast && (
-        <p className="sa-warning">120 fps altında yalnızca düşük güvenli açılar gösterilir.</p>
+      {capture > 0 && !fast && (
+        <p className="sa-warning">
+          120 fps altında yalnız açılar ölçülür, güvenleri düşüktür. Temas süresi ve frekans için en az 120 fps çek.
+        </p>
+      )}
+      {odd && marking && !fixing && busy === null && (
+        <div className="sa-warning sa-odd">
+          <span>
+            {odd.hz
+              ? 'Adım frekansı ' + sprintNum(odd.hz) + ' Hz çıkıyor, çekim hızı ' + sprintNum(capture, 0) + ' fps olmayabilir.'
+              : 'Video ağır çekim görünüyor.'}{' '}
+            Adımlar {odd.fps} fps çekime uyuyor.
+          </span>
+          <button onClick={() => useRate(odd.fps)}>{odd.fps} fps kullan</button>
+        </div>
       )}
       {busy !== null && (
         <div className="sa-analysis">

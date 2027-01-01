@@ -7,6 +7,9 @@ const SprintDetection = (() => {
   type Event = { i: number; foot: number; landing: boolean; score: number };
   const version = 1;
   const low = 70;
+  // Slowest video the steps are looked for in. Below 120 fps a frame is too long for times, so the
+  // events only serve the angles and every one of them is shown as uncertain.
+  const least = 49;
   const percentile = (xs: number[], q: number) =>
     xs.slice().sort((a, b) => a - b)[Math.floor(q * (xs.length - 1))];
   const median = (xs: number[]) => percentile(xs, 0.5);
@@ -50,7 +53,9 @@ const SprintDetection = (() => {
           (k) => usable(p[k]) && p[k][1] < h && p[k][1] > 0 && p[k][0] > 0 && p[k][0] < w,
         ),
     );
-    if (bodies.length < Math.max(8, frames.length * 0.65))
+    // Only while the runner is in the picture, the camera often keeps filming after them.
+    const there = frames.map((f, i) => (f.p.length ? i : -1)).filter((i) => i >= 0);
+    if (bodies.length < 8 || bodies.length < (there[there.length - 1] - there[0] + 1) * 0.65)
       throw Error('Sporcunun tüm vücudu yeterince görünmüyor. Baş ve ayaklar kadrajda kalmalı.');
     const torso = (p: number[][]) => Math.hypot(p[11][0] - p[23][0], p[11][1] - p[23][1]);
     const size = median(bodies.map((f) => torso(f.p)));
@@ -195,7 +200,7 @@ const SprintDetection = (() => {
       const obscured = weak.slice(Math.max(0, at - 2), at + 3).some(Boolean);
       const score = Math.max(
         0,
-        Math.round(100 * Math.min(1, visibility, travel / 0.18, obscured ? 0.55 : 1)),
+        Math.round(100 * Math.min(1, visibility, travel / 0.18, obscured || fps < 120 ? 0.55 : 1)),
       );
       events.push({ i: at, foot, landing: near, score });
       if (near) airborne = false;
@@ -204,7 +209,7 @@ const SprintDetection = (() => {
   }
 
   function detect(frames: Frame[], w: number, h: number, fps: number) {
-    if (fps < 120) throw Error('Otomatik tespit için en az 120 fps gerekli.');
+    if (!(fps >= least)) throw Error('Otomatik tespit için en az 50 fps gerekli.');
     const size = quality(frames, w, h, fps);
     const events = [...footEvents(frames, 0, size, fps), ...footEvents(frames, 1, size, fps)].sort(
       (a, b) => a.i - b.i,
@@ -286,5 +291,5 @@ const SprintDetection = (() => {
       passed: seen.size >= 15 && total.rate != null && total.rate >= 90,
     };
   }
-  return { detect, camera, validation, low, quality, smooth };
+  return { detect, camera, validation, low, least, quality, smooth };
 })();
