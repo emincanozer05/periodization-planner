@@ -113,7 +113,13 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await page.addScriptTag({ content: babel.transform(code, { presets:['react'] }).code });
     const button = name => page.getByRole('button', { name, exact:true });
     assert.equal(await button('Yeni deneme').count(), 1, 'the acceleration entry must be available');
+    const screenshot=async name=>{
+      if(process.env.SPRINT_SCREENSHOTS)await page.screenshot({path:path.join(dir,name+'.png'),fullPage:true});
+    };
+    await screenshot('empty');
+    assert.ok(!await button('Eşikler').isVisible());
     await button('Yeni deneme').click();
+    await screenshot('pick-file');
     const choose = page.locator('input[type=file]');
     await choose.setInputFiles(video);
     const calibrate = async () => {
@@ -135,6 +141,8 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await current(0);
     assert.equal(await choose.evaluate(el => el.files[0]?.name), 'frames.mp4');
     await page.getByText(/120 fps altında/).waitFor();
+    assert.equal(await page.locator('.sa-events').count(),0);
+    await button('Elle işaretle').click();
     const pixels = await page.locator('canvas').boundingBox();
     const bar = await page.getByLabel('Kare seç').boundingBox();
     assert.ok(pixels.y >= (await choose.boundingBox()).y && pixels.y + pixels.height <= bar.y,
@@ -188,8 +196,11 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await choose.setInputFiles(highSpeed);
     await current(0);
     assert.equal(await page.getByLabel('Çekim hızı (fps)').inputValue(), '240');
+    await button('Elle işaretle').click();
     await page.getByLabel('Kare seç').press('End');
     await current(239);
+    await button('Otomatik analize dön').click();
+    await current(0);
     assert.equal(await button('Analiz et').count(),1);
     assert.ok(await button('Analiz et').isDisabled());
     if (heavy) {
@@ -197,12 +208,13 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await current(0);
       await calibrate();
       page.setDefaultTimeout(60000);
+      await page.getByLabel('0–10 m (s)').fill('1,92');
       await page.getByLabel('Çekim hızını onaylıyorum').check();
       await button('Analiz et').click();
       await page.getByRole('alert').waitFor();
       assert.match(await page.getByRole('alert').innerText(), /kadraj|arka plan|Kamera/);
       assert.ok(assets.includes('heavy.task') && assets.some(x=>x.endsWith('.wasm')));
-      assert.ok(await save.isDisabled());
+      assert.equal(await save.count(),0);
       assert.equal(await page.evaluate(async()=> (await (await caches.open('atletron-heavy-v1')).keys()).length),1);
       await button('Analiz et').click();
       await page.getByRole('alert').waitFor();
@@ -211,11 +223,10 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     } else {
       await page.getByLabel('Çekim hızını onaylıyorum').check();
       await page.getByLabel('0–10 m (s)').fill('1,91');
-      await button('Sol').click();
-      await button('İlk kare').click();
-      await current(0);
+      await screenshot('prepare-tablet');
       await calibrate();
       await page.getByLabel('Bağımsız doğrulama').check();
+      await button('Sol').click();
       assert.ok(await button('Analiz et').isDisabled());
       for (const [n,i] of [31,62,80,112,130,162,180,212,230].entries()) {
         await page.locator('input[type=range]').evaluate((el, n) => {
@@ -265,11 +276,13 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await button('Duraklat').click();
       await button('Tekrarı kapat').click();
       assert.equal(await replay.count(),0);
+      await page.locator('.sa-attach > summary').click();
       const again=page.getByLabel('2. deneme videosunu yeniden seç');
       await again.setInputFiles(video);
       await page.getByRole('alert').filter({hasText:/eşleşmiyor/}).waitFor();
       await again.setInputFiles(highSpeed);
       await current(29);
+      await page.getByText('Diğer araçlar',{exact:true}).click();
       await button('Eşikler').click();
       await page.getByLabel('Kaval açısı · TD alt sınır').fill('5');
       await button('Eşikleri kaydet').click();
@@ -280,6 +293,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await button('Eşikleri kaydet').click();
       await summary.getByText(/Hedef altı/).waitFor();
       assert.equal(await page.evaluate(()=>window.ath.sprintThresholds.ratioMin),1.5);
+      await page.getByText('Diğer araçlar',{exact:true}).click();
       await button('Doğrulama').click();
       await page.getByText(/1 \/ 15 video/).waitFor();
       await page.getByText('Test Sporcusu · 2026-01-01 · 2. deneme').click();
@@ -290,9 +304,11 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await page.setViewportSize({width:390,height:844});
       await choose.setInputFiles(highSpeed);
       await current(0);
+      await screenshot('prepare-phone');
       await calibrate();
       await page.getByLabel('0–10 m (s)').fill('1,93');
       await page.getByLabel('Çekim hızını onaylıyorum').check();
+      await screenshot('calibrated-phone');
       await button('Analiz et').click();
       await page.getByText(/9 \/ 9 kare bulundu/).waitFor();
       await current(30);
@@ -309,6 +325,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(normal.reference,undefined);
       assert.equal(normal.auto.mean.contact,normal.mean.contact);
       await current(30);
+      await screenshot('saved-phone');
       await page.getByText('Detay',{exact:true}).click();
       await page.getByRole('table',{name:'Ek ölçümler'}).waitFor();
       await page.getByText('Detay',{exact:true}).click();

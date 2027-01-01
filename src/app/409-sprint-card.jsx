@@ -222,27 +222,34 @@ function SprintVideoChoice({ day, session }) {
   if (!entries.length) return null;
   const run = selected && day.sprintAccel.trials[selected.trial];
   return (
-    <div className="sa-attach">
+    <details className="sa-attach" open={!!selected}>
+      <summary>İskeletli tekrar</summary>
       <div className="sp-line">
-        {entries.map(([n]) => (
-          <label key={n} className="sa-select">
-            {n}. deneme · Videoyu seç
-            <input
-              type="file"
-              aria-label={n + '. deneme videosunu yeniden seç'}
-              accept="video/mp4,video/quicktime,.mp4,.mov,.m4v"
-              onChange={(e) => {
-                const file = e.target.files[0];
-                if (file) setSelected({ trial: n, file, id: crypto.randomUUID() });
-                e.target.value = '';
-              }}
-            />
-          </label>
-        ))}
-        {selected && <button onClick={() => setSelected(null)}>Tekrarı kapat</button>}
+        {entries
+          .filter(([n]) => !selected || String(selected.trial) === n)
+          .map(([n]) => (
+            <label key={n} className="sa-select">
+              {n}. deneme · {selected ? 'Dosyayı değiştir' : 'Videoyu seç'}
+              <input
+                type="file"
+                aria-label={n + '. deneme videosunu yeniden seç'}
+                accept="video/mp4,video/quicktime,.mp4,.mov,.m4v"
+                onChange={(e) => {
+                  const file = e.target.files[0];
+                  if (file) setSelected({ trial: n, file, id: crypto.randomUUID() });
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          ))}
+        {selected && (
+          <>
+            <button onClick={() => setSelected(null)}>Tekrarı kapat</button>
+          </>
+        )}
       </div>
       {run?.samples && <SprintReplay key={selected.id} file={selected.file} run={run} />}
-    </div>
+    </details>
   );
 }
 
@@ -387,7 +394,7 @@ function SprintAthleteCard({ ath, athletes, day, session, preview = false }) {
                 {c.metric ? ' · ' + sprintCardFields[c.metric][0] : ''}
               </b>
               <p>{c.why}</p>
-              <span>{c.work}</span>
+              {!health.pain && <span>{c.work}</span>}
             </div>
           ))}
         </div>
