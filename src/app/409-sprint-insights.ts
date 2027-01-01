@@ -180,6 +180,12 @@ const SprintInsights = (() => {
       .map((a) => runs(days(a, date)[0]));
     const dfLimit = config.df ?? 35;
     const screen = screens(ath, date);
+    // Frames found by the model and frames marked by hand can differ by a constant few, which looks like progress.
+    const method = (rs: Trial[]) => {
+      const auto = rs.filter((r) => r.auto).length;
+      return !auto ? 'elle' : auto === rs.length ? 'otomatik' : 'karışık';
+    };
+    const methods = before.length && method(list) !== method(before) ? [method(list), method(before)] : null;
     const rate = Math.min(...[...list, ...before].map((r) => r.fps));
     function row(k: string) {
       const now = stats(list, k),
@@ -311,6 +317,7 @@ const SprintInsights = (() => {
       health,
       count: list.length,
       previous: previous?.date,
+      methods,
       category,
       dfLimit,
     };

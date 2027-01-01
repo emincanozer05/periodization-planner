@@ -120,6 +120,16 @@ test('a joint moved by hand marks the angles of that moment, not the times or ot
   assert.equal(r.extension.confidence, '92/100');
   assert.equal(r.contact.confidence, '95/100');
 });
+test('comparing days marked in different ways is pointed out', () => {
+  const auto = { foot: 0, marks: trial().marks, scores: Array(9).fill(95) };
+  const model = () => trial({ auto });
+  const pair = (now, was) => card(previous(athlete('x', now), was)).methods;
+  assert.equal(card(athlete('x', model)).methods, null, 'nothing to compare with');
+  assert.equal(pair(model, model), null);
+  assert.equal(pair(() => trial(), () => trial()), null);
+  assert.deepEqual(pair(() => trial(), model), ['elle', 'otomatik']);
+  assert.deepEqual(pair(model, (i) => trial(i ? { auto } : {})), ['otomatik', 'karışık']);
+});
 test('two out of three same-direction asymmetries count, low fps only yields low-confidence angles', () => {
   const a = athlete('x', (i) =>
     trial({ steps: [100, i === 2 ? 80 : 120, 100, i === 2 ? 80 : 120].map((contact) => ({ contact })) }),

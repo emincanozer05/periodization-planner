@@ -255,6 +255,9 @@
 .sp-accel :is(.sa-fields, .sa-upload)[hidden] { display: none; }
 .sp-accel .sa-fields label { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
 .sp-accel :is(.sa-fields, .sa-input) input { min-height: 42px; background: var(--seg); color: inherit; font-size: 16px; }
+.sp-accel .sa-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 10px; }
+.sp-accel .sa-mode button { min-width: 96px; min-height: 38px; }
+.sp-accel .sa-mode small { flex: 1 1 220px; }
 .sp-accel .sa-input { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: end; gap: 8px 16px; margin: 8px 0; }
 .sp-accel .sa-input small { padding-bottom: 8px; }
 .sp-accel .sa-analysis { margin: 12px 0; padding: 10px 12px 12px; border-radius: 5px; background: var(--seg); }

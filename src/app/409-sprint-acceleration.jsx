@@ -372,6 +372,8 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   const [error, setError] = useState('');
   const [fps, setFps] = useState('');
   const [manual, setManual] = useState(false);
+  // Manual marks can get angles too: the model then only finds the body, the marks stay.
+  const [adding, setAdding] = useState(false);
   const [slot, setSlot] = useState(0);
   const [retape, setRetape] = useState(false);
   const [foot, setFoot] = useState(null);
@@ -650,6 +652,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     if (
       capture >= 120 &&
       !blind &&
+      !manual &&
       marks.some((m) => m != null) &&
       !confirm('İşaretler otomatik önerilerle değiştirilsin mi?')
     )
@@ -677,10 +680,11 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
           if (!dir) throw Error('Koşu yönü belirlenemedi. Yandan, sabit kamera ile çek.');
           if (capture >= 120 && line.length && SprintGeometry.calibration(line)?.dir !== dir)
             throw Error('Bant sırası koşu yönüyle uyuşmuyor. Kalibrasyonu sıfırla ve 0 m bandından başla.');
-          const result = capture >= 120 ? SprintDetection.detect(frames, data.w, data.h, capture) : null;
+          const result = capture >= 120 && !manual ? SprintDetection.detect(frames, data.w, data.h, capture) : null;
           poses.current = SprintDetection.smooth(frames, size, capture);
           source.current = { dir, key: data.key, initial: line };
           setAuto(result);
+          setAdding(false);
           setSlot(0);
           setSeen([0]);
           onReview(true);
@@ -751,9 +755,9 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
     save({ ...final, auto: original, ...(reference && { reference }) });
   };
   const analyzed = !!poses.current;
-  const marking = analyzed || manual || (blind && capture === 240);
+  const marking = analyzed || (manual && !adding) || (blind && capture === 240);
   const referenceStep = blind && !reference;
-  const canAnalyze = !analyzed && (!manual || referenceStep);
+  const canAnalyze = !analyzed && (!manual || adding || referenceStep);
   const prompt = !date
     ? 'Tarih seç.'
     : !(legCm > 0)
@@ -769,7 +773,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
               : !calibrated
                 ? 'Üç bandı işaretle. Bant yoksa mesafeleri atla.'
                 : '';
-  const showTape = fast && (!analyzed || retape);
+  const showTape = fast && (analyzed ? retape : !manual || adding);
   const unseen = analyzed ? marks.findIndex((m, n) => suspect(n) && !seen.includes(n)) : -1;
   const ok = run && !why && unseen < 0;
   const askFoot = !auto || auto.foot == null;
@@ -858,6 +862,32 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
   );
   return (
     <>
+      {!analyzed && !blind && (
+        <div className="sa-mode">
+          <div className="spd-switch" role="group" aria-label="Kare işaretleme">
+            {['Otomatik', 'Elle'].map((name, n) => (
+              <button
+                key={name}
+                aria-pressed={manual === !!n}
+                disabled={busy !== null}
+                onClick={() => {
+                  setManual(!!n);
+                  setAdding(false);
+                  setFailure('');
+                  jump(0);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <small>
+            {manual
+              ? 'Basış ve kalkış karelerini sen işaretlersin. Açıları sonra ekleyebilirsin.'
+              : 'Kareleri ve açıları model bulur, sen kontrol edersin.'}
+          </small>
+        </div>
+      )}
       {!analyzed && (
         <div className="sa-input">
           <label>
@@ -903,7 +933,9 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
             <b>
               {auto
                 ? auto.marks.filter((n) => n != null).length + ' / 9 kare bulundu'
-                : 'Kareleri elle işaretle'}
+                : manual
+                  ? 'Açılar eklendi, karelerin aynı'
+                  : 'Kareleri elle işaretle'}
             </b>
             {marks.some((_, n) => suspect(n)) && <span className="sa-warning">Sarı karelerin güveni düşük</span>}
           </p>
@@ -1188,15 +1220,17 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
                   why ||
                   (unseen >= 0 ? 'Kaydetmeden önce ' + eventLabel(unseen) + ' karesine bak.' : '')}
             </small>
-            {!analyzed && !blind && (
+            {!analyzed && !blind && manual && (
               <button
                 className="sa-quiet"
+                disabled={!ready || (!adding && !ok)}
                 onClick={() => {
-                  setManual(!manual);
-                  jump(0);
+                  setAdding(!adding);
+                  setFailure('');
+                  jump(adding ? (marks[slot] ?? 0) : 0);
                 }}
               >
-                {manual ? 'Otomatik analize dön' : 'Elle işaretle'}
+                {adding ? 'Açısız devam et' : 'Açıları da hesapla'}
               </button>
             )}
             {canAnalyze ? (
@@ -1205,7 +1239,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, t5, t10, 
                 disabled={!ready || !!prompt || (referenceStep && !ok)}
                 onClick={start}
               >
-                {referenceStep ? 'Kontrol ettim, analiz et' : 'Analiz et'}
+                {referenceStep ? 'Kontrol ettim, analiz et' : adding ? 'Açıları hesapla' : 'Analiz et'}
               </button>
             ) : (
               <button className="sp-main" disabled={!ok || !ready} onClick={saveResult}>

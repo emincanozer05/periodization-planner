@@ -119,7 +119,10 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
          const [a,set]=useState({id:"a",name:"Test Sporcusu",videoConsent:"yes"});
          // Joints of frame 30 as the fixture draws them, both feet on the same side of the ground rule.
          window.pose30=(${pose30})();
-         window.ath=a; window.refuse=()=>set(x=>({...x,videoConsent:"no"}));
+         window.ath=a;
+         window.past=()=>set(x=>({...x,tests:[...x.tests,{id:"old",date:"2025-10-01",
+           sprintAccel:{v:1,trials:{1:x.tests[0].sprintAccel.trials[1]}}}]}));
+         window.refuse=()=>set(x=>({...x,videoConsent:"no"}));
          return <SprintWorkspace ath={a} updAth={(id,f)=>set(x=>({...x,...f(x)}))}/>;
        }
        ReactDOM.createRoot(document.getElementById("app")).render(<Root/>);`,
@@ -169,7 +172,8 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await page.getByLabel('Çekim hızı (fps)').fill('30');
     await page.getByText(/120 fps altında/).waitFor();
     assert.equal(await page.locator('.sa-events').count(),0);
-    await button('Elle işaretle').click();
+    await button('Elle').click();
+    assert.equal(await page.locator('.sa-tape').count(),0,'tapes only matter for distances');
     const pixels = await page.locator('canvas').boundingBox();
     const bar = await page.getByLabel('Kare seç').boundingBox();
     assert.ok(pixels.y >= (await choose.boundingBox()).y && pixels.y + pixels.height <= bar.y,
@@ -220,10 +224,10 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
     await choose.setInputFiles(highSpeed);
     await current(0);
     assert.equal(await page.getByLabel('Çekim hızı (fps)').inputValue(), '240');
-    await button('Elle işaretle').click();
+    await button('Elle').click();
     await page.getByLabel('Kare seç').press('End');
     await current(239);
-    await button('Otomatik analize dön').click();
+    await button('Otomatik').click();
     await current(0);
     assert.equal(await button('Analiz et').count(),1);
     assert.ok(await button('Analiz et').isDisabled());
@@ -244,6 +248,43 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(assets.filter(x=>x==='heavy.task').length,1);
       console.log('Real Heavy worker loaded and rejected footage without a runner');
     } else {
+      // Marks set by hand, the model only adds the angles.
+      await button('Elle').click();
+      await page.getByLabel('0–10 m (s)').fill('1,95');
+      await button('Sol').click();
+      const add = button('Açıları da hesapla');
+      assert.ok(await add.isDisabled(), 'the marks come first');
+      const byHand=[31,62,81,112,130,161,180,212];
+      for (const i of byHand) {
+        await page.locator('input[type=range]').evaluate((el, n) => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, n);
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+        }, i);
+        await current(i);
+        await accept.click();
+      }
+      assert.ok(await save.isEnabled(), 'angles are optional');
+      await screenshot('manual-marked');
+      await add.click();
+      await current(0);
+      assert.equal(await save.count(),0);
+      assert.ok(await button('Açıları hesapla').isDisabled());
+      assert.equal(await accept.count(),0,'no marking by accident while the tapes are asked for');
+      await button('Açısız devam et').click();
+      assert.ok(await save.isEnabled());
+      await add.click();
+      await current(0);
+      await screenshot('manual-tapes');
+      await button('Bant yok, atla').click();
+      await button('Açıları hesapla').click();
+      await page.getByText('Açılar eklendi, karelerin aynı').waitFor();
+      await current(31);
+      assert.match(await page.locator('.sa-change').innerText(),/Gövde -?\d/);
+      await button('Noktaları düzelt').click();
+      await button('Bitti').click();
+      await screenshot('manual-angles');
+      assert.deepEqual(await page.locator('.sa-events button').evaluateAll(all=>all.map(b=>b.innerText).filter(x=>x!=='—').map(Number).sort((a,b)=>a-b)),
+        byHand.map(i=>i+1));
       page.once('dialog', d => d.accept());
       await button('İptal').click();
       await menu('Model doğrulaması');
@@ -459,6 +500,10 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await page.locator('.sa-detail summary').filter({hasText:'3. deneme'}).click();
       await page.getByText('Noktaları elle düzeltilen anlar: 1. basış.').waitFor();
       await page.getByText('Ayrıntılar',{exact:true}).click();
+      // Trial 1 was marked by hand, 2 and 3 by the model. An older day marked by hand is another method.
+      assert.equal(await page.getByText('Ölçüm yöntemi farklı',{exact:false}).count(),0);
+      await page.evaluate(()=>window.past());
+      await page.getByText('bu testin kareleri karışık, öncekinin elle işaretlendi',{exact:false}).waitFor();
       for (const width of [360,390,768,960]){
         await page.setViewportSize({width,height:844});
         assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));

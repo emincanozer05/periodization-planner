@@ -432,6 +432,12 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
             );
           })}
         </div>
+        {result.methods && (
+          <p className="sa-warning">
+            Ölçüm yöntemi farklı: bu testin kareleri {result.methods[0]}, öncekinin {result.methods[1]} işaretlendi.
+            Küçük değişimler yöntemden gelebilir.
+          </p>
+        )}
         {table(SprintInsights.primary, 'Sprint özeti')}
         {SprintInsights.primary.some((k) => rows[k].confidence === 'Düşük') && (
           <small>
