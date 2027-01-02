@@ -55,7 +55,6 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
   const angleSet = useSprintAngles();
   const stage = useSprintStage(file, {
     check: item?.record.clip,
-    fps: a?.fps || SprintRules.num(fps) || 30,
     draw: (c, bitmap, frame) => sprintDrawStage(c, bitmap, frame, { a, points: true, keys: angleSet[0], ...view.current }),
   });
   useEffect(() => {

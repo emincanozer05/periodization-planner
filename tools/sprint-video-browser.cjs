@@ -78,6 +78,25 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
       await at(i);
     };
 
+    // Plays from the current frame on and notes every picture with its time.
+    const roll = () => page.evaluate(async () => {
+      const c = document.querySelector('canvas'), seen = [];
+      [...document.querySelectorAll('button')].find((b) => b.textContent === 'Oynat').click();
+      await new Promise((done) => {
+        const t0 = performance.now();
+        const look = () => {
+          const f = Number(c.dataset.frame);
+          if (seen.at(-1)?.f !== f) seen.push({ f, t: performance.now(), g: c.getContext('2d').getImageData(c.width * 0.02, c.height * 0.03, 1, 1).data[0] });
+          if (f >= 110 || performance.now() - t0 > 5000) return done();
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+      [...document.querySelectorAll('button')].find((b) => b.textContent === 'Duraklat')?.click();
+      return seen;
+    });
+    const paceOf = (run) => (1000 * (run.at(-1).f - run[0].f)) / 240 / (run.at(-1).t - run[0].t);
+
     // 1.1 Only the list: name, date, delete.
     const cards = page.locator('.sv-list li');
     assert.equal(await cards.count(), 1);
@@ -92,6 +111,17 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     await at(0);
     await shot('1-setup');
     await fits('setup');
+    // It opens at the speed of the file. A capture rate four times as high, as in slow motion, is for the
+    // measurements and must not make the picture run faster.
+    const pressed = (name) => button(name).getAttribute('aria-pressed');
+    assert.equal(await pressed('1x'), 'true', 'opens at the speed of the file');
+    await page.getByLabel('Çekim hızı (fps)').fill('960');
+    await button('0.25x').click();
+    const slow = paceOf((await roll()).filter((x) => x.f > 0));
+    assert.ok(slow < 0.32 && slow > 0.15, 'slow motion at 0.25x ran at ' + slow.toFixed(2));
+    await button('1x').click();
+    await page.getByLabel('Çekim hızı (fps)').fill('');
+    await seek(0);
     await button('Analiz Et').click();
     await page.getByRole('heading', { name: 'Ölçüm kontrolü' }).waitFor({ timeout: 30000 });
     assert.equal(await page.getByRole('table', { name: 'Spatiotemporal sprint parametreleri' }).count(), 0, 'no result before the check');
@@ -152,26 +182,11 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     for (const speed of [0.25, 0.5, 1]) {
       await seek(20);
       await button(speed + 'x').click();
-      const run = await page.evaluate(async () => {
-        const c = document.querySelector('canvas'), seen = [];
-        [...document.querySelectorAll('button')].find((b) => b.textContent === 'Oynat').click();
-        await new Promise((done) => {
-          const t0 = performance.now();
-          const look = () => {
-            const f = Number(c.dataset.frame);
-            if (seen.at(-1)?.f !== f) seen.push({ f, t: performance.now(), g: c.getContext('2d').getImageData(c.width * 0.02, c.height * 0.03, 1, 1).data[0] });
-            if (f >= 110 || performance.now() - t0 > 5000) return done();
-            requestAnimationFrame(look);
-          };
-          look();
-        });
-        [...document.querySelectorAll('button')].find((b) => b.textContent === 'Duraklat')?.click();
-        return seen;
-      });
+      const run = await roll();
       const moving = run.filter((x) => x.f > 20);
       assert.ok(moving.length > 8 && moving.every((x, i) => !i || x.f > moving[i - 1].f), 'frames in order at ' + speed);
       assert.ok(moving.every((x) => Math.abs(x.g - grey(x.f)) <= 3), 'overlay and picture drifted at ' + speed);
-      const pace = (1000 * (moving.at(-1).f - moving[0].f)) / 240 / (moving.at(-1).t - moving[0].t);
+      const pace = paceOf(moving);
       // A software decoder may be slower than real time, never faster.
       assert.ok(pace < speed * 1.25 && pace > speed * (speed === 1 ? 0.2 : 0.6), speed + 'x ran at ' + pace.toFixed(2));
     }
