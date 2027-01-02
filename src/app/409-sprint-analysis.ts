@@ -234,14 +234,27 @@ const SprintAnalysis = (() => {
     return { ...a, flips, events: a.events.map((e) => (e.i >= i ? { ...e, foot: 1 - e.foot } : e)) };
   }
 
-  // Puts or moves one event. Throws when the order on that foot would be impossible.
-  function place(events: Event[], e: { i: number; foot: number; on: boolean }, old: Event | null = null): Event[] {
+  // Puts or moves one event. `mate` is the other moment of the same step, the two have to stay together.
+  function place(events: Event[], e: { i: number; foot: number; on: boolean }, old: Event | null = null, mate?: Event | null): Event[] {
     const rest = events.filter((x) => x !== old);
     if (rest.some((x) => x.i === e.i && x.foot === e.foot)) throw Error('Bu karede aynı ayağın başka bir işareti var.');
-    const row = old && contacts(events).find((r) => r.on === old || r.off === old);
-    if (row?.on && row.off && (old === row.on ? e.i >= row.off.i : e.i <= row.on.i))
-      throw Error('Kalkış, aynı basıştan sonra gelmeli.');
-    return [...rest, { ...e, score: null }].sort((a, b) => a.i - b.i);
+    const row = old && contacts(events).find((r) => r.on === old || r.off === old),
+      other = mate === undefined ? row && (old === row.on ? row.off : row.on) : mate,
+      made = { ...e, score: null };
+    const next = [...rest, made].sort((a, b) => a.i - b.i);
+    if (other && !contacts(next).some((r) => (e.on ? r.on === made && r.off === other : r.off === made && r.on === other)))
+      throw Error(e.on
+        ? 'Basış, aynı adımın kalkışından önce gelmeli. Arada başka bir işaret varsa önce onu sil.'
+        : 'Kalkış, aynı basıştan sonra ve sonraki basıştan önce gelmeli.');
+    return next;
+  }
+
+  // The other foot for a whole step.
+  function turn(events: Event[], row: Row): Event[] {
+    const own = [row.on, row.off];
+    if (events.some((x) => !own.includes(x) && x.foot !== row.foot && own.some((e) => e?.i === x.i)))
+      throw Error('Bu karede diğer ayağın başka bir işareti var.');
+    return events.map((x) => (own.includes(x) ? { ...x, foot: 1 - x.foot, score: null } : x));
   }
 
   // The rate the file seems to have been filmed at when the steps come impossibly slow or fast, as in slow motion.
@@ -397,7 +410,7 @@ const SprintAnalysis = (() => {
   }
 
   return {
-    start, body, doubts, angles, contacts, measure, flip, place, rate,
+    start, body, doubts, angles, contacts, measure, flip, place, turn, rate,
     record, open, save, remove, removeTrial, room, list, joints, angleKeys, sure, fast,
   };
 })();

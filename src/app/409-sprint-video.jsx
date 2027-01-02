@@ -52,10 +52,11 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
     if (next === 'result') checked.current = true;
     setStep(next);
   };
+  const angleSet = useSprintAngles();
   const stage = useSprintStage(file, {
     check: item?.record.clip,
     fps: a?.fps || SprintRules.num(fps) || 30,
-    draw: (c, bitmap, frame) => sprintDrawStage(c, bitmap, frame, { a, points: true, showAngles: true, ...view.current }),
+    draw: (c, bitmap, frame) => sprintDrawStage(c, bitmap, frame, { a, points: true, keys: angleSet[0], ...view.current }),
   });
   useEffect(() => {
     if (item)
@@ -268,7 +269,7 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
       )}
       {step === 'review' && a && (
         <SprintVideoReview
-          stage={stage} a={a} edit={edit} view={view} notes={notes} info={info} retime={retime}
+          stage={stage} a={a} edit={edit} view={view} angleSet={angleSet} notes={notes} info={info} retime={retime}
           other={raw.current && people > 1 ? other : null}
           done={() => {
             stage.stop();
@@ -279,7 +280,7 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
       )}
       {step === 'result' && (
         <SprintVideoResult
-          stage={stage} a={a} view={view}
+          stage={stage} a={a} view={view} angleSet={angleSet}
           video={file && (!stage.error || clip) ? null : searching ? <p role="status">Video aranıyor…</p> : (
             <>
               {stage.error && <p role="alert">{stage.error}</p>}
@@ -293,12 +294,129 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
 }
 
 const sprintMomentNames = ['Basış', 'Temas ortası', 'Kalkış'];
-function SprintVideoReview({ stage, a, edit, view, notes, info, retime, other, done }) {
+// Steps of the run: every touchdown and toe-off can be moved, added and deleted, a step as a whole as well.
+// A selected moment is found again by one event of its step, `on` says which of the two it is.
+function SprintStepEditor({ a, rows, unsure, stage, go, change, undo }) {
+  const [slot, setSlot] = useState(null), [problem, setProblem] = useState('');
+  const { shown, ready } = stage;
+  const row = slot && rows.find((r) => r.on === slot.key || r.off === slot.key),
+    event = row ? (slot.on ? row.on : row.off) : null;
+  const m = useMemo(() => SprintAnalysis.measure({ ...a, tape: null }), [a]);
+  const hz = new Map(rows.filter((r) => r.on).map((r, n) => [r, m.steps[n].hz]));
+  const attempt = (fn) => {
+    setProblem('');
+    try {
+      fn();
+    } catch (e) {
+      setProblem(e.message);
+    }
+  };
+  const put = (e, old, mate) => {
+    const events = SprintAnalysis.place(a.events, e, old, mate);
+    change({ ...a, events });
+    return events.find((x) => x.i === e.i && x.foot === e.foot);
+  };
+  const drop = (list) => {
+    setProblem('');
+    setSlot(null);
+    change({ ...a, events: a.events.filter((x) => !list.includes(x)) });
+  };
+  const open = (r, on) => {
+    const e = on ? r.on : r.off;
+    setProblem('');
+    setSlot({ key: r.on || r.off, on });
+    if (e) go(e.i);
+  };
+  const cell = (r, on) => {
+    const e = on ? r.on : r.off, low = e && unsure.includes(e.i);
+    return (
+      <button
+        aria-pressed={r === row && slot.on === on}
+        className={low ? 'sa-low' : ''}
+        title={low ? 'Düşük güvenilirlik, kareyi kontrol et' : undefined}
+        aria-label={sprintFoot(r.foot) + (on ? ' basış' : ' kalkış') + (e ? ' · kare ' + (e.i + 1) : ' · işaretlenmedi')}
+        onClick={() => open(r, on)}
+      >
+        {e ? e.i + 1 : '—'}
+      </button>
+    );
+  };
+  const kind = slot?.on ? 'basış' : 'kalkış';
+  return (
+    <>
+      <div className="sv-head">
+        <h4>Adım ve zemin temasları</h4>
+        <small role="status" aria-label="Adım özeti">{m.all.count} adım · {m.all.hz ? sprintNum(m.all.hz, 2) + ' adım/s' : 'frekans ölçülemedi'}</small>
+      </div>
+      {rows.length === 0 && <small>Henüz işaret yok. Videoda basış karesine gel ve aşağıdan ekle.</small>}
+      {rows.length > 0 && (
+        <div className="sv-steps">
+          <small>Adım</small><small>Basış</small><small>Kalkış</small><small>adım/s</small><small />
+          {rows.map((r, n) => (
+            <React.Fragment key={(r.on || r.off).i + '-' + r.foot}>
+              <span>
+                {n + 1} · {sprintFoot(r.foot)}
+                {rows[n + 1]?.foot === r.foot && <i title="Arada karşı ayağın basışı işaretlenmemiş">eksik adım</i>}
+              </span>
+              {cell(r, true)}
+              {cell(r, false)}
+              <span className="sv-hz">{sprintNum(hz.get(r), 2)}</span>
+              <button className="sv-del" aria-label={n + 1 + '. adımı sil'} onClick={() => drop([r.on, r.off])}>Sil</button>
+              {r === row && (
+                <div className="sa-change">
+                  <b>{sprintFoot(r.foot)} {kind}</b>
+                  <span>{!event ? 'işaretlenmedi' : 'Kare ' + (event.i + 1) + (ready && shown !== event.i ? ' → ' + (shown + 1) : '')}</span>
+                  <button
+                    className="sa-accept" disabled={!ready || event?.i === shown}
+                    onClick={() => attempt(() => setSlot({ key: put({ i: shown, foot: r.foot, on: slot.on }, event, slot.on ? r.off : r.on), on: slot.on }))}
+                  >
+                    {event ? 'Ekrandaki kareye taşı' : 'Ekrandaki kareyi işaretle'}
+                  </button>
+                  {event && (slot.on ? r.off : r.on) && <button onClick={() => drop([event])}>Yalnız {kind}ı sil</button>}
+                  <button
+                    onClick={() => attempt(() => {
+                      const events = SprintAnalysis.turn(a.events, r), key = r.on || r.off;
+                      change({ ...a, events });
+                      setSlot({ key: events[a.events.indexOf(key)], on: slot.on });
+                    })}
+                  >
+                    {sprintFoot(1 - r.foot)} ayağa çevir
+                  </button>
+                </div>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+      <small className="sv-here">Ekrandaki kareye ekle{shown == null ? '' : ' · kare ' + (shown + 1)}</small>
+      <div className="sv-add" role="group" aria-label="Ekrandaki kareye ekle">
+        {[[0, true], [1, true], [0, false], [1, false]].map(([foot, on]) => (
+          <button
+            key={foot + '' + on} disabled={!ready}
+            // After a touchdown the toe-off of the same step is what comes next.
+            onClick={() => attempt(() => setSlot({ key: put({ i: shown, foot, on }), on: false }))}
+          >
+            + {sprintFoot(foot)} {on ? 'basış' : 'kalkış'}
+          </button>
+        ))}
+        <button disabled={!undo} onClick={undo}>Son değişikliği geri al</button>
+        <button
+          disabled={!rows.length}
+          onClick={() => confirm('Bütün basış ve kalkışlar silinsin mi? Sonra istediğin kareleri kendin eklersin.') && drop(a.events)}
+        >
+          Bütün adımları sil
+        </button>
+      </div>
+    </>
+  );
+}
+
+function SprintVideoReview({ stage, a, edit, view, angleSet, notes, info, retime, other, done }) {
   const [points, setPoints] = useState(true), [showAngles, setShowAngles] = useState(true), [side, setSide] = useState('both');
   // '' watch, 'fix' move joints, 'tape' mark the calibration.
   const [mode, setMode] = useState('');
   const [held, setHeld] = useState(null), [placing, setPlacing] = useState(null);
-  const [slot, setSlot] = useState(null);
   const [problem, setProblem] = useState('');
   const [tape, setTape] = useState(() => a.tape || { points: [], at: [3, 6] });
   const [metres, setMetres] = useState(() => (a.tape?.at || [3, 6]).map((m) => String(m).replace('.', ',')));
@@ -319,7 +437,7 @@ function SprintVideoReview({ stage, a, edit, view, notes, info, retime, other, d
     return [...list].sort((x, y) => x - y);
   }, [a]);
   view.current = {
-    points, showAngles: showAngles && mode !== 'tape', sides: side === 'both' ? [0, 1] : [Number(side)],
+    points, keys: showAngles && mode !== 'tape' ? angleSet[0] : [], sides: side === 'both' ? [0, 1] : [Number(side)],
     view: mode === 'fix' ? lens.current : null, held, tape: mode === 'tape' || tape.points.length === 6 ? tape : null,
   };
   // Toggles live in this screen only, so it repaints itself.
@@ -427,35 +545,12 @@ function SprintVideoReview({ stage, a, edit, view, notes, info, retime, other, d
     setTape({ ...tape, points: [] });
   };
   const own = a.fixes.filter((f) => f.i === shown);
-  const event = slot && a.events.includes(slot.event) ? slot.event : null;
-  const open = (row, on, e) => {
+  const undo = () => {
+    const last = past.current.pop();
+    setHeld(null);
     setProblem('');
-    setSlot({ row: rows.indexOf(row), on, foot: row.foot, event: e });
-    if (e) go(e.i);
-  };
-  const place = (e, old) => {
-    try {
-      const events = SprintAnalysis.place(a.events, e, old);
-      change({ ...a, events });
-      setSlot({ on: e.on, foot: e.foot, event: events.find((x) => x.i === e.i && x.foot === e.foot) });
-    } catch (error) {
-      setProblem(error.message);
-    }
-  };
-  const cell = (row, on) => {
-    const e = on ? row.on : row.off;
-    const chosen = slot && (e ? slot.event === e : !slot.event && slot.row === rows.indexOf(row) && slot.on === on);
-    return (
-      <button
-        aria-pressed={!!chosen}
-        className={e && unsure.includes(e.i) ? 'sa-low' : ''}
-        title={e && unsure.includes(e.i) ? 'Düşük güvenilirlik, kareyi kontrol et' : undefined}
-        aria-label={sprintFoot(row.foot) + (on ? ' basış' : ' kalkış') + (e ? ' · kare ' + (e.i + 1) : ' · işaretlenmedi')}
-        onClick={() => open(row, on, e)}
-      >
-        {e ? e.i + 1 : '—'}
-      </button>
-    );
+    setTape(last.tape || { points: [], at: tape.at });
+    edit(last);
   };
   const names = (list) => list.map(sprintVideoJoint).join(', ');
   const next = unsure.find((i) => i > (shown ?? -1)) ?? unsure[0];
@@ -486,6 +581,7 @@ function SprintVideoReview({ stage, a, edit, view, notes, info, retime, other, d
               <option value="1">Yalnız sağ</option>
             </select>
           </div>
+          {showAngles && <SprintAnglePick keys={angleSet[0]} set={angleSet[1]} />}
           <SprintStage
             stage={mode === 'fix' ? { ...stage, jump: go, play: () => { leave(); stage.play(); } } : stage}
             fps={a.fps} label="Analiz videosu"
@@ -513,7 +609,7 @@ function SprintVideoReview({ stage, a, edit, view, notes, info, retime, other, d
                 </button>
               </>
             )}
-            <button disabled={!past.current.length} onClick={() => { setSlot(null); setHeld(null); const last = past.current.pop(); setTape(last.tape || { points: [], at: tape.at }); edit(last); }}>Geri al</button>
+            <button disabled={!past.current.length} onClick={undo}>Geri al</button>
           </div>
           {mode === 'fix' && (
             <>
@@ -535,12 +631,12 @@ function SprintVideoReview({ stage, a, edit, view, notes, info, retime, other, d
         </div>
         <div className="sv-side">
           <h4>Bu karedeki açılar</h4>
-          <table className="sv-now" aria-label="Bu karedeki açılar">
+          {!angleSet[0].length ? <small>Videonun üstünden görmek istediğin açıları seç.</small> : <table className="sv-now" aria-label="Bu karedeki açılar">
             <thead>
               <tr><th>Açı</th><th>Sol</th><th>Sağ</th></tr>
             </thead>
             <tbody>
-              {SprintAnalysis.angleKeys.map((k) => (
+              {angleSet[0].map((k) => (
                 <tr key={k}>
                   <th scope="row">{sprintAngleNames[k]}</th>
                   {angles[k].map((r, i) => (
@@ -551,50 +647,12 @@ function SprintVideoReview({ stage, a, edit, view, notes, info, retime, other, d
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table>}
           {doubts.low.length > 0 && <small className="sa-warning">Düşük güvenilirlik: {names(doubts.low)}</small>}
           {doubts.missing.length > 0 && (
             <small>{doubts.missing.length === SprintAnalysis.joints.length ? 'Bu karede ölçülebilen nokta yok.' : 'Tespit edilemedi: ' + names(doubts.missing)}</small>
           )}
-          <h4>Adım ve zemin temasları</h4>
-          {rows.length === 0 && <small>Henüz işaret yok. Videoda basış karesine gel ve aşağıdan ekle.</small>}
-          {rows.length > 0 && (
-            <div className="sv-steps">
-              <small>Adım</small><small>Basış</small><small>Kalkış</small>
-              {rows.map((row, n) => (
-                <React.Fragment key={(row.on || row.off).i + '-' + row.foot}>
-                  <span>
-                    {n + 1} · {sprintFoot(row.foot)}
-                    {rows[n + 1]?.foot === row.foot && <i title="Arada karşı ayağın basışı işaretlenmemiş">eksik adım</i>}
-                  </span>
-                  {cell(row, true)}
-                  {cell(row, false)}
-                </React.Fragment>
-              ))}
-            </div>
-          )}
-          {slot && (event || !slot.event) && (
-            <div className="sa-change">
-              <b>{sprintFoot(slot.foot)} {slot.on ? 'basış' : 'kalkış'}</b>
-              <span>{event ? 'Kare ' + (event.i + 1) : 'işaretlenmedi'}</span>
-              <button className="sa-accept" disabled={!ready || event?.i === shown} onClick={() => place({ i: shown, foot: slot.foot, on: slot.on }, event)}>
-                {event ? 'Ekrandaki kareye taşı' : 'Ekrandaki kareyi işaretle'}
-              </button>
-              {event && (
-                <>
-                  <button onClick={() => place({ i: event.i, foot: 1 - event.foot, on: event.on }, event)}>{sprintFoot(1 - event.foot)} ayağa çevir</button>
-                  <button onClick={() => { setSlot(null); change({ ...a, events: a.events.filter((x) => x !== event) }); }}>Sil</button>
-                </>
-              )}
-            </div>
-          )}
-          <div className="sv-add" role="group" aria-label="Ekrandaki kareye olay ekle">
-            {[[0, true], [1, true], [0, false], [1, false]].map(([foot, on]) => (
-              <button key={foot + '' + on} disabled={!ready} onClick={() => place({ i: shown, foot, on })}>
-                + {sprintFoot(foot)} {on ? 'basış' : 'kalkış'}
-              </button>
-            ))}
-          </div>
+          <SprintStepEditor a={a} rows={rows} unsure={unsure} stage={stage} go={go} change={change} undo={past.current.length ? undo : null} />
         </div>
       </div>
       <details className="sa-tools">
@@ -673,7 +731,7 @@ function SprintVideoReview({ stage, a, edit, view, notes, info, retime, other, d
   );
 }
 
-function SprintVideoResult({ stage, a, view, video }) {
+function SprintVideoResult({ stage, a, view, angleSet, video }) {
   const [step, setStep] = useState(0);
   const [m, problem] = useMemo(() => {
     try {
@@ -695,13 +753,13 @@ function SprintVideoResult({ stage, a, view, video }) {
     <>
       {video || <SprintStage stage={stage} fps={a.fps} label="Analiz videosu" className="sv-result" />}
       {problem && <p role="alert">{problem}</p>}
-      <SprintAngleTable m={m} step={Math.min(step, Math.max(0, m.steps.length - 1))} pick={setStep} seek={seek} at={at} />
+      <SprintAngleTable m={m} angleSet={angleSet} step={Math.min(step, Math.max(0, m.steps.length - 1))} pick={setStep} seek={seek} at={at} />
       <SprintStepTable m={m} a={a} seek={seek} at={at} />
     </>
   );
 }
 
-function SprintAngleTable({ m, step, pick, seek, at }) {
+function SprintAngleTable({ m, angleSet, step, pick, seek, at }) {
   const s = m.steps[step];
   return (
     <div className="sv-table">
@@ -717,6 +775,7 @@ function SprintAngleTable({ m, step, pick, seek, at }) {
               </button>
             ))}
           </div>
+          <SprintAnglePick keys={angleSet[0]} set={angleSet[1]} />
           <div className="sp-scroll">
             <table aria-label="Vücut açıları">
               <thead>
@@ -736,7 +795,7 @@ function SprintAngleTable({ m, step, pick, seek, at }) {
                 </tr>
               </thead>
               <tbody>
-                {SprintAnalysis.angleKeys.map((key) => (
+                {angleSet[0].map((key) => (
                   <tr key={key}>
                     <th scope="row">{sprintAngleNames[key]}</th>
                     {s.angles.flatMap((set, n) => (set ? set[key] : key === 'trunk' ? [null] : [null, null]).map((r, k, all) => (

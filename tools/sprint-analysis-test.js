@@ -190,6 +190,15 @@ test('moved, added and removed events are measured again', () => {
   assert.throws(() => A.place(a.events, { i: 30, foot: 0, on: false }, old), /basıştan sonra/);
   assert.throws(() => A.place(a.events, { i: 40, foot: 0, on: true }), /başka/);
   assert.equal(A.measure({ ...a, events: A.place(a.events, { i: 285, foot: 1, on: true }) }).all.count, 6);
+  // A moment that was empty only takes a frame that belongs to its own step.
+  const row = A.contacts(a.events)[1], open = a.events.filter((e) => e !== row.off);
+  assert.throws(() => A.place(open, { i: 20, foot: row.foot, on: false }, null, row.on), /basıştan sonra/);
+  assert.throws(() => A.place(open, { i: 200, foot: row.foot, on: false }, null, row.on), /sonraki basıştan önce/);
+  assert.equal(A.contacts(A.place(open, { i: row.off.i, foot: row.foot, on: false }, null, row.on)).length, A.contacts(a.events).length);
+  // The whole step changes its foot, the others stay as they are.
+  const turned = A.turn(a.events, row);
+  assert.deepEqual(A.contacts(turned).map((r) => r.foot), A.contacts(a.events).map((r, n) => (n === 1 ? 1 - r.foot : r.foot)));
+  assert.deepEqual(turned.filter((e) => a.events.includes(e)).length, a.events.length - 2);
   const fewer = A.measure({ ...a, events: a.events.filter((e) => e !== old) });
   assert.equal(fewer.steps[0].contact, null);
   assert.equal(fewer.steps[0].frames[1], null, 'no middle of a contact without its end');

@@ -103,6 +103,23 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     }
     await shot('2-review');
     await fits('review');
+    // Only the chosen angles are drawn and listed.
+    const rows = () => page.locator('.sv-now tbody th').allInnerTexts();
+    const angle = (name) => page.getByRole('group', { name: 'Gösterilen açılar' }).getByRole('button', { name, exact: true });
+    assert.deepEqual(await rows(), ['Diz', 'Kalça', 'Gövde eğimi']);
+    const print = () => canvas.evaluate((c) => c.toDataURL());
+    const three = await print();
+    await angle('Kalça').click();
+    await angle('Gövde eğimi').click();
+    assert.deepEqual(await rows(), ['Diz']);
+    const one = await print();
+    await shot('2-one-angle');
+    await angle('Diz').click();
+    await page.getByText('görmek istediğin açıları seç', { exact: false }).waitFor();
+    const none = await print();
+    assert.ok(three !== one && one !== none && none !== three, 'the picture follows the choice');
+    await angle('Tümü').click();
+    assert.equal((await rows()).length, 7);
     const now = (name) => page.locator('.sv-now tr').filter({ has: page.getByRole('rowheader', { name, exact: true }) }).locator('td').allInnerTexts();
     // Frame 30, left: hip 120/205, knee 102/245, ankle 102/315. Thigh 24,2° from the vertical, shank upright.
     const thigh = (Math.atan(18 / 40) * 180) / Math.PI;
@@ -208,11 +225,52 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     for (let i = 63; i <= 66; i++) { await button('Sonraki kare').click(); await at(i); }
     await button('Ekrandaki kareye taşı').click();
     await land('Sol', 66, 'kalkış').waitFor();
-    await seek(232);
+    // A typed frame number opens that frame.
+    const number = page.getByLabel('Kare numarası');
+    await number.fill('233');
+    await number.press('Enter');
+    await at(232);
     await button('+ Sağ basış').click();
     await land('Sağ', 232).waitFor();
-    await button('Sil').click();
-    assert.equal(await land('Sağ', 232).count(), 0);
+    // The toe-off of the new step comes next. One that belongs to another step is refused.
+    await page.getByText('Sağ kalkış', { exact: true }).waitFor();
+    await seek(100);
+    await button('Ekrandaki kareyi işaretle').click();
+    await page.getByText('Kalkış, aynı basıştan sonra', { exact: false }).waitFor();
+    await seek(238);
+    await button('Ekrandaki kareyi işaretle').click();
+    await land('Sağ', 238, 'kalkış').waitFor();
+    await button('Sol ayağa çevir').click();
+    await land('Sol', 238, 'kalkış').waitFor();
+    await button('Yalnız kalkışı sil').click();
+    assert.equal(await land('Sol', 238, 'kalkış').count(), 0);
+    await land('Sol', 232).waitFor();
+    await button('6. adımı sil').click();
+    assert.equal(await land('Sol', 232).count(), 0);
+    // Any step goes as a whole, the frequency follows at once and everything can be undone.
+    const sum = () => page.getByRole('status', { name: 'Adım özeti' }).innerText();
+    assert.equal(await sum(), '5 adım · 4,80 adım/s');
+    await button('2. adımı sil').click();
+    assert.equal(await land('Sağ', 80).count() + (await land('Sağ', 112, 'kalkış').count()), 0);
+    assert.match(await sum(), /^4 adım/);
+    await page.getByText('eksik adım').waitFor();
+    await button('Bütün adımları sil').click();
+    assert.match(dialogs.at(-1), /Bütün basış ve kalkışlar/);
+    assert.match(await sum(), /^0 adım/);
+    await button('Son değişikliği geri al').click();
+    await button('Son değişikliği geri al').click();
+    assert.equal(await sum(), '5 adım · 4,80 adım/s');
+    await land('Sağ', 80).click();
+    await at(80);
+    await fits('steps');
+    if (width < 700) {
+      // The picture stays in sight while the steps are edited.
+      await button('Bütün adımları sil').scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.querySelector('.sv-add').scrollIntoView({ block: 'end' }));
+      const box = await canvas.boundingBox();
+      assert.ok(box.y >= 0 && box.y + box.height < 844, 'video on screen at ' + box.y);
+      if (process.env.SPRINT_SCREENSHOTS) await page.screenshot({ path: path.join(dir, '4-sticky-' + width + '.png') });
+    }
     await shot('4-corrected');
 
     // Calibration with three known marks.
@@ -240,6 +298,8 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     const body = page.getByRole('table', { name: 'Vücut açıları' });
     for (const name of ['Ayak bileği', 'Diz', 'Kalça', 'Gövde eğimi', 'Tibia eğimi', 'Omuz', 'Dirsek'])
       assert.equal(await body.getByRole('rowheader', { name, exact: true }).count(), 1, name);
+    await angle('Omuz').click();
+    assert.equal(await body.getByRole('rowheader', { name: 'Omuz', exact: true }).count(), 0);
     await shot('5-result');
     await fits('result');
     // A value opens its own frame.
@@ -267,6 +327,7 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     await load();
     await page.getByRole('button', { name: /^Maç öncesi sprint/ }).first().click();
     await at(0);
+    assert.equal(await angle('Omuz').getAttribute('aria-pressed'), 'false', 'the choice is remembered');
     await button('3 · Sol').click();
     assert.deepEqual([await par.innerText(), await body.innerText()], first, 'the same numbers after opening again');
     await button('Düzenle').click();

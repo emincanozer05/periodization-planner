@@ -5,7 +5,7 @@
 
 ## Değişmezler (CI denetliyor)
 
-- Üst düzey ad sayısı: **2905**, yinelenen: **0**
+- Üst düzey ad sayısı: **2909**, yinelenen: **0**
 - Yükleme sırasında (erken) ileriye başvuru: **0**
 
 ## Çekirdek parçalar (en çok bağlanılanlar)
@@ -115,8 +115,8 @@ Parça, kendinden SONRA gelen bir parçadaki adı yalnızca bir işlevin içinde
 | 68 | `sprint` | 21 | `prelude`, `dates-language-factories`, `photo-local-media-store`, `sprint-config`, `sprint-rules`, `sprint-math`, `sprint-draft`, `sprint-decision`, `sprint-results`, `sprint-validation`↑, `sync-infra-chunking-merge`↑ |
 | 69 | `sprint-validation` | 9 | `sprint-geometry.ts`, `sprint-results`, `sprint` |
 | 70 | `sprint-card` | 8 | `prelude`, `dates-language-factories`, `sprint-geometry.ts`, `sprint-insights.ts`, `sprint-decision`, `sprint`, `sprint-validation`, `sprint-acceleration`↑, `wellness-view`↑, `athlete-context-readiness`↑ |
-| 71 | `sprint-stage` | 9 | `prelude`, `sprint-timing.ts`, `sprint-geometry.ts`, `sprint-analysis.ts`, `sprint`, `sprint-validation` |
-| 72 | `sprint-video` | 10 | `prelude`, `dates-language-factories`, `sprint-rules`, `sprint-detection.ts`, `sprint-geometry.ts`, `sprint-analysis.ts`, `sprint-draft`, `sprint-decision`, `sprint-results`, `sprint`, `sprint-validation`, `sprint-stage` |
+| 71 | `sprint-stage` | 12 | `prelude`, `sprint-timing.ts`, `sprint-geometry.ts`, `sprint-analysis.ts`, `sprint`, `sprint-validation` |
+| 72 | `sprint-video` | 11 | `prelude`, `dates-language-factories`, `sprint-rules`, `sprint-detection.ts`, `sprint-geometry.ts`, `sprint-analysis.ts`, `sprint-draft`, `sprint-decision`, `sprint-results`, `sprint`, `sprint-validation`, `sprint-stage` |
 | 73 | `sprint-acceleration` | 6 | `prelude`, `dates-language-factories`, `sprint-rules`, `sprint-math`, `sprint-timing.ts`, `sprint-detection.ts`, `sprint-geometry.ts`, `sprint-insights.ts`, `sprint-analysis.ts`, `sprint-draft`, `sprint-decision`, `sprint`, `sprint-validation`, `sprint-card`, `sprint-video`, `sync-infra-chunking-merge`↑ |
 | 74 | `atp-profile-ui` | 6 | `dates-language-factories`, `test-metadata-fms`, `fv-profile`, `athletic-report`, `sprint-acceleration`, `fms-results`↑ |
 | 75 | `fms-analysis` | 20 | `prelude`, `dates-language-factories`, `test-metadata-fms`, `fms-measure.ts`, `photo-local-media-store`, `block-editor-session-details`, `drive-embed-body-model` |
