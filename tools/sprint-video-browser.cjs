@@ -54,12 +54,15 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
        ReactDOM.createRoot(document.getElementById("app")).render(<Root/>);`,
     ].join('\n'), { presets: ['react'] }).code;
     const css = require('../src/manifest.json').filter((p) => p.endsWith('.css')).map(readPart).join('\n');
-    const load = async () => {
+    // `version` is the one of the calculation, a later one is what a coming release would have.
+    const release = 'const version = 1;';
+    assert.equal(code.split(release).length, 2);
+    const load = async (version = 1) => {
       await page.goto('http://localhost/');
       for (const name of ['react', 'react-dom'])
         await page.addScriptTag({ path: path.join(path.dirname(require.resolve(name)), 'umd', name + '.production.min.js') });
       await page.addStyleTag({ content: css });
-      await page.addScriptTag({ content: code });
+      await page.addScriptTag({ content: code.replace(release, 'const version = ' + version + ';') });
     };
     await load();
     const button = (name) => page.getByRole('button', { name, exact: true });
@@ -357,19 +360,85 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     await page.getByText('Analiz kaydedildi.').waitFor();
     assert.deepEqual(await list(), [['keep', 1], ['old', 0]], 'the same record');
 
+    // A later version of the calculation: the saved numbers stay, a new result is an analysis of its own.
+    const again = button('Yeniden hesapla'), stale = page.getByText('Hesap sürümü 1 ile ölçüldü, güncel sürüm 2.', { exact: false });
+    const numbers = [await par.innerText(), await body.innerText()];
+    const records = () => page.evaluate(() => window.ath.tests[0].sprintVideo.list.map((r) => JSON.stringify(r)));
+    // What is stored on this device for every analysis, the raw joints as one number.
+    const device = () => page.evaluate(() => new Promise((ok, no) => {
+      const q = indexedDB.open('coachos-sprint', 1);
+      q.onerror = no;
+      q.onsuccess = () => {
+        const parts = q.result.transaction('parts').objectStore('parts'), keys = parts.getAllKeys(), all = parts.getAll();
+        all.onsuccess = () => {
+          q.result.close();
+          ok(keys.result.flatMap((k, i) => {
+            if (!k.endsWith('/video.raw')) return [];
+            const text = JSON.stringify(all.result[i]);
+            return [[k, text.length, [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0), Object.keys(all.result[i]).sort().join()]];
+          }));
+        };
+      };
+    }));
+    assert.equal(await again.count() + (await stale.count()), 0, 'nothing to see while the version is the same');
+    const [mine] = await records(), [joints, ...more] = await device();
+    assert.deepEqual(more, []);
+    assert.equal(joints[3], 'clip,h,key,raw,v,w', 'joints and times only, no picture and no name');
+    await load(2);
+    await page.getByRole('button', { name: /^Maç öncesi sprint/ }).first().click();
+    await at(0);
+    await stale.waitFor();
+    assert.deepEqual([await par.innerText(), await body.innerText()], numbers, 'a new version changes no saved number');
+    assert.deepEqual(await records(), [mine]);
+    await shot('6-older-version');
+    await fits('older version');
+    await again.click();
+    await page.getByRole('heading', { name: 'Ölçüm kontrolü' }).waitFor();
+    assert.equal(await land('Sol', 65, 'kalkış').count(), 1, 'the moved event stays where the coach put it');
+    assert.equal(await land('Sol', 62, 'kalkış').count(), 0, 'the automatic one does not come back');
+    assert.deepEqual(await records(), [mine], 'nothing is saved by itself');
+    await button('Sonuçları Getir').click();
+    await page.getByRole('heading', { name: 'Maç öncesi sprint · sürüm 2' }).waitFor();
+    assert.equal(await stale.count(), 0);
+    assert.equal((await cells(/^1\. adım/))[0], ms(35));
+    await button('Kaydet').click();
+    await page.getByText('Analiz kaydedildi.').waitFor();
+    const both = (await records()).map((r) => JSON.parse(r));
+    assert.ok((await records()).includes(mine), 'the earlier result is untouched');
+    assert.deepEqual(both.map((r) => r.algo).sort(), [1, 2]);
+    await page.waitForFunction(() => document.querySelector('.sp-main')?.disabled);
+    const copies = await device();
+    assert.equal(copies.length, 2);
+    assert.ok(copies.every((c) => c[1] === joints[1] && c[2] === joints[2]), 'the raw joints never change');
+    await button('Sprint analizine dön').click();
+    await page.getByRole('button', { name: /sürüm 2.*sil$/ }).click();
+    await page.getByText('Analiz silindi.').waitFor();
+    assert.deepEqual(await records(), [mine]);
+    await page.getByRole('button', { name: /^Maç öncesi sprint/ }).first().click();
+
     // Another device: no video here. Tables stay, a wrong file is refused.
     await button('Sprint analizine dön').click();
     await page.evaluate(() => new Promise((ok) => { const q = indexedDB.open('coachos-sprint', 1); q.onsuccess = () => { const t = q.result.transaction(['heads', 'parts'], 'readwrite'); t.objectStore('heads').clear(); t.objectStore('parts').clear(); t.oncomplete = () => { q.result.close(); ok(); }; }; }));
     await page.getByRole('button', { name: /^Maç öncesi sprint/ }).first().click();
-    await page.getByText('Analizin videosunu seç').waitFor();
+    await page.getByText('Analizin videosunu seç', { exact: true }).waitFor();
     assert.equal((await cells(/^1\. adım/))[0], ms(35));
     assert.ok(await button('Düzenle').isDisabled());
     await shot('7-no-video');
+    await page.getByText('Ham veri bu cihazda yok, video yeniden analiz edilmeli. Önce analizin videosunu seç.', { exact: false }).waitFor();
+    assert.equal(await again.count() + (await button('Videoyu yeniden analiz et').count()), 0);
     await page.getByLabel('Sprint videosu').setInputFiles(wrong);
     await page.getByText('Bu video kayıtla eşleşmiyor', { exact: false }).waitFor();
     await page.getByLabel('Sprint videosu').setInputFiles(video);
     await at(0);
+    await button('Videoyu yeniden analiz et').click();
+    await page.getByRole('heading', { name: 'Ölçüm kontrolü' }).waitFor({ timeout: 30000 });
+    assert.equal(await land('Sol', 65, 'kalkış').count(), 1);
+    // Back to its result, and from there out without saving.
     await button('Sprint analizine dön').click();
+    await page.getByRole('heading', { name: 'Maç öncesi sprint · sürüm 2' }).waitFor();
+    await button('Sprint analizine dön').click();
+    assert.match(dialogs.at(-1), /kaydedilmemiş|silinsin|kaydetmeden/i);
+    assert.deepEqual(await records(), [mine], 'left without saving');
 
     // Delete asks first.
     answer = false;

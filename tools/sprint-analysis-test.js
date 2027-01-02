@@ -77,13 +77,13 @@ function analysis(extra = {}) {
   ground.forEach(([foot, on, off], n) => {
     for (let i = on; i <= off; i++) frames[i].p[31 + foot] = [110 + 130 * n, 300, 0.95];
   });
+  const events = ground.flatMap(([foot, on, off]) => [
+    { i: on, foot, on: true, score: 90 },
+    { i: off, foot, on: false, score: 90 },
+  ]);
   return {
     clip, fps: 240, w: 1280, h: 720, key: [1, 2, 3, 4], dir: 1, still: true, frames,
-    events: ground.flatMap(([foot, on, off]) => [
-      { i: on, foot, on: true, score: 90 },
-      { i: off, foot, on: false, score: 90 },
-    ]),
-    flips: [], fixes: [], tape: null, ...extra,
+    events, flips: [], fixes: [], tape: null, algo: 1, auto: events, ...extra,
   };
 }
 test('step times come from the frame times', () => {
@@ -317,4 +317,92 @@ test('model output becomes an editable analysis with every step of the run', () 
   const slow = A.start(input, T.timeline(raw.map((_, i) => i * 100), 3000), 30);
   assert.deepEqual(slow.analysis.events, []);
   assert.throws(() => A.start({ ...input, raw: raw.map((f) => ({ ...f, people: [] })) }, clip, 240), /bulunamadı/);
+});
+
+// A run with known steps, looked at by the whole calculation. See sprint-sim.js.
+const { simulate } = require('./sprint-sim');
+const seen = (...more) => {
+  const s = simulate(...more);
+  return { raw: { raw: s.raw, w: s.w, h: s.h, key: [1, 2, 3, 4], still: true }, clip: T.timeline(s.raw.map((_, i) => i * 100), 24000) };
+};
+const text = JSON.stringify;
+test('a record without a version opens with exactly the numbers it had', () => {
+  const old = require('./sprint-old-record.json'),
+    a = A.open(old.record);
+  assert.ok(!('algo' in old.record) && !('auto' in old.record));
+  assert.equal(a.algo, 1);
+  assert.equal(a.auto, null, 'what the coach deleted from it is not known');
+  assert.deepEqual(JSON.parse(text(A.measure(a))), old.measured);
+  assert.deepEqual(a.events.map((e) => A.doubts(A.body(a, e.i))), old.doubts);
+  // Saving it again keeps the numbers and its version.
+  const again = A.record({ ...meta, name: 'Eski' }, a, 2);
+  assert.equal(again.algo, 1);
+  assert.ok(!('auto' in again));
+  assert.equal(again.poses, old.record.poses);
+  assert.deepEqual(JSON.parse(text(A.measure(A.open(again)))), old.measured);
+});
+test('what the calculation found stays next to what the coach made of it', () => {
+  const { raw, clip } = seen(3, 'near', 240, {}),
+    { analysis: a } = A.start(raw, clip, 240),
+    found = text(a.auto), joints = text(a.frames);
+  assert.equal(found, text(a.events));
+  let b = { ...a, events: A.place(a.events, { ...a.events[2], i: a.events[2].i + 2 }, a.events[2]) };
+  b = { ...b, events: A.turn(b.events, A.contacts(b.events)[3]), fixes: [{ i: a.events[0].i, k: 25, x: 5, y: 5 }] };
+  b = A.flip({ ...b, events: b.events.slice(1) }, 300);
+  const c = A.open(JSON.parse(text(A.record(meta, b, 1))));
+  assert.equal(text(c.auto), found);
+  assert.equal(text(b.frames), joints);
+  assert.deepEqual(c.fixes, b.fixes);
+  assert.deepEqual(c.flips, [300]);
+  assert.equal(c.events.filter((e) => e.score == null).length, 3, 'the moved one and both of the turned step');
+});
+test('calculated again from the same raw joints: the same result, and the coach stays in front', () => {
+  const { raw, clip } = seen(5, 'near', 240, {}),
+    before = text(raw),
+    { analysis: a } = A.start(raw, clip, 240),
+    plain = A.renew(raw, a);
+  assert.deepEqual(plain.notes, []);
+  assert.deepEqual(plain.analysis, a);
+  // Moved, deleted, added, turned, legs swapped, a joint moved, tapes.
+  const [first, , third, fourth] = a.events;
+  let b = { ...a, tape, fixes: [{ i: third.i, k: 25, x: 300, y: 200 }] };
+  b = { ...b, events: A.place(b.events, { ...first, i: first.i - 4 }, first).filter((e) => e !== fourth) };
+  b = A.flip(b, a.events[8].i);
+  b = A.open(JSON.parse(text(A.record(meta, b, 1))));
+  const now = A.renew(raw, b).analysis;
+  assert.deepEqual(now.events, b.events);
+  for (const k of ['fixes', 'flips', 'tape', 'dir', 'fps', 'still']) assert.deepEqual(now[k], b[k], k);
+  assert.equal(text(now.auto), text(a.auto), 'the automatic ones are the new ones, untouched');
+  assert.equal(text(raw), before, 'the raw joints are only read');
+  // Everything automatic deleted: nothing comes back by itself.
+  const alone = { ...a, events: [{ i: 200, foot: 1, on: true, score: null }] };
+  assert.deepEqual(A.renew(raw, alone).analysis.events, alone.events);
+  // A record from before the automatic events were kept says that deleted ones may be back.
+  assert.match(A.renew(raw, { ...a, auto: null }).notes.join(), /silinen işaretler bilinmiyor/);
+});
+test('calculated again for the same one of two runners', () => {
+  const { raw, clip } = seen(6, 'near', 240, {});
+  const two = { ...raw, raw: raw.raw.map((f) => ({ t: f.t, people: f.people.flatMap((p) => [p, p.map(([x, y, v]) => [0.5 * x + 500, 0.5 * y, v])]) })) };
+  const all = [0, 1].map((n) => A.start(two, clip, 240, n));
+  assert.equal(all[0].people, 2);
+  assert.notDeepEqual(all[0].analysis.frames, all[1].analysis.frames);
+  for (const { analysis } of all) assert.deepEqual(A.renew(two, analysis).analysis.frames, analysis.frames);
+});
+test('the largest record stays inside the sync limit, also on a day that is nearly full', () => {
+  // A long video with many steps, every one of them corrected by hand.
+  const known = analysis(), long = 6000, a = analysis({ clip: T.timeline(Array.from({ length: long }, (_, i) => i * 100), 24000) });
+  a.frames = Array.from({ length: long }, (_, i) => known.frames[i % count]);
+  a.events = Array.from({ length: 116 }, (_, n) => ({ i: 40 + 50 * (n >> 1) + 20 * (n % 2), foot: (n >> 1) % 2, on: n % 2 === 0, score: 90 }));
+  a.auto = a.events;
+  a.fixes = a.events.map(({ i }) => ({ i, k: 25, x: 1234.25, y: 567.75 }));
+  const pack = (most) => A.record(meta, a, Date.now(), most);
+  const full = JSON.stringify(pack()).length;
+  assert.ok(full < 100000, 'record ' + full);
+  for (const used of [0, 600000, 680000, 700000, 715000, 725000]) {
+    const day = [{ ...blank, note: 'x'.repeat(used) }];
+    const r = pack(A.room(day, meta.date, 's1', pack(1)));
+    const size = JSON.stringify(A.save(day, blank, r)[0]).length;
+    assert.ok(size <= 760000, used + ' gives ' + size);
+  }
+  assert.throws(() => A.room([{ ...blank, note: 'x'.repeat(745000) }], meta.date, 's1', pack(1)), /sığmıyor/);
 });

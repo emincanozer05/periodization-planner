@@ -102,8 +102,8 @@ test('joints moved by hand change their own frame, follow their leg and never to
   f[3].p = [];
   const two = [{ i: 3, k: 23, x: 10, y: 10 }, { i: 3, k: 24, x: 10, y: 10 }];
   assert.equal(sample(two).steps[1].trunkTO, null);
-  const data = G.pack(run, f, [], two);
-  assert.deepEqual(G.unpack(data, 3 * G.width).p[24], [10, 10, 1]);
+  const saved = { algo: 1, samples: G.pack(run, f), geometry: { flips: [], fixes: two.flatMap((x) => [x.i, x.k, x.x, x.y]) } };
+  assert.deepEqual(G.replayed(saved, 3).p[24], [10, 10, 1]);
 });
 test('every joint offered for a moment is one its numbers depend on', () => {
   const f = race();
@@ -134,9 +134,35 @@ test('replay uses numeric flat storage and retains events on very long clips', (
   const f = race(),
     frames = Array.from({ length: 3000 }, (_, i) => f[i % 9]);
   const long = { ...run, marks: run.marks.map((n) => n * 347) };
-  const data = G.pack(long, frames, [0]);
+  const data = G.pack(long, frames);
   assert.ok(data.every(Number.isSafeInteger) && data.length <= 609 * G.width);
-  assert.deepEqual(G.unpack(data, 0).p[31], f[0].p[32]);
-  const saved = data.filter((n, i) => i % G.width === 0);
+  assert.deepEqual(G.replayed({ algo: 1, samples: data, geometry: { flips: [0] } }, 0).p[31], f[0].p[32]);
+  const saved = G.sampled(data);
   assert.ok(long.marks.every((i) => saved.includes(i)));
+});
+
+test('a trial keeps the joints of the calculation apart from the corrections', () => {
+  const f = race();
+  f[2].swap = true;
+  f[4].multi = true;
+  f[5].overlap = true;
+  const samples = G.pack(run, f),
+    fixes = [1, 25, 60, 140],
+    at = (n, geometry) => G.replayed({ algo: 1, samples, geometry }, n);
+  // Nothing of the coach is in the stored joints, the replay puts it on top.
+  assert.deepEqual(at(1, { flips: [], fixes: [] }).p[25], f[1].p[25]);
+  assert.deepEqual(at(1, { flips: [], fixes }).p[25], [60, 140, 1]);
+  assert.deepEqual(at(3, { flips: [3] }).p[25], f[3].p[26]);
+  assert.deepEqual(samples, G.pack(run, f));
+  // Frames with a doubt keep their joints and say what it is.
+  for (const [n, k] of [[2, 'swap'], [4, 'multi'], [5, 'overlap']]) {
+    const g = at(n, { flips: [] });
+    assert.deepEqual(['swap', 'multi', 'overlap'].filter((x) => g[x]), [k]);
+  }
+  assert.deepEqual(G.sampled(samples), run.marks);
+});
+test('a trial saved before there were versions replays exactly as it did', () => {
+  const { trial, shown } = require('./sprint-old-record.json');
+  assert.ok(!('algo' in trial));
+  shown.forEach((p, n) => assert.deepEqual(JSON.parse(JSON.stringify(G.replayed(trial, n).p)), p));
 });

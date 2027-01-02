@@ -159,3 +159,19 @@ test('two out of three same-direction asymmetries count, low fps only yields low
   assert.equal(slow.ratio.x, null);
   assert.equal(slow.shin.confidence, 'Düşük');
 });
+
+test('two calculations behind one comparison are named, one alone is not', () => {
+  const first = card(previous(athlete(), () => trial()));
+  assert.equal(first.versions, null, 'trials without a version are from version 1');
+  assert.equal(card(previous(athlete('me', () => trial({ algo: 1 })), () => trial())).versions, null);
+  assert.deepEqual(card(previous(athlete('me', () => trial({ algo: 2 })), () => trial())).versions, [[2], [1]]);
+  // Trials of the same day, one calculated again.
+  assert.deepEqual(card(athlete('me', (n) => trial({ algo: n ? 1 : 2 }))).versions, [[1, 2], []]);
+  // Marked by hand only: no calculation found anything in it.
+  const hand = () => trial({ geometry: undefined });
+  assert.equal(I.version(hand()), null);
+  assert.equal(card(previous(athlete('me', () => trial({ algo: 2 })), hand)).versions, null);
+  const team = (algo) => [athlete('a', () => trial({ algo })), athlete('b', () => trial({ algo }))];
+  assert.equal(card(athlete('me', () => trial({ algo: 2 })), {}, team(1)).otherVersions, true);
+  assert.equal(card(athlete('me', () => trial({ algo: 2 })), {}, team(2)).otherVersions, false);
+});

@@ -120,6 +120,9 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
          window.ath=a;
          window.past=()=>set(x=>({...x,tests:[...x.tests,{id:"old",date:"2025-10-01",
            sprintAccel:{v:1,trials:{1:x.tests[0].sprintAccel.trials[1]}}}]}));
+         // Trial 3 as one of an earlier version of the calculation.
+         window.older=()=>set(x=>({...x,tests:x.tests.map((t,n)=>n?t:{...t,sprintAccel:{...t.sprintAccel,
+           trials:{...t.sprintAccel.trials,3:{...t.sprintAccel.trials[3],algo:0}}}})}));
          window.refuse=()=>set(x=>({...x,videoConsent:"no"}));
          return <SprintWorkspace ath={a} updAth={(id,f)=>set(x=>({...x,...f(x)}))}/>;
        }
@@ -620,6 +623,24 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await page.getByRole('table',{name:'Ek ölçümler'}).waitFor();
       await page.locator('.sa-detail summary').filter({hasText:'3. deneme'}).click();
       await page.getByText('Noktaları elle düzeltilen anlar: 1. basış.').waitFor();
+      // A result of an earlier version stays until the coach asks, and is kept after that.
+      assert.equal(await button('Yeniden hesapla').count(),0);
+      assert.equal(await page.getByText('Hesap sürümü farklı',{exact:false}).count(),0);
+      await page.evaluate(()=>window.older());
+      await page.getByText('bu test sürüm 0 ve 1 ile ölçüldü',{exact:false}).waitFor();
+      await button('Yeniden hesapla').scrollIntoViewIfNeeded();
+      if(process.env.SPRINT_SCREENSHOTS) await page.locator('.sa-card').screenshot({path:path.join(dir,'older-version.png')});
+      assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+      await button('Yeniden hesapla').click();
+      await page.getByText('Sürüm 0 sonucu',{exact:true}).waitFor();
+      assert.equal(await button('Yeniden hesapla').count(),0);
+      const renewed=await page.evaluate(()=>window.ath.tests[0].sprintAccel.trials[3]);
+      assert.equal(renewed.algo,1);
+      assert.deepEqual(renewed.marks,normal.marks);
+      assert.deepEqual(renewed.geometry,normal.geometry);
+      assert.deepEqual(renewed.auto,normal.auto);
+      assert.deepEqual(renewed.samples,normal.samples);
+      assert.deepEqual(renewed.before.map(r=>[r.algo,r.mean,r.geometry]),[[0,normal.mean,normal.geometry]]);
       await page.getByText('Ayrıntılar',{exact:true}).click();
       // Trial 1 was marked by hand, 2 and 3 by the model. An older day marked by hand is another method.
       assert.equal(await page.getByText('Ölçüm yöntemi farklı',{exact:false}).count(),0);

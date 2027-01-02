@@ -5,6 +5,8 @@ const SprintDetection = (() => {
   type Frame = { p: number[][]; multi?: boolean; swap?: boolean; overlap?: boolean };
   type Mark = number | null;
   type Event = { i: number; foot: number; landing: boolean; score: number };
+  // Of the whole calculation: events, joints, angles and what is marked as unsure. Every result keeps the
+  // one it was made with and stays as it is when this goes up. Results without one are from version 1.
   const version = 1;
   const low = 70;
   // Slowest video the steps are looked for in. Below 120 fps a frame is too long for times, so the
@@ -244,12 +246,15 @@ const SprintDetection = (() => {
     fps: number;
     auto?: ReturnType<typeof detect>;
     reference?: { clip: number[]; foot: number; marks: number[] };
+    before?: unknown[];
   };
   function validation(trials: Trial[]) {
     const seen = new Set<string>();
     const rows = [];
-    for (const { fps, auto, reference: r, label } of trials) {
+    for (const { fps, auto, reference: r, label, before } of trials) {
+      // Calculated again after its first result was seen: no longer an independent test.
       if (
+        before?.length ||
         fps !== 240 ||
         auto?.v !== version ||
         !r ||
@@ -294,5 +299,5 @@ const SprintDetection = (() => {
       passed: seen.size >= 15 && total.rate != null && total.rate >= 90,
     };
   }
-  return { detect, all, camera, validation, low, least, quality, smooth };
+  return { detect, all, camera, validation, version, low, least, quality, smooth };
 })();
