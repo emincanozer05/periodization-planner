@@ -1,6 +1,15 @@
 // Unfinished sprint analyses stay in this browser. Clips are far too big for the synced state, and
 // they must not leave the device before the coach archives them. `heads` is the small list shown in
 // the panel, `parts` holds the marks (id/state) and the clips (id/side.file, id/side.copy, ...).
+// Saved analyses keep their video here too, and next to it what the model saw in it (id/video.raw).
+// Written once with the first save of an analysis and never changed, a stored one is passed on as it is.
+// The pictures of the camera check stay out.
+const sprintRaw = (data, clip) => {
+  if (data.v) return data;
+  const { raw, w, h, key } = data;
+  return { v: 1, raw, w, h, key, clip };
+};
+const sprintTrialStore = (ath, date, trial) => ['trial', ath, date, trial].join('-');
 const SprintDrafts = (() => {
   let opened,
     line = Promise.resolve();

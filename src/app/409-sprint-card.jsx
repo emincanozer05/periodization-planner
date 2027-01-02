@@ -109,7 +109,7 @@ function SprintReplay({ run, file, again }) {
   const [error, setError] = useState(''),
     [shown, setShown] = useState(null),
     [play, setPlay] = useState(false);
-  const frames = useMemo(() => run.samples.filter((_, i) => i % SprintGeometry.width === 0), [run]);
+  const frames = useMemo(() => SprintGeometry.sampled(run.samples), [run]);
   const jump = (index) => {
     target.current = index;
     worker.current?.postMessage({ frame: frames[index] });
@@ -141,7 +141,7 @@ function SprintReplay({ run, file, again }) {
           c.width = bitmap.width;
           c.height = bitmap.height;
           c.getContext('2d').drawImage(bitmap, 0, 0);
-          sprintDrawPose(c, SprintGeometry.unpack(run.samples, i * SprintGeometry.width));
+          sprintDrawPose(c, SprintGeometry.replayed(run, i));
           setShown(i);
         } finally {
           bitmap.close();
@@ -304,7 +304,7 @@ function sprintPrintCard(el) {
   w.print();
 }
 
-function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session }) {
+function SprintAthleteCard({ ath, athletes, day, dates, pick, report, renew, session }) {
   const result = useMemo(() => {
     const date = day.date;
     const wellness = wvDay(ath, date);
@@ -444,6 +444,13 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
             Küçük değişimler yöntemden gelebilir.
           </p>
         )}
+        {result.versions && (
+          <p className="sa-warning">
+            Hesap sürümü farklı: bu test sürüm {result.versions[0].join(' ve ')}
+            {result.versions[1].length > 0 && ', önceki sürüm ' + result.versions[1].join(' ve ')} ile ölçüldü.
+            Küçük değişimler sürümden gelebilir.
+          </p>
+        )}
         {table(SprintInsights.primary.filter((k) => !angles.includes(k)), 'Sprint özeti')}
         <h4>Vücut açıları</h4>
         {angles.some((k) => rows[k].x != null || rows[k].y != null) ? (
@@ -481,7 +488,7 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
       <details className="sa-detail">
         <summary>Ayrıntılar</summary>
         <h4>Denemeler</h4>
-        <SprintTrials day={day} />
+        <SprintTrials day={day} renew={renew} />
         <h4>Ek ölçümler</h4>
         {table(SprintInsights.extra.filter((k) => !angles.includes(k)), 'Ek ölçümler')}
         <h4>Sağ-sol farkı</h4>
@@ -544,6 +551,7 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
               ? 'Yaş kategorisi yok. Takım kıyası kapalı.'
               : (result.category === 1 ? 'A takımı' : 'Altyapı') +
                 ' · Her metrik için en az 8 sporcu gerekir. En zayıf üçte birlik dilim önceliklidir.'}
+            {result.otherVersions && ' Takımda başka hesap sürümüyle ölçülen testler var.'}
           </p>
           <div className="sp-scroll">
             <table aria-label="Karşılaştırma dayanakları">

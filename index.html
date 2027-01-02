@@ -43562,6 +43562,8 @@ const SprintTiming = (() => {
 // rate, including for slow-motion containers. Detector scores are quality
 // indicators, not calibrated probabilities.
 const SprintDetection = (() => {
+  // Of the whole calculation: events, joints, angles and what is marked as unsure. Every result keeps the
+  // one it was made with and stays as it is when this goes up. Results without one are from version 1.
   const version = 1;
   const low = 70;
   // Slowest video the steps are looked for in. Below 120 fps a frame is too long for times, so the
@@ -43776,9 +43778,11 @@ const SprintDetection = (() => {
       fps,
       auto,
       reference: r,
-      label
+      label,
+      before
     } of trials) {
-      if (fps !== 240 || auto?.v !== version || !r || r.clip?.length !== 4 || !r.clip.every(Number.isInteger) || ![0, 1].includes(r.foot) || r.marks?.length !== 9 || !r.marks.every((m, i) => Number.isInteger(m) && m >= 0 && (!i || (i % 2 ? m > r.marks[i - 1] : m >= r.marks[i - 1])))) continue;
+      // Calculated again after its first result was seen: no longer an independent test.
+      if (before?.length || fps !== 240 || auto?.v !== version || !r || r.clip?.length !== 4 || !r.clip.every(Number.isInteger) || ![0, 1].includes(r.foot) || r.marks?.length !== 9 || !r.marks.every((m, i) => Number.isInteger(m) && m >= 0 && (!i || (i % 2 ? m > r.marks[i - 1] : m >= r.marks[i - 1])))) continue;
       const id = r.clip.join('.');
       if (seen.has(id)) continue;
       seen.add(id);
@@ -43820,6 +43824,7 @@ const SprintDetection = (() => {
     all,
     camera,
     validation,
+    version,
     low,
     least,
     quality,
@@ -44019,7 +44024,11 @@ const SprintGeometry = (() => {
   // At most 600 samples + event frames per trial. Flat numeric storage avoids
   // nested Firestore arrays. Each visible joint fits in 22 bits (canvas <=1280).
   const joints = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
-  function pack(run, frames, flips, fixes = []) {
+  // The joints of the calculation without the coach's corrections, those are in the geometry of the run.
+  // The frame number also says what is doubtful in the frame. In trials without a version (`algo`) the
+  // corrections are already in the joints and frames with a doubt have none.
+  const wide = 2 ** 17;
+  function pack(run, frames) {
     const marks = run.marks.filter(x => x != null);
     const start = marks[0],
       end = marks[marks.length - 1],
@@ -44027,23 +44036,42 @@ const SprintGeometry = (() => {
     const samples = [];
     for (let i = start; i <= end; i++) {
       if ((i - start) % stride && !marks.includes(i)) continue;
-      const f = corrected(frames[i], i, flips, fixes);
-      samples.push(i);
+      const f = frames[i];
+      samples.push(i + wide * ((f?.multi ? 1 : 0) + (f?.swap ? 2 : 0) + (f?.overlap ? 4 : 0)));
       for (const k of joints) {
         const p = f?.p[k];
-        samples.push(!f?.multi && !f?.swap && valid(p) ? Math.round(p[0]) * 2048 + Math.round(p[1]) : -1);
+        samples.push(valid(p) ? Math.round(p[0]) * 2048 + Math.round(p[1]) : -1);
       }
     }
     return samples;
   }
+  const sampled = data => data.filter((_, n) => n % (1 + joints.length) === 0).map(x => x % wide);
+  // One sample as the coach saw it when the trial was saved.
+  function replayed(run, n) {
+    const f = unpack(run.samples, n * (1 + joints.length)),
+      flat = run.geometry?.fixes || [];
+    if (!run.algo) return f;
+    const fixes = flat.flatMap((i, m) => m % 4 ? [] : [{
+      i,
+      k: flat[m + 1],
+      x: flat[m + 2],
+      y: flat[m + 3]
+    }]);
+    return corrected(f, f.i, run.geometry?.flips || [], fixes);
+  }
   function unpack(data, offset) {
-    const p = [];
+    const p = [],
+      doubt = Math.floor(data[offset] / wide);
     joints.forEach((k, n) => {
       const code = data[offset + 1 + n];
       if (code >= 0) p[k] = [Math.floor(code / 2048), code % 2048, 1];
     });
     return {
-      p
+      i: data[offset] % wide,
+      p,
+      multi: !!(doubt & 1),
+      swap: !!(doubt & 2),
+      overlap: !!(doubt & 4)
     };
   }
   return {
@@ -44051,13 +44079,107 @@ const SprintGeometry = (() => {
     direction,
     measure,
     corrected,
+    flipped,
     source,
     used,
     around,
     pack,
-    unpack,
+    sampled,
+    replayed,
     valid,
     width: 1 + joints.length
+  };
+})();
+// First four steps, from the model's output to the saved trial. The numbers of a saved trial are stored
+// and never change by themselves, `renew` is only called when the coach asks for it.
+const SprintRun = (() => {
+  // What the model saw of the video, kept on this device. See sprintRaw.
+
+  function detect(frames, w, h, clip, fps) {
+    const found = SprintDetection.detect(frames, w, h, fps);
+    // Next to a hole in the recording the event can be anywhere inside it.
+    const hole = m => m != null && (clip.gaps.includes(m - 1) || clip.gaps.includes(m));
+    return {
+      ...found,
+      scores: found.scores.map((s, n) => s != null && hole(found.marks[n]) ? Math.min(s, 55) : s)
+    };
+  }
+
+  // The automatic result with its own numbers, to tell the coach's changes from it. An incomplete one has
+  // none. Never use corrected frames to fill it in or score it against the reference.
+  function original(clip, run, auto, poses, dir, points, at) {
+    if (auto.foot === null || auto.marks.slice(0, 8).some(m => m == null)) return auto;
+    const timed = SprintTiming.measure(clip, {
+      ...run,
+      confirmed: true,
+      foot: auto.foot,
+      marks: auto.marks
+    });
+    return {
+      ...auto,
+      steps: timed.steps,
+      mean: timed.mean,
+      geometry: SprintGeometry.measure(timed, poses, dir, points, [], [], at)
+    };
+  }
+  const missing = 'Ham veri bu cihazda yok. Yeniden hesaplamak için videoyu yeni bir denemede tekrar analiz et.';
+  function renew(run, stored) {
+    const g = run.geometry;
+    if (!g || !stored || stored.key.join() !== run.clip?.join()) throw Error(missing);
+    const {
+        raw,
+        w,
+        h,
+        clip
+      } = stored,
+      {
+        frames
+      } = SprintMath.track(raw, w, h),
+      poses = SprintDetection.smooth(frames, SprintDetection.quality(frames, w, h, run.fps), run.fps);
+    const old = run.auto,
+      auto = old && detect(frames, w, h, clip, run.fps);
+    // A mark says which step it is only together with the others, so one moved by the coach keeps them all.
+    const own = !auto || run.foot !== old.foot || run.marks.some((m, n) => m !== old.marks[n]);
+    const timed = SprintTiming.measure(clip, {
+      ...run,
+      confirmed: true,
+      ...(!own && {
+        foot: auto.foot,
+        marks: auto.marks
+      })
+    });
+    const fixes = Array.from({
+      length: (g.fixes || []).length / 4
+    }, (_, n) => {
+      const [i, k, x, y] = g.fixes.slice(4 * n, 4 * n + 4);
+      return {
+        i,
+        k,
+        x,
+        y
+      };
+    });
+    const {
+      before = [],
+      samples,
+      ...last
+    } = run;
+    return {
+      ...last,
+      ...timed,
+      algo: SprintDetection.version,
+      geometry: SprintGeometry.measure(timed, poses, g.dir, g.points, g.flips, fixes, g.tape),
+      samples: SprintGeometry.pack(timed, poses),
+      ...(auto && {
+        auto: original(clip, timed, auto, poses, g.dir, old.geometry?.points || [], old.geometry?.tape)
+      }),
+      before: [last, ...before]
+    };
+  }
+  return {
+    detect,
+    original,
+    renew
   };
 })();
 // All comparisons are per athlete and test day. The UI supplies only the
@@ -44086,6 +44208,9 @@ const SprintInsights = (() => {
     m: 10,
     s: r.t10 ?? null
   }].filter(g => g.s !== null);
+  // Version of the calculation behind a trial, none when the frames were only marked by hand.
+  const version = r => r.geometry || r.auto ? r.algo ?? 1 : null;
+  const versions = rs => [...new Set(rs.map(version).filter(finite))].sort((a, b) => a - b);
   const avg = xs => {
     const ns = xs.filter(finite);
     return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null;
@@ -44209,6 +44334,7 @@ const SprintInsights = (() => {
       return !auto ? 'elle' : auto === rs.length ? 'otomatik' : 'karışık';
     };
     const methods = before.length && method(list) !== method(before) ? [method(list), method(before)] : null;
+    const made = [versions(list), versions(before)];
     const rate = Math.min(...[...list, ...before].map(r => r.fps));
     function row(k) {
       const now = stats(list, k),
@@ -44296,6 +44422,9 @@ const SprintInsights = (() => {
       count: list.length,
       previous: previous?.date,
       methods,
+      // Two calculations can differ by more than the athlete did.
+      versions: new Set(made.flat()).size > 1 ? made : null,
+      otherVersions: made[0].length > 0 && versions(peers.flat()).some(v => !made[0].includes(v)),
       category,
       dfLimit
     };
@@ -44307,11 +44436,14 @@ const SprintInsights = (() => {
     targets,
     angles,
     number,
-    times
+    times,
+    version
   };
 })();
 // Full video analysis: every contact of a sprint, seven body angles and the step parameters.
 // Everything shown is worked out from the stored joints, events and corrections, nothing is stored twice.
+// Three things stay apart and none replaces another: what the model saw (`Raw`, on this device only), what the
+// calculation made of it (`frames`, `auto`) and what the coach put in place (`flips`, `fixes`, events without a score).
 // A joint or a moment that was not found stays empty. All positions are display pixels.
 const SprintAnalysis = (() => {
   // `score` is the quality of an automatic event, null for one the coach placed.
@@ -44494,11 +44626,15 @@ const SprintAnalysis = (() => {
     swap: !!f.swap,
     overlap: !!f.overlap
   });
+
+  // `views` are small pictures of the background for the camera check. They are not kept, `still` is its result.
+
   // From the model's output to an editable analysis. What fails only costs its own part: without steps
   // the coach marks them, without a fixed camera there are no distances. `notes` say so.
   function start({
     raw,
     views,
+    still = true,
     w,
     h,
     key
@@ -44511,9 +44647,8 @@ const SprintAnalysis = (() => {
     } = SprintMath.track(raw, w, h, pick);
     if (!frames.some(f => f.p.length)) throw Error('Videoda sporcu bulunamadı. Tüm vücudun göründüğü, yandan çekilmiş bir video seç.');
     const notes = [];
-    let still = true,
-      events = [];
-    try {
+    let events = [];
+    if (views) try {
       SprintDetection.camera(views);
     } catch (e) {
       still = false;
@@ -44554,10 +44689,59 @@ const SprintAnalysis = (() => {
         frames: SprintDetection.smooth(frames, size, fps, arms).map(f => f.p.length ? settle(f) : undefined),
         flips: [],
         fixes: [],
-        tape: null
+        tape: null,
+        algo: SprintDetection.version,
+        auto: events
       },
       people,
       notes
+    };
+  }
+
+  // The same video with the calculation of today. What the coach put in place, moved or took away stays so:
+  // near such a moment nothing automatic comes back.
+  function renew(raw, a) {
+    const hips = f => f && SprintGeometry.valid(f.p[23]) ? f.p[23] : null;
+    // The same runner as before, when there are several in the picture.
+    const apart = ({
+      analysis: b
+    }) => {
+      const away = a.frames.flatMap((f, i) => {
+        const [p, q] = [hips(f), hips(b.frames[i])];
+        return p && q ? [Math.hypot(p[0] - q[0], p[1] - q[1])] : [];
+      });
+      return away.length ? middle(away) : Infinity;
+    };
+    const from = {
+      ...raw,
+      views: undefined,
+      still: a.still
+    };
+    let best = start(from, a.clip, a.fps);
+    for (let n = 1; n < best.people; n++) {
+      const next = start(from, a.clip, a.fps, n);
+      if (apart(next) < apart(best)) best = next;
+    }
+    const b = best.analysis,
+      kept = a.events.filter(e => e.score != null),
+      own = a.events.filter(e => e.score == null),
+      gone = (a.auto || []).filter(x => !kept.some(e => e.on === x.on && e.i === x.i)),
+      near = 0.05 * a.fps;
+    // All automatic ones deleted means that the coach marks the run alone.
+    const found = gone.length && !kept.length ? [] : b.events.filter(e => ![...own, ...gone].some(x => x.on === e.on && Math.abs(x.i - e.i) <= near)).map(e => SprintGeometry.flipped(e.i, a.flips) ? {
+      ...e,
+      foot: 1 - e.foot
+    } : e);
+    return {
+      analysis: {
+        ...b,
+        dir: a.dir ?? b.dir,
+        flips: a.flips,
+        fixes: a.fixes,
+        tape: a.tape,
+        events: [...found, ...own].sort((x, y) => x.i - y.i)
+      },
+      notes: a.auto ? best.notes : [...best.notes, 'Eski kayıtta silinen işaretler bilinmiyor, geri gelmiş olabilir. Adımları kontrol et.']
     };
   }
 
@@ -44659,6 +44843,13 @@ const SprintAnalysis = (() => {
     }
     return frames;
   }
+  const flat = events => events.flatMap(e => [e.i, e.foot, e.on ? 1 : 0, e.score ?? -1]);
+  const unflat = list => groups(list, 4).map(([i, foot, on, s]) => ({
+    i,
+    foot,
+    on: !!on,
+    score: s < 0 ? null : s
+  }));
   function record(meta, a, updated, most = 600) {
     const {
       clip
@@ -44682,7 +44873,11 @@ const SprintAnalysis = (() => {
       // Flat: frame before the hole, frames missing in it.
       gaps: clip.gaps.flatMap(g => [g, +(clip.clock[g + 1] - clip.clock[g] - 1).toFixed(4)]),
       clip: a.key,
-      events: a.events.flatMap(e => [e.i, e.foot, e.on ? 1 : 0, e.score ?? -1]),
+      algo: a.algo,
+      events: flat(a.events),
+      ...(a.auto && {
+        auto: flat(a.auto)
+      }),
       flips: a.flips,
       fixes: fixes.flatMap(({
         i,
@@ -44697,6 +44892,8 @@ const SprintAnalysis = (() => {
       poses: pack(a, most)
     };
   }
+  // `auto` and `algo` are missing in records from before they were kept.
+
   const groups = (list = [], n) => Array.from({
     length: Math.floor(list.length / n)
   }, (_, i) => list.slice(n * i, n * i + n));
@@ -44720,12 +44917,9 @@ const SprintAnalysis = (() => {
       dir: r.dir ?? null,
       still: r.still !== false,
       frames: unpack(r.poses || '', r.count),
-      events: groups(r.events, 4).map(([i, foot, on, s]) => ({
-        i,
-        foot,
-        on: !!on,
-        score: s < 0 ? null : s
-      })),
+      algo: r.algo ?? 1,
+      auto: r.auto ? unflat(r.auto) : null,
+      events: unflat(r.events),
       flips: (r.flips || []).slice(),
       fixes: groups(r.fixes, 4).map(([i, k, x, y]) => ({
         i,
@@ -44807,15 +45001,15 @@ const SprintAnalysis = (() => {
     }];
   }
   // One test is one synced document with a size limit. What is already in the day decides how many
-  // joint frames of a long video are kept, the marked ones always are.
-  function room(tests = [], date, id) {
+  // joint frames of a long video are kept, the marked ones always are. `rest` is the record without the others.
+  function room(tests = [], date, id, rest) {
     const used = Math.max(0, ...tests.filter(t => t.date === date).map(t => JSON.stringify({
       ...t,
       sprintVideo: {
         list: held(t).filter(r => r.id !== id)
       }
     }).length));
-    const frames = Math.floor((760000 - used) / (size * 4 / 3));
+    const frames = Math.floor((760000 - used - (rest ? JSON.stringify(rest).length : 0)) / (size * 4 / 3));
     if (frames < 60) throw Error('Bu tarihe daha fazla analiz sığmıyor. Başka bir tarih seç veya eski bir analizi sil.');
     return Math.min(600, frames);
   }
@@ -44840,6 +45034,7 @@ const SprintAnalysis = (() => {
   }
   return {
     start,
+    renew,
     body,
     doubts,
     angles,
@@ -44865,6 +45060,15 @@ const SprintAnalysis = (() => {
 // Unfinished sprint analyses stay in this browser. Clips are far too big for the synced state, and
 // they must not leave the device before the coach archives them. `heads` is the small list shown in
 // the panel, `parts` holds the marks (id/state) and the clips (id/side.file, id/side.copy, ...).
+// Saved analyses keep their video here too, and next to it what the model saw in it (id/video.raw).
+// Written once with the first save of an analysis and never changed, a stored one is passed on as it is.
+// The pictures of the camera check stay out.
+const sprintRaw = (data, clip) => {
+  if (data.v) return data;
+  const { raw, w, h, key } = data;
+  return { v: 1, raw, w, h, key, clip };
+};
+const sprintTrialStore = (ath, date, trial) => ['trial', ath, date, trial].join('-');
 const SprintDrafts = (() => {
   let opened,
     line = Promise.resolve();
@@ -48873,7 +49077,7 @@ function SprintReplay({ run, file, again }) {
   const [error, setError] = useState(''),
     [shown, setShown] = useState(null),
     [play, setPlay] = useState(false);
-  const frames = useMemo(() => run.samples.filter((_, i) => i % SprintGeometry.width === 0), [run]);
+  const frames = useMemo(() => SprintGeometry.sampled(run.samples), [run]);
   const jump = (index) => {
     target.current = index;
     worker.current?.postMessage({ frame: frames[index] });
@@ -48905,7 +49109,7 @@ function SprintReplay({ run, file, again }) {
           c.width = bitmap.width;
           c.height = bitmap.height;
           c.getContext('2d').drawImage(bitmap, 0, 0);
-          sprintDrawPose(c, SprintGeometry.unpack(run.samples, i * SprintGeometry.width));
+          sprintDrawPose(c, SprintGeometry.replayed(run, i));
           setShown(i);
         } finally {
           bitmap.close();
@@ -49068,7 +49272,7 @@ function sprintPrintCard(el) {
   w.print();
 }
 
-function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session }) {
+function SprintAthleteCard({ ath, athletes, day, dates, pick, report, renew, session }) {
   const result = useMemo(() => {
     const date = day.date;
     const wellness = wvDay(ath, date);
@@ -49208,6 +49412,13 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
             Küçük değişimler yöntemden gelebilir.
           </p>
         )}
+        {result.versions && (
+          <p className="sa-warning">
+            Hesap sürümü farklı: bu test sürüm {result.versions[0].join(' ve ')}
+            {result.versions[1].length > 0 && ', önceki sürüm ' + result.versions[1].join(' ve ')} ile ölçüldü.
+            Küçük değişimler sürümden gelebilir.
+          </p>
+        )}
         {table(SprintInsights.primary.filter((k) => !angles.includes(k)), 'Sprint özeti')}
         <h4>Vücut açıları</h4>
         {angles.some((k) => rows[k].x != null || rows[k].y != null) ? (
@@ -49245,7 +49456,7 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
       <details className="sa-detail">
         <summary>Ayrıntılar</summary>
         <h4>Denemeler</h4>
-        <SprintTrials day={day} />
+        <SprintTrials day={day} renew={renew} />
         <h4>Ek ölçümler</h4>
         {table(SprintInsights.extra.filter((k) => !angles.includes(k)), 'Ek ölçümler')}
         <h4>Sağ-sol farkı</h4>
@@ -49308,6 +49519,7 @@ function SprintAthleteCard({ ath, athletes, day, dates, pick, report, session })
               ? 'Yaş kategorisi yok. Takım kıyası kapalı.'
               : (result.category === 1 ? 'A takımı' : 'Altyapı') +
                 ' · Her metrik için en az 8 sporcu gerekir. En zayıf üçte birlik dilim önceliklidir.'}
+            {result.otherVersions && ' Takımda başka hesap sürümüyle ölçülen testler var.'}
           </p>
           <div className="sp-scroll">
             <table aria-label="Karşılaştırma dayanakları">
@@ -49764,6 +49976,8 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
   const [busy, setBusy] = useState(null);
   const [notes, setNotes] = useState([]);
   // The model's output of this visit, kept for another runner in the picture or another capture rate.
+  // `kept` is the one stored on this device with the analysis, it is written once.
+  const [kept, setKept] = useState(null);
   const raw = useRef(null), job = useRef(null), view = useRef({});
   const [people, setPeople] = useState(1);
   const pick = useRef(0), touched = useRef(false);
@@ -49783,7 +49997,8 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
     if (item)
       SprintDrafts.load(sprintVideoStore(item.id)).then(
         (d) => {
-          setFile(d.clips['video.file']);
+          setFile(d.clips['video.file'] || null);
+          setKept(d.clips['video.raw'] || null);
           setSearching(false);
         },
         () => setSearching(false),
@@ -49814,9 +50029,10 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
   };
   // Where a screen opens: the first touchdown, or the first frame with the athlete in it.
   const first = (x) => SprintAnalysis.contacts(x.events).find((r) => r.on)?.on.i ?? Math.max(0, x.frames.findIndex(Boolean));
-  const analyse = () => {
+  // Runs the model over the video, `then` gets what it saw.
+  const analyse = (rate, then) => {
     setFailure('');
-    if (!(capture > 0) || capture < clip.fileFps * 0.99)
+    if (!(rate > 0) || rate < clip.fileFps * 0.99)
       return setFailure('Çekim hızı dosya hızından düşük. Gerçek çekim hızını kontrol et.');
     const fail = (message) => {
       job.current?.terminate();
@@ -49835,19 +50051,37 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
         if (data.processed) return setBusy(data.processed);
         if (!data.raw) return;
         try {
-          raw.current = data;
-          const next = use(capture);
+          then(data);
           fail('');
-          show('review');
-          stage.jump(first(next));
         } catch (e) {
           fail(e.message);
         }
       };
-      w.postMessage({ file, analyze: true, fps: capture });
+      w.postMessage({ file, analyze: true, fps: rate });
     } catch {
       fail('Analiz başlatılamadı. Tarayıcıyı güncelle ve tekrar dene.');
     }
+  };
+  const begin = (data) => {
+    raw.current = data;
+    const next = use(capture);
+    show('review');
+    stage.jump(first(next));
+  };
+  // The calculation of today as an analysis of its own, the saved one is not touched.
+  const renew = (data) => {
+    const r = SprintAnalysis.renew(data, a);
+    saved.current = null;
+    touched.current = true;
+    setKept(null);
+    raw.current = data;
+    setPeople(1);
+    setNotes(r.notes);
+    setMeta({ ...meta, id: uid(), name: meta.name.slice(0, 68) + ' · sürüm ' + SprintDetection.version });
+    edit(r.analysis);
+    if (!file || !clip) return setNote(r.notes.join(' '));
+    show('review');
+    stage.jump(first(r.analysis));
   };
   // Another capture rate: the steps are looked for again, unless the coach already corrected something.
   const retime = (rate) => {
@@ -49865,8 +50099,8 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
     setFailure('');
     let r;
     try {
-      r = SprintAnalysis.record({ ...meta, name: meta.name.trim() || 'Sprint analizi' }, a, Date.now(),
-        SprintAnalysis.room(ath.tests, meta.date, meta.id));
+      const pack = (most) => SprintAnalysis.record({ ...meta, name: meta.name.trim() || 'Sprint analizi' }, a, Date.now(), most);
+      r = pack(SprintAnalysis.room(ath.tests, meta.date, meta.id, pack(1)));
       updAth(ath.id, (x) => ({ tests: SprintAnalysis.save(x.tests, sprintVideoBlank(meta.date), r) }));
     } catch (e) {
       return setFailure(e.message);
@@ -49874,13 +50108,22 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
     saved.current = r;
     setDirty(false);
     setNote('Analiz kaydedildi.');
-    if (!file) return;
+    const head = { id: sprintVideoStore(meta.id), uid: owner.uid, scope: 'analysis', updated: Date.now() },
+      fresh = raw.current && !kept ? { 'video.raw': sprintRaw(raw.current, clip || a.clip) } : {};
+    if (!file && !fresh['video.raw']) return;
     try {
-      const id = sprintVideoStore(meta.id);
-      await SprintDrafts.save({ id, uid: owner.uid, scope: 'analysis', updated: Date.now() }, { views: { video: {} } }, { 'video.file': file });
+      await SprintDrafts.save(head, { views: file ? { video: {} } : {} }, { ...(file && { 'video.file': file }), ...fresh });
     } catch {
       setNote('Analiz kaydedildi. Video bu cihazda saklanamadı, yeniden açarken dosyayı seçmen gerekir.');
+      // Without the video what the model saw is small enough for a nearly full device.
+      if (!fresh['video.raw']) return;
+      try {
+        await SprintDrafts.save(head, { views: {} }, fresh);
+      } catch {
+        return;
+      }
     }
+    if (fresh['video.raw']) setKept(fresh['video.raw']);
   };
   const back = () => {
     stage.stop();
@@ -49923,16 +50166,33 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
       />
     </label>
   );
+  const working = busy != null && (
+    <div className="sa-analysis">
+      <p role="status">
+        MediaPipe analizi sürüyor · {busy} / {clip.count} kare
+      </p>
+      <progress value={busy} max={clip.count} />
+      <button
+        onClick={() => {
+          job.current?.terminate();
+          job.current = null;
+          setBusy(null);
+        }}
+      >
+        Analizi durdur
+      </button>
+    </div>
+  );
   const title = step === 'setup' ? 'Yeni analiz' : step === 'review' ? 'Ölçüm kontrolü' : meta.name;
   return (
     <section className="sprint-panel sp-accel sv">
       <SprintBack title={title} back={back} disabled={busy != null}>
         {step === 'result' && (
           <>
-            <button disabled={!file || !clip} title={file ? undefined : 'Düzenlemek için videoyu seç'} onClick={() => { stage.stop(); show('review'); }}>
+            <button disabled={!file || !clip || busy != null} title={file ? undefined : 'Düzenlemek için videoyu seç'} onClick={() => { stage.stop(); show('review'); }}>
               Düzenle
             </button>
-            <button className="sp-main" disabled={!dirty && !!saved.current} onClick={save}>
+            <button className="sp-main" disabled={(!dirty && !!saved.current) || busy != null} onClick={save}>
               {!dirty && saved.current ? 'Kaydedildi' : 'Kaydet'}
             </button>
           </>
@@ -49953,23 +50213,7 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
           {file && (
             <SprintStage stage={stage} fps={capture || 30} label="Yüklenen video" className="sv-preview" />
           )}
-          {busy != null && (
-            <div className="sa-analysis">
-              <p role="status">
-                MediaPipe analizi sürüyor · {busy} / {clip.count} kare
-              </p>
-              <progress value={busy} max={clip.count} />
-              <button
-                onClick={() => {
-                  job.current?.terminate();
-                  job.current = null;
-                  setBusy(null);
-                }}
-              >
-                Analizi durdur
-              </button>
-            </div>
-          )}
+          {working}
           {clip && busy == null && (
             <div className="sa-submit">
               <label className="sv-rate">
@@ -49980,7 +50224,7 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
                 {clip.known ? 'Kameranın yazdığı hız kullanılır.' : 'Boşsa dosyanın hızı kullanılır. Ağır çekim videosunda gerçek çekim hızını yaz.'}
                 {capture < SprintAnalysis.fast && ' 120 fps altında temas ve uçuş süresi ölçülmez.'}
               </small>
-              <button className="sp-main" disabled={!stage.ready} onClick={analyse}>
+              <button className="sp-main" disabled={!stage.ready} onClick={() => analyse(capture, begin)}>
                 Analiz Et
               </button>
             </div>
@@ -49999,6 +50243,15 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
           }}
         />
       )}
+      {step === 'result' && !searching && (working || (
+        <SprintRenew
+          version={a.algo}
+          run={kept ? () => renew(kept) : file && clip ? () => analyse(a.fps, renew) : null}
+          label={kept ? 'Yeniden hesapla' : 'Videoyu yeniden analiz et'}
+          note={kept ? 'Yeni sonuç ayrı bir analiz olarak açılır, bu kayıt değişmez.'
+            : 'Ham veri bu cihazda yok, video yeniden analiz edilmeli.' + (file ? '' : ' Önce analizin videosunu seç.')}
+        />
+      ))}
       {step === 'result' && (
         <SprintVideoResult
           stage={stage} a={a} view={view} angleSet={angleSet}
@@ -50426,6 +50679,7 @@ function SprintVideoReview({ stage, a, edit, view, angleSet, notes, info, retime
       <details className="sa-tools">
         <summary>Analiz bilgileri</summary>
         {info}
+        <small>Hesap sürümü {a.algo}</small>
         <div className="sa-tape">
           <span>Koşu yönü</span>
           {[[1, 'Soldan sağa'], [-1, 'Sağdan sola']].map(([d, name]) => (
@@ -50730,8 +50984,14 @@ function SprintWorkspace(props) {
     updAth(ath.id, (a) => ({
       tests: x.trial ? SprintAnalysis.removeTrial(a.tests, x.date, x.trial, blank) : SprintAnalysis.remove(a.tests, x.id, blank),
     }));
-    if (!x.trial) SprintDrafts.remove(sprintVideoStore(x.id)).catch(() => {});
+    SprintDrafts.remove(x.trial ? sprintTrialStore(ath.id, x.date, x.trial) : sprintVideoStore(x.id)).catch(() => {});
     setSaved('Analiz silindi.');
+  };
+  // A saved trial with the calculation of today. The result it had stays with it.
+  const renew = async (date, trial, run) => {
+    const { clips } = await SprintDrafts.load(sprintTrialStore(ath.id, date, trial)).catch(() => ({ clips: {} }));
+    const next = SprintRun.renew(run, clips['video.raw']);
+    updAth(ath.id, (a) => ({ tests: SprintTiming.save(a.tests, sprintVideoBlank(date), Number(trial), next) }));
   };
   const begin = (kind) => {
     setSession(null);
@@ -50822,6 +51082,8 @@ function SprintWorkspace(props) {
           updAth={updAth}
           validated={stats.passed}
           blind={view === 'blind'}
+          owner={owner}
+          tell={setSaved}
           close={(note, shown) => {
             if (shown) {
               setSession(shown);
@@ -50852,6 +51114,7 @@ function SprintWorkspace(props) {
                 setSelected(date);
               }}
               report={report}
+              renew={denied ? null : renew}
               session={session?.date === active.date ? session : null}
             />
           )}
@@ -50862,7 +51125,7 @@ function SprintWorkspace(props) {
 }
 
 // Every saved trial of the day, one closed row each.
-function SprintTrials({ day }) {
+function SprintTrials({ day, renew }) {
   return Object.entries(day.sprintAccel.trials).map(([number, r]) => (
     <details key={number}>
       <summary>
@@ -50875,12 +51138,53 @@ function SprintTrials({ day }) {
       </summary>
       <small>
         {r.fps} fps · Bacak {sprintNum(r.legCm)} cm · İlk basış {sprintFoot(r.foot).toLowerCase()}
+        {SprintInsights.version(r) != null && ' · Hesap sürümü ' + SprintInsights.version(r)}
       </small>
+      {renew && <SprintRenew version={SprintInsights.version(r)} run={() => renew(day.date, number, r)} />}
       <SprintIntervals run={r} />
       <SprintAngles run={r} />
       <SprintPredictions run={r} />
+      {(r.before || []).map((old, n) => (
+        <details key={n}>
+          <summary>Sürüm {SprintInsights.version(old)} sonucu</summary>
+          <SprintIntervals run={old} />
+          <SprintAngles run={old} />
+          <SprintPredictions run={old} />
+        </details>
+      ))}
     </details>
   ));
+}
+
+// Shown only for a result of an earlier version. `run` may fail, its reason is shown then.
+function SprintRenew({ version, run, label = 'Yeniden hesapla', note = 'Eski sonuç saklanır.', disabled }) {
+  const [problem, setProblem] = useState('');
+  if (version == null || version >= SprintDetection.version) return null;
+  return (
+    <>
+      <div className="sa-odd">
+        <span>
+          Hesap sürümü {version} ile ölçüldü, güncel sürüm {SprintDetection.version}. {note}
+        </span>
+        {run && (
+          <button
+            disabled={disabled}
+            onClick={async () => {
+              setProblem('');
+              try {
+                await run();
+              } catch (e) {
+                setProblem(e.message + ' Kayıtlı sonuç değişmedi.');
+              }
+            }}
+          >
+            {label}
+          </button>
+        )}
+      </div>
+      {problem && <p role="alert">{problem}</p>}
+    </>
+  );
 }
 
 function SprintIntervals({ run }) {
@@ -50914,7 +51218,7 @@ function SprintIntervals({ run }) {
   );
 }
 
-function SprintTrial({ ath, days, updAth, validated, blind, close }) {
+function SprintTrial({ ath, days, updAth, validated, blind, owner, tell, close }) {
   const today = fmt(new Date());
   const runs = (date) => days.find((d) => d.date === date)?.sprintAccel.trials || {};
   const free = (date) => [1, 2, 3].find((n) => !runs(date)[n]) || 1;
@@ -50943,11 +51247,18 @@ function SprintTrial({ ath, days, updAth, validated, blind, close }) {
   const cancel = () => {
     if (!file || confirm('Kaydedilmemiş kare işaretleri silinsin mi?')) close('');
   };
-  const save = (run) => {
+  // `raw` is what the model saw, without an analysis there is none.
+  const save = (run, raw) => {
     if (exists && !confirm(spdDay(date) + ' tarihli ' + trial + '. denemenin ölçümleri değiştirilsin mi?')) return;
     const blank = { ...makeTest(), date, year: parseD(date).getFullYear(), battery: [] };
     updAth(ath.id, (a) => ({ tests: SprintTiming.save(a.tests, blank, trial, run) }));
-    close(spdDay(date) + ' · ' + trial + '. deneme kaydedildi.', { date, trial, file: file.data, id: file.id });
+    const done = spdDay(date) + ' · ' + trial + '. deneme kaydedildi.',
+      id = sprintTrialStore(ath.id, date, trial);
+    close(done, { date, trial, file: file.data, id: file.id });
+    // The one of a trial that was replaced goes first, it belongs to another video.
+    SprintDrafts.remove(id)
+      .then(() => raw && SprintDrafts.save({ id, uid: owner.uid, scope: 'trial', updated: Date.now() }, { views: {} }, { 'video.raw': raw }))
+      .catch(() => raw && tell(done + ' Ham veri bu cihazda saklanamadı, bu deneme sonradan yeniden hesaplanamaz.'));
   };
   const numeric = (label, value, setter, placeholder) => (
     <label>
@@ -51413,13 +51724,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
     setBusy(null);
   };
   // The steps in the bodies the model found, looked for at one capture rate.
-  const detect = (rate) => {
-    const { frames, w, h } = bodies.current,
-      found = SprintDetection.detect(frames, w, h, rate);
-    // Next to a hole in the recording the event can be anywhere inside it.
-    const hole = (m) => clip.gaps.includes(m - 1) || clip.gaps.includes(m);
-    return { ...found, scores: found.scores.map((s, n) => (s != null && hole(found.marks[n]) ? Math.min(s, 55) : s)) };
-  };
+  const detect = (rate) => SprintRun.detect(bodies.current.frames, bodies.current.w, bodies.current.h, clip, rate);
   const conclude = (rate) => {
     const { frames, w, h, key } = bodies.current;
     const size = SprintDetection.quality(frames, w, h, rate);
@@ -51480,7 +51785,7 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
           if (data.raw.length !== clip.count) throw Error('Video kareleri eksik.');
           const { frames } = SprintMath.track(data.raw, data.w, data.h);
           SprintDetection.camera(data.views);
-          bodies.current = { frames, w: data.w, h: data.h, key: data.key };
+          bodies.current = { frames, w: data.w, h: data.h, key: data.key, raw: sprintRaw(data, clip) };
           conclude(capture);
           stop();
         } catch (e) {
@@ -51522,40 +51827,17 @@ function SprintFrameEditor({ file, date, save, onReview, retry, legCm, gates, va
     const final = poses.current
       ? {
           ...run,
+          algo: SprintDetection.version,
           clip: source.current.key,
-          samples: SprintGeometry.pack(
-            run,
-            poses.current,
-            flips,
-            fixes.filter((x) => marks.includes(x.i)),
-          ),
+          samples: SprintGeometry.pack(run, poses.current),
         }
       : run;
-    if (!auto) return save(final);
-    // An incomplete prediction has no derived numbers. Never use corrected
-    // frames to fill it in or score it against the reference.
-    let original = auto;
-    if (auto.foot !== null && auto.marks.slice(0, 8).every((m) => m != null)) {
-      const { steps, mean } = SprintTiming.measure(clip, {
-        fps: capture,
-        confirmed: true,
-        foot: auto.foot,
-        marks: auto.marks,
-        legCm,
-        gates,
-      });
-      const geometry = SprintGeometry.measure(
-        { ...run, marks: auto.marks, foot: auto.foot },
-        poses.current,
-        source.current.dir,
-        source.current.initial,
-        [],
-        [],
-        source.current.at,
-      );
-      original = { ...auto, steps, mean, geometry };
-    }
-    save({ ...final, auto: original, ...(reference && { reference }) });
+    if (!auto) return save(final, bodies.current?.raw);
+    const { dir, initial, at: spots } = source.current;
+    save(
+      { ...final, auto: SprintRun.original(clip, run, auto, poses.current, dir, initial, spots), ...(reference && { reference }) },
+      bodies.current.raw,
+    );
   };
   const analyzed = !!poses.current;
   const marking = analyzed || (manual && !adding) || (blind && capture === 240);

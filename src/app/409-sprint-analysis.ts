@@ -1,5 +1,7 @@
 // Full video analysis: every contact of a sprint, seven body angles and the step parameters.
 // Everything shown is worked out from the stored joints, events and corrections, nothing is stored twice.
+// Three things stay apart and none replaces another: what the model saw (`Raw`, on this device only), what the
+// calculation made of it (`frames`, `auto`) and what the coach put in place (`flips`, `fixes`, events without a score).
 // A joint or a moment that was not found stays empty. All positions are display pixels.
 const SprintAnalysis = (() => {
   type P = number[];
@@ -12,6 +14,8 @@ const SprintAnalysis = (() => {
   type Analysis = {
     clip: Clip; fps: number; w: number; h: number; key: number[]; dir: number | null;
     frames: (Frame | undefined)[]; events: Event[]; flips: number[]; fixes: Fix[]; tape: Tape; still: boolean;
+    // Version of the calculation and its own events, before the coach changed any. Null in records from before they were kept.
+    algo: number; auto: Event[] | null;
   };
   type Reading = { v: number; low: boolean } | null;
   type Row = { on: Event | null; off: Event | null; foot: number };
@@ -178,24 +182,25 @@ const SprintAnalysis = (() => {
     multi: !!f.multi, swap: !!f.swap, overlap: !!f.overlap,
   });
 
-  type Raw = { raw: { t: number; people: P[][] }[]; views: Uint8Array[]; w: number; h: number; key: number[] };
+  // `views` are small pictures of the background for the camera check. They are not kept, `still` is its result.
+  type Raw = { raw: { t: number; people: P[][] }[]; views?: Uint8Array[]; still?: boolean; w: number; h: number; key: number[] };
   // From the model's output to an editable analysis. What fails only costs its own part: without steps
   // the coach marks them, without a fixed camera there are no distances. `notes` say so.
-  function start({ raw, views, w, h, key }: Raw, clip: Clip, fps: number, pick = 0) {
+  function start({ raw, views, still = true, w, h, key }: Raw, clip: Clip, fps: number, pick = 0) {
     if (raw.length !== clip.count) throw Error('Video kareleri eksik.');
     if (raw.length > 65535) throw Error('Video çok uzun. Yalnız koşuyu içeren bölümü seç.');
     const { frames, people } = SprintMath.track(raw, w, h, pick);
     if (!frames.some((f: Frame) => f.p.length))
       throw Error('Videoda sporcu bulunamadı. Tüm vücudun göründüğü, yandan çekilmiş bir video seç.');
     const notes: string[] = [];
-    let still = true,
-      events: Event[] = [];
-    try {
-      SprintDetection.camera(views);
-    } catch (e) {
-      still = false;
-      notes.push((e as Error).message + ' Mesafe ölçülmez.');
-    }
+    let events: Event[] = [];
+    if (views)
+      try {
+        SprintDetection.camera(views);
+      } catch (e) {
+        still = false;
+        notes.push((e as Error).message + ' Mesafe ölçülmez.');
+      }
     const trunks = frames
       .filter((f: Frame) => SprintGeometry.valid(f.p[11]) && SprintGeometry.valid(f.p[23]))
       .map(({ p }: Frame) => Math.hypot(p[11][0] - p[23][0], p[11][1] - p[23][1]));
@@ -221,10 +226,46 @@ const SprintAnalysis = (() => {
       analysis: {
         clip, fps, w, h, key, dir, still, events,
         frames: SprintDetection.smooth(frames, size, fps, arms).map((f: Frame) => (f.p.length ? settle(f) : undefined)),
-        flips: [], fixes: [], tape: null,
+        flips: [], fixes: [], tape: null, algo: SprintDetection.version, auto: events,
       } as Analysis,
       people,
       notes,
+    };
+  }
+
+  // The same video with the calculation of today. What the coach put in place, moved or took away stays so:
+  // near such a moment nothing automatic comes back.
+  function renew(raw: Raw, a: Analysis) {
+    const hips = (f?: Frame) => (f && SprintGeometry.valid(f.p[23]) ? f.p[23] : null);
+    // The same runner as before, when there are several in the picture.
+    const apart = ({ analysis: b }: ReturnType<typeof start>) => {
+      const away = a.frames.flatMap((f, i) => {
+        const [p, q] = [hips(f), hips(b.frames[i])];
+        return p && q ? [Math.hypot(p[0] - q[0], p[1] - q[1])] : [];
+      });
+      return away.length ? middle(away) : Infinity;
+    };
+    const from = { ...raw, views: undefined, still: a.still };
+    let best = start(from, a.clip, a.fps);
+    for (let n = 1; n < best.people; n++) {
+      const next = start(from, a.clip, a.fps, n);
+      if (apart(next) < apart(best)) best = next;
+    }
+    const b = best.analysis,
+      kept = a.events.filter((e) => e.score != null),
+      own = a.events.filter((e) => e.score == null),
+      gone = (a.auto || []).filter((x) => !kept.some((e) => e.on === x.on && e.i === x.i)),
+      near = 0.05 * a.fps;
+    // All automatic ones deleted means that the coach marks the run alone.
+    const found = gone.length && !kept.length ? [] : b.events
+      .filter((e) => ![...own, ...gone].some((x) => x.on === e.on && Math.abs(x.i - e.i) <= near))
+      .map((e) => (SprintGeometry.flipped(e.i, a.flips) ? { ...e, foot: 1 - e.foot } : e));
+    return {
+      analysis: {
+        ...b, dir: a.dir ?? b.dir, flips: a.flips, fixes: a.fixes, tape: a.tape,
+        events: [...found, ...own].sort((x, y) => x.i - y.i),
+      } as Analysis,
+      notes: a.auto ? best.notes : [...best.notes, 'Eski kayıtta silinen işaretler bilinmiyor, geri gelmiş olabilir. Adımları kontrol et.'],
     };
   }
 
@@ -309,6 +350,8 @@ const SprintAnalysis = (() => {
     return frames;
   }
 
+  const flat = (events: Event[]) => events.flatMap((e) => [e.i, e.foot, e.on ? 1 : 0, e.score ?? -1]);
+  const unflat = (list: number[]): Event[] => groups(list, 4).map(([i, foot, on, s]) => ({ i, foot, on: !!on, score: s < 0 ? null : s }));
   type Meta = { id: string; name: string; date: string; phase: string };
   function record(meta: Meta, a: Analysis, updated: number, most = 600) {
     const { clip } = a;
@@ -319,15 +362,17 @@ const SprintAnalysis = (() => {
       fps: a.fps, fileFps: clip.fileFps, count: clip.count, w: a.w, h: a.h, dir: a.dir, still: a.still,
       // Flat: frame before the hole, frames missing in it.
       gaps: clip.gaps.flatMap((g) => [g, +(clip.clock[g + 1] - clip.clock[g] - 1).toFixed(4)]),
-      clip: a.key,
-      events: a.events.flatMap((e) => [e.i, e.foot, e.on ? 1 : 0, e.score ?? -1]),
+      clip: a.key, algo: a.algo,
+      events: flat(a.events),
+      ...(a.auto && { auto: flat(a.auto) }),
       flips: a.flips,
       fixes: fixes.flatMap(({ i, k, x, y }) => [i, k, x, y]),
       tape: a.tape && a.tape.points.length === 6 ? { points: a.tape.points, at: a.tape.at } : null,
       poses: pack(a, most),
     };
   }
-  type Saved = ReturnType<typeof record>;
+  // `auto` and `algo` are missing in records from before they were kept.
+  type Saved = Omit<ReturnType<typeof record>, 'algo' | 'auto'> & { algo?: number; auto?: number[] };
   const groups = (list: number[] = [], n: number) =>
     Array.from({ length: Math.floor(list.length / n) }, (_, i) => list.slice(n * i, n * i + n));
   function open(r: Saved): Analysis {
@@ -338,7 +383,8 @@ const SprintAnalysis = (() => {
       clip: { fileFps: r.fileFps, gaps: [...holes.keys()], count: r.count, clock, known: true, rate: r.fps },
       fps: r.fps, w: r.w, h: r.h, key: r.clip || [], dir: r.dir ?? null, still: r.still !== false,
       frames: unpack(r.poses || '', r.count),
-      events: groups(r.events, 4).map(([i, foot, on, s]) => ({ i, foot, on: !!on, score: s < 0 ? null : s })),
+      algo: r.algo ?? 1, auto: r.auto ? unflat(r.auto) : null,
+      events: unflat(r.events),
       flips: (r.flips || []).slice(),
       fixes: groups(r.fixes, 4).map(([i, k, x, y]) => ({ i, k, x, y })),
       tape: r.tape ? { points: r.tape.points.slice(), at: r.tape.at.slice() } : null,
@@ -386,11 +432,11 @@ const SprintAnalysis = (() => {
       : [...rest, { ...blank, date: r.date, sprintVideo: { v: 1, list: [r] } }];
   }
   // One test is one synced document with a size limit. What is already in the day decides how many
-  // joint frames of a long video are kept, the marked ones always are.
-  function room(tests: Day[] = [], date: string, id: string) {
+  // joint frames of a long video are kept, the marked ones always are. `rest` is the record without the others.
+  function room(tests: Day[] = [], date: string, id: string, rest?: Saved) {
     const used = Math.max(0, ...tests.filter((t) => t.date === date).map((t) =>
       JSON.stringify({ ...t, sprintVideo: { list: held(t).filter((r) => r.id !== id) } }).length));
-    const frames = Math.floor((760000 - used) / ((size * 4) / 3));
+    const frames = Math.floor((760000 - used - (rest ? JSON.stringify(rest).length : 0)) / ((size * 4) / 3));
     if (frames < 60) throw Error('Bu tarihe daha fazla analiz sığmıyor. Başka bir tarih seç veya eski bir analizi sil.');
     return Math.min(600, frames);
   }
@@ -410,7 +456,7 @@ const SprintAnalysis = (() => {
   }
 
   return {
-    start, body, doubts, angles, contacts, measure, flip, place, turn, rate,
+    start, renew, body, doubts, angles, contacts, measure, flip, place, turn, rate,
     record, open, save, remove, removeTrial, room, list, joints, angleKeys, sure, fast,
   };
 })();

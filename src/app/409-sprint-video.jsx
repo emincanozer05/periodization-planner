@@ -42,6 +42,8 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
   const [busy, setBusy] = useState(null);
   const [notes, setNotes] = useState([]);
   // The model's output of this visit, kept for another runner in the picture or another capture rate.
+  // `kept` is the one stored on this device with the analysis, it is written once.
+  const [kept, setKept] = useState(null);
   const raw = useRef(null), job = useRef(null), view = useRef({});
   const [people, setPeople] = useState(1);
   const pick = useRef(0), touched = useRef(false);
@@ -61,7 +63,8 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
     if (item)
       SprintDrafts.load(sprintVideoStore(item.id)).then(
         (d) => {
-          setFile(d.clips['video.file']);
+          setFile(d.clips['video.file'] || null);
+          setKept(d.clips['video.raw'] || null);
           setSearching(false);
         },
         () => setSearching(false),
@@ -92,9 +95,10 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
   };
   // Where a screen opens: the first touchdown, or the first frame with the athlete in it.
   const first = (x) => SprintAnalysis.contacts(x.events).find((r) => r.on)?.on.i ?? Math.max(0, x.frames.findIndex(Boolean));
-  const analyse = () => {
+  // Runs the model over the video, `then` gets what it saw.
+  const analyse = (rate, then) => {
     setFailure('');
-    if (!(capture > 0) || capture < clip.fileFps * 0.99)
+    if (!(rate > 0) || rate < clip.fileFps * 0.99)
       return setFailure('Çekim hızı dosya hızından düşük. Gerçek çekim hızını kontrol et.');
     const fail = (message) => {
       job.current?.terminate();
@@ -113,19 +117,37 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
         if (data.processed) return setBusy(data.processed);
         if (!data.raw) return;
         try {
-          raw.current = data;
-          const next = use(capture);
+          then(data);
           fail('');
-          show('review');
-          stage.jump(first(next));
         } catch (e) {
           fail(e.message);
         }
       };
-      w.postMessage({ file, analyze: true, fps: capture });
+      w.postMessage({ file, analyze: true, fps: rate });
     } catch {
       fail('Analiz başlatılamadı. Tarayıcıyı güncelle ve tekrar dene.');
     }
+  };
+  const begin = (data) => {
+    raw.current = data;
+    const next = use(capture);
+    show('review');
+    stage.jump(first(next));
+  };
+  // The calculation of today as an analysis of its own, the saved one is not touched.
+  const renew = (data) => {
+    const r = SprintAnalysis.renew(data, a);
+    saved.current = null;
+    touched.current = true;
+    setKept(null);
+    raw.current = data;
+    setPeople(1);
+    setNotes(r.notes);
+    setMeta({ ...meta, id: uid(), name: meta.name.slice(0, 68) + ' · sürüm ' + SprintDetection.version });
+    edit(r.analysis);
+    if (!file || !clip) return setNote(r.notes.join(' '));
+    show('review');
+    stage.jump(first(r.analysis));
   };
   // Another capture rate: the steps are looked for again, unless the coach already corrected something.
   const retime = (rate) => {
@@ -143,8 +165,8 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
     setFailure('');
     let r;
     try {
-      r = SprintAnalysis.record({ ...meta, name: meta.name.trim() || 'Sprint analizi' }, a, Date.now(),
-        SprintAnalysis.room(ath.tests, meta.date, meta.id));
+      const pack = (most) => SprintAnalysis.record({ ...meta, name: meta.name.trim() || 'Sprint analizi' }, a, Date.now(), most);
+      r = pack(SprintAnalysis.room(ath.tests, meta.date, meta.id, pack(1)));
       updAth(ath.id, (x) => ({ tests: SprintAnalysis.save(x.tests, sprintVideoBlank(meta.date), r) }));
     } catch (e) {
       return setFailure(e.message);
@@ -152,13 +174,22 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
     saved.current = r;
     setDirty(false);
     setNote('Analiz kaydedildi.');
-    if (!file) return;
+    const head = { id: sprintVideoStore(meta.id), uid: owner.uid, scope: 'analysis', updated: Date.now() },
+      fresh = raw.current && !kept ? { 'video.raw': sprintRaw(raw.current, clip || a.clip) } : {};
+    if (!file && !fresh['video.raw']) return;
     try {
-      const id = sprintVideoStore(meta.id);
-      await SprintDrafts.save({ id, uid: owner.uid, scope: 'analysis', updated: Date.now() }, { views: { video: {} } }, { 'video.file': file });
+      await SprintDrafts.save(head, { views: file ? { video: {} } : {} }, { ...(file && { 'video.file': file }), ...fresh });
     } catch {
       setNote('Analiz kaydedildi. Video bu cihazda saklanamadı, yeniden açarken dosyayı seçmen gerekir.');
+      // Without the video what the model saw is small enough for a nearly full device.
+      if (!fresh['video.raw']) return;
+      try {
+        await SprintDrafts.save(head, { views: {} }, fresh);
+      } catch {
+        return;
+      }
     }
+    if (fresh['video.raw']) setKept(fresh['video.raw']);
   };
   const back = () => {
     stage.stop();
@@ -201,16 +232,33 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
       />
     </label>
   );
+  const working = busy != null && (
+    <div className="sa-analysis">
+      <p role="status">
+        MediaPipe analizi sürüyor · {busy} / {clip.count} kare
+      </p>
+      <progress value={busy} max={clip.count} />
+      <button
+        onClick={() => {
+          job.current?.terminate();
+          job.current = null;
+          setBusy(null);
+        }}
+      >
+        Analizi durdur
+      </button>
+    </div>
+  );
   const title = step === 'setup' ? 'Yeni analiz' : step === 'review' ? 'Ölçüm kontrolü' : meta.name;
   return (
     <section className="sprint-panel sp-accel sv">
       <SprintBack title={title} back={back} disabled={busy != null}>
         {step === 'result' && (
           <>
-            <button disabled={!file || !clip} title={file ? undefined : 'Düzenlemek için videoyu seç'} onClick={() => { stage.stop(); show('review'); }}>
+            <button disabled={!file || !clip || busy != null} title={file ? undefined : 'Düzenlemek için videoyu seç'} onClick={() => { stage.stop(); show('review'); }}>
               Düzenle
             </button>
-            <button className="sp-main" disabled={!dirty && !!saved.current} onClick={save}>
+            <button className="sp-main" disabled={(!dirty && !!saved.current) || busy != null} onClick={save}>
               {!dirty && saved.current ? 'Kaydedildi' : 'Kaydet'}
             </button>
           </>
@@ -231,23 +279,7 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
           {file && (
             <SprintStage stage={stage} fps={capture || 30} label="Yüklenen video" className="sv-preview" />
           )}
-          {busy != null && (
-            <div className="sa-analysis">
-              <p role="status">
-                MediaPipe analizi sürüyor · {busy} / {clip.count} kare
-              </p>
-              <progress value={busy} max={clip.count} />
-              <button
-                onClick={() => {
-                  job.current?.terminate();
-                  job.current = null;
-                  setBusy(null);
-                }}
-              >
-                Analizi durdur
-              </button>
-            </div>
-          )}
+          {working}
           {clip && busy == null && (
             <div className="sa-submit">
               <label className="sv-rate">
@@ -258,7 +290,7 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
                 {clip.known ? 'Kameranın yazdığı hız kullanılır.' : 'Boşsa dosyanın hızı kullanılır. Ağır çekim videosunda gerçek çekim hızını yaz.'}
                 {capture < SprintAnalysis.fast && ' 120 fps altında temas ve uçuş süresi ölçülmez.'}
               </small>
-              <button className="sp-main" disabled={!stage.ready} onClick={analyse}>
+              <button className="sp-main" disabled={!stage.ready} onClick={() => analyse(capture, begin)}>
                 Analiz Et
               </button>
             </div>
@@ -277,6 +309,15 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
           }}
         />
       )}
+      {step === 'result' && !searching && (working || (
+        <SprintRenew
+          version={a.algo}
+          run={kept ? () => renew(kept) : file && clip ? () => analyse(a.fps, renew) : null}
+          label={kept ? 'Yeniden hesapla' : 'Videoyu yeniden analiz et'}
+          note={kept ? 'Yeni sonuç ayrı bir analiz olarak açılır, bu kayıt değişmez.'
+            : 'Ham veri bu cihazda yok, video yeniden analiz edilmeli.' + (file ? '' : ' Önce analizin videosunu seç.')}
+        />
+      ))}
       {step === 'result' && (
         <SprintVideoResult
           stage={stage} a={a} view={view} angleSet={angleSet}
@@ -704,6 +745,7 @@ function SprintVideoReview({ stage, a, edit, view, angleSet, notes, info, retime
       <details className="sa-tools">
         <summary>Analiz bilgileri</summary>
         {info}
+        <small>Hesap sürümü {a.algo}</small>
         <div className="sa-tape">
           <span>Koşu yönü</span>
           {[[1, 'Soldan sağa'], [-1, 'Sağdan sola']].map(([d, name]) => (

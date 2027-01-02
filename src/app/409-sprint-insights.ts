@@ -15,6 +15,7 @@ const SprintInsights = (() => {
     steps: Values[];
     geometry?: { mean: Values; steps: Values[]; scores: Value[]; flips: number[]; fixes?: number[] };
     auto?: { marks: Value[]; scores: Value[]; foot: Value };
+    algo?: number;
   };
   type Side = { right?: unknown; left?: unknown };
   type Day = {
@@ -49,6 +50,9 @@ const SprintInsights = (() => {
       { m: 5, s: r.t5 ?? null },
       { m: 10, s: r.t10 ?? null },
     ].filter((g) => g.s !== null);
+  // Version of the calculation behind a trial, none when the frames were only marked by hand.
+  const version = (r: Trial): Value => (r.geometry || r.auto ? (r.algo ?? 1) : null);
+  const versions = (rs: Trial[]) => [...new Set(rs.map(version).filter(finite))].sort((a, b) => a - b);
   const avg = (xs: Value[]) => {
     const ns = xs.filter(finite);
     return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null;
@@ -196,6 +200,7 @@ const SprintInsights = (() => {
       return !auto ? 'elle' : auto === rs.length ? 'otomatik' : 'karışık';
     };
     const methods = before.length && method(list) !== method(before) ? [method(list), method(before)] : null;
+    const made = [versions(list), versions(before)];
     const rate = Math.min(...[...list, ...before].map((r) => r.fps));
     function row(k: string) {
       const now = stats(list, k),
@@ -330,9 +335,12 @@ const SprintInsights = (() => {
       count: list.length,
       previous: previous?.date,
       methods,
+      // Two calculations can differ by more than the athlete did.
+      versions: new Set(made.flat()).size > 1 ? made : null,
+      otherVersions: made[0].length > 0 && versions(peers.flat()).some((v) => !made[0].includes(v)),
       category,
       dfLimit,
     };
   }
-  return { evaluate, primary, extra, targets, angles, number, times };
+  return { evaluate, primary, extra, targets, angles, number, times, version };
 })();

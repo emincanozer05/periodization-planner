@@ -120,6 +120,8 @@ test('only distinct blind references count, misses stay in denominator, and nine
     reference: { clip: [1, 2, 3, i], foot: 0, marks: marks.slice() },
   });
   const all = Array.from({ length: 15 }, (_, i) => trial(i));
+  // Calculated again after its result was seen: not a new test.
+  assert.equal(D.validation([{ ...trial(1), before: [{}] }, trial(2)]).videos, 1);
   const invalid = [{...trial(18), reference:{...trial(18).reference,marks:marks.slice(0,8)}},trial(1), { ...trial(16), fps: 120 }, { ...trial(17), reference: undefined }];
   const early = D.validation([...all.slice(0, 14), ...invalid]);
   assert.equal(early.videos, 14);

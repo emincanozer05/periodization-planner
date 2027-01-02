@@ -195,7 +195,11 @@ const SprintGeometry = (() => {
   // At most 600 samples + event frames per trial. Flat numeric storage avoids
   // nested Firestore arrays. Each visible joint fits in 22 bits (canvas <=1280).
   const joints = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
-  function pack(run: Run, frames: Frame[], flips: number[], fixes: Fix[] = []) {
+  // The joints of the calculation without the coach's corrections, those are in the geometry of the run.
+  // The frame number also says what is doubtful in the frame. In trials without a version (`algo`) the
+  // corrections are already in the joints and frames with a doubt have none.
+  const wide = 2 ** 17;
+  function pack(run: Run, frames: Frame[]) {
     const marks = run.marks.filter((x): x is number => x != null);
     const start = marks[0],
       end = marks[marks.length - 1],
@@ -203,33 +207,45 @@ const SprintGeometry = (() => {
     const samples: number[] = [];
     for (let i = start; i <= end; i++) {
       if ((i - start) % stride && !marks.includes(i)) continue;
-      const f = corrected(frames[i], i, flips, fixes);
-      samples.push(i);
+      const f = frames[i];
+      samples.push(i + wide * ((f?.multi ? 1 : 0) + (f?.swap ? 2 : 0) + (f?.overlap ? 4 : 0)));
       for (const k of joints) {
         const p = f?.p[k];
-        samples.push(!f?.multi && !f?.swap && valid(p) ? Math.round(p[0]) * 2048 + Math.round(p[1]) : -1);
+        samples.push(valid(p) ? Math.round(p[0]) * 2048 + Math.round(p[1]) : -1);
       }
     }
     return samples;
   }
+  const sampled = (data: number[]) => data.filter((_, n) => n % (1 + joints.length) === 0).map((x) => x % wide);
+  // One sample as the coach saw it when the trial was saved.
+  function replayed(run: { samples: number[]; algo?: number; geometry?: { flips: number[]; fixes?: number[] } }, n: number) {
+    const f = unpack(run.samples, n * (1 + joints.length)),
+      flat = run.geometry?.fixes || [];
+    if (!run.algo) return f;
+    const fixes = flat.flatMap((i, m) => (m % 4 ? [] : [{ i, k: flat[m + 1], x: flat[m + 2], y: flat[m + 3] }]));
+    return corrected(f, f.i, run.geometry?.flips || [], fixes);
+  }
   function unpack(data: number[], offset: number) {
-    const p: P[] = [];
+    const p: P[] = [],
+      doubt = Math.floor(data[offset] / wide);
     joints.forEach((k, n) => {
       const code = data[offset + 1 + n];
       if (code >= 0) p[k] = [Math.floor(code / 2048), code % 2048, 1];
     });
-    return { p };
+    return { i: data[offset] % wide, p, multi: !!(doubt & 1), swap: !!(doubt & 2), overlap: !!(doubt & 4) };
   }
   return {
     calibration,
     direction,
     measure,
     corrected,
+    flipped,
     source,
     used,
     around,
     pack,
-    unpack,
+    sampled,
+    replayed,
     valid,
     width: 1 + joints.length,
   };

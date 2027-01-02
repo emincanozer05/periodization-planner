@@ -23,6 +23,20 @@ Süreler dosyanın kendi zaman damgalarından hesaplanır, kareler eşit aralık
 
 Kayıt o günün testinde `sprintVideo: {v: 1, list: [...]}` içindedir: olaylar, düzeltmeler, kalibrasyon, kare zamanları ve 16 eklemin sıkıştırılmış konumları. Ölçüm değerleri saklanmaz, her açılışta bunlardan hesaplanır, böylece düzeltme ile tablo ayrışamaz. Video yalnız bu cihazın tarayıcısında kalır (`SprintDrafts`, kapsam `analysis`). Başka cihazda tablolar açılır, videoyu görmek ve düzenlemek için aynı dosya seçilir, başka dosya reddedilir.
 
+### Hesap sürümü ve ham kayıt
+
+Hesap değiştiğinde `SprintDetection.version` bir artar. Her sonuç hangi sürümle ölçüldüğünü taşır (`algo`), alan yoksa sürüm 1'dir. Kayıtlı sonuç yeni sürümle kendiliğinden değişmez: `tools/sprint-old-record.json` sürümsüz bir kayıttır ve bugünkü sayılarla açılması test edilir. Hesabı değiştiren bir iş bu testi bozuyorsa, değişikliği `algo` alanına bağla.
+
+Üç bilgi ayrı durur, biri diğerinin üzerine yazılmaz:
+
+| Bilgi | Yeri |
+| --- | --- |
+| Modelin gördüğü ham iskelet, kare zamanları | Yalnız bu cihazda, `SprintDrafts` içinde `video.raw`. İlk kayıtta bir kez yazılır, değişmez. Senkrona gitmez. |
+| Otomatik sonuç | Video: `poses`, `auto` (ilk olaylar). Kart: `samples`, `auto`. |
+| Elle düzeltme | Video: `fixes`, `flips`, puanı `-1` olan olaylar. Kart: `geometry.fixes`, `geometry.flips`, `marks`. |
+
+Sonuç eski sürümdense ekranda **Yeniden hesapla** çıkar. Yalnız basılınca çalışır, elle düzeltmeler korunur. Videoda yeni sonuç ayrı bir analiz olarak açılır. Kartta eski sonuç denemenin `before` listesinde kalır ve **Ayrıntılar** altında görünür. Yeniden hesaplanan deneme model doğrulamasında sayılmaz. Ham veri cihazda yoksa videonun yeniden analiz edilmesi gerektiği yazılır. Kartta karşılaştırılan testlerin sürümleri farklıysa uyarı çıkar.
+
 Kod: `409-sprint-analysis.ts` (hesap ve kayıt), `409-sprint-stage.jsx` (oynatıcı ve çizim), `409-sprint-video.jsx` (ekranlar), `sprint-frames.js` (kare okuyucu). Testler: `tools/sprint-analysis-test.js`, `tools/sprint-video-browser.cjs` (`SPRINT_WIDTH=390|820|1360`).
 
 ## İvmelenme · İlk dört adım
@@ -62,7 +76,7 @@ Her adımda temas süresi `1000 × (TO − TD) / fps`, uçuş süresi `1000 × (
 
 `sprint-frames.js` yerel dosyanın dizinini mp4box.js ile okur. Sabit sürümlü okuyucu ve MediaPipe jsDelivr'dan, Heavy model dosyası Google Storage'dan alınır. WebCodecs anahtar kareden başlayarak bağımlı kareleri çözer. Analiz her kareyi sunum sırasına göre işler. Ekrandaki kare numarası 1'den, kaydedilen indis 0'dan başlar. Model Cache API ile önbelleğe alınır. Görüntüler, dosya adı ve video tarayıcı dışına çıkmaz. Bu bölüm video arşivi veya dil servisi kullanmaz. Sayfadan çıkınca kaydedilmemiş işaretler kaybolur.
 
-Otomatik denemelerde sayısal dosya özeti `clip`, teknik ölçümler `geometry`, ilk ve son işaret arasındaki görüntüye ait 16 eklemin sayısal konumları `samples` içinde saklanır. En fazla 600 kare ve ek olarak tüm işaretler tutulur. Örneklerin her biri tek bir düz dizide kare indisi ve 16 adet x × 2048 + y değeridir. Görünmeyen noktalar −1 olarak işaretlenir. Elle taşınan eklemler `geometry.fixes` içinde düz `kare, eklem, x, y` dörtlüleridir (modelin eklem numarası, görüntü pikseli) ve yalnız işaretli karelerdekiler saklanır. Açılar ve `samples` düzeltilmiş konumu kullanır, `auto` modelin ilk hesabını korur. Bu anların açıları güven sütununda **Elle** yazar, başka bir nokta ya da kare düşük güvenliyse **Düşük** kalır. Süreler etkilenmez. `auto` alanı ilk kareleri, ayak bilgisini, güven puanlarını ve eksiksizse ilk hesapları saklar. Son onaylı değerler denemenin kendi alanlarındadır. Bağımsız doğrulamada `reference`, ilk dokuz elle işaretlenmiş kareyi, ilk ayağı ve aynı dosyayı ayırt etmek için tarayıcıda üretilen dört sayılık dosya özetini saklar.
+Otomatik denemelerde sayısal dosya özeti `clip`, teknik ölçümler `geometry`, ilk ve son işaret arasındaki görüntüye ait 16 eklemin sayısal konumları `samples` içinde saklanır. En fazla 600 kare ve ek olarak tüm işaretler tutulur. Örneklerin her biri tek bir düz dizide kare indisi (şüpheli karede ayrıca 2^17'nin katı olarak nedeni) ve 16 adet x × 2048 + y değeridir. Görünmeyen noktalar −1 olarak işaretlenir. Elle taşınan eklemler `geometry.fixes` içinde düz `kare, eklem, x, y` dörtlüleridir (modelin eklem numarası, görüntü pikseli) ve yalnız işaretli karelerdekiler saklanır. Açılar düzeltilmiş konumu kullanır. `samples` otomatik konumu tutar, tekrar gösterilirken düzeltme üzerine uygulanır (`algo` alanı olmayan eski denemelerde düzeltme `samples` içindedir). `auto` modelin ilk hesabını korur. Bu anların açıları güven sütununda **Elle** yazar, başka bir nokta ya da kare düşük güvenliyse **Düşük** kalır. Süreler etkilenmez. `auto` alanı ilk kareleri, ayak bilgisini, güven puanlarını ve eksiksizse ilk hesapları saklar. Son onaylı değerler denemenin kendi alanlarındadır. Bağımsız doğrulamada `reference`, ilk dokuz elle işaretlenmiş kareyi, ilk ayağı ve aynı dosyayı ayırt etmek için tarayıcıda üretilen dört sayılık dosya özetini saklar.
 
 Ölçüm aynı günün testine `sprintAccel: {v: 1, trials: {1: …, 2: …, 3: …}}` olarak yazılır. Deneme alanları `fps, fileFps, foot` (0 sol, 1 sağ), `legCm, gates` (seçilen mesafeler, `{m, s}`: metre ve saniye, süre yoksa `null`, mesafe seçilmediyse boş dizi), `marks` (dört TD/TO çifti ve varsa beşinci TD), `steps, mean` (contact ve flight ms, hz). Eksik değer `null` kalır. Önceki kayıtlarda `gates` yerine `t5` ve `t10` vardır, `SprintInsights.times` ikisini de okur. Bant işaretlendiyse `geometry.tape` orta ve son bandın metresidir. Mevcut senkronizasyon test belgesini sporcuya bağlar. Eski `sprintRuns`, `sprintLab` ve `sprintSplits` değerleri korunur ve dört adım ölçümlerine katılmaz.
 
@@ -87,7 +101,7 @@ export SPRINT_TEST_DIR="$(mktemp -d)"
 export NODE_PATH="$SPRINT_TEST_DIR/node_modules"
 export CHROMIUM=/usr/bin/chromium
 npm install --prefix "$SPRINT_TEST_DIR" react@18 react-dom@18 playwright mp4box@2.3.0 typescript@5.9.3
-node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2021 tools/sprint-globals.d.ts src/app/409-sprint-{timing,detection,geometry,insights,analysis}.ts src/app/041-fms-measure.ts
+node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2021 tools/sprint-globals.d.ts src/app/409-sprint-{timing,detection,geometry,run,insights,analysis}.ts src/app/041-fms-measure.ts
 node tools/sprint-acceleration-browser.cjs
 node tools/sprint-video-browser.cjs
 npm install --prefix "$SPRINT_TEST_DIR" @mediapipe/tasks-vision@1.5.0
