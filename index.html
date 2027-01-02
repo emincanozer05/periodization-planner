@@ -14852,6 +14852,9 @@ button.ldx-line:hover{background:linear-gradient(var(--c),var(--c)) 6px 50%/3px 
 .sp-accel .sa-menu > summary { padding: 0; }
 .sp-accel :is(.sa-help, .sa-tools, .sa-detail, .sa-attach, .sa-detail details) { border-top: 1px solid var(--srf-line); }
 .sp-accel .sa-detail { margin-top: 14px; }
+.sp-accel .sa-numbers { margin: 14px 0; border-top: 1px solid var(--srf-line); }
+.sp-accel .sa-numbers label { display: flex; align-items: center; gap: 10px; min-height: 38px; margin: 0; }
+.sp-accel .sa-numbers button { margin: 10px 0; }
 .sp-accel .sa-detail details details { margin-left: 12px; }
 .sp-accel .sa-select { position: relative; padding: 10px 14px; border-radius: 3px; background: var(--srf-h); font-size: 13px; cursor: pointer; }
 .sp-accel .sa-select:is(:hover, :focus-within) { outline: 1px solid var(--sel); }
@@ -43771,18 +43774,23 @@ const SprintDetection = (() => {
       scores
     };
   }
+  // Marked at 240 fps without seeing the model: both feet, all nine moments, in order.
+  const blind = ({
+    fps,
+    reference: r
+  }) => fps === 240 && !!r && r.clip?.length === 4 && r.clip.every(Number.isInteger) && [0, 1].includes(r.foot) && r.marks?.length === 9 && r.marks.every((m, i) => Number.isInteger(m) && m >= 0 && (!i || (i % 2 ? m > r.marks[i - 1] : m >= r.marks[i - 1])));
   function validation(trials) {
     const seen = new Set();
     const rows = [];
-    for (const {
-      fps,
-      auto,
-      reference: r,
-      label,
-      before
-    } of trials) {
+    for (const trial of trials) {
+      const {
+        auto,
+        reference: r,
+        label,
+        before
+      } = trial;
       // Calculated again after its first result was seen: no longer an independent test.
-      if (before?.length || fps !== 240 || auto?.v !== version || !r || r.clip?.length !== 4 || !r.clip.every(Number.isInteger) || ![0, 1].includes(r.foot) || r.marks?.length !== 9 || !r.marks.every((m, i) => Number.isInteger(m) && m >= 0 && (!i || (i % 2 ? m > r.marks[i - 1] : m >= r.marks[i - 1])))) continue;
+      if (before?.length || !r || auto?.v !== version || !blind(trial)) continue;
       const id = r.clip.join('.');
       if (seen.has(id)) continue;
       seen.add(id);
@@ -43823,6 +43831,7 @@ const SprintDetection = (() => {
     detect,
     all,
     camera,
+    blind,
     validation,
     version,
     low,
@@ -44180,6 +44189,64 @@ const SprintRun = (() => {
     detect,
     original,
     renew
+  };
+})();
+// The number file: what a later calculation needs to be tried on a video without the video. It holds joints,
+// frame times, capture rate, picture size and the coach's blind marks. No picture, name, date or file key.
+const SprintNumbers = (() => {
+  // Videos marked without seeing the model. The same file marked again is one video with two sets of marks.
+  function videos(trials) {
+    const all = new Map();
+    for (const t of trials) {
+      if (!SprintDetection.blind(t)) continue;
+      const r = t.reference,
+        key = r.clip.join();
+      const v = all.get(key) || {
+        key,
+        label: t.label || '',
+        ids: [],
+        fps: t.fps,
+        blind: []
+      };
+      v.ids.push(t.id);
+      v.blind.push(r);
+      all.set(key, v);
+    }
+    return [...all.values()];
+  }
+  // The calculation rounds joints to a quarter of a pixel. A coarser file could tip one to the next quarter.
+  const round = (x, n) => Math.round(x * n) / n;
+  function pack(video, {
+    raw,
+    w,
+    h,
+    clip
+  }) {
+    return {
+      fps: video.fps,
+      w,
+      h,
+      // Seconds since the first frame, at the capture rate.
+      times: clip.clock.map(c => round(c / video.fps, 1e6)),
+      // Every frame: nobody or up to three unnamed people, each as 33 times x, y, visibility.
+      people: raw.map(f => f.people.map(p => p.flatMap(([x, y, v]) => [round(x, 1e6), round(y, 1e6), round(v, 1e4)]))),
+      marks: video.blind.map(({
+        foot,
+        marks
+      }) => ({
+        foot,
+        frames: marks
+      }))
+    };
+  }
+  const file = list => JSON.stringify({
+    v: 1,
+    videos: list
+  });
+  return {
+    videos,
+    pack,
+    file
   };
 })();
 // All comparisons are per athlete and test day. The UI supplies only the
@@ -48673,7 +48740,78 @@ function SprintPanel({ ws, team, athlete, ath, athletes, updAth, back }) {
 // Only independent, pre-marked trials count. Corrections made after viewing
 // predictions are still saved, but cannot serve as the reference.
 const sprintMoment = (i) => Math.floor(i / 2) + 1 + (i % 2 ? '. kalkış' : '. basış');
-function SprintValidation({ stats, back, add }) {
+
+// Which of the marked videos go into the number file. Only those whose raw joints are on this device can.
+function SprintNumberFile({ marked }) {
+  const [here, setHere] = useState(null);
+  const [left, setLeft] = useState([]);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    SprintDrafts.list('trial').then((heads) => setHere(heads.map((h) => h.id)), () => setHere([]));
+  }, []);
+  const ready = (v) => v.ids.some((id) => here?.includes(id));
+  const chosen = marked.filter((v) => ready(v) && !left.includes(v.key));
+  const download = async () => {
+    setProblem('');
+    setBusy(true);
+    try {
+      const list = [];
+      for (const v of chosen) {
+        let stored = null;
+        for (const id of v.ids.filter((x) => here.includes(x))) {
+          stored = (await SprintDrafts.load(id)).clips['video.raw'];
+          if (stored?.key.join() === v.key) break;
+          stored = null;
+        }
+        if (!stored) throw Error(v.label + ': ham veri okunamadı. Bu videonun işaretini kaldırıp tekrar dene.');
+        list.push(SprintNumbers.pack(v, stored));
+      }
+      const url = URL.createObjectURL(new Blob([SprintNumbers.file(list)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sprint-sayi-dosyasi.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) {
+      setProblem(e.message);
+    }
+    setBusy(false);
+  };
+  return (
+    <details className="sa-numbers">
+      <summary>Sayı dosyası</summary>
+      <p>
+        Yalnız iskelet konumları ve görünürlükleri (karedeki en çok 3 kişi, adsız), kare zamanları, çekim hızı,
+        görüntü boyutu ve kör işaretlerin yazılır. Video, görüntü, sporcu adı ve dosya adı yazılmaz.
+      </p>
+      {!marked.length && <p>Henüz kör işaretlenmiş video yok. Önce Referans ekle.</p>}
+      {here && marked.map((v) => (
+        <label key={v.key}>
+          <input
+            type="checkbox"
+            disabled={!ready(v)}
+            checked={chosen.includes(v)}
+            onChange={() => setLeft(left.includes(v.key) ? left.filter((k) => k !== v.key) : [...left, v.key])}
+          />
+          <span>
+            {v.label}
+            {v.blind.length > 1 && ' · ' + v.blind.length + ' kez işaretlendi'}
+            {!ready(v) && ' · Ham veri bu cihazda yok, Referans ekle ile yeniden işaretle'}
+          </span>
+        </label>
+      ))}
+      {marked.length > 0 && (
+        <button disabled={!chosen.length || busy} onClick={download}>
+          {busy ? 'Hazırlanıyor…' : 'Dosyayı indir · ' + chosen.length + ' video'}
+        </button>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+    </details>
+  );
+}
+
+function SprintValidation({ stats, marked, back, add }) {
   return (
     <section className="sprint-panel sp-accel">
       <SprintBack title="Model doğrulaması" back={back}>
@@ -48763,10 +48901,11 @@ function SprintValidation({ stats, back, add }) {
           </div>
         </details>
       ))}
+      <SprintNumberFile marked={marked} />
       <small>
         Referans eklerken 240 fps videoda beş basış ve dört kalkış karesini model önerilerini görmeden
         işaretlersin, sonra analizi çalıştırıp denemeyi kaydedersin.
-        Aynı dosya bir kez sayılır. Yalnız dokuz olaylı kör kayıtlar sayılır. Sonradan yapılan düzeltmeler
+        Aynı dosya bir kez sayılır. İkinci kez işaretlemek için ayrı bir deneme olarak kaydet. Yalnız dokuz olaylı kör kayıtlar sayılır. Sonradan yapılan düzeltmeler
         hesaba girmez. Hedef en az 15 ayrı videoda olayların en az %90’ının ±2 kare içinde kalmasıdır.
       </small>
     </section>
@@ -50937,18 +51076,22 @@ function SprintWorkspace(props) {
   // '' is the list of analyses. The others replace it: video (a new or an opened analysis), card (first
   // four steps of a day), trial, blind, limits, validation, legacy.
   const [view, setView] = useState('');
-  const stats = useMemo(() => {
+  const { stats, marked } = useMemo(() => {
     const roster = [ath, ...(props.athletes || []).filter((a) => a.id !== ath.id)];
-    return SprintDetection.validation(
-      roster.flatMap((a) =>
+    const trials = (list) =>
+      list.flatMap((a) =>
         (a.tests || []).flatMap((t) =>
           Object.entries(t.sprintAccel?.trials || {}).map(([n, trial]) => ({
             ...trial,
+            id: sprintTrialStore(a.id, t.date, n),
             label: (a.name || 'Sporcu') + ' · ' + t.date + ' · ' + n + '. deneme',
           })),
         ),
-      ),
-    );
+      );
+    return {
+      stats: SprintDetection.validation(trials(roster)),
+      marked: SprintNumbers.videos(trials(roster.filter((a) => a.videoConsent !== 'no'))),
+    };
   }, [ath, props.athletes]);
   const [saved, setSaved] = useState('');
   const [selected, setSelected] = useState('');
@@ -51000,7 +51143,7 @@ function SprintWorkspace(props) {
   };
   if (view === 'limits') return <SprintThresholds ath={ath} updAth={updAth} back={() => setView(from)} />;
   if (view === 'validation')
-    return <SprintValidation stats={stats} back={() => setView(from)} add={denied ? null : () => begin('blind')} />;
+    return <SprintValidation stats={stats} marked={marked} back={() => setView(from)} add={denied ? null : () => begin('blind')} />;
   if (view === 'legacy') return <SprintPanel {...props} back={home} />;
   const consent = denied ? (
     <p role="alert">Bu sporcu için video analizi izni verilmemiş.</p>

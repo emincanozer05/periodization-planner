@@ -47,18 +47,22 @@ function SprintWorkspace(props) {
   // '' is the list of analyses. The others replace it: video (a new or an opened analysis), card (first
   // four steps of a day), trial, blind, limits, validation, legacy.
   const [view, setView] = useState('');
-  const stats = useMemo(() => {
+  const { stats, marked } = useMemo(() => {
     const roster = [ath, ...(props.athletes || []).filter((a) => a.id !== ath.id)];
-    return SprintDetection.validation(
-      roster.flatMap((a) =>
+    const trials = (list) =>
+      list.flatMap((a) =>
         (a.tests || []).flatMap((t) =>
           Object.entries(t.sprintAccel?.trials || {}).map(([n, trial]) => ({
             ...trial,
+            id: sprintTrialStore(a.id, t.date, n),
             label: (a.name || 'Sporcu') + ' · ' + t.date + ' · ' + n + '. deneme',
           })),
         ),
-      ),
-    );
+      );
+    return {
+      stats: SprintDetection.validation(trials(roster)),
+      marked: SprintNumbers.videos(trials(roster.filter((a) => a.videoConsent !== 'no'))),
+    };
   }, [ath, props.athletes]);
   const [saved, setSaved] = useState('');
   const [selected, setSelected] = useState('');
@@ -110,7 +114,7 @@ function SprintWorkspace(props) {
   };
   if (view === 'limits') return <SprintThresholds ath={ath} updAth={updAth} back={() => setView(from)} />;
   if (view === 'validation')
-    return <SprintValidation stats={stats} back={() => setView(from)} add={denied ? null : () => begin('blind')} />;
+    return <SprintValidation stats={stats} marked={marked} back={() => setView(from)} add={denied ? null : () => begin('blind')} />;
   if (view === 'legacy') return <SprintPanel {...props} back={home} />;
   const consent = denied ? (
     <p role="alert">Bu sporcu için video analizi izni verilmemiş.</p>

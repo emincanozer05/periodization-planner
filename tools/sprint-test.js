@@ -308,3 +308,4 @@ require('./sprint-geometry-test');
 require('./sprint-insights-test');
 require('./sprint-analysis-test');
 require('./sprint-run-test');
+require('./sprint-field-test');

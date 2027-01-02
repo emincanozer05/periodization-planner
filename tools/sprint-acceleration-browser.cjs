@@ -472,9 +472,29 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(await page.evaluate(()=>window.ath.sprintThresholds.ratioMin),1.5);
       await menu('Model doğrulaması');
       await page.getByText(/1 \/ 15 video/).waitFor();
-      await page.getByText('Test Sporcusu · 2026-01-01 · 2. deneme').click();
+      await page.locator('summary').filter({hasText:'Test Sporcusu · 2026-01-01 · 2. deneme'}).click();
       await page.getByRole('table',{name:'Referans ve model kareleri'}).waitFor();
       assert.ok((await page.getByRole('table',{name:'Referans ve model kareleri'}).innerText()).includes('-1'));
+      // The number file: joints, times and the blind marks, nothing that says who or which file.
+      await page.getByText('Sayı dosyası',{exact:true}).click();
+      const pick=page.getByLabel('Test Sporcusu · 2026-01-01 · 2. deneme');
+      assert.ok(await pick.isChecked());
+      for (const width of [390,1360]) {
+        await page.setViewportSize({width,height:844});
+        assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+        if(process.env.SPRINT_SCREENSHOTS) await page.locator('.sa-numbers').screenshot({path:path.join(dir,'numbers-'+width+'.png')});
+      }
+      const coming=page.waitForEvent('download');
+      await button('Dosyayı indir · 1 video').click();
+      const got=await coming, text=fs.readFileSync(await got.path(),'utf8'), numbers=JSON.parse(text);
+      assert.equal(got.suggestedFilename(),'sprint-sayi-dosyasi.json');
+      assert.deepEqual(numbers.videos.map(v=>[Object.keys(v).sort().join(),v.fps,v.people.length,v.times.length,v.marks]),
+        [['fps,h,marks,people,times,w',240,240,240,[{foot:0,frames:[31,62,80,112,130,162,180,212,230]}]]]);
+      assert.ok(!/Sporcu|2026-01|mp4|clip/.test(text));
+      const field=require('./sprint-field'), app=require('./sprint-output')(), [again2]=field.open(text,app.T);
+      assert.deepEqual(app.card(again2).marks,r.auto.marks,'the file gives the events the app found');
+      await pick.uncheck();
+      assert.ok(await button('Dosyayı indir · 0 video').isDisabled());
       await button('Sprint analizine dön').click();
       await button('Yeni deneme').click();
       await page.setViewportSize({width:390,height:844});
