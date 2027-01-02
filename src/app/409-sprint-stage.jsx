@@ -10,6 +10,53 @@ const sprintAngleNames = {
 };
 const sprintSpeeds = [0.25, 0.5, 1];
 
+// The angles the coach wants to see, on the picture and in the tables. Remembered on this device.
+function useSprintAngles() {
+  const [keys, setKeys] = useState(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem('coachos_sprint_angles'));
+      if (Array.isArray(list)) return SprintAnalysis.angleKeys.filter((k) => list.includes(k));
+    } catch {}
+    return ['knee', 'hip', 'trunk'];
+  });
+  const set = (next) => {
+    setKeys(next);
+    try {
+      localStorage.setItem('coachos_sprint_angles', JSON.stringify(next));
+    } catch {}
+  };
+  return [keys, set];
+}
+function SprintAnglePick({ keys, set }) {
+  const all = SprintAnalysis.angleKeys;
+  return (
+    <div className="sv-chips" role="group" aria-label="Gösterilen açılar">
+      <button aria-pressed={keys.length === all.length} onClick={() => set(keys.length === all.length ? [] : all.slice())}>Tümü</button>
+      {all.map((k) => (
+        <button key={k} aria-pressed={keys.includes(k)} onClick={() => set(all.filter((x) => (x === k) !== keys.includes(x)))}>
+          {sprintAngleNames[k]}
+        </button>
+      ))}
+    </div>
+  );
+}
+// The frame on screen, typed to go to another one.
+function SprintFrameInput({ value, count, go }) {
+  const [text, setText] = useState(null);
+  const commit = () => {
+    const n = parseInt(text, 10);
+    setText(null);
+    if (n > 0 && n !== value) go(Math.min(count, n) - 1);
+  };
+  return (
+    <input
+      inputMode="numeric" aria-label="Kare numarası" value={text ?? value}
+      onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
+      onBlur={() => text != null && commit()} onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+    />
+  );
+}
+
 // `check` is the key of the video the analysis was made from, `fps` the capture rate: 1x is real time.
 function useSprintStage(file, { check, fps, draw }) {
   const canvas = useRef(null), worker = useRef(null), picture = useRef(null), want = useRef(0), run = useRef(null), serial = useRef(0);
@@ -227,7 +274,7 @@ function sprintDrawAngles(ctx, f, angles, sides, u, full, gap = 9 * u) {
 }
 
 // Picture, skeleton, angles and tapes of one frame. `view` is the part that fills the canvas while joints are moved.
-function sprintDrawStage(c, bitmap, frame, { a, points, showAngles, sides = [0, 1], view, held, tape }) {
+function sprintDrawStage(c, bitmap, frame, { a, points, keys = [], sides = [0, 1], view, held, tape }) {
   const box = view || { x: 0, y: 0, w: bitmap.width, h: bitmap.height, z: 1 },
     w = Math.round(box.w * box.z), h = Math.round(box.h * box.z);
   if (c.width !== w || c.height !== h) {
@@ -255,7 +302,8 @@ function sprintDrawStage(c, bitmap, frame, { a, points, showAngles, sides = [0, 
       ctx.setLineDash([]);
     }
   }
-  if (f?.p.length && showAngles) sprintDrawAngles(ctx, f, SprintAnalysis.angles(f, a.dir), sides, u, box, view ? 16 * u : undefined);
+  if (f?.p.length && keys.length)
+    sprintDrawAngles(ctx, f, Object.fromEntries(Object.entries(SprintAnalysis.angles(f, a.dir)).map(([k, v]) => [k, keys.includes(k) ? v : []])), sides, u, box, view ? 16 * u : undefined);
   if (view) sprintDrawHandles(ctx, f, SprintAnalysis.joints, held, 11 * u);
   if (tape)
     for (let i = 0; i < tape.points.length; i += 2) {
@@ -309,7 +357,7 @@ function SprintStage({ stage, fps, label, pointer, className, children }) {
           </div>
           <div className="sv-bar">
             <span>
-              Kare <b>{(shown ?? target) + 1}</b> / {clip.count} · {sprintNum(seconds, 3)} s
+              Kare <SprintFrameInput value={(shown ?? target) + 1} count={clip.count} go={stage.jump} /> / {clip.count} · {sprintNum(seconds, 3)} s
             </span>
             <div className="spd-switch" role="group" aria-label="Oynatma hızı">
               {sprintSpeeds.map((s) => (
