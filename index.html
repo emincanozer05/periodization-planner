@@ -49402,14 +49402,15 @@ function SprintFrameInput({ value, count, go }) {
   );
 }
 
-// `check` is the key of the video the analysis was made from, `fps` the capture rate: 1x is real time.
-function useSprintStage(file, { check, fps, draw }) {
+// `check` is the key of the video the analysis was made from. 1x is the file's own speed, as in any
+// player. The capture rate belongs to the measurements only and never changes the playback.
+function useSprintStage(file, { check, draw }) {
   const canvas = useRef(null), worker = useRef(null), picture = useRef(null), want = useRef(0), run = useRef(null), serial = useRef(0);
   const painter = useRef(draw), expected = useRef(check);
   painter.current = draw;
   const [clip, setClip] = useState(null), [progress, setProgress] = useState(0), [error, setError] = useState('');
   const [shown, setShown] = useState(null), [target, setTarget] = useState(0);
-  const [playing, setPlaying] = useState(false), [speed, setSpeed] = useState(0.25);
+  const [playing, setPlaying] = useState(false), [speed, setSpeed] = useState(1);
   const paint = () => {
     if (canvas.current && picture.current) painter.current(canvas.current, picture.current.bitmap, picture.current.frame);
   };
@@ -49441,6 +49442,7 @@ function useSprintStage(file, { check, fps, draw }) {
     setError('');
     setProgress(0);
     setShown(null);
+    setSpeed(1);
     let w, waiting = expected.current?.length ? null : true, found = null;
     const fail = (message) => {
       w?.terminate();
@@ -49513,7 +49515,7 @@ function useSprintStage(file, { check, fps, draw }) {
     halt();
     // Not more pictures than a screen shows. Every one that is shown is an exact frame.
     const from = shown >= clip.count - 1 ? 0 : shown,
-      step = Math.max(1, Math.ceil((fps * rate) / 60 - 0.01));
+      step = Math.max(1, Math.ceil((clip.fileFps * rate) / 60 - 0.01));
     const r = { id: ++serial.current, queue: [], ended: false, began: null };
     run.current = r;
     setPlaying(true);
@@ -49522,7 +49524,7 @@ function useSprintStage(file, { check, fps, draw }) {
       if (run.current !== r) return;
       const head = r.queue[0];
       if (head) {
-        const at = (1000 * (clip.clock[head.frame] - clip.clock[from])) / fps / rate;
+        const at = (1000 * (clip.clock[head.frame] - clip.clock[from])) / clip.fileFps / rate;
         r.began ??= now - at;
         if (now - r.began >= at) {
           // A slow device plays slower, it does not leave frames out.
@@ -49775,7 +49777,6 @@ function SprintVideoFlow({ ath, item, names, owner, updAth, close }) {
   const angleSet = useSprintAngles();
   const stage = useSprintStage(file, {
     check: item?.record.clip,
-    fps: a?.fps || SprintRules.num(fps) || 30,
     draw: (c, bitmap, frame) => sprintDrawStage(c, bitmap, frame, { a, points: true, keys: angleSet[0], ...view.current }),
   });
   useEffect(() => {
