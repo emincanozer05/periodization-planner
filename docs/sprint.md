@@ -221,7 +221,7 @@ Bu dal üretime dağıtılmadı. Mevcut Firebase Auth, Firestore, Cloud Function
 
 ## Tekrarlanabilir yerel doğrulama
 
-`node tools/sprint-test.js` hesaplamaları, `node sprint-rules-test.js` karar kurallarını sınar. `functions` içinde `npm ci` ve `npm test` sunucu denetimlerini çalıştırır. Tarayıcı testi için Chromium ve ffmpeg bulunan Linux ortamında depo kökünden aşağıdaki komutlar kullanılabilir.
+`node tools/sprint-test.js` hesaplamaları, `node sprint-rules-test.js` karar kurallarını sınar. `node tools/sprint-bench.js` otomatik işaretleri yapay koşularda ölçer ve kayıtlı sonuçla karşılaştırır ([ölçütler](sprint-plan.md), [sonuçlar](sprint-olcum.md)). `functions` içinde `npm ci` ve `npm test` sunucu denetimlerini çalıştırır. Tarayıcı testi için Chromium ve ffmpeg bulunan Linux ortamında depo kökünden aşağıdaki komutlar kullanılabilir.
 
 ```sh
 export SPRINT_TEST_DIR="$(mktemp -d)"
