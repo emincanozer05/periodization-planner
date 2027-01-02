@@ -1,17 +1,20 @@
 # Sprint Analizi · yanlış işaretlemeleri azaltma planı
 
-Durum: **onay bekliyor.** Uygulama kodu değişmedi, yalnız ölçüm betiği eklendi.
+Durum: plan ve ölçütler onaylandı. İş 1 ve 2 tamam. İş 3 hazır, kabul kararı bekliyor (bölüm 5).
 
 Ölçüm yapay bir koşucuyla yapıldı, **gerçek doğruluk değildir**. Gerçek videodan çıkarılmış sayı dosyası henüz yok. Yapay koşucunun gürültüsü, ayak hızı ve kadrajı varsayımdır (`tools/sprint-sim.js`, `SIM`), ayar videoları gelince düzeltilir.
 
 | Komut | Ne yapar |
 |---|---|
-| `node tools/sprint-bench.js` | Bugünkü kodu ölçer, kayıtlı sonuçla karşılaştırır, ana ölçü kötüleşirse hata verir |
-| `node tools/sprint-bench.js --save` | Sonucu kaydeder: `tools/sprint-bench.json`, tam tablo [sprint-olcum.md](sprint-olcum.md) |
+| `node tools/sprint-bench.js` | Bugünkü kodu ölçer, başlangıçla (`tools/sprint-bench.json`, sürüm 1, değişmez) karşılaştırır, ana ölçü kötüleşirse hata verir |
+| `node tools/sprint-bench.js --last` | Aynısı, son kaydedilen sonuçla |
+| `node tools/sprint-bench.js --save` | Sonucu kaydeder: `tools/sprint-bench-son.json`, tam tablo [sprint-olcum.md](sprint-olcum.md) |
+| `node tools/sprint-bench.js --only ground` | Yalnız adı verilen düzeltmeler açıkken ölçer, `none` hepsini kapatır |
+| `node tools/sprint-bench.js --same` | Açıları, önceden de bulunan ve yeni bulunan olaylarda ayrı ayrı ölçer |
 | `node tools/sprint-bench.js --proof` | Aşağıdaki kanıtları üretir |
 | `node tools/sprint-bench.js --tune` | Ayar denemesi (kabul kararındaki koşulara bakmaz) |
 
-## 1. Bugünkü sonuç
+## 1. Başlangıç sonucu (sürüm 1)
 
 Video analizi, 240 fps, her satırda 100 ayrı koşu ve gürültü. ± gürültü payıdır. 120 ve 60 fps, ilk dört adım kartı ve bütün kırılımlar tam tabloda.
 
@@ -141,3 +144,24 @@ Eksik olayı birinci ölçüye kattım. Yoksa eğik çekimde olayların çoğunu
 3. **Ana ölçüler ve geçici sınırlar.** Özellikle eksik olayın birinci ölçüye katılması ve boş açının ana ölçü olması.
 
 Tespit sürümü değişince eski kör kayıtlar doğrulama sayısına girmez, bugünkü kural budur. Aynı videoların sayı dosyaları yeni sürümü denemek için kullanılabilir, 15 videoluk son ölçüm için kullanılamaz.
+
+## 5. İş sonuçları
+
+### İş 3 · Eğik zemin (sürüm 2)
+
+Yapay ölçüm, 1001–1100. Kamera 1° ve 3° yatık, 10° ve 20° dik değil, zemin 1° ve 3° eğimli koşullarının en düşük ve en yüksek değeri. Sınır, onaylı hedeftir.
+
+| | Sürüm 1 | Sürüm 2 | Sınır |
+|---|---|---|---|
+| Bulunan olay, video, yakın | %14–39 | en az %99 | %95 |
+| Bulunan olay, video, uzak | %20–22 | en az %99 | %95 |
+| ±2 kare isabeti, video, yakın | %2–15 | %29–34 | %25 |
+| ±2 kare isabeti, video, uzak | %2–4 | %24 | %20 |
+| ±2 kare isabeti, ilk dört adım | %0–13 | %30–35 | %25 |
+
+- **Temiz çekim:** bütün ana ölçüler gürültü payı içinde. Düzeltmeler kapalıyken sonuç sürüm 1 ile birebir aynı. Arşiv paneli aynı.
+- **Ortak koşul tutmadı:** 13 satırda açı ölçüsü payı aşıyor, olay ölçülerinde kötüleşme yok. Açı hesabı değişmedi. Artış, önceden bulunmayan olayların açıları ilk kez sayıldığı için çıkıyor. Önceden de bulunan olayların açılarında payı aşan fark yok (`--same`).
+  - 9 satır "Gereksiz uyarı, açı", yatık kamera ve eğimli zeminde. Yeni değerler temiz çekimin düzeyinde (%11, %22, %38).
+  - 4 satır "Uyarısız yanlış açı", kamera dik değilken. 20°'de video %11'den %24'e (yakın) ve %20'ye (uzak), kart %4'ten %15'e çıkıyor. Yalnız yeni bulunan olaylarda oran %25, %26 ve %15. Bu gerçek bir eksik: kadrajın bir ucunda koşucu eğik göründüğü için açı yanlış, uyarı yok. Uyarısı İş 6'nın konusu.
+- **Ayrıntıda düşen diğerleri:** birleşim koşulunda fazla olay koşu başına yakında 3,8'den 10,9'a, uzakta 1,6'dan 5,1'e çıkıyor, çünkü olayların çoğu artık bulunuyor (uyarısız yanlış veya eksik olay oranı %70'ten ve %83'ten %42'ye iniyor). 120 fps temiz çekimde 100 koşudan birinde ilk ayak yanlış, ayrı 300 koşuda eski ve yeni sürüm aynı.
+- **Kalan:** temiz çekimdeki sistematik sapma duruyor (basış yaklaşık 2,5 kare erken, kalkış 5 kare geç). Ayar videosu gelmediği için düzeltme eklenmedi.
