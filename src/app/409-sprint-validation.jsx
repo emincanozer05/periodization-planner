@@ -1,7 +1,78 @@
 // Only independent, pre-marked trials count. Corrections made after viewing
 // predictions are still saved, but cannot serve as the reference.
 const sprintMoment = (i) => Math.floor(i / 2) + 1 + (i % 2 ? '. kalkış' : '. basış');
-function SprintValidation({ stats, back, add }) {
+
+// Which of the marked videos go into the number file. Only those whose raw joints are on this device can.
+function SprintNumberFile({ marked }) {
+  const [here, setHere] = useState(null);
+  const [left, setLeft] = useState([]);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    SprintDrafts.list('trial').then((heads) => setHere(heads.map((h) => h.id)), () => setHere([]));
+  }, []);
+  const ready = (v) => v.ids.some((id) => here?.includes(id));
+  const chosen = marked.filter((v) => ready(v) && !left.includes(v.key));
+  const download = async () => {
+    setProblem('');
+    setBusy(true);
+    try {
+      const list = [];
+      for (const v of chosen) {
+        let stored = null;
+        for (const id of v.ids.filter((x) => here.includes(x))) {
+          stored = (await SprintDrafts.load(id)).clips['video.raw'];
+          if (stored?.key.join() === v.key) break;
+          stored = null;
+        }
+        if (!stored) throw Error(v.label + ': ham veri okunamadı. Bu videonun işaretini kaldırıp tekrar dene.');
+        list.push(SprintNumbers.pack(v, stored));
+      }
+      const url = URL.createObjectURL(new Blob([SprintNumbers.file(list)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sprint-sayi-dosyasi.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) {
+      setProblem(e.message);
+    }
+    setBusy(false);
+  };
+  return (
+    <details className="sa-numbers">
+      <summary>Sayı dosyası</summary>
+      <p>
+        Yalnız iskelet konumları ve görünürlükleri (karedeki en çok 3 kişi, adsız), kare zamanları, çekim hızı,
+        görüntü boyutu ve kör işaretlerin yazılır. Video, görüntü, sporcu adı ve dosya adı yazılmaz.
+      </p>
+      {!marked.length && <p>Henüz kör işaretlenmiş video yok. Önce Referans ekle.</p>}
+      {here && marked.map((v) => (
+        <label key={v.key}>
+          <input
+            type="checkbox"
+            disabled={!ready(v)}
+            checked={chosen.includes(v)}
+            onChange={() => setLeft(left.includes(v.key) ? left.filter((k) => k !== v.key) : [...left, v.key])}
+          />
+          <span>
+            {v.label}
+            {v.blind.length > 1 && ' · ' + v.blind.length + ' kez işaretlendi'}
+            {!ready(v) && ' · Ham veri bu cihazda yok, Referans ekle ile yeniden işaretle'}
+          </span>
+        </label>
+      ))}
+      {marked.length > 0 && (
+        <button disabled={!chosen.length || busy} onClick={download}>
+          {busy ? 'Hazırlanıyor…' : 'Dosyayı indir · ' + chosen.length + ' video'}
+        </button>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+    </details>
+  );
+}
+
+function SprintValidation({ stats, marked, back, add }) {
   return (
     <section className="sprint-panel sp-accel">
       <SprintBack title="Model doğrulaması" back={back}>
@@ -91,10 +162,11 @@ function SprintValidation({ stats, back, add }) {
           </div>
         </details>
       ))}
+      <SprintNumberFile marked={marked} />
       <small>
         Referans eklerken 240 fps videoda beş basış ve dört kalkış karesini model önerilerini görmeden
         işaretlersin, sonra analizi çalıştırıp denemeyi kaydedersin.
-        Aynı dosya bir kez sayılır. Yalnız dokuz olaylı kör kayıtlar sayılır. Sonradan yapılan düzeltmeler
+        Aynı dosya bir kez sayılır. İkinci kez işaretlemek için ayrı bir deneme olarak kaydet. Yalnız dokuz olaylı kör kayıtlar sayılır. Sonradan yapılan düzeltmeler
         hesaba girmez. Hedef en az 15 ayrı videoda olayların en az %90’ının ±2 kare içinde kalmasıdır.
       </small>
     </section>

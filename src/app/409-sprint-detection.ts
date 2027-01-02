@@ -248,26 +248,24 @@ const SprintDetection = (() => {
     reference?: { clip: number[]; foot: number; marks: number[] };
     before?: unknown[];
   };
+  // Marked at 240 fps without seeing the model: both feet, all nine moments, in order.
+  const blind = ({ fps, reference: r }: Trial) =>
+    fps === 240 &&
+    !!r &&
+    r.clip?.length === 4 &&
+    r.clip.every(Number.isInteger) &&
+    [0, 1].includes(r.foot) &&
+    r.marks?.length === 9 &&
+    r.marks.every(
+      (m, i) => Number.isInteger(m) && m >= 0 && (!i || (i % 2 ? m > r.marks[i - 1] : m >= r.marks[i - 1])),
+    );
   function validation(trials: Trial[]) {
     const seen = new Set<string>();
     const rows = [];
-    for (const { fps, auto, reference: r, label, before } of trials) {
+    for (const trial of trials) {
+      const { auto, reference: r, label, before } = trial;
       // Calculated again after its first result was seen: no longer an independent test.
-      if (
-        before?.length ||
-        fps !== 240 ||
-        auto?.v !== version ||
-        !r ||
-        r.clip?.length !== 4 ||
-        !r.clip.every(Number.isInteger) ||
-        ![0, 1].includes(r.foot) ||
-        r.marks?.length !== 9 ||
-        !r.marks.every(
-          (m, i) =>
-            Number.isInteger(m) && m >= 0 && (!i || (i % 2 ? m > r.marks[i - 1] : m >= r.marks[i - 1])),
-        )
-      )
-        continue;
+      if (before?.length || !r || auto?.v !== version || !blind(trial)) continue;
       const id = r.clip.join('.');
       if (seen.has(id)) continue;
       seen.add(id);
@@ -299,5 +297,5 @@ const SprintDetection = (() => {
       passed: seen.size >= 15 && total.rate != null && total.rate >= 90,
     };
   }
-  return { detect, all, camera, validation, version, low, least, quality, smooth };
+  return { detect, all, camera, blind, validation, version, low, least, quality, smooth };
 })();

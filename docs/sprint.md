@@ -70,6 +70,14 @@ Her ayakta topuk ve ayak ucu yüksekliği ayrı temizlenir. Tek karelik sıçram
 
 En az 15 videoda en az %90 sağlanana kadar kare onayı zorunludur. Hedef sağlansa da düşük güven, düzeltme, bağımsız referans, elle işaretleme veya farklı fps durumunda yine onay gerekir. Otomatik testler saha hedefine dahil edilmez.
 
+### Sayı dosyası
+
+Aynı ekrandaki **Sayı dosyası** kör işaretlenmiş videoları video olmadan yeniden denemek içindir. Hangi videoların gireceği seçilir, ayar videoları ile doğrulama videoları ayrı dosyalarda indirilir. Ham verisi bu cihazda olmayan ve görüntü izni verilmeyen sporcunun videosu girmez. Aynı dosya iki ayrı denemede kör işaretlendiyse tek videodur, iki işaret de yazılır.
+
+`{v: 1, videos: [{fps, w, h, times, people, marks}]}`: `times` ilk kareden beri saniye, `people` her karede en çok 3 adsız kişinin 33 × (x, y, görünürlük) sayıları, `marks` kör işaretler (`foot`, dokuz `frames`). Başka alan eklenmez (`tools/sprint-field-test.js`).
+
+`node tools/sprint-field.js dosya.json` bugünkü kodu, `--base main` ile ayrıca başka bir dalı veya commit'i bu dosyada ölçer: ±2 kare oranı ve %95 aralığı, kare ve milisaniye farkı, eksik, fazla ve uyarısız yanlış olaylar, iki kör işaretin farkı. Aralık olay ve video bazında hesaplananların genişidir. Dosyada gerçek sporcunun iskeleti vardır, depoya konmaz (`.gitignore`).
+
 Her adımda temas süresi `1000 × (TO − TD) / fps`, uçuş süresi `1000 × (sonraki TD − TO) / fps`, frekans `fps / (sonraki TD − TD)` olarak hesaplanır. Ortalama yalnız ölçülebilen adımları içerir. Beşinci basış yoksa son uçuş ve frekans boş kalır. 120 fps altında videodan zaman veya frekans çıkmaz. Kare farkı atlanmış kareleri de sayar: iki kare arası uzunsa kaç kare eksik olduğu dosyanın zaman damgasından bulunur (`clip.clock`). Art arda dört veya daha çok aralık düzensizse videonun hızı sonradan değiştirilmiştir (telefonun ağır çekim efekti) ve 120 fps üzerinde kayıt durur. Zaman damgaları tekrarlıysa video açılmaz. Düzenli zaman damgalı, görüntüleri çoğaltılarak oluşturulmuş bir kopyayı bu kontrol ayırt edemez. Orijinal çekimi kullan.
 
 ### Veri ve video
@@ -101,7 +109,7 @@ export SPRINT_TEST_DIR="$(mktemp -d)"
 export NODE_PATH="$SPRINT_TEST_DIR/node_modules"
 export CHROMIUM=/usr/bin/chromium
 npm install --prefix "$SPRINT_TEST_DIR" react@18 react-dom@18 playwright mp4box@2.3.0 typescript@5.9.3
-node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2021 tools/sprint-globals.d.ts src/app/409-sprint-{timing,detection,geometry,run,insights,analysis}.ts src/app/041-fms-measure.ts
+node "$NODE_PATH/typescript/bin/tsc" --noEmit --strict --target es2021 tools/sprint-globals.d.ts src/app/409-sprint-{timing,detection,geometry,run,numbers,insights,analysis}.ts src/app/041-fms-measure.ts
 node tools/sprint-acceleration-browser.cjs
 node tools/sprint-video-browser.cjs
 npm install --prefix "$SPRINT_TEST_DIR" @mediapipe/tasks-vision@1.5.0

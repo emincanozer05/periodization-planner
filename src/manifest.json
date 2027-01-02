@@ -89,6 +89,7 @@
   "app/409-sprint-detection.ts",
   "app/409-sprint-geometry.ts",
   "app/409-sprint-run.ts",
+  "app/409-sprint-numbers.ts",
   "app/409-sprint-insights.ts",
   "app/409-sprint-analysis.ts",
   "app/409-sprint-draft.jsx",

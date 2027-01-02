@@ -13,13 +13,10 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), os = require('node:os');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
-const { readPart } = require('../assemble');
 const { simulate, SIM } = require('./sprint-sim');
+const { code, video, card, A, T, M, D, CFG, LEG, ARM } = require('./sprint-output')();
 
 const FILE = path.join(__dirname, 'sprint-bench.json'), TABLE = path.join(__dirname, '..', 'docs', 'sprint-olcum.md');
-const PARTS = ['config.jsx', 'math.jsx', 'timing.ts', 'detection.ts', 'geometry.ts', 'analysis.ts'];
-const code = PARTS.map((n) => readPart('app/409-sprint-' + n)).join('\n');
-const { A, D, G, T, M, CFG } = new Function(code + ';return {A:SprintAnalysis,D:SprintDetection,G:SprintGeometry,T:SprintTiming,M:SprintMath,CFG:SPRINT_CFG}')();
 
 // What counts as wrong. The frame limit is the coach's, the others are provisional (docs/sprint-plan.md).
 const LIMIT = {
@@ -43,46 +40,10 @@ const RUNS = [
   ...[120, 60].flatMap((fps) => [CASES[0], CASES[7]].map(([name, fault]) => ({ name, scene: 'near', fps, fault }))),
 ].map((r) => ({ ...r, id: r.name + ' · ' + (r.scene === 'near' ? 'yakın' : 'uzak') + (r.fps === 240 ? '' : ' · ' + r.fps + ' fps') }));
 
-const view = Uint8Array.from({ length: 64 * 36 }, (_, i) => ((i >> 2) % 2 ? 200 : 20));
-const LEG = ['ankle', 'knee', 'hip', 'trunk', 'shin'], ARM = ['shoulder', 'elbow'];
 const names = { ankle: 'Ayak bileği açısı', knee: 'Diz açısı', hip: 'Kalça açısı', trunk: 'Gövde eğimi', shin: 'Tibia eğimi', shoulder: 'Omuz açısı', elbow: 'Dirsek açısı', spread: 'Uyluk açıklığı' };
 const jointNames = { 23: 'Kalça', 25: 'Diz', 27: 'Ayak bileği', 29: 'Topuk', 31: 'Ayak ucu' };
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 const sd = (a) => { const m = mean(a); return a.length > 1 ? Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)) : 0; };
-
-/* ── What the coach gets to see ── */
-// Full video analysis: events and angles as SprintVideoReview shows them, with its own yellow marks.
-function video(s) {
-  const clip = T.timeline(s.raw.map((_, i) => i * 100), s.fps * 100);
-  const { analysis: a } = A.start({ raw: s.raw, views: [view, view, view], w: s.w, h: s.h, key: [1, 2, 3, 4] }, clip, s.fps);
-  const open = (i) => { const d = A.doubts(A.body(a, i)); return d.low.length + d.missing.length > 0; };
-  const events = a.events.map((e) => ({ i: e.i, foot: e.foot, on: e.on, warned: (e.score != null && e.score < D.low) || !!e.check || open(e.i) }));
-  const m = A.measure(a), angles = [];
-  for (const step of m.steps) step.frames.forEach((i, n) => step.angles[n] && [...LEG, ...ARM].forEach((key) =>
-    step.angles[n][key].forEach((r, side) => angles.push({ i, key, side, v: r && r.v, warned: !!r?.low }))));
-  return { a, events, angles, contact: m.steps.map((x) => [x.frames[0], x.contact]) };
-}
-// First four steps: nine frames and the seven angles of the card.
-function card(s) {
-  const { frames } = M.track(s.raw, s.w, s.h);
-  let auto, size, dir;
-  try {
-    size = D.quality(frames, s.w, s.h, s.fps);
-    dir = G.direction(frames, s.w);
-    auto = D.detect(frames, s.w, s.h, s.fps);
-  } catch { /* The screen stops with a message. */ }
-  if (!auto || !dir || auto.foot == null) return { marks: Array(9).fill(null), foot: null, warned: [], angles: [] };
-  const poses = D.smooth(frames, size, s.fps);
-  const g = G.measure({ marks: auto.marks, foot: auto.foot, legCm: 90, fps: s.fps }, poses, dir, [], []);
-  const suspect = (n) => (auto.scores[n] != null && auto.scores[n] < D.low) || !!poses[auto.marks[n]]?.swap || !!poses[auto.marks[n]]?.overlap;
-  const angles = [];
-  for (const [n, k, key] of [0, 1, 2, 3].flatMap((j) => [[2 * j, 'trunk', 'trunk'], [2 * j, 'shin', 'shin'], [2 * j, 'knee', 'knee'],
-    [2 * j + 1, 'trunkTO', 'trunk'], [2 * j + 1, 'extension', 'hip'], [2 * j + 1, 'kneeTO', 'knee'], [2 * j + 1, 'spread', 'spread']])) {
-    const i = auto.marks[n], step = n >> 1;
-    if (i != null) angles.push({ i, key, side: ['trunk', 'spread'].includes(key) ? 0 : (auto.foot + step) % 2, v: g.steps[step][k], warned: suspect(n) || !(g.scores[n] >= D.low) });
-  }
-  return { marks: auto.marks, foot: auto.foot, warned: auto.marks.map((_, n) => suspect(n)), angles };
-}
 
 /* ── Against the truth ── */
 const blank = () => ({ hit: 0, due: 0, silent: 0, late: 0, foot: 0, extra: 0, missing: 0, right: 0, needless: 0, diffs: { on: [], off: [] },
@@ -262,7 +223,7 @@ async function measure(seeds) {
   return Object.fromEntries([...all.filter(([k]) => k.startsWith('Video')), ...all.filter(([k]) => !k.startsWith('Video'))]);
 }
 const version = () => ({
-  detection: D.detect.version ?? 1,
+  detection: D.version,
   source: crypto.createHash('sha256').update(code).digest('hex').slice(0, 12),
 });
 
