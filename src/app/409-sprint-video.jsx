@@ -343,6 +343,8 @@ function SprintStepEditor({ a, rows, unsure, stage, go, change, undo }) {
     event = row ? (slot.on ? row.on : row.off) : null;
   const m = useMemo(() => SprintAnalysis.measure({ ...a, tape: null }), [a]);
   const hz = new Map(rows.filter((r) => r.on).map((r, n) => [r, m.steps[n].hz]));
+  // Counted like the results, from touchdown to touchdown. A toe-off alone is not a step.
+  const count = new Map([...hz.keys()].map((r, n) => [r, n + 1]));
   const attempt = (fn) => {
     setProblem('');
     try {
@@ -395,13 +397,13 @@ function SprintStepEditor({ a, rows, unsure, stage, go, change, undo }) {
           {rows.map((r, n) => (
             <React.Fragment key={(r.on || r.off).i + '-' + r.foot}>
               <span>
-                {n + 1} · {sprintFoot(r.foot)}
+                {count.get(r) || '—'} · {sprintFoot(r.foot)}
                 {rows[n + 1]?.foot === r.foot && <i title="Arada karşı ayağın basışı işaretlenmemiş">eksik adım</i>}
               </span>
               {cell(r, true)}
               {cell(r, false)}
               <span className="sv-hz">{sprintNum(hz.get(r), 2)}</span>
-              <button className="sv-del" aria-label={n + 1 + '. adımı sil'} onClick={() => drop([r.on, r.off])}>Sil</button>
+              <button className="sv-del" aria-label={r.on ? count.get(r) + '. adımı sil' : sprintFoot(r.foot) + ' kalkışı sil'} onClick={() => drop([r.on, r.off])}>Sil</button>
               {r === row && (
                 <div className="sa-change">
                   <b>{sprintFoot(r.foot)} {kind}</b>

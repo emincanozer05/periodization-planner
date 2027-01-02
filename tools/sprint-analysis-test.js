@@ -287,11 +287,14 @@ test('model output becomes an editable analysis with every step of the run', () 
       const on = [[0, k ? 24 : 10], ...marks.filter((m) => m[0] === k).map((m) => m.slice(1))];
       const away = Math.min(...on.map(([a, b]) => Math.max(a - i, i - b + 1, 0)));
       const y = 330 - Math.min(65, away * 4);
+      // A foot stays where it landed and catches up with the body within ten frames after toe-off.
+      const now = on.find(([a, b]) => i >= a && i < b), last = on.filter(([, b]) => b <= i).pop();
+      const foot = x - 1.5 * (now ? i - now[0] : last ? (last[1] - last[0]) * Math.max(0, 1 - (i - last[1]) / 10) : 0);
       p[k + 11] = [x + k * 6, 125, 0.98];
       p[k + 23] = [x + k * 6, 205, 0.99];
-      p[k + 27] = [x + 20 * k, y - 15, 0.98];
-      p[k + 29] = [x - 12, y - 2, 0.98];
-      p[k + 31] = [x + 14, y, 0.98];
+      p[k + 27] = [foot + 20 * k, y - 15, 0.98];
+      p[k + 29] = [foot - 12, y - 2, 0.98];
+      p[k + 31] = [foot + 14, y, 0.98];
     }
     return { t: i / 240, people: [p] };
   });
@@ -340,6 +343,26 @@ test('a record without a version opens with exactly the numbers it had', () => {
   assert.ok(!('auto' in again));
   assert.equal(again.poses, old.record.poses);
   assert.deepEqual(JSON.parse(text(A.measure(A.open(again)))), old.measured);
+});
+test('a runner who comes in at speed keeps the first toe-off, a standing start has none', () => {
+  const s = simulate(1, 'far', 240, { yaw: 10 }), clip = T.timeline(s.raw.map((_, i) => i * 100), 24000);
+  const { analysis: a, notes } = A.start({ ...s, key: [1, 2, 3, 4] }, clip, 240);
+  assert.ok(!s.events[0].on && !a.events[0].on && Math.abs(a.events[0].i - s.events[0].i) <= 12);
+  assert.equal(a.events.length, s.events.length);
+  assert.deepEqual(notes, []);
+  // It has no contact time, and the steps are counted from the first touchdown.
+  const { steps } = A.measure(a);
+  assert.equal(steps[0].frames[0], a.events[1].i);
+  const { raw, clip: time } = seen(1, 'near', 240, {});
+  assert.ok(A.start(raw, time, 240).analysis.events[0].on, 'the feet of the stance leave without a step');
+});
+test('without a line on the ground the coach is told to check the steps', () => {
+  const { raw, clip } = seen(1, 'near', 240, {});
+  // A moving belt: the feet never stand still in the picture.
+  const moving = raw.raw.map((f, i) => ({ ...f, people: f.people.map((p) => p.map(([x, y, v]) => [x + 4 * i, y, v])) }));
+  const { analysis: a, notes } = A.start({ ...raw, raw: moving, w: 4000 }, clip, 240);
+  assert.match(notes.join(), /Zemin çizgisi bulunamadı/);
+  assert.ok(a.events.length && a.events.every((e) => e.score < 70));
 });
 test('what the calculation found stays next to what the coach made of it', () => {
   const { raw, clip } = seen(3, 'near', 240, {}),

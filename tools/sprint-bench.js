@@ -6,17 +6,21 @@
    Aynı tohum her sürümde aynı koşuyu ve aynı gürültüyü verir, iki sürüm böyle karşılaştırılır.
    SAHA DOĞRULUĞU DEĞİLDİR: gürültü ve ayak hızı varsayımdır, gerçek videoyla ölçülmedi.
 
-     node tools/sprint-bench.js            bugünkü kodu ölç, kayıtlı sonuçla karşılaştır
-     node tools/sprint-bench.js --save     ölç ve sonucu kaydet (sprint-bench.json, docs/sprint-olcum.md)
+     node tools/sprint-bench.js            bugünkü kodu ölç, başlangıçla (sürüm 1, sprint-bench.json) karşılaştır
+     node tools/sprint-bench.js --last     bugünkü kodu ölç, son kaydedilen sonuçla (sprint-bench-son.json) karşılaştır
+     node tools/sprint-bench.js --save     ölç ve sonucu kaydet (sprint-bench-son.json, docs/sprint-olcum.md)
      node tools/sprint-bench.js --proof    bilinen sorunların tek tek kanıtı
      node tools/sprint-bench.js --tune     ayar tohumları (kabul tohumlarına bakmadan denemek için)
+     node tools/sprint-bench.js --same     açılar, düzeltmeler kapalıyken de bulunan ve yeni bulunan olaylarda ayrı ayrı
+     --only ground,entry                   yalnız bu düzeltmeler açık (adlar: SprintDetection.fixes), --only none hepsi kapalı
    ═══════════════════════════════════════════════════════════════════════════ */
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), os = require('node:os');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { simulate, SIM } = require('./sprint-sim');
 const { code, video, card, A, T, M, D, CFG, LEG, ARM } = require('./sprint-output')();
 
-const FILE = path.join(__dirname, 'sprint-bench.json'), TABLE = path.join(__dirname, '..', 'docs', 'sprint-olcum.md');
+// The first file is what everything is compared with, it is from before the corrections and never written again.
+const FIRST = path.join(__dirname, 'sprint-bench.json'), LAST = path.join(__dirname, 'sprint-bench-son.json'), TABLE = path.join(__dirname, '..', 'docs', 'sprint-olcum.md');
 
 // What counts as wrong. The frame limit is the coach's, the others are provisional (docs/sprint-plan.md).
 const LIMIT = {
@@ -218,14 +222,57 @@ async function share(count, job) {
   })));
   return done;
 }
-async function measure(seeds) {
-  const all = (await share(RUNS.length, { seeds })).flat();
+async function measure(seeds, only) {
+  const all = (await share(RUNS.length, { seeds, only })).flat();
   return Object.fromEntries([...all.filter(([k]) => k.startsWith('Video')), ...all.filter(([k]) => !k.startsWith('Video'))]);
+}
+// Corrections that are not named are switched off. Without a list all of them are on, as in the app.
+function choose(only) {
+  const unknown = (only || []).filter((k) => k !== 'none' && !(k in D.fixes));
+  if (unknown.length) throw Error('Böyle bir düzeltme yok: ' + unknown.join(', ') + '. Olanlar: ' + Object.keys(D.fixes).join(', '));
+  if (only) for (const k of Object.keys(D.fixes)) D.fixes[k] = only.includes(k);
 }
 const version = () => ({
   detection: D.version,
   source: crypto.createHash('sha256').update(code).digest('hex').slice(0, 12),
 });
+
+/* ── Angles of the same moments ── */
+// A version that finds more events also shows more angles. This keeps them apart: the touchdowns and toe-offs
+// that are found with and without the corrections, and those that only the corrected version finds.
+function sameRun(run, [first, n]) {
+  const lists = { 'Video analizi': video, ...(run.scene === 'near' && { 'İlk dört adım': (s) => { const o = card(s); return { ...o, events: o.marks.flatMap((i, k) => (i == null ? [] : [{ i, on: k % 2 === 0 }])) }; } }) };
+  return Object.entries(lists).map(([name, fn]) => {
+    const sum = { before: [0, 0, 0, 0], after: [0, 0, 0, 0], added: [0, 0, 0, 0] };
+    for (let seed = first; seed < first + n; seed++) {
+      const s = simulate(seed, run.scene, run.fps, run.fault), truth = truthOf(s), { window } = limits(s);
+      const [old, now] = [['none'], null].map((only) => {
+        choose(only || Object.keys(D.fixes));
+        const o = fn(s), at = s.events.map((t) => o.events.filter((e) => e.on === t.on && Math.abs(e.i - t.i) <= window).sort((a, b) => Math.abs(a.i - t.i) - Math.abs(b.i - t.i))[0]?.i);
+        return { at, angles: Map.groupBy(o.angles.filter((a) => a.v != null && !ARM.includes(a.key)), (a) => a.i) };
+      });
+      const add = (to, list = []) => list.forEach(({ i, key, side, v, warned }) => {
+        const wrong = Math.abs(v - truth(i)[key][side]) > LIMIT.angle;
+        to[0]++; if (wrong) { if (!warned) to[1]++; } else { to[2]++; if (warned) to[3]++; }
+      });
+      s.events.forEach((_, k) => {
+        if (old.at[k] != null && now.at[k] != null) { add(sum.before, old.angles.get(old.at[k])); add(sum.after, now.angles.get(now.at[k])); } else if (now.at[k] != null) add(sum.added, now.angles.get(now.at[k]));
+      });
+    }
+    return [name + ' · ' + run.id, sum];
+  });
+}
+function sameTable(rows) {
+  const share = (a, b) => (b < ENOUGH ? '—' : num((100 * a) / b));
+  const cell = ([all, silent, right, needless]) => share(silent, all) + ' / ' + share(needless, right) + ' (' + all + ')';
+  const start = first();
+  // The same noise margins as everywhere.
+  const worse = rows.flatMap(([n, { before: b, after: a }]) => [['silentAngles', 1, 0], ['needlessAngles', 3, 2]]
+    .filter(([k, x, y]) => b[y] >= ENOUGH && a[y] >= ENOUGH && 100 * (a[x] / a[y] - b[x] / b[y]) > start[n][k][1]).map(([k]) => n + ' · ' + MAIN[k][0]));
+  return ['Uyarısız yanlış açı / gereksiz uyarı, % (açı sayısı), basış ve kalkış karelerinde', '', '| Koşul | İkisinin de bulduğu olaylar, önce | sonra | Yalnız yeni bulunanlar |', '|---|---|---|---|',
+    ...rows.map(([n, r]) => `| ${n} | ${cell(r.before)} | ${cell(r.after)} | ${cell(r.added)} |`),
+    '', 'Aynı olaylarda payı aşan kötüleşme: ' + (worse.join(', ') || 'yok')].join('\n');
+}
 
 /* ── Known problems, one by one ── */
 const PROOF = 7;
@@ -330,21 +377,23 @@ function proof(part) {
 }
 
 /* ── Table ── */
+const first = () => JSON.parse(fs.readFileSync(FIRST, 'utf8')).results;
 const num = (x, d = 1) => (x == null ? '—' : x.toFixed(d).replace('.', ','));
 function table(saved) {
   const rows = Object.entries(saved.results);
   const cell = (r, k, d = 1) => (r[k] ? num(r[k][0], d) + ' ± ' + num(r[k][1], d) : '—'), val = (r, k, d = 1) => num(r[k]?.[0], d);
   const block = (title, head, body) => ['', '## ' + title, '', '| ' + head.join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|', ...body.map((r) => '| ' + r.join(' | ') + ' |')];
   const simple = (title, keys, d = 1, list = rows) => block(title, ['Koşul', ...keys.map((k) => ALL[k][0])], list.map(([n, r]) => [n, ...keys.map((k) => cell(r, k, d))]));
-  const films = rows.filter(([, r]) => r.j23);
+  const films = rows.filter(([, r]) => r.j23), start = first();
   return [
     '# Sprint Analizi · yapay ölçüm',
     '',
     '<!-- Üretilmiş dosya: node tools/sprint-bench.js --save -->',
     'Yapay koşucuyla ölçüldü, **gerçek doğruluk değildir**. Ölçütler ve kabul koşulları: [sprint-plan.md](sprint-plan.md).',
     '',
-    `Kaynak özeti \`${saved.version.source}\`, tespit sürümü ${saved.version.detection}. Her satır ${saved.settings.seeds[1]} ayrı koşu ve gürültü (tohum ${saved.settings.seeds[0]} ve sonrası). ± gürültü payıdır: hiçbir şey değişmeden, yalnız sporcu ve gürültü farklıyken iki sonuç arasında beklenen farkın %95 sınırı. — yeterli veri yok demektir.`,
-    ...simple('Ana ölçüler', Object.keys(MAIN)),
+    `Kaynak özeti \`${saved.version.source}\`, tespit sürümü ${saved.version.detection}. Her satır ${saved.settings.seeds[1]} ayrı koşu ve gürültü (tohum ${saved.settings.seeds[0]} ve sonrası). Başlangıç, düzeltmelerden önceki sürüm 1'dir. ± gürültü payıdır: hiçbir şey değişmeden, yalnız sporcu ve gürültü farklıyken iki sonuç arasında beklenen farkın %95 sınırı. — yeterli veri yok demektir.`,
+    ...block('Ana ölçüler, başlangıç → şimdi', ['Koşul', ...Object.values(MAIN).map(([name]) => name)],
+      rows.map(([n, r]) => [n, ...Object.keys(MAIN).map((k) => cell(start[n], k) + ' → ' + val(r, k))])),
     ...simple('Olaylar, koşu başına', ['silentEventsN', 'missing', 'extra', 'late', 'foot'], 2),
     ...simple('Basış ve kalkış zamanı', ['onBias', 'onMae', 'offBias', 'offMae', 'contact']),
     ...simple('Uyarısız yanlış açı, ters bacak, kayan nokta', ['silentAnglesN', 'turned', 'slid']),
@@ -383,14 +432,19 @@ async function main() {
   const has = (x) => process.argv.includes(x);
   if (has('--proof')) return console.log((await share(PROOF, { proof: true })).join('\n'));
   const seeds = has('--tune') ? SEEDS.tune : SEEDS.accept;
-  const now = { version: version(), settings: { seeds, limit: LIMIT, sim: SIM, cases: Object.fromEntries(CASES) }, legacy: legacy(), results: await measure(seeds) };
+  const only = has('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null;
+  choose(only);
+  if (only && has('--save')) throw Error('--save bütün düzeltmeler açıkken çalışır.');
+  if (has('--same')) return console.log(sameTable((await share(RUNS.length, { seeds, same: true })).flat()));
+  const now = { version: version(), settings: { seeds, limit: LIMIT, sim: SIM, cases: Object.fromEntries(CASES) }, legacy: legacy(), results: await measure(seeds, only) };
   if (has('--save')) {
-    fs.writeFileSync(FILE, JSON.stringify(now).replace(/("(?:İlk dört adım|Video analizi) · |"legacy"|"results")/g, '\n$1') + '\n');
+    fs.writeFileSync(LAST, JSON.stringify(now).replace(/("(?:İlk dört adım|Video analizi) · |"legacy"|"results")/g, '\n$1') + '\n');
     fs.writeFileSync(TABLE, table(now));
-    console.log('Kaydedildi: ' + path.relative(process.cwd(), FILE) + ', ' + path.relative(process.cwd(), TABLE));
-  } else if (has('--tune') || !fs.existsSync(FILE)) console.log(table(now));
-  else process.exitCode = compare(JSON.parse(fs.readFileSync(FILE, 'utf8')), now) ? 1 : 0;
+    console.log('Kaydedildi: ' + path.relative(process.cwd(), LAST) + ', ' + path.relative(process.cwd(), TABLE));
+  } else if (has('--tune')) console.log(table(now));
+  else process.exitCode = compare(JSON.parse(fs.readFileSync(has('--last') ? LAST : FIRST, 'utf8')), now) ? 1 : 0;
 }
-if (!isMainThread) parentPort.on('message', (n) => parentPort.postMessage([n, workerData.proof ? proof(n) : measureRun(RUNS[n], workerData.seeds)]));
+if (!isMainThread) choose(workerData.only);
+if (!isMainThread) parentPort.on('message', (n) => parentPort.postMessage([n, workerData.proof ? proof(n) : workerData.same ? sameRun(RUNS[n], workerData.seeds) : measureRun(RUNS[n], workerData.seeds)]));
 else if (require.main === module) main();
-module.exports = { video, card, scoreVideo, scoreCard, truthOf, measure, legacy, LIMIT, CASES };
+module.exports = { D, video, card, scoreVideo, scoreCard, truthOf, measure, legacy, LIMIT, CASES };

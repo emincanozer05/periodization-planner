@@ -182,6 +182,14 @@ const SprintAnalysis = (() => {
     multi: !!f.multi, swap: !!f.swap, overlap: !!f.overlap,
   });
 
+  // Toe-offs before the first touchdown belong to the start. Not so for a runner who comes into the picture
+  // at speed with one foot on the ground. The speed limit is provisional, in trunk lengths per second.
+  function running(frames: Frame[], i: number, size: number, fps: number) {
+    const from = frames.findIndex((f) => SprintGeometry.valid(f.p[23])),
+      [p, q] = [frames[from]?.p[23], frames[i].p[23]];
+    return !!p && from < i && SprintGeometry.valid(q) && (Math.abs(q[0] - p[0]) * fps) / (i - from) > 6 * size;
+  }
+
   // `views` are small pictures of the background for the camera check. They are not kept, `still` is its result.
   type Raw = { raw: { t: number; people: P[][] }[]; views?: Uint8Array[]; still?: boolean; w: number; h: number; key: number[] };
   // From the model's output to an editable analysis. What fails only costs its own part: without steps
@@ -209,13 +217,16 @@ const SprintAnalysis = (() => {
       try {
         size = SprintDetection.quality(frames, w, h, fps);
         const found = SprintDetection.all(frames, size, fps),
-          from = found.findIndex((e) => e.landing);
+          on = found.findIndex((e) => e.landing),
+          from = SprintDetection.fixes.entry && on > 0 && running(frames, found[on - 1].i, size, fps) ? on - 1 : on;
         // Next to a hole in the recording the event can be anywhere inside it.
         const hole = (i: number) => clip.gaps.includes(i - 1) || clip.gaps.includes(i);
         events = (from < 0 ? [] : found.slice(from)).map((e) => ({
           i: e.i, foot: e.foot, on: e.landing, score: hole(e.i) ? Math.min(e.score, 55) : e.score,
         }));
         if (!events.length) notes.push('Zemin teması bulunamadı. Basış ve kalkışları elle işaretle.');
+        else if (SprintDetection.ground(frames, size, fps) === null)
+          notes.push('Zemin çizgisi bulunamadı, zemin düz sayıldı. Basış ve kalkışları kontrol et.');
       } catch (e) {
         notes.push((e as Error).message + ' Basış ve kalkışları elle işaretle.');
       }

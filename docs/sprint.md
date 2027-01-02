@@ -25,7 +25,7 @@ Kayıt o günün testinde `sprintVideo: {v: 1, list: [...]}` içindedir: olaylar
 
 ### Hesap sürümü ve ham kayıt
 
-Hesap değiştiğinde `SprintDetection.version` bir artar. Her sonuç hangi sürümle ölçüldüğünü taşır (`algo`), alan yoksa sürüm 1'dir. Kayıtlı sonuç yeni sürümle kendiliğinden değişmez: `tools/sprint-old-record.json` sürümsüz bir kayıttır ve bugünkü sayılarla açılması test edilir. Hesabı değiştiren bir iş bu testi bozuyorsa, değişikliği `algo` alanına bağla.
+Hesap değiştiğinde `SprintDetection.version` bir artar. Sürüm 2 eğik zemini ve koşarak girişi ekledi, `SprintDetection.fixes` bunları tezgâhta tek tek kapatabilir. Her sonuç hangi sürümle ölçüldüğünü taşır (`algo`), alan yoksa sürüm 1'dir. Kayıtlı sonuç yeni sürümle kendiliğinden değişmez: `tools/sprint-old-record.json` sürümsüz bir kayıttır ve bugünkü sayılarla açılması test edilir. Hesabı değiştiren bir iş bu testi bozuyorsa, değişikliği `algo` alanına bağla.
 
 Üç bilgi ayrı durur, biri diğerinin üzerine yazılmaz:
 
@@ -58,7 +58,9 @@ Kalça hareketinden bulunan koşu yönü işaretlerin yönüyle eşleşmeli. Ü�
 
 Otomatik olay tespiti 50 fps ve üzerinde çalışır. 120 fps altında bulunan her karenin puanı en çok 55'tir, yani hepsi sarı gelir ve tek tek bakılır. 50 fps altında kareler elle işaretlenir. Kare aralıklarının düzensiz olması analizi durdurmaz, atlanan karenin yanındaki olay da en çok 55 puan alır. Sabit kamera kontrolü görüntünün kenarlarındaki ayrıntıları karşılaştırır. Kadraj kontrolü baş, omuz, kalça ve ayak görünürlüğüne bakar. Yan açı kontrolü yatay ilerlemeyi ve omuz ile kalçanın görüntüdeki genişliğini kullanır. Bunlar yaklaşık kontrollerdir. Belirsiz çekimde otomatik işlem durur ve nedeni gösterilir.
 
-Her ayakta topuk ve ayak ucu yüksekliği ayrı temizlenir. Tek karelik sıçramalar elenir, iki yanı görünen kısa boşluklar (240 fps'de en fazla 3 kare) doldurulur ve simetrik filtre uygulanır. Dikey hız ve zemine yakınlıkla basış ve kalkış adayları bulunur. Başlangıç desteği adım sayılmaz. Görünürlük kaybı, örtüşme ve kısa boşluklar puanı düşürür. 70/100 altı sarı uyarı alır. Bu eşik bir inceleme yardımıdır. Puanın doğruluk olasılığı olduğu veya eşiklerin saha çalışmasıyla doğrulandığı varsayılmamalı.
+Her ayakta topuk ve ayak ucu yüksekliği ayrı temizlenir. Tek karelik sıçramalar elenir, iki yanı görünen kısa boşluklar (240 fps'de en fazla 3 kare) doldurulur ve simetrik filtre uygulanır. Dikey hız ve zemine yakınlıkla basış ve kalkış adayları bulunur. Başlangıç desteği adım sayılmaz. Koşarak kadraja giren sporcuda ilk basıştan önceki kalkış da gösterilir, adım sayısı yine ilk basıştan başlar. Görünürlük kaybı, örtüşme ve kısa boşluklar puanı düşürür. 70/100 altı sarı uyarı alır. Bu eşik bir inceleme yardımıdır. Puanın doğruluk olasılığı olduğu veya eşiklerin saha çalışmasıyla doğrulandığı varsayılmamalı.
+
+Zemin görüntüde düz bir çizgi sayılır, yatay olması gerekmez (`SprintDetection.ground`). Ayak ucunun en az 40 ms durduğu yerler bulunur, iki ayağın noktalarından ortak bir eğim çıkarılır ve yükseklik bu eğime göre ölçülür. Bu eğim kameranın yatık, zeminin eğimli ya da kameranın koşuya dik olmamasından gelebilir, burada ayırt edilmez ve açılar düzeltilmez. Üçten az çift varsa veya noktalar bir çizgiye uymuyorsa zemin düz sayılır, olayların hepsi sarı gelir ve nedeni yazılır. Sınırlar geçicidir, yapay koşularla seçildi.
 
 ### Takımın doğrulama ekranı
 

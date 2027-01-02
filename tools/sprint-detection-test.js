@@ -7,9 +7,11 @@ const D = manifest.includes(part) && new Function(readPart(part) + ';return Spri
 test('independent four-step detector is available to the sprint screen', () => assert.ok(D));
 
 // A side view, starting on both feet. The athlete travels across the image.
-// The reference is the first ground frame and the first subsequent airborne frame.
+// The reference is the first ground frame and the first subsequent airborne frame. A foot on the ground stays
+// in its place. `slope` is the one of the ground in the picture, in degrees, the two feet are `apart` pixels.
 const marks = [48, 86, 108, 144, 168, 202, 228, 260, 288];
-function race(fps = 240, count = 320) {
+function race(fps = 240, count = 320, { slope = 0, apart = 0 } = {}) {
+  const tan = Math.tan((slope * Math.PI) / 180);
   return Array.from({ length: count }, (_, i) => {
     const t = (i * 240) / fps,
       x = 75 + 1.5 * t;
@@ -29,13 +31,19 @@ function race(fps = 240, count = 320) {
           ];
       const away = Math.min(...support.map(([a, b]) => Math.max(a - t, t - b + 1, 0)));
       const y = 330 - Math.min(65, away * 4);
+      // Under the body in the middle of its contact, the time in the air goes into the way to the next one.
+      const at = ([a, b]) => 75 + 1.5 * Math.max(0, (a + b) / 2),
+        n = support.findIndex(([, b]) => t < b),
+        [now, last] = [support[n], support[n - 1]];
+      const foot = !now ? at(support[support.length - 1]) + 3 * (t - support[support.length - 1][1])
+        : t >= now[0] || !last ? at(now) : at(last) + ((at(now) - at(last)) * (t - last[1])) / (now[0] - last[1]);
       p[k + 11] = [x + k * 6, 125, 0.98];
       p[k + 23] = [x + k * 6, 205, 0.99];
-      p[k + 27] = [x, y - 15, 0.98];
-      p[k + 29] = [x - 12, y - 2, 0.98];
-      p[k + 31] = [x + 14, y, 0.98];
+      p[k + 27] = [foot, y - 15 + k * apart, 0.98];
+      p[k + 29] = [foot - 12, y - 2 + k * apart, 0.98];
+      p[k + 31] = [foot + 14, y + k * apart, 0.98];
     }
-    return { p };
+    return { p: p.map(([u, v, seen]) => [u, v + tan * (u - 320), seen]) };
   });
 }
 
@@ -49,6 +57,34 @@ test('zero-phase filtering preserves TD/TO and skips the initial two-foot stance
       assert.ok(result.scores[i] >= 70 && result.scores[i] <= 100);
     });
   }
+});
+test('a tilted picture or ground moves no event and costs no confidence', () => {
+  for (const slope of [-3, -1, 1, 3]) for (const fps of [120, 240]) {
+    const frames = race(fps, (320 * fps) / 240, { slope, apart: 4 }), r = D.detect(frames, 640, 360, fps);
+    assert.ok(Math.abs((Math.atan(D.ground(frames, 80, fps)) * 180) / Math.PI - slope) < 0.3, slope + '° at ' + fps);
+    r.marks.forEach((n, i) => {
+      assert.ok(n != null && Math.abs(n - (marks[i] * fps) / 240) <= 1, slope + '°, ' + fps + ' fps event ' + i + ' at ' + n);
+      assert.ok(r.scores[i] >= D.low);
+    });
+  }
+});
+test('without a line on the ground the events are the old ones, and none of them is sure', () => {
+  // Both feet slide, so nothing says where the ground is.
+  const sliding = race().map((f, i) => ({ p: f.p.map(([x, y, seen], k) => [k >= 27 ? 75 + 1.5 * i + (k >= 31 ? 14 : 0) : x, y, seen]) }));
+  // Standing on two feet and one step: too little for a line.
+  const short = race(240, 80);
+  for (const f of [sliding, short]) assert.equal(D.ground(f, 80, 240), null);
+  const r = D.detect(sliding, 640, 360, 240);
+  r.marks.forEach((n, i) => assert.ok(Math.abs(n - marks[i]) <= 1));
+  assert.ok(r.scores.every((s) => s < D.low));
+  // Places that do not lie on one line.
+  const stairs = race().map((f) => ({ p: f.p.map(([x, y, seen], k) => [x, k >= 27 ? y - 14 * Math.round((x % 160) / 80) : y, seen]) }));
+  assert.equal(D.ground(stairs, 80, 240), null);
+});
+test('one wrong place does not turn the line', () => {
+  const f = race(240, 320, { slope: 2 });
+  for (let i = 168; i < 202; i++) f[i].p[31][1] += 30;
+  assert.ok(Math.abs((Math.atan(D.ground(f, 80, 240)) * 180) / Math.PI - 2) < 0.5);
 });
 test('a 50 or 60 fps phone video gives frames to check, never confident ones', () => {
   for (const fps of [50, 60]) {
@@ -116,7 +152,7 @@ test('only distinct blind references count, misses stay in denominator, and nine
     fps: 240,
     foot: 0,
     marks: [...marks],
-    auto: { v: 1, foot: 0, marks: [47, 88, 108, 144, 168, 202, 228, 260, 288], scores: [] },
+    auto: { v: D.version, foot: 0, marks: [47, 88, 108, 144, 168, 202, 228, 260, 288], scores: [] },
     reference: { clip: [1, 2, 3, i], foot: 0, marks: marks.slice() },
   });
   const all = Array.from({ length: 15 }, (_, i) => trial(i));

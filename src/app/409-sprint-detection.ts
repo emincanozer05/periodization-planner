@@ -7,7 +7,9 @@ const SprintDetection = (() => {
   type Event = { i: number; foot: number; landing: boolean; score: number };
   // Of the whole calculation: events, joints, angles and what is marked as unsure. Every result keeps the
   // one it was made with and stays as it is when this goes up. Results without one are from version 1.
-  const version = 1;
+  const version = 2;
+  // What changed since version 1, each on its own so that tools/sprint-bench.js can measure it alone.
+  const fixes = { ground: true, entry: true };
   const low = 70;
   // Slowest video the steps are looked for in. Below 120 fps a frame is too long for times, so the
   // events only serve the angles and every one of them is shown as uncertain.
@@ -137,13 +139,65 @@ const SprintDetection = (() => {
     return output;
   }
 
-  function footEvents(frames: Frame[], foot: number, size: number, fps: number): Event[] {
+  // Slope of the ground in the picture, from the places where the feet stand still. It is a straight line
+  // with a tilted camera, a real slope and a camera that is not square to the run alike, and this does not
+  // tell which of them it is. Null when the places do not show one line.
+  // The limits are provisional, they were chosen on made-up runs.
+  function ground(frames: Frame[], size: number, fps: number): number | null {
+    const reach = Math.max(1, Math.round(0.0125 * fps)),
+      still = (4 * size * 2 * reach) / fps,
+      mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const places = [0, 1].flatMap((foot) => {
+      const [x, y] = [0, 1].map((axis) =>
+        clean(
+          frames.map((f) => (!f.multi && !f.swap && usable(f.p[31 + foot]) ? f.p[31 + foot][axis] : null)),
+          size,
+          fps,
+          [],
+        ),
+      );
+      const found: { at: number; x: number[]; y: number[] }[] = [];
+      for (let i = reach; i < frames.length - reach; i++) {
+        const [u, v] = [x[i], y[i]],
+          near = [x[i - reach], x[i + reach], y[i - reach], y[i + reach]];
+        if (u == null || v == null || near.some((n) => n == null)) continue;
+        const [x0, x1, y0, y1] = near as number[];
+        if (Math.hypot(x1 - x0, y1 - y0) > still) continue;
+        let last = found[found.length - 1];
+        if (!last || Math.abs(last.at - u) > 0.3 * size) found.push((last = { at: u, x: [], y: [] }));
+        last.x.push(u);
+        last.y.push(v);
+      }
+      return found.filter((p) => p.x.length >= Math.max(2, 0.04 * fps)).map((p) => ({ foot, x: mean(p.x), y: median(p.y) }));
+    });
+    // Middle slope between every two places. The feet run beside each other, each on a line of its own, so
+    // two places of the same foot count double. Mixed up legs cannot pull the line away like that.
+    const pairs = places
+      .flatMap((p, n) =>
+        places.slice(n + 1).map((q) => {
+          const way = Math.abs(q.x - p.x);
+          return { way, slope: (q.y - p.y) / (q.x - p.x), weight: p.foot === q.foot ? way : way / 2 };
+        }),
+      )
+      .filter((p) => p.way > size)
+      .sort((a, b) => a.slope - b.slope);
+    if (pairs.length < 3) return null;
+    let left = pairs.reduce((s, p) => s + p.weight, 0) / 2;
+    const { slope } = pairs.find((p) => (left -= p.weight) <= 0)!;
+    // All of up to four places have to lie along it, of more at least three quarters.
+    const level = places.map((p) => p.y - slope * p.x),
+      off = level.map((v) => Math.abs(v - median(level))).sort((a, b) => a - b);
+    return off[Math.ceil(0.75 * (off.length - 1))] < 0.08 * size ? slope : null;
+  }
+
+  function footEvents(frames: Frame[], foot: number, size: number, fps: number, slope: number | null): Event[] {
     const weak = frames.map((f) => !!(f.overlap || f.multi || f.swap));
+    // Height in the picture, measured from a line with the slope of the ground.
     const series = (k: number) =>
       clean(
         frames.map((f) => {
           const p = f.p[k + foot];
-          return !f.multi && !f.swap && usable(p) ? p[1] : null;
+          return !f.multi && !f.swap && usable(p) ? p[1] - (slope || 0) * p[0] : null;
         }),
         size,
         fps,
@@ -203,7 +257,7 @@ const SprintDetection = (() => {
       const obscured = weak.slice(Math.max(0, at - 2), at + 3).some(Boolean);
       const score = Math.max(
         0,
-        Math.round(100 * Math.min(1, visibility, travel / 0.18, obscured || fps < 120 ? 0.55 : 1)),
+        Math.round(100 * Math.min(1, visibility, travel / 0.18, obscured || slope === null || fps < 120 ? 0.55 : 1)),
       );
       events.push({ i: at, foot, landing: near, score });
       if (near) airborne = false;
@@ -212,8 +266,10 @@ const SprintDetection = (() => {
   }
 
   // Every touchdown and toe-off of both feet, in order.
-  const all = (frames: Frame[], size: number, fps: number) =>
-    [...footEvents(frames, 0, size, fps), ...footEvents(frames, 1, size, fps)].sort((a, b) => a.i - b.i);
+  function all(frames: Frame[], size: number, fps: number) {
+    const slope = fixes.ground ? ground(frames, size, fps) : 0;
+    return [0, 1].flatMap((foot) => footEvents(frames, foot, size, fps, slope)).sort((a, b) => a.i - b.i);
+  }
 
   function detect(frames: Frame[], w: number, h: number, fps: number) {
     if (!(fps >= least)) throw Error('Otomatik tespit için en az 50 fps gerekli.');
@@ -297,5 +353,5 @@ const SprintDetection = (() => {
       passed: seen.size >= 15 && total.rate != null && total.rate >= 90,
     };
   }
-  return { detect, all, camera, blind, validation, version, low, least, quality, smooth };
+  return { detect, all, ground, camera, blind, validation, version, fixes, low, least, quality, smooth };
 })();

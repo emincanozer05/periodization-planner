@@ -647,7 +647,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       assert.equal(await button('Yeniden hesapla').count(),0);
       assert.equal(await page.getByText('Hesap sürümü farklı',{exact:false}).count(),0);
       await page.evaluate(()=>window.older());
-      await page.getByText('bu test sürüm 0 ve 1 ile ölçüldü',{exact:false}).waitFor();
+      await page.getByText('bu test sürüm 0 ve '+normal.algo+' ile ölçüldü',{exact:false}).waitFor();
       await button('Yeniden hesapla').scrollIntoViewIfNeeded();
       if(process.env.SPRINT_SCREENSHOTS) await page.locator('.sa-card').screenshot({path:path.join(dir,'older-version.png')});
       assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
@@ -655,7 +655,7 @@ if (heavy) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-loglevel','error','-y
       await page.getByText('Sürüm 0 sonucu',{exact:true}).waitFor();
       assert.equal(await button('Yeniden hesapla').count(),0);
       const renewed=await page.evaluate(()=>window.ath.tests[0].sprintAccel.trials[3]);
-      assert.equal(renewed.algo,1);
+      assert.equal(renewed.algo,normal.algo);
       assert.deepEqual(renewed.marks,normal.marks);
       assert.deepEqual(renewed.geometry,normal.geometry);
       assert.deepEqual(renewed.auto,normal.auto);

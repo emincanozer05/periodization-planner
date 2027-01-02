@@ -55,9 +55,9 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     ].join('\n'), { presets: ['react'] }).code;
     const css = require('../src/manifest.json').filter((p) => p.endsWith('.css')).map(readPart).join('\n');
     // `version` is the one of the calculation, a later one is what a coming release would have.
-    const release = 'const version = 1;';
-    assert.equal(code.split(release).length, 2);
-    const load = async (version = 1) => {
+    const release = /const version = (\d+);/, today = Number(code.match(release)[1]);
+    assert.equal(code.split(release).length, 3);
+    const load = async (version = today) => {
       await page.goto('http://localhost/');
       for (const name of ['react', 'react-dom'])
         await page.addScriptTag({ path: path.join(path.dirname(require.resolve(name)), 'umd', name + '.production.min.js') });
@@ -361,7 +361,7 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     assert.deepEqual(await list(), [['keep', 1], ['old', 0]], 'the same record');
 
     // A later version of the calculation: the saved numbers stay, a new result is an analysis of its own.
-    const again = button('Yeniden hesapla'), stale = page.getByText('Hesap sürümü 1 ile ölçüldü, güncel sürüm 2.', { exact: false });
+    const again = button('Yeniden hesapla'), stale = page.getByText(`Hesap sürümü ${today} ile ölçüldü, güncel sürüm ${today + 1}.`, { exact: false });
     const numbers = [await par.innerText(), await body.innerText()];
     const records = () => page.evaluate(() => window.ath.tests[0].sprintVideo.list.map((r) => JSON.stringify(r)));
     // What is stored on this device for every analysis, the raw joints as one number.
@@ -384,7 +384,7 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     const [mine] = await records(), [joints, ...more] = await device();
     assert.deepEqual(more, []);
     assert.equal(joints[3], 'clip,h,key,raw,v,w', 'joints and times only, no picture and no name');
-    await load(2);
+    await load(today + 1);
     await page.getByRole('button', { name: /^Maç öncesi sprint/ }).first().click();
     await at(0);
     await stale.waitFor();
@@ -398,20 +398,20 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     assert.equal(await land('Sol', 62, 'kalkış').count(), 0, 'the automatic one does not come back');
     assert.deepEqual(await records(), [mine], 'nothing is saved by itself');
     await button('Sonuçları Getir').click();
-    await page.getByRole('heading', { name: 'Maç öncesi sprint · sürüm 2' }).waitFor();
+    await page.getByRole('heading', { name: 'Maç öncesi sprint · sürüm ' + (today + 1) }).waitFor();
     assert.equal(await stale.count(), 0);
     assert.equal((await cells(/^1\. adım/))[0], ms(35));
     await button('Kaydet').click();
     await page.getByText('Analiz kaydedildi.').waitFor();
     const both = (await records()).map((r) => JSON.parse(r));
     assert.ok((await records()).includes(mine), 'the earlier result is untouched');
-    assert.deepEqual(both.map((r) => r.algo).sort(), [1, 2]);
+    assert.deepEqual(both.map((r) => r.algo).sort(), [today, today + 1]);
     await page.waitForFunction(() => document.querySelector('.sp-main')?.disabled);
     const copies = await device();
     assert.equal(copies.length, 2);
     assert.ok(copies.every((c) => c[1] === joints[1] && c[2] === joints[2]), 'the raw joints never change');
     await button('Sprint analizine dön').click();
-    await page.getByRole('button', { name: /sürüm 2.*sil$/ }).click();
+    await page.getByRole('button', { name: RegExp('sürüm ' + (today + 1) + '.*sil$') }).click();
     await page.getByText('Analiz silindi.').waitFor();
     assert.deepEqual(await records(), [mine]);
     await page.getByRole('button', { name: /^Maç öncesi sprint/ }).first().click();
@@ -435,7 +435,7 @@ ffmpeg('-i', video, '-frames:v', '60', '-c:v', 'libx264', '-preset', 'ultrafast'
     assert.equal(await land('Sol', 65, 'kalkış').count(), 1);
     // Back to its result, and from there out without saving.
     await button('Sprint analizine dön').click();
-    await page.getByRole('heading', { name: 'Maç öncesi sprint · sürüm 2' }).waitFor();
+    await page.getByRole('heading', { name: 'Maç öncesi sprint · sürüm ' + (today + 1) }).waitFor();
     await button('Sprint analizine dön').click();
     assert.match(dialogs.at(-1), /kaydedilmemiş|silinsin|kaydetmeden/i);
     assert.deepEqual(await records(), [mine], 'left without saving');
